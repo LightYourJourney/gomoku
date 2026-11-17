@@ -8,6 +8,7 @@ import {
   resign as resignGame,
   resignerOf,
   undo,
+  withResignation,
   type GameState,
 } from '../core/game'
 import { BLACK, type GameMode, type Player, type Point } from '../core/types'
@@ -491,7 +492,7 @@ export function createGameStore(
         notifier.reset()
         set({
           game:
-            session.resignedBy === null ? replayed : resignGame(replayed, session.resignedBy),
+            withResignation(replayed, session.resignedBy),
           mode: session.mode,
           humanColor: session.humanColor,
           difficulty: session.difficulty,
