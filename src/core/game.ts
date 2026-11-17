@@ -122,3 +122,8 @@ export function resign(state: GameState, player: Player): GameState {
 export function resignerOf(game: GameState): Player | null {
   return game.status === 'resigned' && game.winner !== null ? opponentOf(game.winner) : null
 }
+
+/** 第 index 手（0-based）由谁落子。 */
+export function moverAt(index: number, firstPlayer: Player): Player {
+  return index % 2 === 0 ? firstPlayer : opponentOf(firstPlayer)
+}

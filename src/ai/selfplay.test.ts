@@ -35,8 +35,7 @@ const MAX_MOVES = 120
 /**
  * 第 `index` 手（0-based）由谁落子。
  *
- * 刻意不 import store 里的 `moverAt`：`ai` 不得依赖 `store`，测试也不例外。
- * 自对弈的开局方恒为黑，两行就够。
+ * 自对弈的开局方恒为黑，两行就够（`core/game` 的 `moverAt` 还要传先手方）。
  */
 function moverAt(index: number): Player {
   return index % 2 === 0 ? BLACK : WHITE

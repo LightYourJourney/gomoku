@@ -1,6 +1,6 @@
 import { replay } from '../core/game'
 import { inBounds, opponentOf } from '../core/board'
-import type { Player, Point } from '../core/types'
+import type { GameMode, Player, Point } from '../core/types'
 import { isDifficulty } from '../ai/difficulty'
 import { openDatabaseWithSchema, resolveIdbFactory, storeRunner } from './idb'
 import { RECORDS_STORE } from './schema'
@@ -26,8 +26,7 @@ export interface GameRecord {
   readonly schemaVersion: number
   readonly moves: readonly Point[]
   readonly firstPlayer: Player
-  /** 与 `gameStore` 的 `GameMode` 同义：'pve' | 'pvp'。定义在 persist 层，避免反向依赖 store。 */
-  readonly mode: 'pve' | 'pvp'
+  readonly mode: GameMode
   readonly humanColor: Player
   readonly difficulty: Difficulty
   /** 认输的一方，null 表示这局没有认输（五连 / 和棋结束）。 */
