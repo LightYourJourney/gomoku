@@ -14,7 +14,7 @@
 - [ ] `yarn e2e` 全过（条数以 `quality/tests.baseline.json` 为准，棘轮只许涨）
 - [ ] `yarn e2e:prod` 全过（条数以 `quality/tests.baseline.json` 为准，棘轮只许涨）
 - [ ] `yarn e2e:browsers` 全过（Firefox / WebKit 各 11 条，基线：22）
-- [ ] `yarn gates` 通过（循环 / 死码 / 重复 / 测试条数棘轮 / 包体积 / 分层）
+- [ ] `yarn gates` 通过（循环 / 死码 / 重复 / 测试条数棘轮 / 包体积 / 分层 / 类型压制）
 - [ ] `yarn ui:probe --out docs/ui-redesign/screenshots/ci && yarn check:coverage` 通过（棘轮读的是这次探针的产物）
 - [ ] `yarn ui:probe --out <临时目录>` 七条判据全过（基线：38 状态 / 308 张）
 - [ ] `yarn bench:check` 通过（基线：19/19 + 29 项不变量）
@@ -64,10 +64,11 @@
 
 - [ ] 用户明确授权发布，并确认域名与公开范围
 - [ ] 已决定是否允许搜索引擎索引（当前 `robots.txt` 为允许）
-- [ ] 真机 Safari / iOS 至少各做一次冒烟（Firefox/WebKit 已由 CI 的 `browsers` / `browsers-full` 覆盖 22 / 335 条，真机与 Safari 官方引擎仍未验）
+- [ ] 真机 Safari / iOS 至少各做一次冒烟（Firefox/WebKit 已由 CI 的 `browsers` / `browsers-full` 覆盖，条数以 `quality/tests.baseline.json` 的 `e2eBrowsersTotal` / `e2eBrowsersFullTotal` 为准，真机与 Safari 官方引擎仍未验）
 - [ ] 在发布说明中写明：无后端、数据只存本机、换域名/换浏览器不会带走进度
 - [ ] 在发布说明中写明：关闭页面前的最后一次写入是尽力而为，不是保证
 - [ ] 知悉 GitHub Pages 无法落地安全头；若选它，发布说明必须注明
+- [ ] 生产验收通过后**先打标签并推送**（`git tag vX.Y.Z && git push origin vX.Y.Z`，此时发布提交还是当前检出的提交），**再**写上线记录提交——顺序反了 pre-push 钩子会拒绝推标签（见 `DEPLOYMENT_RECORD.md`「现行更新流程」）
 
 ## F. 签核
 

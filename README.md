@@ -52,7 +52,7 @@ yarn dev          # 开发服务器
 | `yarn profile` | **搜索热点剖析**：V8 采样（固定深度 / 真实预算）、热点单价、增量评估生命周期；结果解读见 [CPU_PROFILE](docs/ai-research/CPU_PROFILE.md) |
 | `yarn strength:bundle` | 把任意源码树（含 `git worktree`）的引擎打成独立包，用于**版本对照** |
 | `yarn gates` | 七道防退化闸门串跑（`check:cycles` + `check:deadcode` + `check:dupes` + `check:tests` + `check:bundle` + `check:layers` + `check:suppressions`）。**pre-push 钩子跑的就是它**，见 [AGENTS.md](AGENTS.md) |
-| `yarn check:tests` | 测试条数棘轮：单测/e2e 条数与跳过数只许涨不许跌。删用例、加 `.skip` 都会红，要减就显式改 `quality/tests.baseline.json`。e2e 的跳过有两道：**静态**扫 `e2e/` 下所有 `.ts`（含 `helpers/`），代码里出现 `skip` / `fixme` / `fail` 就算——`playwright --list` 对跳过的用例不打标记；**运行期**由 `yarn check:e2e-skips` 读 Playwright JSON 报告，被跳过或预期失败的用例一条也不许有（CI 的 e2e / browsers / browsers-full 三个 job 跑完就查），别名、helper 里的跳过静态认不出也逃不掉 |
+| `yarn check:tests` | 测试条数棘轮：单测/e2e 条数与跳过数只许涨不许跌。删用例、加 `.skip` 都会红，要减就显式改 `quality/tests.baseline.json`。e2e 的跳过有两道：**静态**扫 `e2e/` 下所有 `.ts`（含 `helpers/`），代码里出现 `skip` / `fixme` / `fail` 就算——`playwright --list` 对跳过的用例不打标记；**运行期**由 `yarn check:e2e-skips` 读 Playwright JSON 报告，被跳过或预期失败的用例一条也不许有（CI 的 e2e / browsers / browsers-full 三个 job 跑完就查），别名、helper 里的跳过静态认不出也逃不掉；重试后才通过（flaky）的用例同样判红 |
 | `yarn check:coverage` | 覆盖棘轮：探针扫到的状态、每行的控件与棋盘，必须是入库基线的**超集**。**基线**的来源是 `docs/ui-redesign/screenshots/ci/measurements.json`（2026-11-15 重拍，写在 `quality/coverage.baseline.json` 的 `source` 里）。**脚本没有默认值**：必须用 `--current` 指定本次探针产物（`yarn check:coverage` 里固定传 `docs/ui-redesign/screenshots/ci/measurements.json`，与 CI 完全一致）；不给就退出 2 并打印用法——曾经那个默认值指向旧快照，本地跑永远恒绿。**改了界面之后要在 CI 的 probe job 里跑**（本地单跑用的是上一期产物，不是这次的新量测） |
 | `yarn check:bundle` | JS 体积预算：入口（`index.html` 的入口脚本 + `modulepreload`）gzip 后 ≤ **108,000 B**、`dist/assets` 全部 JS gzip 后 ≤ **162,000 B**（`quality/bundle-budget.mjs`）。上限按 2026-11-18 拆包后的实测（入口约 98.5 kB、总量约 147.7 kB）留出约 10% 余量：真要涨，先说明为什么这笔代码必须进主包 |
 | `yarn check:cycles` | 循环依赖闸门（madge）。**范围只到 `src/`**——`bench/`、`e2e/` 是脚本，循环风险低，但别以为全仓都查过。有环即红并点名环路 |
@@ -93,7 +93,7 @@ yarn dev          # 开发服务器
 ![练习反馈](docs/screenshots/phase3-practice-bad.png)
 
 **复盘（`src/features/review`）**
-每局结束自动存入棋谱库（本机 IndexedDB），可逐手回放（编号徽标、自动播放）并让引擎逐手分析：分差、与引擎首选是否一致、几处最大亏损。结论区注明引擎版本、档位与预算。复盘页还提供**导出/导入**：单盘、全部棋谱或完整备份（棋谱 + 进度 + 偏好 + 可选会话），导入严格校验、只合并不删除。
+每局结束自动存入棋谱库（本机 IndexedDB），可逐手回放（编号徽标、自动播放）并让引擎逐手分析：分差、与引擎首选是否一致、几处最大亏损。结论区注明引擎版本、档位与预算。复盘页还提供**导出/导入**：单盘、全部棋谱或完整备份（棋谱 + 进度 + 偏好 + 可选会话 + 自定义局面），导入严格校验、只合并不删除。
 
 **局面研究**
 从复盘页进入：自由摆放黑白、擦除、设置下一手、撤销/重做、从合法棋谱载入某一手、保存/重开；保存后显示最近保存时间并可删除，旧记录不会伪造时间。自由摆盘与「来自棋谱的已知手顺」明确区分。AI 可选五档难度（预算随档位变化），只对静态可搜索的局面做只读分析，显示候选、深度、节点、耗时与可靠度；编辑或切档位后旧结果自动失效。
@@ -139,6 +139,8 @@ grep -o '/gomoku/assets/worker-[^`]*' dist/assets/index-*.js
 静态资源（HTML / JS / CSS / 图标与 Worker chunk），不发送任何用户数据。静态资源本身
 当然要走 HTTP/HTTPS，这不是「零网络请求」——准确说法是**零第三方运行时请求、零数据外发**。
 
+`public/_redirects`、`public/_headers`、`404.html` 是原样复制进产物的，**不会**自动加 `VITE_BASE` 前缀；部署到子路径时要按托管平台自己改。页面地址是路径路由（`/learn/…`、`/review/…`），静态托管需要把未知路径回退到 `index.html`。细节见 [docs/release/DEPLOYMENT_PLAN.md](docs/release/DEPLOYMENT_PLAN.md)。
+
 ## 目录结构
 
 ```
@@ -165,8 +167,8 @@ bench/         引擎基准、渲染探针与棋力评测（测量脚本不进�
 
 | 项 | 数量 |
 | --- | --- |
-| 单元 / 组件用例 | **1808**（99 个文件） |
-| 端到端用例 | **214**（桌面 189 + 移动触屏 15 + 平板 10），另有 Firefox/WebKit 编辑器专项 22 条、全量核心 335 条 |
+| 单元 / 组件用例 | **1865**（99 个文件） |
+| 端到端用例 | **234**（桌面 209 + 移动触屏 15 + 平板 10），另有 Firefox/WebKit 编辑器专项 22 条、全量核心 375 条 |
 | 生产构建冒烟 | 9（`yarn e2e:prod`，含构建版本标识核对、分享预览、冷启动直达与分块载入失败） |
 
 关键实现都有反向验证记录（改坏实现确认用例会红），详见 [docs/TEST_REPORT.md](docs/TEST_REPORT.md)。
