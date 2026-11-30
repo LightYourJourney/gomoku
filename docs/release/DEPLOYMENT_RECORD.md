@@ -4,7 +4,28 @@
 > 以及线上验收的原始读数。与方案/清单分开，避免「计划」和「事实」混写。
 > 最新一次在最上面。
 
-## 0.7.4 · 2026-11-27 第三次全量审查整改（当前生产）
+## 0.7.5 · 2026-11-30 第四次全量审查整改（当前生产）
+
+| 项 | 值 |
+| --- | --- |
+| 应用版本 | `0.7.5` |
+| 引擎版本 | `search-1`（只改注释；`bench:check` 断言行与不变量一致，搜索决策未变） |
+| 提交 / 标签 | `cdcc77d`（整改 `87914d5…986561b`）/ `v0.7.5`（按新顺序在写本记录之前推送，pre-push 钩子正常放行） |
+| 生产部署 | `57f3f581-6454-4af2-9c41-ed17a1518cfc`（https://57f3f581.gomoku-lab.pages.dev） |
+| 生产地址 | **https://gomoku-lab.pages.dev** |
+| 预览部署 | `d859d4ef-1d54-45dc-91f2-ff9f89426307`（https://d859d4ef.gomoku-lab-preview.pages.dev） |
+| 部署时间 | 2026-11-30（UTC+8） |
+| 部署方式 | 同 0.7.0：在 `cdcc77d` 的独立工作区里构建，`npx wrangler@4.151.3 pages deploy dist …` |
+| 回滚目标 | `47fb7004…`（`37bd3f7` / 0.7.4）→ `31c7cd06…`（`a45d33b` / 0.7.3）→ … |
+| 产物 | `index-D-fQlBaW.js`（gzip **102.4 kB**）、`index-Bx8y0ijp.css`、`worker-DZtF2DXL.js`（与 0.7.4 相同） |
+| 验收 | 发布提交 CI `46361830684` 六个 job 一次全绿；推送前本机全档（五条 + `e2e:prod` 9/9 + `e2e:browsers` 22/22 + `e2e:browsers:full` 375/375 + 七道闸门 + `ui:probe` 308 条量测与覆盖棘轮 + `bench:check`）绿；预览 `e2e:remote` **234 / 234**；生产 **234 / 234**；生产 meta `app-version=0.7.5`、`build-commit=cdcc77d…`；`/learn/rules`、`/review/3` 200，`/foo`、`/assets/nope.js` 404；安全头 5 项下发 |
+
+- **授权**：裁定 28——所有者在审查裁定里选「推送并发布 0.7.5」，按裁定 20 的流程预览通过后上生产。
+- **内容**：见 `RELEASE_NOTES_0.7.5.md` 与 `docs/audit/FULL_REVIEW_2026-11-30.md`。
+- **数据格式**：无变化；偏好写入改为只覆盖改动项，降级补写与导出说明改了行为。
+- **回滚**：回 `47fb7004…`（0.7.4）无数据代价，修复跟着撤回。
+
+## 0.7.4 · 2026-11-27 第三次全量审查整改（历史）
 
 | 项 | 值 |
 | --- | --- |
@@ -456,7 +477,7 @@ REMOTE_BASE=https://gomoku-lab.pages.dev yarn e2e:remote
 
 - 部署前跑全档：`yarn lint && yarn typecheck && yarn test && yarn build && yarn e2e && yarn e2e:prod && yarn gates && yarn bench:check`；
   界面结构有改动的，还要等 CI 的 `probe`（`yarn ui:probe --out ci` + 覆盖棘轮）与 `browsers` / `browsers-full` 全绿。
-- `e2e:remote` 的当前期望是 **217/217**（0.7.4 起；预览与生产各跑一次）。
+- `e2e:remote` 的当前期望是 **234/234**（0.7.5 起；预览与生产各跑一次）。
 - 部署前在发布提交的独立工作区里构建（`git worktree add --detach <dir> <提交>`），保证 `build-commit` 与发布提交一致，不被之后的本地文档提交带偏。
 - **标签在写上线记录之前推**（0.7.5 起）：生产验收通过后，趁发布提交还是当前检出的提交，`git tag vX.Y.Z && git push origin vX.Y.Z`，然后才写上线记录提交。顺序反过来的话，标签指向的发布提交已不是 HEAD，`.githooks/pre-push` 会拒绝（它只能测当前检出的提交），只剩 `--no-verify` 一条路——0.7.4 就是这样推的标签。
 

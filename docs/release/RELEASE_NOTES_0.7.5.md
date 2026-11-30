@@ -1,7 +1,7 @@
 # Gomoku Lab 0.7.5 发布说明
 
 **版本**：应用 `0.7.5` / 引擎 `search-1`（搜索决策未变）
-**状态**：待发布
+**状态**：已发布（2026-11-30，`cdcc77d` / `v0.7.5`，生产部署 `57f3f581…`）
 **基线**：`0.7.4`（`37bd3f7` / 部署 `47fb7004…`）
 
 ## 1. 本次变化
@@ -45,4 +45,4 @@
 
 ## 4. 验证
 
-见 `TEST_REPORT.md`「〇之三十五」与 `DEPLOYMENT_RECORD.md`。
+见 `TEST_REPORT.md`「〇之三十五」与 `DEPLOYMENT_RECORD.md`。读数：发布提交 CI `46361830684` 六个 job 一次全绿；预览 `d859d4ef…` 与生产的 `e2e:remote` 均 **234 / 234**；生产 meta `app-version=0.7.5`、`build-commit=cdcc77d…`。
