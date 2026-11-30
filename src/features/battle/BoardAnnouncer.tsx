@@ -1,3 +1,4 @@
+import type { MoveSuggestion } from '../../ai/types'
 import type { GameState } from '../../core/game'
 import type { GameMode } from '../../core/types'
 import { formatPoint } from '../../lib/coords'
@@ -8,6 +9,10 @@ export interface BoardAnnouncerProps {
   readonly aiThinking: boolean
   readonly mode: GameMode
   readonly humanColor: 1 | 2
+  /** 提示候选；null / 缺省表示没有提示在展示。 */
+  readonly hint?: readonly MoveSuggestion[] | null
+  /** 提示请求失败的原因。 */
+  readonly hintError?: string | null
 }
 
 /**
@@ -17,13 +22,29 @@ export interface BoardAnnouncerProps {
  * 说不出**为什么**不能落子——是 AI 在思考、还是没轮到你、还是对局已经结束。
  * 键盘用户按 Enter 没反应却听不到原因，就会以为界面坏了。这些信息
  * `BattleScreen` 本来就握着。
+ *
+ * **提示的结果也由它念**（用户裁定：借用这唯一一个播报区，不再新增 live region）。
+ * 「求提示」是键盘可达的按钮，按下后焦点留在按钮上，候选出现在右栏——
+ * 播报区内容不变的话读屏什么也不会念。两句话各占一个子节点：提示出现 / 撤掉只增删
+ * 它自己的节点，局面播报那一段的节点不被改写，所以两者不会互相吞掉，
+ * 「收起提示」也不会把局面播报再念一遍（节点被移除不触发播报）。
  */
-export function BoardAnnouncer({ game, aiThinking, mode, humanColor }: BoardAnnouncerProps) {
+export function BoardAnnouncer({ game, aiThinking, mode, humanColor, hint, hintError }: BoardAnnouncerProps) {
+  const hintText = describeHint(hint ?? null, hintError ?? null)
   return (
     <div role="status" aria-live="polite" data-testid="board-announcer" className="sr-only">
-      {describe(game, aiThinking, mode, humanColor)}
+      <p>{describe(game, aiThinking, mode, humanColor)}</p>
+      {hintText !== null && <p data-testid="hint-announcement">{hintText}</p>}
     </div>
   )
+}
+
+function describeHint(hint: readonly MoveSuggestion[] | null, error: string | null): string | null {
+  if (error !== null) return `提示失败：${error}`
+  if (hint === null) return null
+  const first = hint[0]
+  if (first === undefined) return '提示：没有可用的候选着法'
+  return `提示：首选 ${formatPoint(first.move)}，共 ${hint.length} 个候选`
 }
 
 function describe(

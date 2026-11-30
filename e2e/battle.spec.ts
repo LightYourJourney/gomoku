@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { DIFFICULTY_PARAMS } from '../src/ai/difficulty'
+import { formatPoint } from '../src/lib/coords'
 
 /**
  * 等一次在飞的异步工作彻底跑完所需的**驻留时间**。
@@ -318,6 +319,158 @@ test('键盘求提示：算完之后焦点仍在「求提示」上；「收起�
   await page.keyboard.press('Enter')
   await expect(page.getByTestId(/^board-mark-/)).toHaveCount(0)
   await expect(hint).toBeFocused()
+})
+
+/**
+ * 键盘按「求提示」后焦点留在按钮上（设计如此），候选出现在右栏——页面上唯一的 live region
+ * （棋盘播报区）内容若不变，读屏什么也不会念。用户裁定借用这个播报区，不新增 live region。
+ */
+test('求提示算完后，棋盘播报区念出首选坐标；收起后撤掉；对战页仍只有一个 live region', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('radio', { name: '本地双人' }).click()
+  await page.getByTestId('intersection-7-7').click()
+  await expect(page.getByTestId('stone-7-7')).toBeVisible()
+
+  const announcer = page.getByTestId('board-announcer')
+  await expect(announcer).not.toContainText('提示')
+
+  const hint = page.getByRole('button', { name: '求提示' })
+  await hint.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId(/^board-mark-/)).toHaveCount(3)
+  await expect(hint).toBeFocused()
+
+  // 首选 = 右栏列表里的第一个候选（HintPanel 按推荐度降序）
+  const firstId = await page.locator('[data-testid^="hint-candidate-"]').first().getAttribute('data-testid')
+  const match = /^hint-candidate-(\d+)-(\d+)$/.exec(firstId ?? '')
+  expect(match).not.toBeNull()
+  const first = formatPoint({ x: Number(match![1]), y: Number(match![2]) })
+  await expect(announcer).toContainText(`提示：首选 ${first}，共 3 个候选`)
+  // 局面播报那一段还在，没被提示吞掉
+  await expect(announcer).toContainText('最后一手在 H8')
+
+  // 借用现有播报区：页面上仍然只有一个 role=status
+  await expect(page.getByRole('status')).toHaveCount(1)
+
+  await page.getByRole('button', { name: '收起提示' }).click()
+  await expect(announcer).not.toContainText('提示')
+  await expect(announcer).toContainText('最后一手在 H8')
+})
+
+/**
+ * 9 手黑胜，手顺与 `bench/ui.probe.mjs` 的 `BLACK_WINS` 一致：黑在第 H 列自 8 到 12 行连成五子
+ * （获胜子 `7,7`…`7,11`，最低一颗在棋盘下半部——弹窗贴下沿，遮挡风险就在这里）。
+ * 本地双人下按顺序点击；`skipLast` 为真时停在第 8 手，把致胜一手 `7,11` 留给调用方。
+ */
+const BLACK_WIN_MOVES = [
+  [7, 7], [8, 8], [7, 8], [8, 7], [7, 9], [8, 6], [7, 10], [9, 9], [7, 11],
+] as const
+const WINNING_STONES = [[7, 7], [7, 8], [7, 9], [7, 10], [7, 11]] as const
+
+async function playPvpBlackWin(page: Page, skipLast = false): Promise<void> {
+  await page.getByRole('radio', { name: '本地双人' }).click()
+  const moves = skipLast ? BLACK_WIN_MOVES.slice(0, -1) : BLACK_WIN_MOVES
+  for (const [x, y] of moves) await page.getByTestId(`intersection-${x}-${y}`).click()
+}
+
+/**
+ * 关掉终局弹窗之后，切到别的页面再回对战页，弹窗又弹出来挡住棋盘（实测）：
+ * `resultDismissed` 原先是 `BattleScreen` 的组件内 state，切页卸载就丢。
+ * 现在「已关掉」跟着这一局放在 store 里；下一次分出胜负要重新弹；刷新后重新弹是既定设计。
+ */
+test('关掉终局弹窗后切页再回来不再弹；悔棋后再终局重新弹；刷新后重新弹', async ({ page }) => {
+  await page.goto('/')
+  await playPvpBlackWin(page)
+
+  const dialog = page.getByRole('dialog', { name: '本局结束' })
+  await expect(dialog).toBeVisible()
+  await page.getByRole('button', { name: '看看棋盘' }).click()
+  await expect(dialog).toBeHidden()
+
+  await page.getByRole('button', { name: '教学', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '互动教学' })).toBeVisible()
+  await page.getByRole('button', { name: '对战', exact: true }).click()
+
+  // 先等对战页真的回来了（棋盘上还有那 9 颗子），再断言弹窗没出现
+  await expect(page.getByTestId(/^stone-/)).toHaveCount(9)
+  await expect(page.getByTestId('status-pill')).toBeVisible()
+  await expect(dialog).toHaveCount(0)
+  // 且棋盘没被遮罩盖住：能点到交叉点（终局后落子无效，但点击不会被拦截层吃掉）
+  await expect(page.getByTestId('intersection-0-0')).toBeVisible()
+
+  // 悔棋再终局：重新弹
+  await page.getByRole('button', { name: '悔棋' }).click()
+  await expect(page.getByTestId(/^stone-/)).toHaveCount(8)
+  await page.getByTestId('intersection-7-11').click()
+  await expect(dialog).toBeVisible()
+
+  // 再关一次，刷新：重新弹出（M-1 既定设计，不持久化「已关掉」）
+  await page.getByRole('button', { name: '看看棋盘' }).click()
+  await expect(dialog).toBeHidden()
+  await page.reload()
+  await expect(dialog).toBeVisible()
+})
+
+/**
+ * 存储不可用（隐私模式一类）时终局弹窗说「已存入本次会话」。这句话要带上丢失风险
+ * （刷新就没了），但**不得因为变长把弹窗撑高、遮住获胜子**：上一轮正是因为 27 字的长文案
+ * 在 1280 / 1440 / 1920 下遮住一颗获胜子才缩短的（`DESIGN_SYSTEM` §12 第 7 条）。
+ * 这里在六档视口复现探针 `battle-finish-unsaved` 的场景，量弹窗矩形与五颗获胜子的矩形。
+ */
+test.describe('会话入库的终局弹窗：带丢失风险，且不遮住获胜子', () => {
+  // 落子动效与弹窗入场动效会让矩形在几百毫秒内缩放：量静止态，读数才可复现
+  test.use({ reducedMotion: 'reduce' })
+
+  const VIEWPORTS = [
+    { width: 390, height: 844 },
+    { width: 768, height: 1024 },
+    { width: 1024, height: 768 },
+    { width: 1280, height: 800 },
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+  ] as const
+
+  for (const viewport of VIEWPORTS) {
+    test(`@${viewport.width}×${viewport.height}`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await page.addInitScript(() => {
+        Object.defineProperty(window, 'indexedDB', {
+          configurable: true,
+          get() {
+            return { open: () => { throw new Error('e2e：IndexedDB 不可用') } }
+          },
+        })
+      })
+      await page.goto('/')
+      await playPvpBlackWin(page)
+
+      const dialog = page.getByRole('dialog', { name: '本局结束' })
+      await expect(dialog).toBeVisible()
+      // 探针（bench/ui.probe.mjs）用这七个字等状态，必须原样保留
+      await expect(dialog).toContainText('已存入本次会话')
+      await expect(dialog).toContainText('刷新后会丢失')
+
+      const box = await dialog.boundingBox()
+      expect(box).not.toBeNull()
+      const covered: string[] = []
+      for (const [x, y] of WINNING_STONES) {
+        const stone = await page.getByTestId(`stone-${x}-${y}`).boundingBox()
+        expect(stone, `获胜子 ${x},${y} 应当在页面上`).not.toBeNull()
+        const overlaps =
+          stone!.x < box!.x + box!.width &&
+          stone!.x + stone!.width > box!.x &&
+          stone!.y < box!.y + box!.height &&
+          stone!.y + stone!.height > box!.y
+        if (overlaps) covered.push(`${x},${y}`)
+      }
+      expect(
+        covered,
+        `弹窗矩形 ${JSON.stringify(box)} 盖住了获胜子 ${covered.join(' / ')}`,
+      ).toEqual([])
+      // 读数留在测试输出里，汇报与回归对照用
+      console.log(`[dialog @${viewport.width}×${viewport.height}] ${Math.round(box!.width)}×${Math.round(box!.height)} @ (${Math.round(box!.x)},${Math.round(box!.y)})`)
+    })
+  }
 })
 
 test('专家档深算期间悔棋，迟到的 AI 响应不会把棋子补回来', async ({ page }) => {

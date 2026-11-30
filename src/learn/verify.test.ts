@@ -305,6 +305,9 @@ describe('judgeMove —— 强制取胜', () => {
     const verdict = judgeMove(LIVE_THREE, BLACK, { x: 2, y: 4 }, goal, expired)
 
     expect(verdict).toMatchObject({ ok: false, inconclusive: true })
+    // 判完之后棋盘是锁住的，要先点「重试」：文案不能叫人直接「再落一次」（2026-11-30）。
+    expect(verdict.ok === false && verdict.reason).toMatch(/重试/)
+    expect(verdict.ok === false && verdict.reason).not.toMatch(/再落一次/)
   })
 
   it('算完了确实没有杀的判错不带「未定」标记', () => {

@@ -283,14 +283,9 @@ export function GameLibrary({
               )}
             </p>
           )}
-          {confirming !== null && (
-            <p id={deleteWarningId} className="mb-2 text-xs text-warn">
-              删除的是本机保存的这一局，删除后不能撤销。
-            </p>
-          )}
           <ul className="space-y-2">
             {result.records.slice(0, shown).map((record, index) => (
-              <li key={record.seq} className="flex items-stretch gap-2">
+              <li key={record.seq} className="flex flex-wrap items-stretch gap-2">
                 <button
                   type="button"
                   id={focusId('record', record.seq)}
@@ -349,6 +344,17 @@ export function GameLibrary({
                   >
                     删除
                   </Button>
+                )}
+                {/*
+                  「不能撤销」的警告长在正在确认的这一行里（`basis-full` 另起一行）。
+                  它原先渲染在整张列表上方：删第 20 条时离这一行约 1000px、在视口外，
+                  明眼用户看不到。焦点直接送到「确认删除」，`aria-describedby`
+                  把这句挂到按钮上，读屏照样念得到。
+                */}
+                {confirming === record.seq && (
+                  <p id={deleteWarningId} className="basis-full text-xs text-warn">
+                    删除的是本机保存的这一局，删除后不能撤销。
+                  </p>
                 )}
               </li>
             ))}

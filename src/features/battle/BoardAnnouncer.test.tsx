@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { GameState } from '../../core/game'
 import { applyMove, createGame, resign } from '../../core/game'
 import { BLACK } from '../../core/types'
+import type { MoveSuggestion } from '../../ai/types'
 import { BoardAnnouncer } from './BoardAnnouncer'
 
 function playMoves(points: readonly { x: number; y: number }[]): GameState {
@@ -99,5 +100,71 @@ describe('BoardAnnouncer', () => {
     renderAnnouncer({ game: { ...createGame(), status: 'draw' } })
 
     expect(screen.getByTestId('board-announcer')).toHaveTextContent('和棋，共 0 手')
+  })
+
+  describe('提示结果', () => {
+    const SUGGESTIONS: readonly MoveSuggestion[] = [
+      { move: { x: 7, y: 7 }, score: 120_000, attack: 'openFour', defense: 'none' },
+      { move: { x: 8, y: 8 }, score: 10_000, attack: 'openThree', defense: 'none' },
+      { move: { x: 6, y: 6 }, score: 5_000, attack: 'none', defense: 'openThree' },
+    ]
+
+    /*
+     * 键盘按「求提示」后焦点留在按钮上（设计如此），候选出来时页面上唯一的 live region
+     * 内容不变，读屏什么也不念。用户裁定：借用这个播报区，不新增 live region。
+     */
+    it('提示算完时念出首选坐标与候选数', () => {
+      renderAnnouncer({ hint: SUGGESTIONS })
+
+      expect(screen.getByTestId('board-announcer')).toHaveTextContent('提示：首选 H8，共 3 个候选')
+    })
+
+    it('没有求过提示时不念任何提示', () => {
+      renderAnnouncer({ hint: null, hintError: null })
+
+      expect(screen.getByTestId('board-announcer')).not.toHaveTextContent('提示')
+      expect(screen.queryByTestId('hint-announcement')).toBeNull()
+    })
+
+    it('引擎没给出候选时也要说一句', () => {
+      renderAnnouncer({ hint: [] })
+
+      expect(screen.getByTestId('board-announcer')).toHaveTextContent('提示：没有可用的候选着法')
+    })
+
+    it('提示失败时说出原因', () => {
+      renderAnnouncer({ hint: null, hintError: '引擎没有响应' })
+
+      expect(screen.getByTestId('board-announcer')).toHaveTextContent('提示失败：引擎没有响应')
+    })
+
+    it('提示放在独立节点里：局面播报那一段的文字节点不被改写，两句话不互相吞掉', () => {
+      const { rerender } = renderAnnouncer()
+      const region = screen.getByTestId('board-announcer')
+      const base = region.firstElementChild
+      expect(base).toHaveTextContent('开局，棋盘是空的')
+
+      rerender(
+        <BoardAnnouncer game={createGame()} aiThinking={false} mode="pve" humanColor={BLACK} hint={SUGGESTIONS} />,
+      )
+
+      expect(screen.getByTestId('board-announcer').firstElementChild).toBe(base)
+      expect(base).toHaveTextContent('开局，棋盘是空的')
+      expect(screen.getByTestId('hint-announcement')).toHaveTextContent('提示：首选 H8，共 3 个候选')
+      expect(screen.getByTestId('hint-announcement')).not.toBe(base)
+    })
+
+    it('收起提示后那句话撤掉，局面播报原样，不重复念', () => {
+      const { rerender } = renderAnnouncer({ hint: SUGGESTIONS })
+      expect(screen.getByTestId('hint-announcement')).toBeInTheDocument()
+
+      rerender(
+        <BoardAnnouncer game={createGame()} aiThinking={false} mode="pve" humanColor={BLACK} hint={null} />,
+      )
+
+      expect(screen.queryByTestId('hint-announcement')).toBeNull()
+      expect(screen.getByTestId('board-announcer')).toHaveTextContent('开局，棋盘是空的')
+      expect(screen.getByTestId('board-announcer')).not.toHaveTextContent('提示')
+    })
   })
 })

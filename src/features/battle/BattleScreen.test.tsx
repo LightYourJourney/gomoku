@@ -253,3 +253,44 @@ describe('BattleScreen —— 确认弹窗的取消不碰 store', () => {
     }
   })
 })
+
+describe('BattleScreen —— 关掉终局弹窗后切页再回来', () => {
+  /*
+   * `resultDismissed` 原先是组件内 state：顶栏切到别的页面会卸载对战页，
+   * 切回来重新挂载，「已关掉」就丢了，弹窗又盖住棋盘。现在它跟着这一局放在 store 里。
+   */
+  it('卸载再挂载（等价于切页再回对战页）不再自动弹出', () => {
+    const first = setup(wonByBlack())
+    expect(screen.getByRole('dialog', { name: '本局结束' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '看看棋盘' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    first.unmount()
+    render(<BattleScreen sound={sound} />)
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('没关过就切页，回来仍然弹着', () => {
+    const first = setup(wonByBlack())
+    first.unmount()
+    render(<BattleScreen sound={sound} />)
+
+    expect(screen.getByRole('dialog', { name: '本局结束' })).toBeInTheDocument()
+  })
+
+  it('关掉之后悔棋再终局，弹窗重新出现', () => {
+    const won = wonByBlack()
+    setup(won)
+    fireEvent.click(screen.getByRole('button', { name: '看看棋盘' }))
+
+    act(() => {
+      useGameStore.setState({ game: createGame() })
+    })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    setGame(wonByBlack())
+
+    expect(screen.getByRole('dialog', { name: '本局结束' })).toBeInTheDocument()
+  })
+})

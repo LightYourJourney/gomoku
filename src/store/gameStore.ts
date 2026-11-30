@@ -104,6 +104,16 @@ export interface GameStore {
   readonly recordSaveState: RecordSaveState
   /** 这一局的棋谱存成了哪一条（seq）；null = 还没存或没存上。 */
   readonly recordedSeq: number | null
+  /**
+   * 玩家点「看看棋盘」关掉终局弹窗时的那一局。
+   *
+   * 记的是 `game` **对象本身**而不是一个布尔：`GameState` 不可变，落子 / 悔棋 / 认输 /
+   * 开新局 / 恢复存档 / 接管分支每一条都会产出新对象，于是「悔棋后再终局」「开新局后终局」
+   * 自然读成「没关过」，不需要在十来条路径上各写一遍复位。它住在 store 里而不是
+   * `BattleScreen` 的 state 里，是因为切到别的页面会卸载对战页——组件内 state 随之丢失，
+   * 切回来弹窗又盖住棋盘。刷新页面后重新弹出是既定设计（不持久化，KNOWN_ISSUES M-1）。
+   */
+  readonly resultDismissedFor: GameState | null
 
   newGame(options?: { mode?: GameMode; humanColor?: Player; difficulty?: Difficulty }): void
   /** 从棋谱前缀接管一局探索。校验失败时不修改当前对局。 */
@@ -137,9 +147,16 @@ export interface GameStore {
   requestAiMove(): void
   applyAiResponse(response: SearchResponse): void
   dismissAiError(): void
+  /** 记下「这一局的终局弹窗已被关掉」。对局还在进行时是空操作。 */
+  dismissResult(): void
   requestHint(): void
   applyHintResponse(response: SearchResponse): void
   clearHint(): void
+}
+
+/** 终局弹窗对当前这一局是不是已被关掉。见 `GameStore.resultDismissedFor`。 */
+export function isResultDismissed(state: Pick<GameStore, 'game' | 'resultDismissedFor'>): boolean {
+  return state.resultDismissedFor === state.game
 }
 
 /** 局面一变就要把提示整体清掉。 */
@@ -280,6 +297,7 @@ export function createGameStore(
       pendingRequestId: null,
       recordSaveState: 'idle',
       recordedSeq: null,
+      resultDismissedFor: null,
       ...HINT_CLEARED,
 
       newGame(options = {}) {
@@ -571,6 +589,12 @@ export function createGameStore(
 
       dismissAiError() {
         set({ aiError: null })
+      },
+
+      dismissResult() {
+        const { game } = get()
+        if (game.status === 'playing') return
+        set({ resultDismissedFor: game })
       },
 
       requestHint() {

@@ -16,7 +16,7 @@ import { cx } from '../../lib/cx'
 import { createStoneSound, type StoneSound } from '../../lib/sound'
 import { useFocusOnMount } from '../../lib/useFocusOnMount'
 import { useMediaQuery } from '../../lib/useMediaQuery'
-import { canHumanPlay, canUndo, resignerFor, shouldAiMove } from '../../store/gameStore'
+import { canHumanPlay, canUndo, isResultDismissed, resignerFor, shouldAiMove } from '../../store/gameStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useGameStore } from '../../store/useGameStore'
 import { AppHeader } from '../shell/AppHeader'
@@ -97,6 +97,8 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
   const setDifficulty = useGameStore((state) => state.setDifficulty)
   const retryAiMove = useGameStore((state) => state.retryAiMove)
   const dismissAiError = useGameStore((state) => state.dismissAiError)
+  const resultDismissed = useGameStore(isResultDismissed)
+  const dismissResult = useGameStore((state) => state.dismissResult)
   const hint = useGameStore((state) => state.hint)
   const hintUrgency = useGameStore((state) => state.hintUrgency)
   const hintConfidence = useGameStore((state) => state.hintConfidence)
@@ -134,13 +136,13 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
   const aiStuck = shouldAiMove({ game, mode, humanColor }) && !aiThinking
 
   // 对局结束时自动弹出结果弹窗；玩家关掉后不再自动弹，直到下一次分出胜负。
+  // 「已关掉」记在 store 里、随这一局走（`isResultDismissed`）：它原先是组件内 state，
+  // 切到别的页面再回来会丢，弹窗又盖住棋盘。
   // 在渲染期间调整状态而不是放进 effect：effect 里 setState 会白白多触发一轮渲染。
-  const [resultDismissed, setResultDismissed] = useState(false)
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null)
   const [seenStatus, setSeenStatus] = useState(game.status)
   if (game.status !== seenStatus) {
     setSeenStatus(game.status)
-    setResultDismissed(false)
     // 对局在别处结束了（AI 应手赢下、或引擎那手把局面走完），
     // 挂着的确认框问的已经是一局不存在的棋——收掉它，
     // 否则结果弹窗会叠在它上面，关掉之后底下还留着一个措辞过时的框。
@@ -375,7 +377,14 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
           />
         </div>
 
-        <BoardAnnouncer game={game} mode={mode} humanColor={humanColor} aiThinking={aiThinking} />
+        <BoardAnnouncer
+          game={game}
+          mode={mode}
+          humanColor={humanColor}
+          aiThinking={aiThinking}
+          hint={hint}
+          hintError={hintError}
+        />
 
         {/* 右栏：按信息优先级 —— 概要 → 提示 → 分析 → 棋谱 →（窄档的）设置 */}
         {/*
@@ -468,7 +477,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
         saveState={recordSaveState}
         // 终局后的「再来一局」直接开新局，不再问一次——已经结束了，没有可丢的东西
         onRestart={() => newGame()}
-        onClose={() => setResultDismissed(true)}
+        onClose={dismissResult}
         focusAfterClose={restartRef}
       />
     </div>

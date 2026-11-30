@@ -389,6 +389,21 @@ function AnalysisPanel({ store, engine, replay }: AnalysisPanelProps) {
   const selectedMoveIndex = cursor - 1
   const currentVerdict = belongsToThisGame ? state.verdicts.get(selectedMoveIndex) : undefined
 
+  /*
+   * 完成 / 失败时念给读屏听的那一句。只由**结果**决定（跑完的手数、亏损最大的一手、错误原因），
+   * 不含游标与进度：它在运行中为空、跑完才写入，拖动回放滑块也不改写它——
+   * 否则每跑一手、每动一步都会把整段重念一遍。
+   */
+  const announcement = (() => {
+    if (state.running) return ''
+    if (state.error !== null) return `这次分析没跑完：${state.error}`
+    if (!belongsToThisGame || verdicts.length === 0) return ''
+    const worst = topLosses[0]
+    const head = `分析完成，已完成 ${verdicts.length} / ${total} 手。`
+    if (worst === undefined) return `${head}这一局没有算出亏损的手。`
+    return `${head}亏损最大的是第 ${worst.moveIndex + 1} 手：实际 ${formatPoint(worst.move)}，引擎推荐 ${formatPoint(worst.engineMove)}，${verdictLabel(worst)}。`
+  })()
+
   return (
     <Panel title="引擎分析" bodyClassName="space-y-3">
       {/* 结论的出处必须写在最前面：换档位或预算，同一手的结论就可能不同 */}
@@ -527,6 +542,14 @@ function AnalysisPanel({ store, engine, replay }: AnalysisPanelProps) {
             })}
           </div>
         )}
+      </div>
+      {/*
+        常驻的播报节点（不是跑完才挂载：`role="status"` 随内容一起挂载时部分读屏不播报）。
+        焦点在上面的分析状态区里，只会读到「分析中…」；结论靠这里念出来。
+        分析状态区本身不做成 live region——它里面有每手一变的进度计数与整张榜单。
+      */}
+      <div role="status" aria-live="polite" data-testid="analysis-announcement" className="sr-only">
+        {announcement}
       </div>
     </Panel>
   )

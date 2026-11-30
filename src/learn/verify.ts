@@ -147,7 +147,7 @@ export function judgeMove(
       if (now() >= deadline) {
         return {
           ok: false,
-          reason: '这一手的取胜路线没算完（判题超时），没法确认对错。再落一次试试。',
+          reason: '这一手的取胜路线没算完（判题超时），没法确认对错。点「重试」再走一次。',
           inconclusive: true,
         }
       }

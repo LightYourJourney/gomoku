@@ -9,7 +9,6 @@ import { useLearnStore } from './store/learnStore'
 import { useNavigationStore } from './store/navigationStore'
 import { useThemeEffect } from './store/settingsStore'
 import { useFlushOnHide } from './lib/useFlushOnHide'
-import { ProgressPersistBanner } from './components/ProgressPersistBanner'
 import { shouldResumeAiAfterHashChange } from './features/sharing/hash'
 import { shareTokenFromHash } from './sharing/token'
 
@@ -49,8 +48,6 @@ export default function App() {
   const view = useNavigationStore((state) => state.route.page)
   const bootstrap = useLearnStore((state) => state.bootstrap)
   const flush = useLearnStore((state) => state.flush)
-  const persistState = useLearnStore((state) => state.persistState)
-  const retryPersist = useLearnStore((state) => state.retryPersist)
 
   const learnBootstrapped = useRef(false)
   useEffect(() => {
@@ -110,7 +107,6 @@ export default function App() {
        */
       className={ROOT_CLASS}
     >
-      <ProgressPersistBanner failed={persistState === 'failed'} onRetry={retryPersist} />
       {/* 以页面为 key：一页的分块没下来，换一页就重置，不连累别的页面。 */}
       <PageBoundary key={view}>
         <Suspense fallback={<PageLoading />}>

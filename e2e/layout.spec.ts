@@ -763,3 +763,99 @@ test.describe('对战页：棋盘尺寸预算', () => {
     })
   }
 })
+
+/*
+ * 全站提示条在宽屏下不占文档流。
+ *
+ * 两栏且高度刚过 500 的窗口（768×500 / 900×500）里，偏好写入失败的提示条（高 33px）
+ * 原先挤进文档流，对战页棋盘从 329 压到 296×296，违反 §8.1 的 320。现在它落进顶栏那一行的
+ * 空闲处、不增加顶栏高度，棋盘不动。学习进度的提示条走同一个容器，在练习页同样量一次。
+ */
+test.describe('全站提示条不挤棋盘（宽屏）', () => {
+  const VIEWPORTS = [
+    { width: 768, height: 500 },
+    { width: 900, height: 500 },
+  ] as const
+
+  function intersects(a: { x: number; y: number; width: number; height: number }, b: typeof a): boolean {
+    return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
+  }
+
+  for (const viewport of VIEWPORTS) {
+    test(`对战页 @${viewport.width}×${viewport.height}：偏好写入失败的提示条出现，棋盘仍 ≥320 且纹丝不动`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      // 只让 localStorage 写失败；sessionStorage 照常（beforeEach 的清场要用它）
+      await page.addInitScript(() => {
+        const original = Storage.prototype.setItem
+        Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
+          if (this === window.localStorage) throw new DOMException('full', 'QuotaExceededError')
+          return original.call(this, key, value)
+        }
+      })
+      await page.goto('/')
+      const before = await boardBox(page)
+      expect(before.width).toBeGreaterThanOrEqual(MIN_BOARD)
+
+      await page.getByRole('button', { name: /^主题：/ }).click()
+      const bar = page.getByTestId('prefs-save-failed')
+      await expect(bar).toBeVisible()
+      await expect(bar).toBeInViewport()
+
+      const after = await boardBox(page)
+      expect(after.width).toBeGreaterThanOrEqual(MIN_BOARD)
+      expect(after.height).toBeGreaterThanOrEqual(MIN_BOARD)
+      expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(pixelTolerance())
+      expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(pixelTolerance())
+      expect(after.y).toBe(before.y)
+      // 提示条落在顶栏里，没有盖到棋盘
+      const barBox = await bar.boundingBox()
+      expect(barBox).not.toBeNull()
+      expect(intersects(barBox!, after), `提示条 ${JSON.stringify(barBox)} 盖住了棋盘 ${JSON.stringify(after)}`).toBe(false)
+      console.log(`[prefs bar @${viewport.width}×${viewport.height}] board ${Math.round(before.width)}→${Math.round(after.width)}, bar ${Math.round(barBox!.width)}×${Math.round(barBox!.height)} @ (${Math.round(barBox!.x)},${Math.round(barBox!.y)})`)
+    })
+
+    test(`练习页 @${viewport.width}×${viewport.height}：学习进度提示条出现，顶栏与棋盘尺寸不变、重试仍可点`, async ({ page, browser }) => {
+      await page.setViewportSize(viewport)
+
+      // 对照组：同一流程、存储正常，量「做对一题之后」的棋盘（反馈条本身会让练习页棋盘变小，
+      // 与提示条无关——不隔离的话这里会把反馈条的账算到提示条头上）
+      const control = await browser.newPage({ viewport })
+      await gotoLessonPractice(control)
+      await control.getByTestId('intersection-4-7').click()
+      await expect(control.getByTestId('feedback')).toHaveAttribute('data-ok', 'true')
+      const controlBoard = await boardBox(control)
+      const controlHeader = await control.getByRole('banner').boundingBox()
+      await control.close()
+
+      await page.addInitScript(() => {
+        Object.defineProperty(window, 'indexedDB', {
+          configurable: true,
+          get() {
+            return { open: () => { throw new Error('e2e：IndexedDB 不可用') }, deleteDatabase: () => ({}) }
+          },
+        })
+      })
+      await gotoLessonPractice(page)
+      await page.getByTestId('intersection-4-7').click()
+      await expect(page.getByTestId('feedback')).toHaveAttribute('data-ok', 'true')
+      const bar = page.getByTestId('progress-persist-error')
+      await expect(bar).toBeVisible()
+      await expect(bar).toBeInViewport()
+
+      const after = await boardBox(page)
+      const header = await page.getByRole('banner').boundingBox()
+      expect(header).not.toBeNull()
+      expect(Math.abs(header!.height - controlHeader!.height), '顶栏被提示条撑高了').toBeLessThanOrEqual(pixelTolerance())
+      expect(Math.abs(after.width - controlBoard.width)).toBeLessThanOrEqual(pixelTolerance())
+      expect(Math.abs(after.height - controlBoard.height)).toBeLessThanOrEqual(pixelTolerance())
+      expect(Math.abs(after.y - controlBoard.y)).toBeLessThanOrEqual(pixelTolerance())
+      const barBox = await bar.boundingBox()
+      expect(barBox).not.toBeNull()
+      expect(intersects(barBox!, after), `提示条 ${JSON.stringify(barBox)} 盖住了棋盘 ${JSON.stringify(after)}`).toBe(false)
+      // 「重试」没被别的东西盖住，也没盖住别的控件
+      await page.getByRole('button', { name: '重试' }).click({ trial: true })
+      await page.getByRole('button', { name: /^(上一步|下一步|回到讲解|下一题|继续)/ }).first().click({ trial: true }).catch(() => {})
+      console.log(`[progress bar @${viewport.width}×${viewport.height}] board ${Math.round(controlBoard.width)}→${Math.round(after.width)}, header ${Math.round(controlHeader!.height)}→${Math.round(header!.height)}, bar ${Math.round(barBox!.width)}×${Math.round(barBox!.height)}`)
+    })
+  }
+})

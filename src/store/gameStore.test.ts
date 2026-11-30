@@ -11,6 +11,7 @@ import {
   canHumanPlay,
   canUndo,
   createGameStore,
+  isResultDismissed,
   shouldAiMove,
   undoPlies,
   type GameStore,
@@ -775,6 +776,84 @@ describe('newGame', () => {
 
     expect(state().difficulty).toBe('beginner')
     expect(state().game.moves).toHaveLength(1)
+  })
+})
+
+describe('终局弹窗的「已关掉」跟着这一局走（跨页面切换不丢）', () => {
+  /** 本地双人 9 手黑胜：黑走第 7 行，白走第 8 行。 */
+  function playToBlackWin(): void {
+    state().setMode('pvp')
+    for (let x = 7; x <= 11; x++) {
+      state().playHuman({ x, y: 7 })
+      if (x < 11) state().playHuman({ x, y: 8 })
+    }
+  }
+
+  it('没关过：不算已关掉', () => {
+    playToBlackWin()
+
+    expect(state().game.status).toBe('won')
+    expect(isResultDismissed(state())).toBe(false)
+  })
+
+  it('dismissResult 之后这一局算已关掉（BattleScreen 卸载重挂也读得到）', () => {
+    playToBlackWin()
+    state().dismissResult()
+
+    expect(isResultDismissed(state())).toBe(true)
+  })
+
+  it('对局还在进行时 dismissResult 是空操作，不会预先吞掉下一次终局弹窗', () => {
+    state().setMode('pvp')
+    state().dismissResult()
+    for (let x = 7; x <= 11; x++) {
+      state().playHuman({ x, y: 7 })
+      if (x < 11) state().playHuman({ x, y: 8 })
+    }
+
+    expect(state().game.status).toBe('won')
+    expect(isResultDismissed(state())).toBe(false)
+  })
+
+  it('悔棋后再终局要重新弹', () => {
+    playToBlackWin()
+    state().dismissResult()
+
+    state().undoMove()
+    expect(state().game.status).toBe('playing')
+    state().playHuman({ x: 11, y: 7 })
+
+    expect(state().game.status).toBe('won')
+    expect(isResultDismissed(state())).toBe(false)
+  })
+
+  it('开新局后再终局要重新弹', () => {
+    playToBlackWin()
+    state().dismissResult()
+
+    state().newGame()
+    playToBlackWin()
+
+    expect(state().game.status).toBe('won')
+    expect(isResultDismissed(state())).toBe(false)
+  })
+
+  it('恢复另一局已结束的存档也要弹（刷新后重新弹是既定设计）', () => {
+    playToBlackWin()
+    state().dismissResult()
+
+    state().restore({
+      schemaVersion: SCHEMA_VERSION,
+      moves: [{ x: 7, y: 7 }],
+      firstPlayer: BLACK,
+      mode: 'pvp',
+      humanColor: BLACK,
+      difficulty: 'easy',
+      resignedBy: WHITE,
+    })
+
+    expect(state().game.status).toBe('resigned')
+    expect(isResultDismissed(state())).toBe(false)
   })
 })
 

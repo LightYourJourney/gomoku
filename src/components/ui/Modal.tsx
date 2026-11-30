@@ -22,6 +22,10 @@ export interface ModalProps {
    * `'bottom'` 是给终局弹窗用的：它压在棋盘正中的时候，
    * 五颗获胜子里有两颗被盖住（H 列正好穿过棋盘中线，是几何必然）。
    * 贴到下沿之后棋盘的上半部分整个露出来，玩家不用先点「看看棋盘」才看得到连线。
+   *
+   * 贴下沿的弹窗**用紧凑间距**（`p-4` / 正文 `mt-2` / 页脚 `mt-3`，比居中那档矮 20px）：
+   * 获胜连线伸到棋盘下半部分时（探针的 H 列 8–12 行），高度 <900 的窗口里 188px 的弹窗
+   * 仍会压住最下面一颗（1024×768 压 18px、1280×800 压 11px）。每一像素都直接决定遮不遮子。
    */
   placement?: 'center' | 'bottom'
 }
@@ -174,6 +178,8 @@ export function Modal({
 
   if (!open) return null
 
+  const dock = placement === 'bottom'
+
   return createPortal(
     <div
       className={cx(
@@ -192,7 +198,8 @@ export function Modal({
         tabIndex={-1}
         className={cx(
           // 浮层用 shadow-overlay：它压在整页之上，比面板高一档
-          'w-full max-w-sm rounded-2xl border border-border bg-surface p-5 shadow-overlay outline-none',
+          'w-full max-w-sm rounded-2xl border border-border bg-surface shadow-overlay outline-none',
+          dock ? 'p-4' : 'p-5',
           /*
            * 限高 + 自己滚：遮罩是 `fixed inset-0` 且不滚，对话框比视口高时
            * （横屏手机 915×412 上的分支确认框）居中后上下都被裁掉，底部按钮
@@ -205,7 +212,7 @@ export function Modal({
         )}
       >
         <h2 className="text-lg font-semibold text-fg">{title}</h2>
-        <div id={bodyId} className="mt-3 text-body text-muted">
+        <div id={bodyId} className={cx('text-body text-muted', dock ? 'mt-2' : 'mt-3')}>
           {children}
         </div>
         {/*
@@ -213,7 +220,7 @@ export function Modal({
           用 DOM 顺序表达，不用 `flex-row-reverse`——反排会让 Tab 顺序与视觉顺序相反，
           键盘用户从右往左跳，看起来像界面错了。
         */}
-        {footer !== undefined && <div className="mt-5 flex gap-2">{footer}</div>}
+        {footer !== undefined && <div className={cx('flex gap-2', dock ? 'mt-3' : 'mt-5')}>{footer}</div>}
       </div>
     </div>,
     document.body,

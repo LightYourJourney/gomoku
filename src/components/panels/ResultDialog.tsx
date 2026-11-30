@@ -20,8 +20,12 @@ export interface ResultDialogProps {
 const SAVE_LABELS: Record<Exclude<RecordSaveState, 'idle'>, string> = {
   saving: '正在存入棋谱库…',
   saved: '这局已存入棋谱库',
-  // 与「没能保存这局」等长：终局弹窗的高度/宽度会直接影响它遮住几颗获胜子（探针 §7 会量）。
-  session: '已存入本次会话',
+  // 说清寿命：只在本次会话的内存里，刷新就没了。「已存入本次会话」七个字是探针
+  // （bench/ui.probe.mjs）等状态用的，必须原样保留。
+  // 必须**一行放得下**：终局弹窗的高度直接决定它遮住几颗获胜子（§12 第 7 条）——上一版 27 字
+  // 的长文案折成两行，在 1280 / 1440 / 1920 下遮住一颗。14 字 + 前面的「共 N 手。」在
+  // 最窄的 320 视口（内容宽 246px）也只占一行；`e2e/battle.spec.ts` 六档视口量着它。
+  session: '已存入本次会话，刷新后会丢失',
   failed: '没能保存这局',
   // 恢复的对局不会自动入库；查过库之后才敢这么说。
   absent: '这局不在棋谱库（恢复的对局不会自动入库）',
@@ -64,7 +68,7 @@ export function ResultDialog({
         {status.player !== null && <StoneDot player={status.player} size={20} />}
         <span className="text-base font-semibold text-fg">{status.label}</span>
       </div>
-      <p className="mt-2 text-xs text-faint">
+      <p className="mt-1 text-xs text-faint">
         共 {moves} 手。
         {saveState !== 'idle' && <> {SAVE_LABELS[saveState]}</>}
       </p>

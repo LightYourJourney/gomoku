@@ -152,6 +152,94 @@ test.describe('偏好写入失败的全站提示条', () => {
   }
 })
 
+/*
+ * 学习进度保存失败的提示条（`role="alert"`、带「重试」）原先由 `App` 渲染在根容器里、各页面之前，
+ * 是静态节点；顶栏是 sticky。390×844 下摘掉 indexedDB、做完一节课的练习触发失败后滚动 500，
+ * 提示条 top=-500，看不到。现在它和偏好失败提示条一起住在顶栏的 sticky 容器里。
+ * 1440×900 上它落进顶栏那一行的空闲处、不占文档流，所以不能引出横向溢出，也不能撑高顶栏。
+ */
+test.describe('学习进度保存失败的提示条', () => {
+  async function failIndexedDb(page: import('@playwright/test').Page): Promise<void> {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'indexedDB', {
+        configurable: true,
+        get() {
+          return { open: () => { throw new Error('e2e：IndexedDB 不可用') }, deleteDatabase: () => ({}) }
+        },
+      })
+    })
+  }
+
+  /**
+   * 做完第 1 课的练习（点对 E8），写进度时 indexedDB 已坏，于是触发保存失败。
+   * 返回点击之前的顶栏高度（那时还没有提示条），供「不撑高顶栏」对照。
+   */
+  async function completeFirstPractice(page: import('@playwright/test').Page): Promise<number> {
+    await page.goto('/')
+    await page.getByRole('button', { name: '教学', exact: true }).click()
+    await page.getByTestId('lesson-rules').click()
+    for (let i = 0; i < 2; i++) await page.getByRole('button', { name: '下一步' }).click()
+    await page.getByRole('button', { name: '进入练习 →' }).click()
+    const header = await page.getByRole('banner').boundingBox()
+    expect(header).not.toBeNull()
+    await page.getByTestId('intersection-4-7').click()
+    await expect(page.getByTestId('feedback')).toHaveAttribute('data-ok', 'true')
+    return header!.height
+  }
+
+  test('@390×844：触发失败后滚动，提示条仍吸在视口顶部', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await failIndexedDb(page)
+    await completeFirstPractice(page)
+
+    const bar = page.getByTestId('progress-persist-error')
+    await expect(bar).toBeVisible()
+    await expect(bar).toContainText('学习进度未能保存到本机')
+
+    const scrolled = await page.evaluate(() => {
+      window.scrollTo(0, 500)
+      return window.scrollY
+    })
+    // 窗口真的滚下去了——否则「在视口内」可能只是没滚动造成的假绿
+    expect(scrolled).toBeGreaterThan(0)
+
+    await expect(bar).toBeInViewport()
+    const top = await bar.evaluate((element) => element.getBoundingClientRect().top)
+    expect(top).toBeGreaterThanOrEqual(0)
+    await expect(page.getByRole('banner')).toBeInViewport()
+    // 「重试」仍然点得到
+    await page.getByRole('button', { name: '重试' }).click({ trial: true })
+  })
+
+  test('@1440×900：提示条不引出横向溢出，且落在顶栏那一行里、不撑高顶栏', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await failIndexedDb(page)
+    const headerBefore = await completeFirstPractice(page)
+
+    const bar = page.getByTestId('progress-persist-error')
+    await expect(bar).toBeVisible()
+    await expect(bar).toBeInViewport()
+
+    const overflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+      bodyScrollWidth: document.body.scrollWidth,
+    }))
+    expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth)
+    expect(overflow.bodyScrollWidth).toBeLessThanOrEqual(overflow.clientWidth)
+
+    const barBox = await bar.boundingBox()
+    const headerBox = await page.getByRole('banner').boundingBox()
+    expect(barBox).not.toBeNull()
+    expect(headerBox).not.toBeNull()
+    // 落在顶栏那一行里（不是顶栏下方多出来的一条），顶栏没有被撑高
+    expect(barBox!.y).toBeGreaterThanOrEqual(headerBox!.y)
+    expect(barBox!.y + barBox!.height).toBeLessThanOrEqual(headerBox!.y + headerBox!.height)
+    expect(Math.abs(headerBox!.height - headerBefore), '顶栏被提示条撑高了').toBeLessThanOrEqual(1)
+    await page.getByRole('button', { name: '重试' }).click({ trial: true })
+  })
+})
+
 /**
  * 三级提示用满之后「要提示」自我禁用：真浏览器会把焦点丢到 body。
  * 焦点应交给刚展开的提示文字；判错锁盘时那句「走上去试试」也要改口。

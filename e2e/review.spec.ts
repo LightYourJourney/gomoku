@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { REPLAY_STEP_MS } from '../src/store/replayStore'
+import { seedGameRecords } from './helpers/seed'
 
 /**
  * 等一段时间，用来证明「某件事没有发生」（没有遗留定时器在后台推进游标）。
@@ -440,3 +441,44 @@ test('棋谱库：下完的一局带时间；删除要二次确认，删掉之�
   await page.reload()
   await expect(page.getByText('还没有保存的对局')).toBeVisible()
 })
+
+/**
+ * 「删除后不能撤销」的警告原先渲染在整张列表上方：30 条记录里删第 20 条时，
+ * 它离正在确认的那一行约 1000px、在视口之外（焦点与 `aria-describedby` 是对的，读屏听得到，
+ * 明眼用户却看不到）。现在它长在那一行里。
+ */
+for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }] as const) {
+  test(`棋谱库 @${viewport.width}×${viewport.height}：30 条记录里删第 20 条，「不能撤销」警告就在这一行旁边、在视口内`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await seedGameRecords(
+      page,
+      Array.from({ length: 30 }, () => ({
+        schemaVersion: 1,
+        moves: NINE_MOVE_WIN.map(([x, y]) => ({ x, y })),
+        firstPlayer: 1,
+        mode: 'pvp',
+        humanColor: 1,
+        difficulty: 'easy',
+        resignedBy: null,
+      })),
+    )
+    await page.goto('/review')
+    await expect(page.getByTestId(/^record-/)).toHaveCount(30)
+
+    await page.getByRole('button', { name: /^删除棋谱：.*（第 20 条）$/ }).click()
+
+    const confirmButton = page.getByRole('button', { name: /^确认删除棋谱：.*（第 20 条）$/ })
+    await expect(confirmButton).toBeFocused()
+    const warning = page.getByText('删除后不能撤销')
+    await expect(warning).toHaveCount(1)
+    await expect(warning).toBeInViewport()
+    // 在这一行里：与「确认删除」同属一个 <li>
+    await expect(page.locator('li', { has: confirmButton }).getByText('删除后不能撤销')).toBeVisible()
+    // 视觉上紧贴这一行：垂直距离不超过一行高度的量级（原先在 1000px 之外）
+    const buttonBox = await confirmButton.boundingBox()
+    const warningBox = await warning.boundingBox()
+    expect(Math.abs(warningBox!.y - buttonBox!.y)).toBeLessThan(120)
+    // 读屏描述仍然挂在按钮上
+    await expect(confirmButton).toHaveAccessibleDescription(/不能撤销/)
+  })
+}

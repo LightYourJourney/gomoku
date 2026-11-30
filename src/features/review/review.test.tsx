@@ -258,6 +258,30 @@ describe('GameLibrary —— 时间、分批、删除（阶段 D）', () => {
     expect(screen.getByRole('button', { name: /^确认删除棋谱：/ })).toHaveAccessibleDescription(/不能撤销/)
   })
 
+  /*
+   * 警告原先渲染在整张列表上方：删第 20 条时它在视口外约 1000px，焦点与
+   * `aria-describedby` 是对的（读屏听得到），明眼用户却看不到「不能撤销」。
+   * 现在它长在正在确认的那一行里。
+   */
+  it('「不能撤销」的警告在正在确认的那一行里，不在列表上方', async () => {
+    const storage = memoryGameRecords()
+    for (let i = 0; i < 5; i++) await storage.put(nineMoveRecord())
+    render(<GameLibrary storage={storage} onOpen={vi.fn()} onStartBattle={vi.fn()} />)
+    await screen.findAllByTestId(/^record-/)
+
+    fireEvent.click(screen.getByRole('button', { name: /^删除棋谱：.*（第 4 条）$/ }))
+
+    const confirmButton = screen.getByRole('button', { name: /^确认删除棋谱：.*（第 4 条）$/ })
+    const row = confirmButton.closest('li')
+    expect(row).not.toBeNull()
+    const warning = screen.getByText(/删除后不能撤销/)
+    expect(row).toContainElement(warning)
+    // 与按钮的描述是同一个节点：视觉位置与读屏描述对得上
+    expect(confirmButton.getAttribute('aria-describedby')).toBe(warning.id)
+    // 只有这一行有，别的行没有
+    expect(screen.getAllByText(/删除后不能撤销/)).toHaveLength(1)
+  })
+
   /* `role="status"` 随内容一起挂载时部分读屏不播报：删除结果要填进一个早就在的播报区 */
   it('删除成功的提示写进常驻的播报区：删除之前它就在（空的）', async () => {
     const storage = memoryGameRecords()
@@ -574,6 +598,97 @@ describe('分析面板 —— 按钮卸载后焦点有处可去', () => {
 
     expect(document.activeElement).not.toBe(document.body)
     expect(document.activeElement).toBe(screen.getByTestId('analysis-state'))
+  })
+})
+
+describe('分析面板 —— 完成时读屏要听得到结论', () => {
+  /*
+   * 键盘按「开始分析」后焦点落在分析状态区，读屏只念到过「分析中…」；
+   * 结论出来时那块区域本身不是 live region，什么也不会再念。
+   * 现在用一个**常驻**的 polite 播报节点：运行中是空的，跑完才写入结论，
+   * 进度计数的每一次变化都不进它（否则每跑一手读一遍）。
+   */
+  it('常驻的 polite 播报节点：分析中为空，完成后念出结论', async () => {
+    const storage = memoryGameRecords()
+    await storage.put(nineMoveRecord())
+    const injectedAnalysis = createAnalysisStore()
+    render(
+      <ReviewScreen
+        storage={storage}
+        engine={scriptedEngine([])}
+        stores={{ replay: createReplayStore(), analysis: injectedAnalysis }}
+      />,
+    )
+    fireEvent.click((await screen.findAllByTestId(/^record-/))[0]!)
+
+    const announcer = await screen.findByTestId('analysis-announcement')
+    expect(announcer).toHaveAttribute('role', 'status')
+    expect(announcer).toHaveAttribute('aria-live', 'polite')
+    expect(announcer).toBeEmptyDOMElement()
+
+    fireEvent.click(await screen.findByRole('button', { name: '开始分析' }))
+    await waitFor(() => expect(injectedAnalysis.getState().running).toBe(false))
+
+    // 同一个节点（常驻，不是跑完才挂载——后者部分读屏不播报）
+    expect(screen.getByTestId('analysis-announcement')).toBe(announcer)
+    expect(announcer).toHaveTextContent(/分析完成/)
+    expect(announcer).toHaveTextContent(/已完成 9 \/ 9 手/)
+    expect(announcer).toHaveTextContent(/亏损最大的是第 \d+ 手/)
+  })
+
+  it('点「重新分析」后先清空，不把上一轮的结论留在播报区里', async () => {
+    const storage = memoryGameRecords()
+    await storage.put(nineMoveRecord())
+    const injectedAnalysis = createAnalysisStore()
+    render(
+      <ReviewScreen
+        storage={storage}
+        engine={scriptedEngine([])}
+        stores={{ replay: createReplayStore(), analysis: injectedAnalysis }}
+      />,
+    )
+    fireEvent.click((await screen.findAllByTestId(/^record-/))[0]!)
+    fireEvent.click(await screen.findByRole('button', { name: '开始分析' }))
+    await waitFor(() => expect(injectedAnalysis.getState().running).toBe(false))
+    expect(screen.getByTestId('analysis-announcement')).toHaveTextContent(/分析完成/)
+
+    act(() => {
+      injectedAnalysis.setState({ running: true })
+    })
+
+    expect(screen.getByTestId('analysis-announcement')).toBeEmptyDOMElement()
+  })
+
+  it('失败时念出原因', async () => {
+    const storage = memoryGameRecords()
+    await storage.put(nineMoveRecord())
+    render(<ReviewScreen storage={storage} engine={failingEngine()} />)
+    fireEvent.click((await screen.findAllByTestId(/^record-/))[0]!)
+    fireEvent.click(await screen.findByRole('button', { name: '开始分析' }))
+    await screen.findByRole('button', { name: '重新分析' })
+
+    expect(screen.getByTestId('analysis-announcement')).toHaveTextContent(/这次分析没跑完/)
+  })
+
+  it('游标移动不会改写播报内容（否则拖一下回放滑块就把整段结论重念一遍）', async () => {
+    const storage = memoryGameRecords()
+    await storage.put(nineMoveRecord())
+    const injectedAnalysis = createAnalysisStore()
+    render(
+      <ReviewScreen
+        storage={storage}
+        engine={scriptedEngine([])}
+        stores={{ replay: createReplayStore(), analysis: injectedAnalysis }}
+      />,
+    )
+    fireEvent.click((await screen.findAllByTestId(/^record-/))[0]!)
+    fireEvent.click(await screen.findByRole('button', { name: '开始分析' }))
+    await waitFor(() => expect(injectedAnalysis.getState().running).toBe(false))
+    const before = screen.getByTestId('analysis-announcement').textContent
+
+    fireEvent.change(screen.getByLabelText('回放手数'), { target: { value: '3' } })
+
+    expect(screen.getByTestId('analysis-announcement').textContent).toBe(before)
   })
 })
 

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { useLearnStore } from '../../store/learnStore'
 import { useNavigationStore } from '../../store/navigationStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import { AppHeader } from './AppHeader'
@@ -115,7 +116,7 @@ describe('AppHeader —— 偏好写入失败', () => {
    * 提示条长在顶栏下方：`AppHeader` 是四个页面与分享预览共用的那一份。
    * （SettingsPanel 里那行与它重复，已删；原先那两条断言改到这里。）
    */
-  it('写不进存储时顶栏下方出现一行可见提示，用 danger 色', () => {
+  it('写不进存储时顶栏里出现一行可见提示（窄屏另起一行），用 danger 色', () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('full', 'QuotaExceededError')
     })
@@ -130,8 +131,10 @@ describe('AppHeader —— 偏好写入失败', () => {
       expect(bar).toHaveTextContent('刷新后会恢复原样')
       expect(bar).toHaveClass('text-danger')
       expect(bar).toHaveAttribute('role', 'status')
-      // 在顶栏下方，不挤进顶栏那一行
-      expect(bar.closest('header')).toBeNull()
+      // 窄屏另起一整行（`order-last w-full`，在导航之下），不挤进品牌那一行；
+      // 宽屏落进顶栏那一行的空闲处（真实几何由 e2e 量）
+      expect(bar.closest('header')).not.toBeNull()
+      expect(screen.getByTestId('header-notices')).toHaveClass('order-last', 'w-full')
     } finally {
       setItem.mockRestore()
     }
@@ -152,7 +155,8 @@ describe('AppHeader —— 偏好写入失败', () => {
 
       const bar = screen.getByTestId('prefs-save-failed')
       const header = screen.getByRole('banner')
-      expect(bar.parentElement).toBe(header.parentElement)
+      // 提示条在顶栏的 sticky 容器里（中间隔着一层 `header-notices`），不在容器外
+      expect(header.parentElement).toContainElement(bar)
       expect(header.parentElement).toHaveClass('sticky')
       expect(header.parentElement).toHaveClass('top-0')
     } finally {
@@ -189,5 +193,88 @@ describe('AppHeader —— 偏好写入失败', () => {
     } finally {
       setItem.mockRestore()
     }
+  })
+})
+
+describe('AppHeader —— 提示条的布局（吸顶、宽屏不占文档流）', () => {
+  const learnInitial = useLearnStore.getState()
+  afterEach(() => {
+    useSettingsStore.setState({ persistFailed: false })
+    useLearnStore.setState({ persistState: 'idle', retryPersist: learnInitial.retryPersist })
+  })
+
+  /*
+   * 学习进度保存失败的提示条原先由 `App` 渲染在根容器里、各页面之前，是静态节点；
+   * 顶栏是 sticky。390×844 下滚动 500 后它的 top=-500，看不到。
+   * 现在它和偏好失败提示条一样长在顶栏的 sticky 容器里。
+   */
+  it('学习进度保存失败时，提示条与顶栏在同一个 sticky 容器里', () => {
+    useLearnStore.setState({ persistState: 'failed' })
+    render(<AppHeader />)
+
+    const bar = screen.getByTestId('progress-persist-error')
+    const header = screen.getByRole('banner')
+    expect(bar).toHaveAttribute('role', 'alert')
+    expect(header.parentElement).toContainElement(bar)
+    expect(header.parentElement).toHaveClass('sticky', 'top-0')
+  })
+
+  it('「重试」仍然接到 learnStore 的 retryPersist', () => {
+    const retry = vi.fn()
+    useLearnStore.setState({ persistState: 'failed', retryPersist: retry })
+    render(<AppHeader />)
+
+    fireEvent.click(screen.getByRole('button', { name: '重试' }))
+
+    expect(retry).toHaveBeenCalledOnce()
+  })
+
+  it('没失败时两条提示都不渲染', () => {
+    render(<AppHeader />)
+
+    expect(screen.queryByTestId('progress-persist-error')).toBeNull()
+    expect(screen.queryByTestId('prefs-save-failed')).toBeNull()
+  })
+
+  /*
+   * 两栏且高度刚过 500 的窗口（768×500 / 900×500）里，33px 的提示条挤进文档流，
+   * 棋盘从 329 掉到 296，违反 §8.1 的 320。宽屏下提示落进顶栏那一行的空闲处、不增加顶栏高度；
+   * 窄屏仍在顶栏里另起一行（占位吸顶）。真实几何由 e2e 量，这里钉住结构承诺。
+   * （试过「绝对定位悬在顶栏下沿」：盖住教学页工具栏右侧的「下一步」，点不到，放弃。）
+   */
+  it('两条提示共用顶栏里的一个容器：窄屏整行、宽屏占顶栏那一行的空闲处，不是绝对定位的悬浮层', () => {
+    // 只能真让写入失败：直接 setState({ persistFailed: true }) 会被 store 的持久化订阅立刻写成功、清掉
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    try {
+      useLearnStore.setState({ persistState: 'failed' })
+      render(<AppHeader />)
+      fireEvent.click(screen.getByRole('button', { name: /^主题：/ }))
+
+      const notices = screen.getByTestId('header-notices')
+      expect(screen.getByRole('banner')).toContainElement(notices)
+      expect(notices).toContainElement(screen.getByTestId('progress-persist-error'))
+      expect(notices).toContainElement(screen.getByTestId('prefs-save-failed'))
+      expect(notices).toHaveClass('order-last', 'w-full', 'wide-layout:order-none', 'wide-layout:flex-1')
+      expect(notices.className).not.toMatch(/absolute|fixed/)
+      // 同时出现时各只留一行，顶栏不被撑高
+      expect(screen.getByTestId('prefs-save-failed')).toHaveClass('wide-layout:line-clamp-1')
+    } finally {
+      setItem.mockRestore()
+    }
+  })
+
+  it('只有一条时最多两行', () => {
+    useLearnStore.setState({ persistState: 'failed' })
+    render(<AppHeader />)
+
+    expect(screen.getByTestId('progress-persist-error').firstElementChild).toHaveClass('wide-layout:line-clamp-2')
+  })
+
+  it('没有提示时容器不渲染（空的 flex 项在换行布局里也会多占一行间距）', () => {
+    render(<AppHeader />)
+
+    expect(screen.queryByTestId('header-notices')).toBeNull()
   })
 })
