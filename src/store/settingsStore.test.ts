@@ -193,3 +193,82 @@ describe('useSettingsStore —— 持久化的坏数据', () => {
     expect(state.soundEnabled).toBe(true)
   })
 })
+
+/*
+ * 2026-11-30 全量审查（真实浏览器实测）：两个标签页同时开着时偏好互相覆盖。
+ * A 页关掉「显示坐标」；B 页内存里还是旧值，随后切主题——`persist` 每次整份写三项，
+ * 于是把 A 刚改的那一项盖回去，A 刷新后坐标又开了。两页之间主题也不实时同步。
+ * 所有者裁定：写入时只覆盖这次改动的那一项，并监听 `storage` 事件跨页同步。
+ */
+describe('偏好 —— 多个标签页', () => {
+  const KEY = 'gomoku-lab:settings'
+  const otherTabWrites = (state: Record<string, unknown>): void => {
+    // 另一个标签页的写入：本页的 localStorage 变了，但本页的 store 不知道。
+    localStorage.setItem(KEY, JSON.stringify({ state }))
+  }
+
+  it('另一页改了别的偏好之后，本页改主题不把它盖回去', () => {
+    useSettingsStore.getState().setShowCoords(true)
+    otherTabWrites({ theme: 'system', showCoords: false, soundEnabled: true })
+
+    useSettingsStore.getState().setTheme('light')
+
+    const stored = JSON.parse(localStorage.getItem(KEY)!).state
+    expect(stored).toEqual({ theme: 'light', showCoords: false, soundEnabled: true })
+    // 本页内存也跟上了另一页的那一项，界面与存储一致。
+    expect(useSettingsStore.getState().showCoords).toBe(false)
+  })
+
+  it('另一页写进来的坏值不采纳：只取校验过得去的字段', () => {
+    useSettingsStore.getState().setSoundEnabled(true)
+    otherTabWrites({ theme: 'neon', showCoords: 'yes', soundEnabled: false })
+
+    useSettingsStore.getState().setShowCoords(false)
+
+    const state = useSettingsStore.getState()
+    expect(state.theme).not.toBe('neon')
+    expect(state.showCoords).toBe(false)
+    expect(state.soundEnabled).toBe(false)
+  })
+
+  it('收到 storage 事件：另一页改了偏好，本页立即跟上，且不回写', async () => {
+    useSettingsStore.getState().setTheme('light')
+    otherTabWrites({ theme: 'dark', showCoords: false, soundEnabled: false })
+    const setItem = vi.spyOn(Storage.prototype, 'setItem')
+    try {
+      window.dispatchEvent(new StorageEvent('storage', { key: KEY, storageArea: localStorage }))
+      await vi.waitFor(() => expect(useSettingsStore.getState().theme).toBe('dark'))
+      expect(useSettingsStore.getState().showCoords).toBe(false)
+      expect(useSettingsStore.getState().soundEnabled).toBe(false)
+      // 跟随对方的值不该再写一遍存储：两页互相回写会来回触发事件。
+      expect(setItem).not.toHaveBeenCalled()
+    } finally {
+      setItem.mockRestore()
+    }
+  })
+
+  it('本页写入一直失败时不拿存储里的旧值垫底：之前没存上的改动不被撤回', () => {
+    useSettingsStore.getState().setShowCoords(true)
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    try {
+      useSettingsStore.getState().setShowCoords(false)
+      expect(useSettingsStore.getState().persistFailed).toBe(true)
+      // 存储里还是 true；再改主题时若拿它垫底，刚关掉的坐标会自己开回来。
+      useSettingsStore.getState().setTheme('dark')
+      expect(useSettingsStore.getState().showCoords).toBe(false)
+    } finally {
+      setItem.mockRestore()
+      useSettingsStore.setState({ persistFailed: false })
+    }
+  })
+
+  it('别的键的 storage 事件不理会', async () => {
+    useSettingsStore.getState().setTheme('light')
+    otherTabWrites({ theme: 'dark', showCoords: true, soundEnabled: true })
+    window.dispatchEvent(new StorageEvent('storage', { key: 'gomoku-lab:session', storageArea: localStorage }))
+    await Promise.resolve()
+    expect(useSettingsStore.getState().theme).toBe('light')
+  })
+})

@@ -52,6 +52,35 @@ const guardedLocalStorage: StateStorage = {
   },
 }
 
+/** 逐字段校验一份读回来的偏好，只留合格的字段。水合（`merge`）与跨页同步共用。 */
+function validPreferences(persisted: unknown): Partial<PreferencesSnapshot> {
+  if (typeof persisted !== 'object' || persisted === null) return {}
+  const raw = persisted as Record<string, unknown>
+  return {
+    ...(isThemePreference(raw.theme) ? { theme: raw.theme } : {}),
+    ...(typeof raw.showCoords === 'boolean' ? { showCoords: raw.showCoords } : {}),
+    ...(typeof raw.soundEnabled === 'boolean' ? { soundEnabled: raw.soundEnabled } : {}),
+  }
+}
+
+/**
+ * 存储里**此刻**的偏好（可能是另一个标签页刚写的）。读不出来就是空对象。
+ *
+ * `persist` 每次 `set` 都把三项整份写回。两个标签页同时开着时，本页内存里的另外两项
+ * 可能已经过期——照写就把另一页刚改的那一项盖回去了（2026-11-30 实测：A 页关掉
+ * 「显示坐标」，B 页切主题，A 刷新后坐标又开了）。所以单项的 setter 先取存储里的
+ * 最新值垫底，再盖上自己这一项：写出去的是「对方的最新值 + 我这次的改动」。
+ */
+function storedPreferences(): Partial<PreferencesSnapshot> {
+  try {
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY)
+    if (raw === null) return {}
+    return validPreferences((JSON.parse(raw) as { state?: unknown }).state)
+  } catch {
+    return {}
+  }
+}
+
 export const useSettingsStore = create<SettingsStore>()(
   persist(
     (set, get) => ({
@@ -59,9 +88,13 @@ export const useSettingsStore = create<SettingsStore>()(
       showCoords: true,
       soundEnabled: true,
       persistFailed: false,
-      setTheme: (theme) => set({ theme }),
-      setShowCoords: (showCoords) => set({ showCoords }),
-      setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
+      // 写入一直失败时（`persistFailed`）不垫底：那时存储落后于本页内存，拿它垫底会把
+      // 之前没存上的改动撤回去。
+      setTheme: (theme) => set({ ...(get().persistFailed ? {} : storedPreferences()), theme }),
+      setShowCoords: (showCoords) =>
+        set({ ...(get().persistFailed ? {} : storedPreferences()), showCoords }),
+      setSoundEnabled: (soundEnabled) =>
+        set({ ...(get().persistFailed ? {} : storedPreferences()), soundEnabled }),
       restorePreferences(next) {
         const previous = {
           theme: get().theme,
@@ -109,21 +142,31 @@ export const useSettingsStore = create<SettingsStore>()(
        * 所有现有用户的设置重置——那是「改坏数据」，不是「修坏数据」。
        * 只加 `merge` 就够：它在每次水合时都会跑。
        */
-      merge: (persisted, current) => {
-        if (typeof persisted !== 'object' || persisted === null) return current
-
-        const raw = persisted as Record<string, unknown>
-        return {
-          ...current,
-          theme: isThemePreference(raw.theme) ? raw.theme : current.theme,
-          showCoords: typeof raw.showCoords === 'boolean' ? raw.showCoords : current.showCoords,
-          soundEnabled:
-            typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : current.soundEnabled,
-        }
-      },
+      merge: (persisted, current) => ({ ...current, ...validPreferences(persisted) }),
     },
   ),
 )
+
+/*
+ * 跨标签页同步：另一页改了偏好，本页立即跟上（主题也随之实时切换）。
+ *
+ * `storage` 事件只在**别的**标签页写入时触发，本页自己的写入不会收到，所以不会自激。
+ * 这里只把存储里合格的字段并进内存，**不回写**——两页互相回写会来回触发事件。
+ * 模块级注册而不是放进组件：偏好是全站状态，哪一页挂着都得同步。
+ */
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    // `key === null` 是整个存储被清空（`localStorage.clear()`）：没有新值可跟，保持现状。
+    if (event.key !== SETTINGS_STORAGE_KEY) return
+    const next = storedPreferences()
+    const current = useSettingsStore.getState()
+    const changed = (Object.keys(next) as Array<keyof PreferencesSnapshot>).some(
+      (key) => next[key] !== current[key],
+    )
+    // 走 `persist.rehydrate()`：它经 `merge` 校验后用底层的 set 并入，不经过写存储的那一层。
+    if (changed) void useSettingsStore.persist.rehydrate()
+  })
+}
 
 /**
  * 把主题偏好落到 <html> 上。
