@@ -30,7 +30,7 @@
     "tactics": "vitest run --config vitest.tactics.config.ts",
     "strength:bundle": "node bench/strength/bundle-engine.mjs",
     "ui:probe": "node bench/ui.probe.mjs",
-    "check:cycles": "madge --circular --extensions ts,tsx src",
+    "check:cycles": "madge --circular --extensions ts,tsx,mts,cts src",
     "check:deadcode": "knip --reporter compact",
     "check:dupes": "jscpd --config .jscpd.json",
     "bench:check": "yarn bench && node bench/gate.mjs",

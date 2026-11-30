@@ -65,8 +65,9 @@ jobs:
       # 报告放 playwright-report/（已 gitignore；test-results/ 每次跑会被清空，不能放那里）。
       #
       # **报告文件名决定期望条数**（quality/e2e-skips.mjs 的 EXPECTED_KEYS）：
-      #   e2e.json → tests.baseline.json 的 e2eTotal（214）
-      #   e2e-prod.json → e2eProdTotal（9）
+      #   e2e.json → tests.baseline.json 的 e2eTotal
+      #   e2e-prod.json → e2eProdTotal
+      # （具体条数以 quality/tests.baseline.json 的这些键为准，这里不抄数字，免得过期。）
       # 每份报告的条数必须精确等于对应基线值——`--grep` 只跑一条也会在这里红，
       # 不再只看「0 条真跑」。
       - run: yarn e2e --reporter=list,json
@@ -92,7 +93,7 @@ jobs:
       # 这里刻意不用 channel: chrome：跑的就是 Playwright 自带引擎。
       - run: yarn playwright install --with-deps firefox webkit
       # JSON 报告与 check:e2e-skips 的理由见 e2e job。
-      # 文件名固定为 e2e-browsers.json → 期望 e2eBrowsersTotal（22），条数必须精确一致。
+      # 文件名固定为 e2e-browsers.json → 期望 tests.baseline.json 的 e2eBrowsersTotal，条数必须精确一致。
       - run: yarn e2e:browsers --reporter=list,json
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/e2e-browsers.json
@@ -110,7 +111,7 @@ jobs:
       - run: yarn install --frozen-lockfile
       - uses: ./.github/actions/install-cjk-font
       - run: yarn playwright install --with-deps firefox webkit
-      # 文件名固定为 e2e-browsers-full.json → 期望 e2eBrowsersFullTotal（335），条数必须精确一致。
+      # 文件名固定为 e2e-browsers-full.json → 期望 tests.baseline.json 的 e2eBrowsersFullTotal，条数必须精确一致。
       - run: yarn e2e:browsers:full --reporter=list,json
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/e2e-browsers-full.json

@@ -14,6 +14,14 @@
  *      间接也要查：`learn → lib` 合法，但 `lib` 里有 React hook。
  *      纯逻辑层也不许有 `.tsx`：自动 JSX 运行时引入的 React 不是写出来的 import，图里看不见。
  *
+ *   3. 「把别的层整目录拉进来」的运行期写法（madge 看不见、tsc / oxlint 也不管）：
+ *      纯逻辑层（排除 ai/worker.ts、ai/browserEngine.ts 两个外壳的 `import.meta`）里出现任何 `import.meta`
+ *      （含 `import.meta.glob` / `globEager`、`new URL(…, import.meta.url)`）、裸 `require(...)`、`createRequire`
+ *      一律红；**所有**生产文件里的 `import.meta.glob` / `globEager`（以及对 `import.meta` 的动态 / 整体取用，
+ *      如 `const { glob } = import.meta`）也红——Vite 会把 glob 到的整个目录打进去，运行期绕开分层。
+ *      现状 src 里只有 `import.meta.env` 与 browserEngine 的 `import.meta.url`，没有合法的 glob 用法（2026-11-30 grep 确认）。
+ *      `.mts` / `.cts` 一律红（madge 的 fileExtensions 已含它们，图里看得见；文件本身的禁令在 no-ts-suppressions.mjs）。
+ *
  * 不查的：测试文件与 `src/test/`（组装场景时跨层是常态；被排除的文件连同指向它们的边都不进图，
  * 所以生产代码若 import 了 `src/test/` 下的东西，这里也看不见——那由 knip 与审查兜着）；
  * DOM 全局（`window`、`localStorage`……不是 import）由 `yarn lint` 守（`.oxlintrc.json` 的 `no-restricted-globals`，裁定 23），这里不查。
@@ -66,6 +74,10 @@ const TYPE_ONLY_ALLOWED = {
 }
 const ROOT_FILES = new Set(['App.tsx', 'main.tsx'])
 const PURE = ['core', 'ai', 'analysis', 'learn']
+/** 两个 Worker 外壳：唯一允许碰 `import.meta.url`（`new Worker(new URL(…, import.meta.url))`）的纯逻辑层文件。 */
+const WORKER_SHELLS = new Set(['ai/worker.ts', 'ai/browserEngine.ts'])
+/** TS 家族后缀：含 .mts / .cts，别让它们躲过解析与路径判断。 */
+const TS_EXT = /\.(?:[cm]?ts|tsx)$/
 /**
  * 纯逻辑层不许碰的 npm 包。除了 React / Zustand，还包括测试与渲染库：
  * `src/core` 里 `import { render } from '@testing-library/react'` 曾同时骗过
@@ -84,10 +96,10 @@ const FORBIDDEN_IN_PURE =
 const SKIPPABLE = [/\?raw$/, /^tailwindcss$/]
 
 const result = await madge(resolve(REPO, 'src'), {
-  fileExtensions: ['ts', 'tsx'],
+  fileExtensions: ['ts', 'tsx', 'mts', 'cts'],
   includeNpm: true,
   tsConfig: resolve(REPO, 'tsconfig.app.json'),
-  excludeRegExp: [/\.test\.tsx?$/, /^test\//, /\.css$/],
+  excludeRegExp: [/\.test\.[cm]?tsx?$/, /^test\//, /\.css$/],
 })
 const graph = result.obj()
 const problems = []
@@ -125,16 +137,24 @@ function escapesSrc(dep) {
 
 /** 条目（层名或子路径）是否覆盖 `src` 下的这个依赖文件。 */
 function entryCovers(entry, dep) {
-  const bare = dep.replace(/\.tsx?$/, '')
+  const bare = dep.replace(TS_EXT, '')
   return bare === entry || bare.startsWith(`${entry}/`)
 }
 
 /** 相对模块说明符解析到实际文件；解析不到返回 `undefined`。 */
 function resolveRelative(abs, spec) {
   const base = resolve(dirname(abs), spec)
-  return [base, `${base}.ts`, `${base}.tsx`, resolve(base, 'index.ts'), resolve(base, 'index.tsx')].find(
-    (candidate) => /\.tsx?$/.test(candidate) && existsSync(candidate),
-  )
+  return [
+    base,
+    `${base}.ts`,
+    `${base}.tsx`,
+    `${base}.mts`,
+    `${base}.cts`,
+    resolve(base, 'index.ts'),
+    resolve(base, 'index.tsx'),
+    resolve(base, 'index.mts'),
+    resolve(base, 'index.cts'),
+  ].find((candidate) => TS_EXT.test(candidate) && existsSync(candidate))
 }
 
 /**
@@ -249,6 +269,59 @@ for (const file of Object.keys(graph)) {
   }
 }
 
+/**
+ * 「把别的层整目录拉进来」的运行期写法：`import.meta.glob`、`new URL(…, import.meta.url)`、
+ * 裸 `require(...)`、`createRequire`。madge 只认 import 语句，这些在图里完全不可见；
+ * `tsc -p tsconfig.pure.json` 也拦不住（配一个 `interface ImportMeta` 的 .d.ts 就类型通过，
+ * 而 .d.ts 的禁令在 no-ts-suppressions.mjs）。返回 `[{ line, msg }]`。
+ *
+ * 范围：`import.meta.glob` / `globEager` 与对 `import.meta` 的动态 / 整体取用（`import.meta[x]`、
+ * `const { glob } = import.meta`、`(import.meta as any).glob`）——所有生产文件都判红；
+ * 其余（任何 `import.meta`、`require`、`createRequire`）只管纯逻辑层，
+ * 且 `import.meta` 对两个 Worker 外壳豁免（`new Worker(new URL('./worker.ts', import.meta.url))` 是它们的本职）。
+ */
+function loaderProblems(file, pure) {
+  const abs = resolve(SRC, file)
+  // setParentNodes=true：下面要看 import.meta 的父节点
+  const source = ts.createSourceFile(abs, readFileSync(abs, 'utf8'), ts.ScriptTarget.Latest, true)
+  const shell = WORKER_SHELLS.has(file)
+  const out = []
+  const add = (node, msg) =>
+    out.push({ line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1, msg })
+  const visit = (node) => {
+    if (ts.isMetaProperty(node) && node.keywordToken === ts.SyntaxKind.ImportKeyword) {
+      const parent = node.parent
+      let name = '<whole>'
+      if (ts.isPropertyAccessExpression(parent) && parent.expression === node) name = parent.name.text
+      else if (ts.isElementAccessExpression(parent) && parent.expression === node) {
+        name = ts.isStringLiteralLike(parent.argumentExpression) ? parent.argumentExpression.text : '<dynamic>'
+      }
+      if (name === 'glob' || name === 'globEager' || name === '<dynamic>' || name === '<whole>') {
+        add(node, `import.meta${name === 'glob' || name === 'globEager' ? `.${name}` : '（动态 / 整体取用，无法静态判定）'}：Vite 会把 glob 到的整个目录打进来，绕开分层`)
+      } else if (pure && !shell) {
+        add(node, `import.meta.${name}：纯逻辑层不碰 import.meta（含 new URL(…, import.meta.url)；只有 Worker 外壳豁免）`)
+      }
+    } else if (pure && ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'require') {
+      add(node, '裸 require(...)：绕开 import 图，madge 看不见')
+    } else if (pure && ts.isIdentifier(node) && node.text === 'createRequire') {
+      add(node, 'createRequire：绕开 import 图，madge 看不见')
+    } else if (pure && ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
+      add(node, 'import x = require(...)：绕开 import 图，madge 看不见')
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(source)
+  return out
+}
+
+for (const file of Object.keys(graph)) {
+  if (/\.[cm]ts$/.test(file)) problems.push(`src 下不许有 .mts / .cts：${file}（旧闸门的后缀盲区；改成 .ts）`)
+  const from = layerOf(file)
+  for (const { line, msg } of loaderProblems(file, from !== null && PURE.includes(from))) {
+    problems.push(`${file}:${line} ${msg}`)
+  }
+}
+
 let crossEdges = 0
 for (const [file, deps] of Object.entries(graph)) {
   const from = layerOf(file)
@@ -311,5 +384,5 @@ if (problems.length > 0) {
 }
 console.log(
   `✓ 依赖方向：${Object.keys(graph).length} 个生产文件、${crossEdges} 条跨层 import，均在允许表内；` +
-    '纯逻辑层不引入 React / Zustand / 测试渲染库（含字面量动态 import）',
+    '纯逻辑层不引入 React / Zustand / 测试渲染库（含字面量动态 import），无 import.meta / require / createRequire，全仓无 import.meta.glob',
 )

@@ -1540,11 +1540,6 @@ if (unknownStates.length > 0) {
   process.exit(2)
 }
 
-const server = await startDevServer()
-let browser
-const measurements = []
-let shot = 0
-
 /*
  * **别让一次手滑毁掉基线。**
  *
@@ -1552,6 +1547,10 @@ let shot = 0
  * 而基线一旦没了，「改好了没有」就没有对照物了，这是不可逆的损失。
  * 所以默认目录已存在量测报告时必须显式 `--force`，否则直接拒绝开跑。
  * 这道闸门是量出来的教训：光在文档里写「记得加 --out」挡不住手滑。
+ *
+ * **必须排在 `startDevServer()` 之前**：它拒绝时走 `process.exit(2)`，
+ * 若 dev server 已经 spawn，子进程会成孤儿、一直占着 5184，下次探针因端口被占而失败
+ * （实际发生过）。在起服务器之前拒绝，就没有子进程要收。
  */
 if (OUT_DIR.endsWith(`/${DEFAULT_DIR}`) && !process.argv.includes('--force')) {
   const existing = await readFile(resolve(OUT_DIR, 'measurements.json'), 'utf8').catch(() => null)
@@ -1564,6 +1563,27 @@ if (OUT_DIR.endsWith(`/${DEFAULT_DIR}`) && !process.argv.includes('--force')) {
     process.exit(2)
   }
 }
+
+const server = await startDevServer()
+/*
+ * **dev server 只有一个出口：`shutdown()`。**
+ *
+ * spawn 之后任何退出路径（正常结束、`finally`、`process.exit`、收到信号）都得把子进程收掉，
+ * 否则它成孤儿占着 5184，下一次探针就起不来。统一挂在 `'exit'` 上：无论谁调的 `process.exit`，
+ * 进程退出前都会同步走到这里（`child.kill` 是同步的）。信号默认会直接杀掉本进程而不触发
+ * `'exit'`，所以显式把它们转成 `process.exit`。spawn 之前的 `process.exit(2)`（端口被占、
+ * 找不到 vite、状态名打错、拒绝覆盖基线）没有子进程，本来就不需要收。
+ */
+function shutdown() {
+  if (server.exitCode === null && server.signalCode === null) server.kill('SIGTERM')
+}
+process.on('exit', shutdown)
+for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) {
+  process.once(signal, () => process.exit(code))
+}
+let browser
+const measurements = []
+let shot = 0
 
 try {
   await waitForServer(server)
@@ -1767,7 +1787,7 @@ try {
   throw error
 } finally {
   if (browser !== undefined) await browser.close()
-  server.kill('SIGTERM')
+  shutdown()
 }
 
 /**

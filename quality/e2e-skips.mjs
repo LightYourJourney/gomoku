@@ -17,6 +17,9 @@
  *   3. `status === 'skipped'`（test.skip / test.fixme / 运行期 `testInfo.skip()`）
  *      与 `expectedStatus !== 'passed'`（test.fail——判据反过来了，等于关掉）
  *      两者合计 ≤ `tests.baseline.json` 的 `e2eSkipped`。
+ *   4. **flaky 零容忍**：`stats.flaky > 0`，或逐条看到「重试之后才通过」的用例，一律红。
+ *      目前 Playwright 没配 `retries`；将来配了，重试才过的用例不会进「跳过」也不算失败，
+ *      只会悄悄计入总数——这里不给它留口子。
  *
  * 期望值按**文件名约定**从 tests.baseline.json 取（CI 的报告文件名是固定的）：
  *   e2e.json             → e2eTotal
@@ -101,6 +104,7 @@ function expectedFor(file) {
 
 const problems = []
 const offenders = []
+const flakyTests = []
 let ran = 0
 for (const file of files) {
   const report = await readJson(resolve(file), ' Playwright JSON 报告', '它是 `--reporter=list,json` + `PLAYWRIGHT_JSON_OUTPUT_FILE` 的产物。')
@@ -125,11 +129,23 @@ for (const file of files) {
     )
   }
 
+  // 判据 4：重试才过（flaky）一律红。将来有人给 Playwright 配 `retries`，
+  // 靠重试蒙混过关的用例只会进 stats.flaky、不算失败，也不算跳过——这里单独拦下。
+  if (stats.flaky > 0) {
+    problems.push(`${file}：${stats.flaky} 条用例重试后才通过（stats.flaky）——flaky 不是通过，先修稳定性`)
+  }
+
+  const flakyBefore = flakyTests.length
   let walkedAll = 0
   const visit = (suite) => {
     for (const spec of suite.specs ?? []) {
       for (const t of spec.tests ?? []) {
         walkedAll += 1
+        // 逐条再查一遍：stats 与逐条状态口径若不一致，也不会漏掉重试成功的用例。
+        const results = Array.isArray(t.results) ? t.results : []
+        if (t.status === 'flaky' || (t.status !== 'skipped' && results.length > 1 && results.at(-1)?.status === 'passed')) {
+          flakyTests.push(`${spec.file}:${spec.line} [${t.projectName}] ${spec.title}（重试 ${Math.max(results.length - 1, 1)} 次后通过）`)
+        }
         if (t.status === 'skipped' || t.expectedStatus !== 'passed') {
           const why = t.status === 'skipped' ? '跳过' : `预期 ${t.expectedStatus}`
           offenders.push(`${spec.file}:${spec.line} [${t.projectName}] ${spec.title}（${why}）`)
@@ -139,6 +155,11 @@ for (const file of files) {
     for (const child of suite.suites ?? []) visit(child)
   }
   report.suites.forEach(visit)
+  // stats.flaky 是 0、但逐条看到重试成功的：口径不一致，同样红（别让 stats 的统计口径成为口子）。
+  const flakyHere = flakyTests.length - flakyBefore
+  if (flakyHere > 0 && stats.flaky === 0) {
+    problems.push(`${file}：stats.flaky 为 0，但逐条发现 ${flakyHere} 条重试后才通过的用例——flaky 不是通过`)
+  }
   // 逐条走出来的总数不能和 stats 对不上：少了说明报告结构变了、走漏了（失败关闭）。
   if (walkedAll !== total) {
     problems.push(`${file}：stats 合计 ${total} 条，但逐条只数到 ${walkedAll} 条（报告结构变了？失败关闭）`)
@@ -155,6 +176,8 @@ if (problems.length > 0) {
   for (const p of problems) console.error(`  - ${p}`)
   for (const o of offenders.slice(0, 30)) console.error(`    ${o}`)
   if (offenders.length > 30) console.error(`    ……还有 ${offenders.length - 30} 条`)
+  for (const f of flakyTests.slice(0, 30)) console.error(`    [flaky] ${f}`)
+  if (flakyTests.length > 30) console.error(`    ……还有 ${flakyTests.length - 30} 条 flaky`)
   console.error('\n  跳用例就是把安全网改小。真要减，显式改 quality/tests.baseline.json 并在提交信息里写明为什么。')
   process.exit(1)
 }
