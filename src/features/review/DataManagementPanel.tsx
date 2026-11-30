@@ -35,6 +35,7 @@ import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
 import { Panel } from '../../components/ui/Panel'
 import { Switch } from '../../components/ui/Switch'
+import { cx } from '../../lib/cx'
 import { downloadJsonText, toJsonText } from './download'
 import { restoreImport, type RestoreOutcome, type SectionOutcome } from '../../persist/transfer/restore'
 
@@ -135,7 +136,18 @@ export function DataManagementPanel({
    * （实测「已导出 1 条。已导入 1 条…」）。新事件开始时清掉旧事件，
    * 播报区只保留最后一条。
    */
-  const [exportNotice, setExportNotice] = useState<string | null>(null)
+  const [exportNotice, setExportNoticeText] = useState<string | null>(null)
+  // 导出说明是不是一条**警告**（库读不出来、文件不完整）。普通说明是 muted。
+  const [exportWarn, setExportWarn] = useState(false)
+  const setExportNotice = (text: string | null, warn = false): void => {
+    setExportNoticeText(text)
+    setExportWarn(text !== null && warn)
+  }
+  /*
+   * 每报一次错换一个 key：同一句错误连报两次（同一个超大文件连选两次）时，
+   * `role="alert"` 的文本没变、节点也没换，读屏不会再念——换 key 让它重新挂载。
+   */
+  const [errorSeq, setErrorSeq] = useState(0)
   const [outcome, setOutcome] = useState<RestoreOutcome | null>(null)
   const [withProgress, setWithProgress] = useState(true)
   const [withPreferences, setWithPreferences] = useState(false)
@@ -144,6 +156,7 @@ export function DataManagementPanel({
 
   function fail(message: string): void {
     setError(message)
+    setErrorSeq((seq) => seq + 1)
     setOutcome(null)
     setExportNotice(null)
   }
@@ -325,25 +338,38 @@ export function DataManagementPanel({
     setExportNotice(null)
     setOutcome(null)
     try {
-      const { records, skipped, degraded: recordsDegraded } = await storage.list()
+      const { records, skipped, degraded: recordsDegraded, libraryUnreadable = false } = await storage.list()
       /*
-       * 降级**不拒绝导出**：列表里已经是能拿到的全部记录（存储整体不可用时是内存里那几条，
+       * 降级**不拒绝导出**：列表里已经是能拿到的全部记录（库读不出来时是内存里那几条，
        * 补写失败时是库里的加上内存里的）。拒绝只会让用户拿不到这些数据，而它们恰恰
        * 是关掉页面就没了的那部分；配额满时更糟——正需要先导出去腾空间。
-       * 改为照常导出，并在说明里写清「含只在本次会话里的记录」。空库仍走下面的空提示。
+       *
+       * 但「库读不出来」要单独说清（2026-11-30）：这时列表里**没有**库里原有的棋谱。
+       * 一条都没有时不能说「库是空的」（那是假话，库只是读不到）；有几条时导出它们，
+       * 并用警告写明这份文件不含库里原有的。
        */
       const { games, dropped } = exportableGames(records, skipped)
       if (games.length === 0) {
         fail(
-          dropped > 0
-            ? `没有可导出的完整棋谱；已跳过 ${dropped} 条损坏/未结束记录`
-            : '棋谱库是空的，没有可导出的棋谱',
+          libraryUnreadable
+            ? '现在读不到棋谱库（存储暂时不可用），没有可导出的内容。库里原有的棋谱不受影响，请稍后重试'
+            : dropped > 0
+              ? `没有可导出的完整棋谱；已跳过 ${dropped} 条损坏/未结束记录`
+              : '棋谱库是空的，没有可导出的棋谱',
         )
         return
       }
       if (!downloadIfRestorable(exportFilename('games', services.now), toBackupFile({ games }))) return
+      const skippedNote = dropped > 0 ? `，跳过 ${dropped} 条损坏/未结束记录` : ''
+      if (libraryUnreadable) {
+        setExportNotice(
+          `已导出 ${games.length} 条${skippedNote}。只含本次会话里的记录：库里原有的棋谱现在读不到，不在这份文件里。`,
+          true,
+        )
+        return
+      }
       setExportNotice(
-        `已导出 ${games.length} 条${recordsDegraded ? '（含只在本次会话里的记录，请尽快另存）' : ''}${dropped > 0 ? `，跳过 ${dropped} 条损坏/未结束记录` : ''}。`,
+        `已导出 ${games.length} 条${recordsDegraded ? '（含只在本次会话里的记录，请尽快另存）' : ''}${skippedNote}。`,
       )
     } catch (err) {
       fail(err instanceof Error ? err.message : String(err))
@@ -355,13 +381,22 @@ export function DataManagementPanel({
     setExportNotice(null)
     setOutcome(null)
     try {
-      const { records, skipped, degraded: recordsDegraded } = await storage.list()
+      const {
+        records,
+        skipped,
+        degraded: recordsDegraded,
+        libraryUnreadable: recordsUnreadable = false,
+      } = await storage.list()
       const progress = await services.loadProgress()
       const session = services.loadSession()
       const positionList = await positions.list()
       /*
        * 同上面导出的口径：降级不拒绝，导出手上有的全部，并在说明里逐个点明哪一段
        * 只含本次会话里的内容。备份里各段的形状不变，导入侧照常处理。
+       *
+       * 库读不出来时（所有者裁定，2026-11-30）：照常导出——里面还有进度、偏好、当前对局
+       * 与本次会话里的记录——但用**警告**写明它不含库里原有的棋谱 / 局面，别拿它当完整备份。
+       * 文件本身分不出「空」与「读不出来」，所以这句话不能省。
        */
       const { games, dropped } = exportableGames(records, skipped)
       const backup = toBackupFile({
@@ -372,12 +407,28 @@ export function DataManagementPanel({
         positions: positionList.records.map(backupPositionOf),
       })
       if (!downloadIfRestorable(exportFilename('backup', services.now), backup)) return
+      const positionsUnreadable = positionList.libraryUnreadable ?? false
+      const summary = `已导出 ${games.length} 条棋谱、${positionList.records.length} 个局面${dropped > 0 ? `；跳过 ${dropped} 条损坏/未结束记录` : ''}`
+      const unreadable = [recordsUnreadable ? '棋谱库' : null, positionsUnreadable ? '局面库' : null].filter(
+        (name): name is string => name !== null,
+      )
+      if (unreadable.length > 0) {
+        const missing = [recordsUnreadable ? '棋谱' : null, positionsUnreadable ? '局面' : null]
+          .filter((name): name is string => name !== null)
+          .join('与')
+        setExportNotice(
+          `${summary}。现在读不到${unreadable.join('与')}：这份备份不含库里原有的${missing}，不要拿它当完整备份，请稍后再备份一次。`,
+          true,
+        )
+        return
+      }
+      // 只在那一段真有记录时才说「含会话记录」：0 个局面却说「局面含……」是自相矛盾。
       const sessionNotes = [
-        recordsDegraded ? '棋谱含只在本次会话里的记录' : null,
-        positionList.degraded ? '局面含只在本次会话里的记录' : null,
+        recordsDegraded && games.length > 0 ? '棋谱含只在本次会话里的记录' : null,
+        positionList.degraded && positionList.records.length > 0 ? '局面含只在本次会话里的记录' : null,
       ].filter((note): note is string => note !== null)
       setExportNotice(
-        `已导出 ${games.length} 条棋谱、${positionList.records.length} 个局面${sessionNotes.length > 0 ? `（${sessionNotes.join('；')}，请尽快另存）` : ''}${dropped > 0 ? `；跳过 ${dropped} 条损坏/未结束记录` : ''}。`,
+        `${summary}${sessionNotes.length > 0 ? `（${sessionNotes.join('；')}，请尽快另存）` : ''}。`,
       )
     } catch (err) {
       fail(err instanceof Error ? err.message : String(err))
@@ -447,7 +498,7 @@ export function DataManagementPanel({
       )}
 
       {error !== null && (
-        <p role="alert" data-testid="import-error" className="text-xs text-danger">
+        <p key={errorSeq} role="alert" data-testid="import-error" className="text-xs text-danger">
           {error}
         </p>
       )}
@@ -458,7 +509,7 @@ export function DataManagementPanel({
       */}
       <div role="status" data-testid="data-status" className="flex flex-col gap-3 empty:absolute">
         {exportNotice !== null && (
-          <p data-testid="export-notice" className="text-xs text-muted">
+          <p data-testid="export-notice" className={cx('text-xs', exportWarn ? 'text-warn' : 'text-muted')}>
             {exportNotice}
           </p>
         )}

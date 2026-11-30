@@ -35,7 +35,13 @@ export interface PositionInput {
 
 export interface PositionList {
   readonly records: readonly SavedPosition[]
+  /** 列表里含只在本次会话里的记录（补写没完成，或整份列表来自内存兜底）。 */
   readonly degraded: boolean
+  /**
+   * 库本身读不出来：列表**只有**本次会话里存下的，库里原有的局面不在其中。
+   * 与 `degraded` 分开报——「空列表」在这时不等于「库是空的」，导出要据此如实说明。
+   */
+  readonly libraryUnreadable?: boolean
 }
 
 export interface SavePositionResult {
@@ -216,6 +222,8 @@ export function memoryPositions(degraded = false): PositionStorage {
       return {
         records: [...byId.values()].sort(sortPositions),
         degraded,
+        // 只有被 `fallbackToMemory()` 当兜底用时才谈得上「库读不出来」。
+        libraryUnreadable: degraded,
       }
     },
     async get(id) {
@@ -272,6 +280,7 @@ export function __setPositionsIndexedDbFactory(next: IDBFactory | null): void {
   memoryFallback = null
   drainedIds.clear()
   pendingReplaces.clear()
+  draining = null
   // 测试隔离：换工厂等于换一个存储会话，回填也要重新允许。
   backfillDone = false
   backfillPending = null
@@ -377,7 +386,22 @@ async function backfillContentKeys(db: IDBDatabase): Promise<void> {
  * 它就在同一个会话里消失了。按内容键去重：库里已有同一盘面就只记下对应关系。
  * 返回是否补写完；没补完时内存兜底原样保留，下一次列表再试。
  */
-async function drainFallback(): Promise<boolean> {
+let draining: Promise<boolean> | null = null
+
+/**
+ * 同一时刻只跑一趟补写。两个 `list()` 同时进来（编辑器与数据管理页各读一次）各补一遍的话，
+ * 第二趟的 add 会撞内容键的唯一索引、报「补写没完成」——记录其实一条没丢，降级提示却闪一下。
+ */
+function drainFallback(): Promise<boolean> {
+  if (draining === null) {
+    draining = drainFallbackOnce().finally(() => {
+      draining = null
+    })
+  }
+  return draining
+}
+
+async function drainFallbackOnce(): Promise<boolean> {
   if (memoryFallback === null) return true
   const pending = (await memoryFallback.list()).records
   let db: IDBDatabase
@@ -402,7 +426,14 @@ async function drainFallback(): Promise<boolean> {
           replaceTargetId === undefined
             ? null
             : await readPosition(db, (store) => store.get(replaceTargetId))
-        if (replaceTarget !== null) {
+        const duplicate = await readPosition(db, (store) => store.index(POSITIONS_CONTENT_INDEX).get(key))
+        /*
+         * 「覆盖原记录」只在不撞别的记录时做。降级期间把 A 改成了与库里 B 相同的盘面：
+         * 库正常时这次保存会被拒（「同一盘面已存在」），降级时它进了内存；这里若照旧覆盖 A，
+         * 会撞内容键的唯一索引、每次补写都失败——降级提示永不消失，那条编辑刷新后丢掉。
+         * 与库正常时同一口径：不动 A，落到下面「同一盘面已在库里」那一支。
+         */
+        if (replaceTarget !== null && (duplicate === null || duplicate.id === replaceTarget.id)) {
           // 编辑的是库里已有的那条：覆盖写回原记录（保留它的创建时间），不多出一条。
           await writeRecord(db, {
             ...positionPayload(input, replaceTarget.createdAt ?? record.createdAt ?? 0, record.updatedAt ?? 0),
@@ -410,7 +441,6 @@ async function drainFallback(): Promise<boolean> {
           })
           drainedIds.set(record.id, replaceTarget.id)
         } else {
-          const duplicate = await readPosition(db, (store) => store.index(POSITIONS_CONTENT_INDEX).get(key))
           if (duplicate !== null) {
             /*
              * 同一盘面已在库里（例如库里那条只差标题）。**把内存这份的标题与时间写上去**：
@@ -474,8 +504,21 @@ export const indexedDbPositions: PositionStorage = {
        * 用户也没法把它们导出去腾空间。按内容键去重：库里有同一盘面时以库里的为准。
        */
       const pending = memoryFallback === null ? [] : (await memoryFallback.list()).records
-      const seen = new Set(fromDb.map((record) => record.contentKey))
-      const records = [...fromDb, ...pending.filter((record) => !seen.has(record.contentKey))].sort(
+      /*
+       * 内存里那条是库里某条的**编辑版**（补写还没成功）时只列编辑版：两条都列，
+       * 用户看到的是「同一条局面的新旧两份」，而恢复后它们会合成一条。
+       * 内存里那条与库里**另一条**盘面相同时不列它（那个盘面已经在列表里了），
+       * 这种情况下它要替换的那条也照常列出——补写时不会去覆盖它。
+       */
+      const byKey = new Map(fromDb.map((record) => [record.contentKey, record.id] as const))
+      const shownPending = pending.filter((record) => {
+        const clash = byKey.get(record.contentKey)
+        return clash === undefined || clash === pendingReplaces.get(record.id)
+      })
+      const superseded = new Set(
+        shownPending.map((record) => pendingReplaces.get(record.id)).filter((id) => id !== undefined),
+      )
+      const records = [...fromDb.filter((record) => !superseded.has(record.id)), ...shownPending].sort(
         sortPositions,
       )
       // `degraded` 的含义：**列表里含只在本次会话里的记录**（或整份列表来自内存兜底）。

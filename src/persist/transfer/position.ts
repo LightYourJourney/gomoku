@@ -1,4 +1,4 @@
-import { createBoard } from '../../core/board'
+import { createBoard, idx, inBounds } from '../../core/board'
 import { applyMove, createGame } from '../../core/game'
 import type { Position, PositionProvenance } from '../../core/position'
 import { BOARD_SIZE, type Player, type Point } from '../../core/types'
@@ -60,7 +60,7 @@ export function toPositionFile(
   const stones: PositionStone[] = []
   for (let y = 0; y < BOARD_SIZE; y++) {
     for (let x = 0; x < BOARD_SIZE; x++) {
-      const cell = position.board[y * BOARD_SIZE + x]
+      const cell = position.board[idx(x, y)]
       if (cell === 1 || cell === 2) stones.push({ x, y, color: cell })
     }
   }
@@ -221,7 +221,7 @@ export function parsePositionText(text: string): PositionParseResult {
       errors.push(issue('invalid_field', `file.stones[${i}]`, '坐标必须是有限整数'))
       return { ok: false, errors, warnings }
     }
-    if (entry.x < 0 || entry.x >= 15 || entry.y < 0 || entry.y >= 15) {
+    if (!inBounds(entry.x, entry.y)) {
       errors.push(issue('invalid_field', `file.stones[${i}]`, '坐标越界'))
       return { ok: false, errors, warnings }
     }
@@ -235,7 +235,7 @@ export function parsePositionText(text: string): PositionParseResult {
       return { ok: false, errors, warnings }
     }
     seen.add(key)
-    board[entry.y * 15 + entry.x] = entry.color
+    board[idx(entry.x, entry.y)] = entry.color
   }
 
   let title: string | null = null

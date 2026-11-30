@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BLACK, WHITE, type Point } from '../../core/types'
 import { memoryGameRecords, type GameRecordInput } from '../../persist/gameRecords'
 import { memoryPositions } from '../../persist/positions'
+import { MAX_IMPORT_BYTES } from '../../persist/transfer/validate'
 import { EMPTY_PROGRESS, type LearningProgress } from '../../persist/progress'
 import { toBackupFile, toGameFile } from '../../persist/transfer/format'
 import type { PersistedSession } from '../../persist/storage'
@@ -432,13 +433,65 @@ describe('数据管理面板 · 导入', () => {
    * 拒绝会把用户手上那点只在会话里的数据也堵死（配额满时正是需要导出腾空间的时候），
    * 而备份里各段形状本来就能表达「这一段是空的」。诚实靠说明，不靠堵。
    */
-  it('局面库降级时仍生成完整备份，并在说明里写明局面段只来自本次会话', async () => {
+  /*
+   * 2026-11-30：`memoryPositions(true)` 是「局面库读不出来」时的兜底——列表只有本次会话里的，
+   * 库里原有的局面不在其中。所有者裁定：完整备份照常导出，但用警告色写明它不含库里原有的。
+   * （原先这条断言的是「局面含只在本次会话里的记录」，0 个局面时那句话自相矛盾。）
+   */
+  it('局面库读不出来时仍生成完整备份，并用警告写明不含库里原有的局面', async () => {
     render(
       <DataManagementPanel positions={memoryPositions(true)} storage={memoryGameRecords()} services={services()} onImported={vi.fn()} degraded={false} />,
     )
     fireEvent.click(screen.getByRole('button', { name: '完整备份' }))
-    expect(await screen.findByTestId('export-notice')).toHaveTextContent(/局面含只在本次会话里的记录/)
+    const notice = await screen.findByTestId('export-notice')
+    expect(notice).toHaveTextContent(/读不到局面库/)
+    expect(notice).toHaveTextContent(/不含库里原有的局面/)
+    expect(notice).toHaveTextContent(/不要拿它当完整备份/)
+    expect(notice).not.toHaveTextContent(/局面含只在本次会话里的记录/)
+    expect(notice.className).toContain('text-warn')
     expect(blobs).toHaveLength(1)
+  })
+
+  it('棋谱库读不出来且本次会话里一条都没有：不下载，也不说「库是空的」', async () => {
+    render(
+      <DataManagementPanel positions={memoryPositions()} storage={memoryGameRecords(true)} services={services()} onImported={vi.fn()} degraded />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '导出全部棋谱' }))
+    const error = await screen.findByTestId('import-error')
+    expect(error).toHaveTextContent(/读不到棋谱库/)
+    expect(error).not.toHaveTextContent('棋谱库是空的')
+    expect(blobs).toHaveLength(0)
+  })
+
+  it('棋谱库读不出来但本次会话里有记录：导出它们，并写明库里原有的不在文件里', async () => {
+    const storage = memoryGameRecords(true)
+    await storage.put(record())
+    render(
+      <DataManagementPanel positions={memoryPositions()} storage={storage} services={services()} onImported={vi.fn()} degraded />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '导出全部棋谱' }))
+    const notice = await screen.findByTestId('export-notice')
+    expect(notice).toHaveTextContent(/已导出 1 条/)
+    expect(notice).toHaveTextContent(/库里原有的棋谱现在读不到/)
+    expect(notice.className).toContain('text-warn')
+    expect(blobs).toHaveLength(1)
+  })
+
+  it('同一个超大文件连选两次：第二次也重新报一遍（提示节点换新，读屏才会再念）', async () => {
+    render(
+      <DataManagementPanel positions={memoryPositions()} storage={memoryGameRecords()} services={services()} onImported={vi.fn()} degraded={false} />,
+    )
+    const huge = new File(['x'], 'huge.json', { type: 'application/json' })
+    Object.defineProperty(huge, 'size', { value: MAX_IMPORT_BYTES + 1 })
+
+    fireEvent.change(screen.getByTestId('import-file'), { target: { files: [huge] } })
+    const first = await screen.findByTestId('import-error')
+    expect(first).toHaveTextContent('拒绝读取')
+
+    fireEvent.change(screen.getByTestId('import-file'), { target: { files: [huge] } })
+    const second = await screen.findByTestId('import-error')
+    expect(second).toHaveTextContent('拒绝读取')
+    expect(second).not.toBe(first)
   })
 
   it('棋谱库降级时照常导出屏幕上能看到的那些，并写明只来自本次会话', async () => {

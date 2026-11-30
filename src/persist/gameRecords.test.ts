@@ -11,7 +11,7 @@ import {
   __setGameRecordsIndexedDbFactory,
   type GameRecordInput,
 } from './gameRecords'
-import { DB_NAME, PROGRESS_STORE } from './schema'
+import { DB_NAME, PROGRESS_STORE, RECORDS_STORE as RECORDS_STORE_NAME } from './schema'
 import { recordContentKey } from './recordIdentity'
 
 /** 黑棋第 7 行五连、白棋下方散四子——第 9 手黑棋成五。 */
@@ -565,15 +565,20 @@ describe('棋谱库 —— 存储恢复后合并内存记录', () => {
     } as unknown as IDBFactory
 
     __setGameRecordsIndexedDbFactory(flaky)
-    const importMany = vi
-      .spyOn(indexedDbGameRecords, 'importMany')
-      .mockResolvedValue({ imported: 0, duplicates: 0, persisted: false, storage: 'failed' })
     try {
       await indexedDbGameRecords.put(winRecord())
-      const listed = await indexedDbGameRecords.list()
-      expect(listed.degraded).toBe(true)
+      // 补写不再走 `importMany`（2026-11-30 起是自己的一笔「写新 + 删旧」事务），
+      // 失败的注入点随之换成事务里的 add；断言不变。
+      const add = vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(() => {
+        throw new Error('QuotaExceededError')
+      })
+      try {
+        const listed = await indexedDbGameRecords.list()
+        expect(listed.degraded).toBe(true)
+      } finally {
+        add.mockRestore()
+      }
     } finally {
-      importMany.mockRestore()
       __setGameRecordsIndexedDbFactory(null)
     }
   })
@@ -895,6 +900,99 @@ describe('棋谱库 —— 补写之后的替换链与列表', () => {
     expect(after.records.map((record) => record.seq)).toEqual([second.record.seq])
     // 兜底号仍然能取到这条（补写后它改了库号）。
     expect((await indexedDbGameRecords.get(first.record.seq))?.seq).toBe(second.record.seq)
+  })
+
+  /*
+   * 2026-11-30 全量审查：`skipped` 用「读到的条数 − 列表条数」算，而列表里并进了
+   * 尚未补写的内存记录——补写失败时算出负数，库里真有损坏记录时还会被抵消成 0，
+   * 「有 N 条读不出来」的提示就被藏掉了。
+   */
+  it('补写失败时 skipped 仍只数库里读坏的条数，不被内存记录抵消', async () => {
+    // 库里别的用例可能留下过读不出来的记录（顶层的清库只删得掉读得出来的），先记基数。
+    const before = (await indexedDbGameRecords.list()).skipped
+    // 再放一条读得出、但过不了校验的记录；用完删掉，不留给后面的用例。
+    const badKey = await new Promise<IDBValidKey>((resolve, reject) => {
+      const open = real.open(DB_NAME)
+      open.onsuccess = () => {
+        const db = open.result
+        const tx = db.transaction(RECORDS_STORE_NAME, 'readwrite')
+        const add = tx.objectStore(RECORDS_STORE_NAME).add({ schemaVersion: 1, moves: '坏的' })
+        tx.oncomplete = () => {
+          db.close()
+          resolve(add.result)
+        }
+        tx.onerror = () => reject(new Error('seed failed'))
+      }
+      open.onerror = () => reject(new Error('open failed'))
+    })
+
+    down = true
+    await indexedDbGameRecords.put(resignRecord())
+    await indexedDbGameRecords.put(winRecord())
+    down = false
+
+    const add = vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(() => {
+      throw new Error('QuotaExceededError')
+    })
+    try {
+      const listed = await indexedDbGameRecords.list()
+      expect(listed.degraded).toBe(true)
+      expect(listed.records).toHaveLength(2)
+      expect(listed.skipped).toBe(before + 1)
+    } finally {
+      add.mockRestore()
+      await new Promise<void>((resolve, reject) => {
+        const open = real.open(DB_NAME)
+        open.onsuccess = () => {
+          const db = open.result
+          const tx = db.transaction(RECORDS_STORE_NAME, 'readwrite')
+          tx.objectStore(RECORDS_STORE_NAME).delete(badKey)
+          tx.oncomplete = () => {
+            db.close()
+            resolve()
+          }
+          tx.onerror = () => reject(new Error('cleanup failed'))
+        }
+        open.onerror = () => reject(new Error('open failed'))
+      })
+    }
+  })
+
+  /*
+   * 一局终局时已经进了库，随后存储不可用，「悔棋 → 再终局」的新一条只能进内存。
+   * 原先恢复补写后库里同一局有新旧两条（「宁可多一条」）；所有者裁定改为补写时在
+   * 同一个事务里写新删旧。
+   */
+  it('库里已有的一局，降级期间被替换：恢复补写后只剩新的那条', async () => {
+    const old = await indexedDbGameRecords.put(resignRecord())
+    expect(old.persisted).toBe(true)
+
+    down = true
+    const next = await saveGameReplacing(winRecord(), old.record.seq)
+    expect(next.persisted).toBe(false)
+    // 仍在降级：再悔棋再终局一次，替换的是内存里那条，「替换库里哪一条」要跟着走。
+    const again = await saveGameReplacing(resignRecord(), next.record.seq, { allowContentMatch: false })
+    expect(again.persisted).toBe(false)
+    const last = await saveGameReplacing(winRecord(), again.record.seq, { allowContentMatch: false })
+    down = false
+
+    const listed = await indexedDbGameRecords.list()
+    expect(listed.degraded).toBe(false)
+    expect(listed.records).toHaveLength(1)
+    expect(listed.records[0]!.moves).toHaveLength(winRecord().moves.length)
+    // 兜底号与被换掉的旧号都改道到新条（界面手里可能还握着旧号，例如 `/review/<旧号>`）。
+    expect((await indexedDbGameRecords.get(last.record.seq))?.seq).toBe(listed.records[0]!.seq)
+    expect((await indexedDbGameRecords.get(old.record.seq))?.seq).toBe(listed.records[0]!.seq)
+    expect(listed.records[0]!.seq).not.toBe(old.record.seq)
+  })
+
+  it('库读不出来时，列表如实标出「只有本次会话里的」', async () => {
+    down = true
+    const listed = await indexedDbGameRecords.list()
+    expect(listed.degraded).toBe(true)
+    expect(listed.libraryUnreadable).toBe(true)
+    down = false
+    expect((await indexedDbGameRecords.list()).libraryUnreadable ?? false).toBe(false)
   })
 
   it('补写失败（配额满）时，内存里那条照样出现在列表里，并如实标 degraded', async () => {

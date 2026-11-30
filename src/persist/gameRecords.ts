@@ -87,6 +87,11 @@ export interface GameRecordList {
   readonly degraded: boolean
   /** 读出来了、但没通过校验而被丢掉的条数。 */
   readonly skipped: number
+  /**
+   * 库本身读不出来：列表**只有**本次会话里存下的，库里原有的棋谱不在其中。
+   * 与 `degraded` 分开报——「空列表」在这时不等于「库是空的」，导出要据此如实说明。
+   */
+  readonly libraryUnreadable?: boolean
 }
 
 /**
@@ -240,6 +245,8 @@ export function memoryGameRecords(degraded = false): GameRecordsStorage {
         degraded,
         // 进出的校验是同一套，这里不会有读得出来却过不了校验的记录。
         skipped: 0,
+        // 只有被 `fallbackToMemory()` 当兜底用时才谈得上「库读不出来」。
+        libraryUnreadable: degraded,
       }
     },
     async get(seq) {
@@ -356,6 +363,7 @@ export function __setGameRecordsIndexedDbFactory(next: IDBFactory | null): void 
   memoryFallback = null
   // 换工厂等于换一个存储会话：旧的「兜底号 → 库号」对应关系在这里不再有意义。
   drainedSeqs.clear()
+  pendingSeqReplaces.clear()
 }
 
 /**
@@ -379,6 +387,77 @@ function openDatabase(): Promise<IDBDatabase> {
  * 下一次「悔棋重下再终局」就会按旧号找不到旧条，同一局在列表里两条。
  */
 const drainedSeqs = new Map<number, number>()
+/**
+ * 兜底号 → 它要替换的库号。
+ *
+ * 一局终局时已经进了库，随后存储不可用，「悔棋 → 再终局」的新一条只能进内存。
+ * 不记下「它替换谁」，恢复补写后库里同一局就有新旧两条。补写时在同一个事务里写新删旧。
+ */
+const pendingSeqReplaces = new Map<number, number>()
+
+/**
+ * 把内存兜底里的记录补写进库：按内容身份去重，并删掉它们各自要替换的旧条——
+ * **同一个事务**，要么都成、要么都不动。返回「兜底号 → 库号」。
+ */
+function drainIntoDatabase(pending: readonly GameRecord[]): Promise<Map<number, number>> {
+  return openDatabase().then(
+    (db) =>
+      new Promise<Map<number, number>>((resolve, reject) => {
+        const mapping = new Map<number, number>()
+        const tx = db.transaction(STORE, 'readwrite')
+        const store = tx.objectStore(STORE)
+        const all = store.getAll()
+        all.onsuccess = () => {
+          const existing = new Map<string, number>()
+          const validSeqs = new Set<number>()
+          for (const entry of all.result) {
+            const record = parseRecord(entry)
+            if (record === null) continue
+            validSeqs.add(record.seq)
+            existing.set(recordContentKey(record), record.seq)
+          }
+          for (const record of pending) {
+            const key = recordContentKey(record)
+            const target = pendingSeqReplaces.get(record.seq)
+            const dropOld = (keep: number): void => {
+              // 只删读得出来、且不是刚写进去那条的旧记录。
+              if (target !== undefined && target !== keep && validSeqs.has(target)) {
+                validSeqs.delete(target)
+                store.delete(target)
+              }
+            }
+            const already = existing.get(key)
+            if (already !== undefined) {
+              mapping.set(record.seq, already)
+              dropOld(already)
+              continue
+            }
+            const add = store.add({
+              ...createGameRecord({
+                moves: record.moves,
+                firstPlayer: record.firstPlayer,
+                mode: record.mode,
+                humanColor: record.humanColor,
+                difficulty: record.difficulty,
+                resignedBy: record.resignedBy,
+                createdAt: record.createdAt,
+              }),
+              schemaVersion: GAME_RECORDS_SCHEMA_VERSION,
+            })
+            add.onsuccess = () => {
+              const seq = Number(add.result)
+              mapping.set(record.seq, seq)
+              existing.set(key, seq)
+              dropOld(seq)
+            }
+          }
+        }
+        tx.oncomplete = () => resolve(mapping)
+        tx.onerror = () => reject(new Error('棋谱补写失败'))
+        tx.onabort = () => reject(new Error('棋谱补写被中止'))
+      }).finally(() => db.close()),
+  )
+}
 
 /** 任何一步失败都退到内存态，并让本次调用照常完成——绝不向上抛。 */
 function fallbackToMemory(): GameRecordsStorage {
@@ -412,30 +491,17 @@ export const indexedDbGameRecords: GameRecordsStorage = {
         const pending = await memoryFallback.list()
         pendingRecords = pending.records
         if (pending.records.length > 0) {
-          const imported = await indexedDbGameRecords.importMany(
-            pending.records.map((record) => ({
-              moves: record.moves,
-              firstPlayer: record.firstPlayer,
-              mode: record.mode,
-              humanColor: record.humanColor,
-              difficulty: record.difficulty,
-              resignedBy: record.resignedBy,
-              createdAt: record.createdAt,
-            })),
-          )
-          if (imported.storage === 'indexeddb') {
+          const mapping = await drainIntoDatabase(pending.records).catch(() => null)
+          if (mapping !== null) {
             memoryFallback = null
             raw = await withStore<unknown[]>('readonly', (store) => store.getAll())
             // 记下「兜底号 → 库号」：入库链下一次终局会拿兜底号当 `replacesSeq`。
-            const byKey = new Map(
-              raw
-                .map((entry) => parseRecord(entry))
-                .filter((record): record is GameRecord => record !== null)
-                .map((record) => [recordContentKey(record), record.seq] as const),
-            )
-            for (const record of pending.records) {
-              const seq = byKey.get(recordContentKey(record))
-              if (seq !== undefined) drainedSeqs.set(record.seq, seq)
+            for (const [from, to] of mapping) {
+              drainedSeqs.set(from, to)
+              // 被它换掉的那条旧记录的号也改道到新条：界面手里可能还握着旧号。
+              const replaced = pendingSeqReplaces.get(from)
+              if (replaced !== undefined && replaced !== to) drainedSeqs.set(replaced, to)
+              pendingSeqReplaces.delete(from)
             }
           } else {
             drainFailed = true
@@ -459,8 +525,9 @@ export const indexedDbGameRecords: GameRecordsStorage = {
         records: records.sort((a, b) => b.seq - a.seq),
         degraded: drainFailed,
         // 数一下有多少条**读出来了但没通过校验**——那是「下过棋却看不到」
-        // 的另一半原因，不能让它悄悄消失。
-        skipped: parsed.length - records.length,
+        // 的另一半原因，不能让它悄悄消失。只数库里的：`records` 里还并着尚未补写的
+        // 内存记录，拿它来减会算出负数，把真读坏的那几条抵消掉。
+        skipped: parsed.length - fromDb.length,
       }
     } catch {
       return fallbackToMemory().list()
@@ -506,6 +573,12 @@ export const indexedDbGameRecords: GameRecordsStorage = {
         replacesSeq: mapped,
         allowContentMatch: false,
       })
+      // 内存里那条若本来就要替换库里某一条，「替换谁」跟着新的这条走。
+      const carried = pendingSeqReplaces.get(mapped)
+      if (carried !== undefined) {
+        pendingSeqReplaces.delete(mapped)
+        pendingSeqReplaces.set(replaced.record.seq, carried)
+      }
       return { record: replaced.record, persisted: false }
     }
     const target = {
@@ -546,7 +619,10 @@ export const indexedDbGameRecords: GameRecordsStorage = {
       // 在内存里**替换**：兜底号与库号分属两个号段（`FALLBACK_SEQ_BASE`），库里的号在兜底里
       // 找不到、不会删错；指向兜底那条时（库整体不可用时的「终局 → 悔棋 → 再终局」）就替换它，
       // 否则同一局在列表里两条。
-      return fallbackToMemory().putReplacing(record, target)
+      const saved = await fallbackToMemory().putReplacing(record, target)
+      // 要替换的是**库里**的一条而库现在写不了：记下来，恢复补写时在同一个事务里写新删旧。
+      if (target.replacesSeq !== null) pendingSeqReplaces.set(saved.record.seq, target.replacesSeq)
+      return saved
     } finally {
       db?.close()
     }
@@ -612,7 +688,11 @@ export const indexedDbGameRecords: GameRecordsStorage = {
     // 吞掉异常再退内存的话（内存里本来就没有这条），界面会说「已删除」，刷新后它又回来了。
     // 兜底的号不许拿去删库：库恢复后同号的是另一局真实棋谱。
     const seq = drainedSeqs.get(requested) ?? requested
-    if (isFallbackSeq(seq)) return fallbackToMemory().delete(seq)
+    if (isFallbackSeq(seq)) {
+      // 删掉内存里那条：它「要替换库里哪一条」的约定随之作废，库里那条原样留着。
+      pendingSeqReplaces.delete(seq)
+      return fallbackToMemory().delete(seq)
+    }
     let db: IDBDatabase | null = null
     try {
       db = await openDatabase()

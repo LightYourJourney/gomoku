@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BLACK, WHITE } from '../core/types'
 import { DB_NAME, DB_VERSION, RECORDS_STORE, PROGRESS_STORE, POSITIONS_STORE, ensureSchema } from './schema'
 import {
@@ -642,6 +642,76 @@ describe('局面库 —— 降级期间编辑、多轮降级、只改标题', ()
     expect((await indexedDbPositions.get(firstInDb!.id))?.title).toBe('第一轮')
     expect((await indexedDbPositions.get(first.record.id))?.title).toBe('第一轮')
     expect((await indexedDbPositions.get(second.record.id))?.title).toBe('第二轮')
+  })
+
+  /*
+   * 2026-11-30 全量审查。库正常时把 A 改成与 B 相同的盘面会被拒（「同一盘面已存在」）；
+   * 降级期间这次保存进了内存，恢复后按「覆盖 A」补写会撞内容键的唯一索引——原先那次
+   * 失败被吞掉，下一次再试还是撞：`degraded` 永远是 true，那条编辑刷新后消失。
+   */
+  it('降级期间把 A 改成与库里 B 相同的盘面：补写不会永远失败，降级提示能恢复', async () => {
+    const a = await indexedDbPositions.save(record('A', 7), null, at(1_000))
+    const b = await indexedDbPositions.save(record('B', 3), null, at(1_000))
+
+    down = true
+    const edited = await indexedDbPositions.save(record('改成了 B 的盘面', 3), a.record.id, at(2_000))
+    expect(edited.persisted).toBe(false)
+    down = false
+
+    const first = await indexedDbPositions.list()
+    expect(first.degraded).toBe(false)
+    const second = await indexedDbPositions.list()
+    expect(second.degraded).toBe(false)
+    // 与库正常时同一口径：不覆盖 A；那个盘面已经是 B，标题按「同一盘面」的规则写到 B 上。
+    expect((await indexedDbPositions.get(a.record.id))?.title).toBe('A')
+    expect((await indexedDbPositions.get(b.record.id))?.title).toBe('改成了 B 的盘面')
+    expect(second.records).toHaveLength(2)
+    // 界面手里的兜底号指向那个盘面所在的记录。
+    expect((await indexedDbPositions.get(edited.record.id))?.id).toBe(b.record.id)
+  })
+
+  it('补写失败期间，列表里只出现编辑后的那条，不同时列出被它替换的旧记录', async () => {
+    const a = await indexedDbPositions.save(record('旧', 7), null, at(1_000))
+
+    down = true
+    await indexedDbPositions.save(record('新', 5), a.record.id, at(2_000))
+    down = false
+
+    // 库能读、但写不进去（配额满）：补写失败，列表 = 库里的 + 内存里的。
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+      throw new Error('QuotaExceededError')
+    })
+    try {
+      const listed = await indexedDbPositions.list()
+      expect(listed.degraded).toBe(true)
+      expect(listed.records.map((entry) => entry.title)).toEqual(['新'])
+    } finally {
+      put.mockRestore()
+    }
+
+    const after = await indexedDbPositions.list()
+    expect(after.degraded).toBe(false)
+    expect(after.records.map((entry) => entry.title)).toEqual(['新'])
+  })
+
+  it('两个 list() 同时补写：都不报降级，记录不重复', async () => {
+    down = true
+    await indexedDbPositions.save(record('会话里存的', 7), null, at(1_000))
+    down = false
+
+    const [x, y] = await Promise.all([indexedDbPositions.list(), indexedDbPositions.list()])
+    expect(x.degraded).toBe(false)
+    expect(y.degraded).toBe(false)
+    expect(y.records.map((entry) => entry.title)).toEqual(['会话里存的'])
+  })
+
+  it('库读不出来时，列表如实标出「只有本次会话里的」', async () => {
+    down = true
+    const listed = await indexedDbPositions.list()
+    expect(listed.degraded).toBe(true)
+    expect(listed.libraryUnreadable).toBe(true)
+    down = false
+    expect((await indexedDbPositions.list()).libraryUnreadable ?? false).toBe(false)
   })
 
   it('只改了标题：补写时把标题写上去，不按内容键判重丢掉', async () => {
