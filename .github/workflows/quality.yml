@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # 基线守卫要拿到比较点（这次推送之前的提交 / PR 的目标分支）
+          # 基线守卫（`yarn gates` 里的 check:baseline）要拿到上一个发布标签与其后的全部提交
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
@@ -42,15 +42,6 @@ jobs:
       - run: yarn test
       - run: yarn build
       - run: yarn gates
-      # 基线只许往严里改（2026-12-01 审查：调低基线没有任何检查会红）。只在 CI 跑——要有比较点。
-      # 新分支第一次推送没有 before，退到与 main 的分叉点；真要调低就在提交信息里写 [baseline-down]。
-      - name: 基线守卫
-        run: |
-          base="${{ github.event.pull_request.base.sha || github.event.before }}"
-          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
-            base="$(git merge-base origin/main HEAD)"
-          fi
-          node quality/baseline-guard.mjs "$base"
 
   e2e:
     runs-on: ubuntu-latest

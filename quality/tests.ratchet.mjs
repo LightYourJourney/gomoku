@@ -5,11 +5,15 @@
  * 为什么要有它：整套门禁里没有任何一处读测试条数——删掉一个 e2e 文件、给用例加个
  * `.skip`（`forbidOnly` 只拦 `.only`，拦不住 `.skip`），全绿。而那正是「安全网悄悄变小」。
  *
- * 四条判据：
- *   numTotalTests  ≥ 基线   删用例/删文件
- *   numPendingTests ≤ 基线  加 .skip
- *   numTodoTests    ≤ 基线  加 .todo
- *   e2e 总数        ≥ 基线  删 e2e 用例/文件
+ * 八条判据：
+ *   单测总数                    ≥ 基线   删用例/删文件
+ *   单测被跳过的（.skip）       ≤ 基线   加 .skip
+ *   单测待办的（.todo）         ≤ 基线   加 .todo
+ *   e2e 总数                    ≥ 基线   删 e2e 用例/文件
+ *   e2e:prod 总数               ≥ 基线   删 e2e:prod 用例/改配置
+ *   e2e:browsers 总数           ≥ 基线   删 e2e:browsers 用例/改配置
+ *   e2e:browsers:full 总数      ≥ 基线   删 e2e:browsers:full 用例/改配置
+ *   e2e 被跳过的（.skip/.fixme）≤ 基线   加跳过标记
  *
  * 用法：`yarn check:tests`。前提是刚跑过 `yarn test`（它落盘 vitest-report.json）。
  */

@@ -5,7 +5,7 @@
  * 规则出处是 `AGENTS.md` 的「硬性约束」与 `docs/ARCHITECTURE.md` 的「依赖方向」。
  * **改下面的允许表就是改分层**——先改 `ARCHITECTURE.md`，再改这里，提交信息写明。
  *
- * 两条判据：
+ * 四条判据：
  *   1. 跨层 import 必须在允许表里（键可以依赖值里的层或层下子路径；同层随意）；
  *      `TYPE_ONLY_ALLOWED` 里的目标只许 `import type` 引入。
  *      `src` 下不在表里的顶层目录或根文件一律红——新目录要显式归类，不能悄悄逃出门禁。
@@ -21,9 +21,12 @@
  *      如 `const { glob } = import.meta`）也红——Vite 会把 glob 到的整个目录打进去，运行期绕开分层。
  *      现状 src 里只有 `import.meta.env` 与 browserEngine 的 `import.meta.url`，没有合法的 glob 用法（2026-11-30 grep 确认）。
  *      `.mts` / `.cts` 一律红（madge 的 fileExtensions 已含它们，图里看得见；文件本身的禁令在 no-ts-suppressions.mjs）。
+ *      生产文件引入测试代码（`*.test.*`，含 `.test.js` 写法，或 `src/test/` 下的文件）一律红。
+ *   4. 纯逻辑层与 Worker 外壳的「暗门」：`Reflect`、以字符串提敏感名字、方括号里运行期拼出的键、
+ *      Worker 外壳里多余的 `self` / 类型断言 / `any`（见 `escapeHatchProblems` 上方的说明）。
  *
- * 不查的：测试文件与 `src/test/`（组装场景时跨层是常态；被排除的文件连同指向它们的边都不进图，
- * 所以生产代码若 import 了 `src/test/` 下的东西，这里也看不见——那由 knip 与审查兜着）；
+ * 不查的：测试文件与 `src/test/` 本身（组装场景时跨层是常态；被排除的文件连同指向它们的边都不进图，
+ * 生产文件指向它们的 import 由判据 3 单独按 AST 查）；
  * DOM 全局（`window`、`localStorage`……不是 import）由 `yarn lint` 守（`.oxlintrc.json` 的 `no-restricted-globals`，裁定 23），这里不查。
  *
  * 解析交给 madge（`check:cycles` 用的同一个解析器，含仅类型的 import）。madge 解析不了的
@@ -326,7 +329,9 @@ function loaderProblems(file, pure) {
     if (spec !== null) {
       const target = spec.startsWith('.') ? (resolveRelative(abs, spec) ?? resolve(dirname(abs), spec)) : spec
       const rel = target.startsWith(SRC + sep) ? target.slice(SRC.length + 1).split(sep).join('/') : target
-      if (/\.test(\.[cm]?tsx?)?$/.test(rel) || rel.startsWith('test/')) {
+      // 后缀也认 `.js` 一族：`from './leak.test.js'` 解析不到原样落到这里，Vite 照样把它解析成
+      // `.ts`（2026-12-01 第六次审查实测七道闸门全绿）。
+      if (/\.test(\.[cm]?[jt]sx?)?$/.test(rel) || rel.startsWith('test/')) {
         add(node, `生产文件引入测试代码：${spec}（测试文件不进依赖图、也不受 lint / 类型压制检查，不能拿来运送生产逻辑）`)
       }
     }
@@ -334,6 +339,166 @@ function loaderProblems(file, pure) {
   }
   visit(source)
   return out
+}
+
+/**
+ * 判据 4：纯逻辑层与 Worker 外壳的「暗门」——换个写法取到浏览器全局或 Function 构造器。
+ *
+ * oxlint 的 `no-restricted-globals` / `no-restricted-properties` 只认字面写法，2026-12-01 第六次审查
+ * 实测这些都能绕过：`Reflect.get(proto, 'constructor')`、`proto['construct' + 'or']`、
+ * `(globalThis as …)['local' + 'Storage']`、给 Worker 的 `self` 另起一个宽类型的别名再取存储。
+ * 所有者裁定（裁定 30）用 AST 做更强的检查，查的是**写法**，不看类型：
+ *   a. `Reflect` 一律红（对象上按名取值的万能钥匙）。
+ *   b. 敏感名字（`SENSITIVE_NAMES`：Function 构造器的几条路、浏览器存储 / 网络 / 全局对象）
+ *      不许以字符串出现——字面量、模板、`'a' + 'b'` 拼接、`['a','b'].join('')`、
+ *      `String.fromCharCode(…)` 都先常量折叠再比；点号取它们也红（`x.constructor`、`x.localStorage`）。
+ *   c. 方括号里的键若是「运行期拼出来的字符串」（带插值的模板、含字符串的 `+`、`join` / `String(…)`
+ *      这类返回字符串的调用）一律红：静态判定不了它取的是什么。数组下标、按变量查表
+ *      （`board[idx(x, y)]`、`table[key]`）照常放行。
+ *   d. Worker 外壳：`self` 只许出现在 `self as unknown as WorkerScope` 这一处；类型断言只许这一处；
+ *      不许 `any`；`WorkerScope` 只许声明 `onmessage` / `postMessage`。断言与 `any` 是把窄类型放宽、
+ *      再去取别的成员的唯一途径。
+ * 防的是「换个写法」，不是混淆器：把名字存进远处的变量再拼、从数据里读出来之类，仍靠审查。
+ */
+const SENSITIVE_NAMES = new Set([
+  'constructor', 'prototype', '__proto__', 'Function', 'eval', 'globalThis',
+  'localStorage', 'sessionStorage', 'indexedDB', 'caches', 'fetch', 'importScripts',
+  'XMLHttpRequest', 'WebSocket', 'navigator', 'document', 'opener',
+])
+const WORKER_SCOPE_MEMBERS = new Set(['onmessage', 'postMessage'])
+
+/** 能在编译期算出来的字符串值；算不出返回 null。 */
+function foldString(node) {
+  if (ts.isParenthesizedExpression(node)) return foldString(node.expression)
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text
+  if (ts.isNumericLiteral(node)) return node.text
+  if (ts.isTemplateExpression(node)) {
+    let out = node.head.text
+    for (const span of node.templateSpans) {
+      const part = foldString(span.expression)
+      if (part === null) return null
+      out += part + span.literal.text
+    }
+    return out
+  }
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    const left = foldString(node.left)
+    const right = foldString(node.right)
+    return left === null || right === null ? null : left + right
+  }
+  if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+    const { expression: target, name } = node.expression
+    if (name.text === 'join' && ts.isArrayLiteralExpression(target)) {
+      const parts = target.elements.map(foldString)
+      const sep = node.arguments[0] === undefined ? ',' : foldString(node.arguments[0])
+      return sep === null || parts.includes(null) ? null : parts.join(sep)
+    }
+    if (name.text === 'fromCharCode' && ts.isIdentifier(target) && target.text === 'String') {
+      const codes = node.arguments.map((arg) => (ts.isNumericLiteral(arg) ? Number(arg.text) : null))
+      return codes.includes(null) ? null : String.fromCharCode(...codes)
+    }
+  }
+  return null
+}
+
+/** 返回字符串的方法与函数（不看类型，只认名字）：`board[idx(x, y)]` 这类数字下标不在其列。 */
+const STRING_METHODS = new Set([
+  'join', 'concat', 'toString', 'toLowerCase', 'toUpperCase', 'replace', 'replaceAll', 'slice', 'substring',
+  'substr', 'trim', 'trimStart', 'trimEnd', 'padStart', 'padEnd', 'repeat', 'normalize', 'fromCharCode',
+  'fromCodePoint', 'at', 'charAt', 'raw',
+])
+const STRING_FUNCTIONS = new Set(['String', 'atob', 'decodeURIComponent', 'decodeURI', 'unescape'])
+
+/** 「运行期拼出来的字符串」：带插值的模板、含字符串的 `+`、返回字符串的调用。 */
+function isBuiltString(node) {
+  if (ts.isParenthesizedExpression(node)) return isBuiltString(node.expression)
+  if (ts.isTemplateExpression(node) || ts.isTaggedTemplateExpression(node)) return true
+  if (ts.isCallExpression(node)) {
+    const callee = node.expression
+    if (ts.isIdentifier(callee)) return STRING_FUNCTIONS.has(callee.text)
+    return ts.isPropertyAccessExpression(callee) && STRING_METHODS.has(callee.name.text)
+  }
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    const stringy = (side) =>
+      ts.isStringLiteral(side) || ts.isNoSubstitutionTemplateLiteral(side) || ts.isTemplateExpression(side) || isBuiltString(side)
+    return stringy(node.left) || stringy(node.right)
+  }
+  return false
+}
+
+/** 允许的那一处：`self as unknown as WorkerScope`。 */
+function isAllowedSelfCast(node) {
+  return (
+    ts.isAsExpression(node) &&
+    ts.isTypeReferenceNode(node.type) &&
+    ts.isIdentifier(node.type.typeName) &&
+    node.type.typeName.text === 'WorkerScope' &&
+    ts.isAsExpression(node.expression) &&
+    node.expression.type.kind === ts.SyntaxKind.UnknownKeyword &&
+    ts.isIdentifier(node.expression.expression) &&
+    node.expression.expression.text === 'self'
+  )
+}
+
+function escapeHatchProblems(file) {
+  const abs = resolve(SRC, file)
+  const source = ts.createSourceFile(abs, readFileSync(abs, 'utf8'), ts.ScriptTarget.Latest, true)
+  const shell = WORKER_SHELLS.has(file)
+  const out = []
+  const add = (node, msg) =>
+    out.push({ line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1, msg })
+  let selfCasts = 0
+  const visit = (node) => {
+    if (ts.isIdentifier(node) && node.text === 'Reflect') {
+      add(node, 'Reflect：按名取值的万能钥匙（Reflect.get(proto, \'constructor\') 就是 Function 构造器），纯逻辑层与 Worker 外壳不用')
+    }
+    if (ts.isPropertyAccessExpression(node) && SENSITIVE_NAMES.has(node.name.text)) {
+      add(node, `.${node.name.text}：纯逻辑层与 Worker 外壳不取这个成员（浏览器全局或 Function 构造器的入口）`)
+    }
+    if (
+      (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateExpression(node) ||
+        ts.isBinaryExpression(node) || ts.isCallExpression(node)) &&
+      !(node.parent !== undefined && foldString(node.parent) !== null && node.parent.kind !== ts.SyntaxKind.CallExpression && !ts.isPropertyAccessExpression(node.parent))
+    ) {
+      // 只在「最外层」那一个可折叠表达式上判，免得 'a' + 'b' 的两半各报一次。
+      const value = foldString(node)
+      if (value !== null && SENSITIVE_NAMES.has(value) && !ts.isImportDeclaration(node.parent) && !ts.isExportDeclaration(node.parent)) {
+        add(node, `字符串「${value}」：纯逻辑层与 Worker 外壳不以字符串形式提这个名字（换个写法取浏览器全局或 Function 构造器）`)
+      }
+    }
+    if (ts.isElementAccessExpression(node) && isBuiltString(node.argumentExpression) && foldString(node.argumentExpression) === null) {
+      add(node, '方括号里的键是运行期拼出来的字符串：静态判定不了取的是什么，纯逻辑层与 Worker 外壳不这样写')
+    }
+    if (shell) {
+      if (ts.isIdentifier(node) && node.text === 'self' && !(node.parent !== undefined && node.parent.parent !== undefined && isAllowedSelfCast(node.parent.parent))) {
+        add(node, 'self：Worker 外壳只许在 `self as unknown as WorkerScope` 这一处提它')
+      }
+      if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) {
+        if (isAllowedSelfCast(node)) selfCasts += 1
+        // 连写的 `x as unknown as T` 只报最外层那一个。
+        else if (!ts.isAsExpression(node.parent) && !ts.isTypeAssertionExpression(node.parent)) {
+          add(node, '类型断言：Worker 外壳只许 `self as unknown as WorkerScope` 这一处（断言是把窄类型放宽、再取别的成员的途径）')
+        }
+      }
+      if (node.kind === ts.SyntaxKind.AnyKeyword) add(node, 'any：Worker 外壳不许（同上，放宽类型就能取到任何成员）')
+      if (ts.isInterfaceDeclaration(node) && node.name.text === 'WorkerScope') {
+        for (const member of node.members) {
+          const name = member.name !== undefined && ts.isIdentifier(member.name) ? member.name.text : '<计算键>'
+          if (!WORKER_SCOPE_MEMBERS.has(name)) add(member, `WorkerScope 只许声明 onmessage / postMessage，多了 ${name}`)
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(source)
+  if (shell && selfCasts > 1) out.push({ line: 1, msg: `\`self as unknown as WorkerScope\` 出现了 ${selfCasts} 次，只许一处` })
+  return out
+}
+
+for (const file of Object.keys(graph)) {
+  const layer = layerOf(file)
+  if (layer === null || !PURE.includes(layer)) continue
+  for (const { line, msg } of escapeHatchProblems(file)) problems.push(`${file}:${line} ${msg}`)
 }
 
 for (const file of Object.keys(graph)) {
@@ -406,5 +571,6 @@ if (problems.length > 0) {
 }
 console.log(
   `✓ 依赖方向：${Object.keys(graph).length} 个生产文件、${crossEdges} 条跨层 import，均在允许表内；` +
-    '纯逻辑层不引入 React / Zustand / 测试渲染库（含字面量动态 import），无 import.meta / require / createRequire，全仓无 import.meta.glob',
+    '纯逻辑层不引入 React / Zustand / 测试渲染库（含字面量动态 import），无 import.meta / require / createRequire，全仓无 import.meta.glob；' +
+    '纯逻辑层与 Worker 外壳无 Reflect、敏感名字符串与运行期拼键，生产文件不引入测试代码',
 )
