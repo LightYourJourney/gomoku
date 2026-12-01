@@ -211,13 +211,17 @@ function isFallbackId(id: number): boolean {
  */
 let fallbackGeneration = 0
 
-export function memoryPositions(degraded = false): PositionStorage {
+/** 内存局面库。`count()` 是同步的：补写收尾要在同一个同步段里判「兜底空了没有」。 */
+export type MemoryPositions = PositionStorage & { readonly count: () => number }
+
+export function memoryPositions(degraded = false): MemoryPositions {
   const byId = new Map<number, SavedPosition>()
   // 当兜底用时从本代号段起数；单独使用（测试）时仍从 1 起。
   if (degraded) fallbackGeneration += 1
   let nextId = degraded ? FALLBACK_ID_BASE + fallbackGeneration * FALLBACK_ID_STRIDE : 1
 
   return {
+    count: () => byId.size,
     async list() {
       return {
         records: [...byId.values()].sort(sortPositions),
@@ -256,7 +260,7 @@ export function memoryPositions(degraded = false): PositionStorage {
 
 const STORE = POSITIONS_STORE
 let factory: IDBFactory | null = null
-let memoryFallback: PositionStorage | null = null
+let memoryFallback: MemoryPositions | null = null
 /**
  * 兜底号 → 补写回库后拿到的库号。界面（编辑器的「当前打开的那条」）手里握着的还是兜底号，
  * 补写之后 get / save / delete 照这张表改道到库里那条。
@@ -296,7 +300,7 @@ function openDatabase(): Promise<IDBDatabase> {
   })
 }
 
-function fallbackToMemory(): PositionStorage {
+function fallbackToMemory(): MemoryPositions {
   if (memoryFallback === null) memoryFallback = memoryPositions(true)
   return memoryFallback
 }
@@ -480,7 +484,12 @@ async function drainFallbackOnce(): Promise<boolean> {
   } finally {
     db.close()
   }
-  if (complete) memoryFallback = null
+  /*
+   * 兜底空了才放手。补写进行中另一笔保存可能刚好打开库失败、退进了同一个兜底（它在入口
+   * 等过 `settleDrain`，那时这一趟还没开始）：快照里的都出队了就整份丢掉，会把它一起丢了
+   * （2026-12-01 第六次审查）。它留着，下一次列表再补写。
+   */
+  if (complete && memoryFallback?.count() === 0) memoryFallback = null
   return complete
 }
 

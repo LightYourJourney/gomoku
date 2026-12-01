@@ -172,14 +172,15 @@ function parseProgress(value: unknown): LearningProgress | null {
    */
   const lastView = isView(raw.lastView) ? raw.lastView : 'battle'
 
+  // `lastVisited` 同理，只是「上次停在哪一课 / 哪一题」：认不出就当没有，不拿整条进度去换
+  // （原先整条判死，下一次保存把完成记录盖掉；2026-12-01 第六次审查）。
   let lastVisited: LearningProgress['lastVisited'] = null
-  if (raw.lastVisited !== null && raw.lastVisited !== undefined) {
-    if (typeof raw.lastVisited !== 'object') return null
+  if (typeof raw.lastVisited === 'object' && raw.lastVisited !== null) {
     const visited = raw.lastVisited as Record<string, unknown>
     const kind = visited.kind
-    if (kind !== 'lesson' && kind !== 'puzzle') return null
-    if (typeof visited.id !== 'string') return null
-    lastVisited = { kind, id: visited.id }
+    if ((kind === 'lesson' || kind === 'puzzle') && typeof visited.id === 'string') {
+      lastVisited = { kind, id: visited.id }
+    }
   }
 
   return {

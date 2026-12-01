@@ -44,6 +44,15 @@ describe('局面文件格式', () => {
     }
   })
 
+  // 2026-12-01 第六次审查：首尾空格原样带进库（编辑器保存时会去掉，两处口径不一）。
+  it('标题去掉首尾空白', () => {
+    const position = applyEdit(createPosition(), { x: 7, y: 7 }, 'black')
+    const file = { ...JSON.parse(JSON.stringify(toPositionFile(position, null, null))), title: '  天元  ' }
+    const parsed = parsePositionText(JSON.stringify(file))
+    if (!parsed.ok) throw new Error('应接受')
+    expect(parsed.title).toBe('天元')
+  })
+
   it('已知手顺可以证明可重放，并原样往返', () => {
     const loaded = positionFromReplay(NINE_MOVES, BLACK, 5)
     const parsed = parsePositionText(

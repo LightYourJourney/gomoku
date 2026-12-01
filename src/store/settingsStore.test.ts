@@ -298,6 +298,48 @@ describe('偏好 —— 多个标签页', () => {
     }
   })
 
+  /*
+   * 2026-12-01 第六次审查：写入失败期间本页既不跟随也不垫底，写入恢复后下一次改动把整份旧内存
+   * 写回去——另一页在这期间改的那一项被盖掉，另一页再跟随回来。只有本页没存上的那几项归本页。
+   */
+  function failOnce(change: () => void): void {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    try {
+      change()
+      expect(useSettingsStore.getState().persistFailed).toBe(true)
+    } finally {
+      setItem.mockRestore()
+    }
+  }
+
+  it('写入恢复后的下一次改动：本页没存上的那项留着，另一页这期间改的那项也不被盖掉', () => {
+    useSettingsStore.getState().setTheme('system')
+    useSettingsStore.getState().setShowCoords(true)
+    useSettingsStore.getState().setSoundEnabled(true)
+    failOnce(() => useSettingsStore.getState().setShowCoords(false))
+    // 存储腾出空间后，另一页改了主题（它那份里坐标还是开的）。
+    otherTabWrites({ theme: 'dark', showCoords: true, soundEnabled: true })
+
+    useSettingsStore.getState().setSoundEnabled(false)
+
+    expect(JSON.parse(localStorage.getItem(KEY)!).state).toEqual({ theme: 'dark', showCoords: false, soundEnabled: false })
+    expect(useSettingsStore.getState().theme).toBe('dark')
+    expect(useSettingsStore.getState().persistFailed).toBe(false)
+  })
+
+  it('写入失败期间收到另一页的改动：跟上本页没动过的那几项，本页没存上的那项不撤回', async () => {
+    useSettingsStore.getState().setTheme('system')
+    useSettingsStore.getState().setShowCoords(true)
+    failOnce(() => useSettingsStore.getState().setShowCoords(false))
+    otherTabWrites({ theme: 'dark', showCoords: true, soundEnabled: true })
+
+    window.dispatchEvent(new StorageEvent('storage', { key: KEY, storageArea: localStorage }))
+    await vi.waitFor(() => expect(useSettingsStore.getState().theme).toBe('dark'))
+    expect(useSettingsStore.getState().showCoords).toBe(false)
+  })
+
   it('别的键的 storage 事件不理会', async () => {
     useSettingsStore.getState().setTheme('light')
     otherTabWrites({ theme: 'dark', showCoords: true, soundEnabled: true })

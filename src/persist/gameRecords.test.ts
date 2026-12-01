@@ -1102,6 +1102,96 @@ describe('棋谱库 —— 补写之后的替换链与列表', () => {
     expect(saved.persisted).toBe(true)
   })
 
+  /*
+   * 2026-12-01 第六次审查：补写只等得住「用兜底号读改删」的调用。补写进行中另一笔写入
+   * 打开库失败、退进同一个内存兜底：补写成功后整份兜底被丢掉，这一笔跟着没了——
+   * 界面说「本次会话可用」，记录却已取不到。
+   */
+  it('补写进行中另一笔写入退进内存兜底：补写成功后它还在，下一次列表写进库', async () => {
+    down = true
+    await indexedDbGameRecords.put(resignRecord())
+    down = false
+
+    let late: ReturnType<typeof indexedDbGameRecords.put> | null = null
+    const add = IDBObjectStore.prototype.add
+    const spy = vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(function (
+      this: IDBObjectStore,
+      ...args: Parameters<IDBObjectStore['add']>
+    ) {
+      if (late === null) {
+        // 这一笔打开库那一刻库还打不开（恢复的边沿），补写那边已经拿到库了。
+        down = true
+        late = indexedDbGameRecords.put(winRecord())
+        down = false
+      }
+      return add.apply(this, args)
+    })
+    try {
+      await indexedDbGameRecords.list()
+    } finally {
+      spy.mockRestore()
+    }
+    const saved = await late!
+    expect(saved.persisted).toBe(false)
+    expect((await indexedDbGameRecords.get(saved.record.seq))?.moves).toHaveLength(FIVE_IN_NINE.length)
+
+    const listed = await indexedDbGameRecords.list()
+    expect(listed.degraded).toBe(false)
+    expect(listed.records.map((record) => record.moves.length).sort((a, b) => a - b)).toEqual([
+      1,
+      FIVE_IN_NINE.length,
+    ])
+  })
+
+  // 第六次审查：`get` / `delete` 入口的 `settleDrain` 撤掉后测试仍全绿（只钉了 putReplacing）。
+  it('补写进行中按兜底号读、删：等补写落定，读到库里那条、删掉库里那条', async () => {
+    down = true
+    const fallback = await indexedDbGameRecords.put(resignRecord())
+    down = false
+
+    let reading: ReturnType<typeof indexedDbGameRecords.get> | null = null
+    let deleting: ReturnType<typeof indexedDbGameRecords.delete> | null = null
+    const add = IDBObjectStore.prototype.add
+    const spy = vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(function (
+      this: IDBObjectStore,
+      ...args: Parameters<IDBObjectStore['add']>
+    ) {
+      reading ??= indexedDbGameRecords.get(fallback.record.seq)
+      deleting ??= indexedDbGameRecords.delete(fallback.record.seq)
+      return add.apply(this, args)
+    })
+    let drainedSeq: number
+    try {
+      drainedSeq = (await indexedDbGameRecords.list()).records[0]!.seq
+    } finally {
+      spy.mockRestore()
+    }
+    expect((await reading!)?.seq).toBe(drainedSeq)
+    expect((await deleting!).persisted).toBe(true)
+    expect((await indexedDbGameRecords.list()).records).toEqual([])
+  })
+
+  it('两次降级：第一次的兜底号跟着改道到最新那条', async () => {
+    down = true
+    const first = await saveGameReplacing(resignRecord(), null)
+    down = false
+    const drained = (await indexedDbGameRecords.list()).records[0]!
+    expect((await indexedDbGameRecords.get(first.record.seq))?.seq).toBe(drained.seq)
+
+    // 再次降级：入库链拿第一次的兜底号当 `replacesSeq`（悔棋重下成另一局）。
+    down = true
+    const second = await saveGameReplacing(winRecord(), first.record.seq)
+    expect(second.persisted).toBe(false)
+    down = false
+
+    const listed = await indexedDbGameRecords.list()
+    expect(listed.records).toHaveLength(1)
+    const latest = listed.records[0]!.seq
+    expect((await indexedDbGameRecords.get(second.record.seq))?.seq).toBe(latest)
+    expect((await indexedDbGameRecords.get(drained.seq))?.seq).toBe(latest)
+    expect((await indexedDbGameRecords.get(first.record.seq))?.seq).toBe(latest)
+  })
+
   afterEach(() => {
     down = false
     __setGameRecordsIndexedDbFactory(null)

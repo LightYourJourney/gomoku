@@ -51,6 +51,21 @@ function deps(overrides: Partial<RestoreDeps> = {}): RestoreDeps {
   }
 }
 
+// 2026-12-01 第六次审查：备份里没写标题（导出端把空标题写成 null）或标题全空格的局面，
+// 原先存成一条无名局面（编辑器下拉框里一行空白）。与编辑器保存同一口径。
+describe('restoreImport —— 局面标题', () => {
+  it('没有标题或全空格时存成「未命名局面」，有标题的去掉首尾空白', async () => {
+    const positions = memoryPositions()
+    const titled = (at: number, title: string | null): BackupPosition => ({ ...position(at), title })
+    await restoreImport(
+      backup({ positions: [titled(0, null), titled(1, '   '), titled(2, '  残局  ')] }),
+      deps({ positions }),
+    )
+    const titles = (await positions.list()).records.map((record) => record.title).sort()
+    expect(titles).toEqual(['未命名局面', '未命名局面', '残局'].sort())
+  })
+})
+
 describe('restoreImport —— 棋谱段', () => {
   it('写入抛错：整体失败、报原因，其余各段一律不碰', async () => {
     const d = deps({ records: { importMany: () => Promise.reject(new Error('库坏了')) } })

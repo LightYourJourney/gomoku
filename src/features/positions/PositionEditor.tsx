@@ -175,6 +175,7 @@ export function PositionEditor({
     if (saving) return
     setSaving(true)
     const epoch = selectionEpoch.current
+    const typed = title
     const clean = title.trim() === '' ? '未命名局面' : title.trim()
     let result
     try {
@@ -194,7 +195,8 @@ export function PositionEditor({
       setSavedId(result.record.id)
       setPicked(null)
       setConfirmDelete(false)
-      setTitle(result.record.title)
+      // 保存在飞时用户又改了名称：留着刚输入的，不拿保存结果冲掉。
+      setTitle((current) => (current === typed ? result.record.title : current))
     }
     try {
       const list = await positions.list()
@@ -224,6 +226,8 @@ export function PositionEditor({
       return
     }
     const target = selectedSaved
+    // 删除在飞时可能打开了别的局面：回来后只刷新列表，不清掉新打开的那条（2026-12-01 第六次审查）。
+    const epoch = selectionEpoch.current
     const result = await positions.delete(savedId)
     const name = target?.title ?? '局面'
     if (!result.deleted) {
@@ -234,12 +238,15 @@ export function PositionEditor({
     }
     const list = await positions.list()
     setSaved(list.records)
+    const stillOpen = selectionEpoch.current === epoch
     selectionEpoch.current += 1
-    setSavedId(null)
-    setPicked(null)
-    setConfirmDelete(false)
-    // 下拉框常驻，此刻就在 DOM 里，可以直接聚焦
-    savedSelectRef.current?.focus()
+    if (stillOpen) {
+      setSavedId(null)
+      setPicked(null)
+      setConfirmDelete(false)
+      // 下拉框常驻，此刻就在 DOM 里，可以直接聚焦
+      savedSelectRef.current?.focus()
+    }
     if (result.persisted) {
       flash(`已删除「${name}」`)
     } else {

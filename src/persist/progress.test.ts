@@ -252,6 +252,25 @@ describe('学习进度存储 —— 损坏数据', () => {
     expect(loaded.solvedPuzzles).toEqual(['win-h'])
     expect(loaded.lastView).toBe('battle')
   })
+
+  // 2026-12-01 第六次审查：`lastVisited` 也只是位置信息，认不出时原先整条判死，下一次保存把完成记录盖掉。
+  it('认不出的 lastVisited 只当没有，课程与题目记录照常保留、之后的保存不丢', async () => {
+    await writeRaw({
+      schemaVersion: PROGRESS_SCHEMA_VERSION,
+      completedLessons: ['rules', 'two'],
+      solvedPuzzles: ['win-h'],
+      lastVisited: { kind: 'drill', id: 'x' },
+      lastView: 'learn',
+    })
+
+    const loaded = await loadProgress()
+    expect(loaded.completedLessons).toEqual(['rules', 'two'])
+    expect(loaded.solvedPuzzles).toEqual(['win-h'])
+    expect(loaded.lastVisited).toBeNull()
+
+    await saveProgress({ ...EMPTY_PROGRESS, completedLessons: ['three'] })
+    expect((await loadProgress()).completedLessons).toEqual(['rules', 'two', 'three'])
+  })
 })
 
 describe('进度迁移框架', () => {

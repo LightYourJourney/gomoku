@@ -246,7 +246,7 @@ export function parsePositionText(text: string): PositionParseResult {
       return { ok: false, errors, warnings }
     }
     // 空串、全空格与没写同义：原样收下会存成一条无名局面（编辑器自己保存时会先 trim）。
-    title = parsed.title.trim() === '' ? null : parsed.title
+    title = parsed.title.trim() === '' ? null : parsed.title.trim()
   }
 
   const position = { board, nextPlayer: parsed.nextPlayer }

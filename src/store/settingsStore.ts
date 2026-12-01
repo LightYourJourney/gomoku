@@ -28,6 +28,17 @@ export interface SettingsStore {
 }
 
 /**
+ * 本页改过、却还没写进存储的那几项（写入失败期间攒下的）。
+ *
+ * 写入失败时存储落后于本页内存，但只落后在**这几项**上：其余各项存储里的才是最新的
+ * （可能是另一页刚改的）。垫底与跨页跟随都按项分：这几项归本页，其余归存储。
+ * 原先按整页的 `persistFailed` 一刀切——失败期间既不垫底也不跟随，写入恢复后下一次改动
+ * 把整份旧内存写回去，另一页这期间改的那一项被盖掉（2026-12-01 第六次审查）。
+ * 任何一次写成功都清空它：那一刻存储与本页内存一致。
+ */
+const unsaved = new Set<keyof PreferencesSnapshot>()
+
+/**
  * 写失败不往上抛的 localStorage。
  *
  * zustand 的 `persist` 在每次 `set` 之后**同步**调 `setItem`、不捕获异常：配额满时
@@ -45,6 +56,7 @@ const guardedLocalStorage: StateStorage = {
     } catch {
       failed = true
     }
+    if (!failed) unsaved.clear()
     // 只在状态真的翻转时 set：`set` 会再触发一次 `setItem`，不加这道判断就是死循环。
     if (useSettingsStore.getState().persistFailed !== failed) {
       useSettingsStore.setState({ persistFailed: failed })
@@ -64,7 +76,7 @@ function validPreferences(persisted: unknown): Partial<PreferencesSnapshot> {
 }
 
 /**
- * 存储里**此刻**的偏好（可能是另一个标签页刚写的）。读不出来就是空对象。
+ * 存储里**此刻**的偏好（可能是另一个标签页刚写的），去掉本页还没存上的那几项。读不出来就是空对象。
  *
  * `persist` 每次 `set` 都把三项整份写回。两个标签页同时开着时，本页内存里的另外两项
  * 可能已经过期——照写就把另一页刚改的那一项盖回去了（2026-11-30 实测：A 页关掉
@@ -72,13 +84,27 @@ function validPreferences(persisted: unknown): Partial<PreferencesSnapshot> {
  * 最新值垫底，再盖上自己这一项：写出去的是「对方的最新值 + 我这次的改动」。
  */
 function storedPreferences(): Partial<PreferencesSnapshot> {
+  let stored: Partial<PreferencesSnapshot>
   try {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY)
     if (raw === null) return {}
-    return validPreferences((JSON.parse(raw) as { state?: unknown }).state)
+    stored = validPreferences((JSON.parse(raw) as { state?: unknown }).state)
   } catch {
     return {}
   }
+  return Object.fromEntries(
+    Object.entries(stored).filter(([key]) => !unsaved.has(key as keyof PreferencesSnapshot)),
+  )
+}
+
+/** 改一项：先记成「本页的」，再拿存储里其余各项垫底写出去；写成功就清掉记号。 */
+function changeOne<K extends keyof PreferencesSnapshot>(
+  set: (partial: Partial<SettingsStore>) => void,
+  key: K,
+  value: PreferencesSnapshot[K],
+): void {
+  unsaved.add(key)
+  set({ ...storedPreferences(), [key]: value })
 }
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -88,13 +114,10 @@ export const useSettingsStore = create<SettingsStore>()(
       showCoords: true,
       soundEnabled: true,
       persistFailed: false,
-      // 写入一直失败时（`persistFailed`）不垫底：那时存储落后于本页内存，拿它垫底会把
-      // 之前没存上的改动撤回去。
-      setTheme: (theme) => set({ ...(get().persistFailed ? {} : storedPreferences()), theme }),
-      setShowCoords: (showCoords) =>
-        set({ ...(get().persistFailed ? {} : storedPreferences()), showCoords }),
-      setSoundEnabled: (soundEnabled) =>
-        set({ ...(get().persistFailed ? {} : storedPreferences()), soundEnabled }),
+      // 写入失败期间没存上的那几项不拿存储垫底（`unsaved`）：存储在那几项上落后于本页。
+      setTheme: (theme) => changeOne(set, 'theme', theme),
+      setShowCoords: (showCoords) => changeOne(set, 'showCoords', showCoords),
+      setSoundEnabled: (soundEnabled) => changeOne(set, 'soundEnabled', soundEnabled),
       restorePreferences(next) {
         const previous = {
           theme: get().theme,
@@ -159,15 +182,17 @@ if (typeof window !== 'undefined') {
     // `key === null` 是整个存储被清空（`localStorage.clear()`）：没有新值可跟，保持现状。
     if (event.key !== SETTINGS_STORAGE_KEY) return
     const current = useSettingsStore.getState()
-    // 本页写不进存储（`persistFailed`）时，存储已落后于本页内存：跟随会把本页没存上的改动
-    // 撤回（与 setter 此时不垫底同一口径）。本页按自己的内存继续，写入恢复后再同步。
-    if (current.persistFailed) return
+    // 只跟随本页没动过的那几项：本页写入失败期间没存上的改动（`unsaved`）不被撤回。
     const next = storedPreferences()
     const changed = (Object.keys(next) as Array<keyof PreferencesSnapshot>).some(
       (key) => next[key] !== current[key],
     )
-    // 走 `persist.rehydrate()`：它经 `merge` 校验后用底层的 set 并入，不经过写存储的那一层。
-    if (changed) void useSettingsStore.persist.rehydrate()
+    if (!changed) return
+    // 本页没有欠账：走 `persist.rehydrate()`，它经 `merge` 校验后用底层的 set 并入，不经过写存储
+    // 的那一层（两页互相回写会来回触发事件）。有欠账时要把「对方的 + 本页没存上的」写出去，
+    // 写成功欠账就清了；对方收到这次写入时它自己没有欠账，只跟随、不回写，不会来回。
+    if (unsaved.size === 0) void useSettingsStore.persist.rehydrate()
+    else useSettingsStore.setState(next)
   })
 }
 

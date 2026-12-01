@@ -8,6 +8,7 @@ import { memoryGameRecords } from '../../persist/gameRecords'
 import { inputFromPosition, memoryPositions } from '../../persist/positions'
 import { applyEdit, createPosition } from '../../core/position'
 import { MAX_IMPORT_BYTES } from '../../persist/transfer/validate'
+import { toPositionFile } from '../../persist/transfer/position'
 import { FALLBACK_WARNING } from '../../lib/confidence-labels'
 import { PositionEditor } from './PositionEditor'
 
@@ -558,4 +559,133 @@ it('保存在飞时打开了另一条：回来后不把选择改回原来那条�
   await waitFor(() => expect(screen.getByRole('button', { name: '保存局面' })).not.toHaveAttribute('aria-disabled'))
   expect((await base.get(a.id))?.cells).toEqual(a.cells)
   expect((await base.get(b.id))?.cells).not.toEqual(b.cells)
+})
+
+/*
+ * 2026-12-01 第六次审查：选择代次只在「打开」那条路径上被测试钉着。删除自己在飞时打开别的局面，
+ * 删除回来无条件清掉选择——下拉框空了、标题却是 B，再保存就多出一条 B。另两条换选择的路径
+ * （载入棋谱、导入文件）撤掉代次自增测试仍绿；保存在飞时改的标题被保存结果冲掉。
+ */
+describe('PositionEditor —— 读写在飞时换了当前局面', () => {
+  async function twoSaved() {
+    const base = memoryPositions()
+    const clock = () => 1
+    const a = (await base.save(inputFromPosition(applyEdit(createPosition(), { x: 7, y: 7 }, 'black'), 'A', null), null, clock)).record
+    const b = (await base.save(inputFromPosition(applyEdit(createPosition(), { x: 3, y: 3 }, 'black'), 'B', null), null, clock)).record
+    return { base, a, b }
+  }
+  const open = (id: number) => {
+    fireEvent.change(screen.getByLabelText('打开已保存局面'), { target: { value: String(id) } })
+    fireEvent.click(screen.getByRole('button', { name: '打开' }))
+  }
+  /** 第一次保存挂起，直到调用返回的 release；之后的保存照常。 */
+  function holdFirstSave(base: ReturnType<typeof memoryPositions>) {
+    let release: (() => void) | null = null
+    const positions = {
+      ...base,
+      save: (input: Parameters<typeof base.save>[0], id: number | null, now: () => number) =>
+        new Promise<Awaited<ReturnType<typeof base.save>>>((resolve) => {
+          if (release === null) release = () => resolve(base.save(input, id, now))
+          else resolve(base.save(input, id, now))
+        }),
+    }
+    return { positions, release: () => release!() }
+  }
+  const saveSettled = () =>
+    waitFor(() => expect(screen.getByRole('button', { name: '保存局面' })).not.toHaveAttribute('aria-disabled'))
+
+  it('删除在飞时打开了另一条：回来后选择仍是新打开的那条，再保存改的是它、不多出一条', async () => {
+    const { base, a, b } = await twoSaved()
+    let release: (() => void) | null = null
+    const positions = {
+      ...base,
+      delete: (id: number) =>
+        new Promise<Awaited<ReturnType<typeof base.delete>>>((resolve) => {
+          release = () => resolve(base.delete(id))
+        }),
+    }
+    setup({ positions })
+    await screen.findByRole('option', { name: 'B' })
+
+    open(a.id)
+    fireEvent.click(screen.getByRole('button', { name: '删除已保存局面' }))
+    fireEvent.click(screen.getByRole('button', { name: '确认删除' }))
+    open(b.id)
+    release!()
+    await waitFor(() => expect(screen.queryByRole('option', { name: 'A' })).not.toBeInTheDocument())
+
+    expect(screen.getByLabelText('打开已保存局面')).toHaveValue(String(b.id))
+    expect(screen.getByRole('button', { name: '删除已保存局面' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('intersection-4-4'))
+    fireEvent.click(screen.getByRole('button', { name: '保存局面' }))
+    await saveSettled()
+    const list = (await base.list()).records
+    expect(list).toHaveLength(1)
+    expect(list[0]!.id).toBe(b.id)
+    expect(list[0]!.cells).not.toEqual(b.cells)
+  })
+
+  it('保存在飞时载入了棋谱某一手：回来后不把选择改回原来那条', async () => {
+    const { base, a } = await twoSaved()
+    const records = memoryGameRecords()
+    await records.put({
+      moves: [{ x: 7, y: 7 }, { x: 7, y: 8 }, { x: 8, y: 8 }],
+      firstPlayer: BLACK,
+      mode: 'pvp',
+      humanColor: BLACK,
+      difficulty: 'easy',
+      resignedBy: null,
+    })
+    const held = holdFirstSave(base)
+    setup({ positions: held.positions, records })
+    await screen.findByRole('option', { name: 'B' })
+    await waitFor(() => expect(screen.getByLabelText('棋谱')).toHaveTextContent('#1'))
+
+    open(a.id)
+    fireEvent.click(screen.getByRole('button', { name: '保存局面' }))
+    fireEvent.change(screen.getByLabelText('棋谱'), { target: { value: '1' } })
+    fireEvent.change(screen.getByLabelText('载入手数'), { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: '载入' }))
+    held.release()
+    await saveSettled()
+
+    expect(screen.getByLabelText('打开已保存局面')).toHaveValue('')
+    expect(screen.getByLabelText('局面名称')).toHaveValue('棋谱 #1 第 2 手')
+  })
+
+  it('保存在飞时导入了局面文件：回来后不把选择改回原来那条', async () => {
+    const { base, a } = await twoSaved()
+    const held = holdFirstSave(base)
+    setup({ positions: held.positions })
+    await screen.findByRole('option', { name: 'B' })
+
+    open(a.id)
+    fireEvent.click(screen.getByRole('button', { name: '保存局面' }))
+    const text = JSON.stringify(toPositionFile(applyEdit(createPosition(), { x: 9, y: 9 }, 'black'), '导入的', null))
+    fireEvent.change(screen.getByTestId('position-file'), {
+      target: { files: [new File([text], 'p.json', { type: 'application/json' })] },
+    })
+    await screen.findByText('局面文件已导入')
+    held.release()
+    await saveSettled()
+
+    expect(screen.getByLabelText('打开已保存局面')).toHaveValue('')
+    expect(screen.getByLabelText('局面名称')).toHaveValue('导入的')
+  })
+
+  it('保存在飞时改了名称：回来后不把刚输入的名称冲掉', async () => {
+    const { base, a } = await twoSaved()
+    const held = holdFirstSave(base)
+    setup({ positions: held.positions })
+    await screen.findByRole('option', { name: 'B' })
+
+    open(a.id)
+    fireEvent.click(screen.getByRole('button', { name: '保存局面' }))
+    fireEvent.change(screen.getByLabelText('局面名称'), { target: { value: 'A 的新名字' } })
+    held.release()
+    await saveSettled()
+
+    expect(screen.getByLabelText('局面名称')).toHaveValue('A 的新名字')
+  })
 })

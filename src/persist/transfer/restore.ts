@@ -127,7 +127,8 @@ export async function restoreImport(plan: RestorePlan, deps: RestoreDeps): Promi
           try {
             const saved = await deps.positions.save(
               {
-                title: entry.title ?? '',
+                // 与编辑器保存同一口径：去首尾空白，空了就叫「未命名局面」（导出端把空标题写成 null）。
+                title: entry.title?.trim() || '未命名局面',
                 cells: entry.cells,
                 nextPlayer: entry.nextPlayer,
                 provenance: entry.provenance,

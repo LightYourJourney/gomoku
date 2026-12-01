@@ -560,9 +560,17 @@ describe('局面库 —— 库暂时不可用后又恢复', () => {
 describe('局面库 —— 降级期间编辑、多轮降级、只改标题', () => {
   const real = globalThis.indexedDB
   let down = false
+  /** 下一次打开库时挂起，交回这个假请求（由用例决定何时让它失败）。 */
+  let parkNext = false
+  let parked: { onerror?: (() => void) | null } | null = null
   const switchable = {
     open(name: string, version?: number) {
       if (down) throw new Error('局面库被其他标签页占用')
+      if (parkNext) {
+        parkNext = false
+        parked = {}
+        return parked as unknown as IDBOpenDBRequest
+      }
       return real.open(name, version)
     },
     deleteDatabase: (name: string) => real.deleteDatabase(name),
@@ -577,6 +585,8 @@ describe('局面库 —— 降级期间编辑、多轮降级、只改标题', ()
   beforeEach(() => {
     __setPositionsIndexedDbFactory(switchable)
     down = false
+    parkNext = false
+    parked = null
   })
 
   afterEach(() => {
@@ -794,5 +804,72 @@ describe('局面库 —— 降级期间编辑、多轮降级、只改标题', ()
     const listed = await indexedDbPositions.list()
     expect(listed.degraded).toBe(false)
     expect(listed.records.map((entry) => entry.title)).toEqual(['补写时改的'])
+  })
+
+  // 第六次审查：`get` / `delete` 入口的 `settleDrain` 撤掉后测试仍全绿（只钉了 save）。
+  it('补写进行中按兜底号读、删：等补写落定，读到库里那条、删掉库里那条', async () => {
+    down = true
+    const saved = await indexedDbPositions.save(record('会话里存的', 7), null, at(1_000))
+    down = false
+
+    let reading: ReturnType<typeof indexedDbPositions.get> | null = null
+    let deleting: ReturnType<typeof indexedDbPositions.delete> | null = null
+    const add = IDBObjectStore.prototype.add
+    const spy = vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(function (
+      this: IDBObjectStore,
+      ...args: Parameters<IDBObjectStore['add']>
+    ) {
+      reading ??= indexedDbPositions.get(saved.record.id)
+      deleting ??= indexedDbPositions.delete(saved.record.id)
+      return add.apply(this, args)
+    })
+    let drainedId: number
+    try {
+      drainedId = (await indexedDbPositions.list()).records[0]!.id
+    } finally {
+      spy.mockRestore()
+    }
+    expect((await reading!)?.id).toBe(drainedId)
+    expect(await deleting!).toEqual({ deleted: true, persisted: true })
+    expect((await indexedDbPositions.list()).records).toEqual([])
+  })
+
+  /*
+   * 2026-12-01 第六次审查：`settleDrain` 只在入口等一次。一笔保存先过了入口、正在打开库，
+   * 这时补写开始并拿到了库，随后这笔的打开失败、退进同一个内存兜底：补写跑完把兜底整份丢掉，
+   * 这一笔跟着没了。
+   */
+  it('补写进行中另一笔保存打开库失败、退进内存兜底：补写完它还在，下一次列表写进库', async () => {
+    down = true
+    await indexedDbPositions.save(record('会话里存的', 7), null, at(1_000))
+    down = false
+
+    parkNext = true
+    // 这一笔先过了入口（那时没有补写在飞），卡在打开库上。
+    const late = indexedDbPositions.save(record('恢复那一刻存的', 3), null, at(2_000))
+    await vi.waitFor(() => expect(parked).not.toBeNull())
+
+    const transaction = IDBDatabase.prototype.transaction
+    const spy = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (
+      this: IDBDatabase,
+      ...args: Parameters<IDBDatabase['transaction']>
+    ) {
+      // 补写已经拿到快照和库、开始读写：卡住的那笔这时打开失败。
+      parked?.onerror?.()
+      parked = null
+      return transaction.apply(this, args)
+    })
+    try {
+      await indexedDbPositions.list()
+    } finally {
+      spy.mockRestore()
+    }
+    const saved = await late
+    expect(saved.persisted).toBe(false)
+    expect((await indexedDbPositions.get(saved.record.id))?.title).toBe('恢复那一刻存的')
+
+    const listed = await indexedDbPositions.list()
+    expect(listed.degraded).toBe(false)
+    expect(listed.records.map((entry) => entry.title).sort()).toEqual(['会话里存的', '恢复那一刻存的'])
   })
 })

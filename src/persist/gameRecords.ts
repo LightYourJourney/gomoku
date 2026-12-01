@@ -218,7 +218,10 @@ function isFallbackSeq(seq: number): boolean {
  * 真正的降级语义（全局摘掉 indexedDB 后 `indexedDbGameRecords` 自己落进来）
  * 由下面的单例负责。
  */
-export function memoryGameRecords(degraded = false): GameRecordsStorage {
+/** 内存棋谱库。`count()` 是同步的：补写收尾要在同一个同步段里判「兜底空了没有」。 */
+export type MemoryGameRecords = GameRecordsStorage & { readonly count: () => number }
+
+export function memoryGameRecords(degraded = false): MemoryGameRecords {
   const bySeq = new Map<number, GameRecord>()
   // 当兜底用时从本代号段起数：库恢复后界面手里还握着这些号，若与库的自增号同一套，
   // 按号删除会删掉库里另一局真实棋谱（见 `isFallbackSeq`）。单独使用（测试）时仍从 1 起。
@@ -236,6 +239,7 @@ export function memoryGameRecords(degraded = false): GameRecordsStorage {
   }
 
   return {
+    count: () => bySeq.size,
     async list() {
       return {
         records: [...bySeq.values()].sort((a, b) => b.seq - a.seq),
@@ -371,7 +375,7 @@ export function __setGameRecordsIndexedDbFactory(next: IDBFactory | null): void 
  * 内存兜底——与 `progress.ts` 同一条理由：隐私模式、无痕窗口、企业策略下
  * IndexedDB 可能不可用。**棋谱丢了可以接受，白屏不行。**
  */
-let memoryFallback: GameRecordsStorage | null = null
+let memoryFallback: MemoryGameRecords | null = null
 
 function openDatabase(): Promise<IDBDatabase> {
   return openDatabaseWithSchema(resolveIdbFactory(factory), {
@@ -472,7 +476,7 @@ function drainIntoDatabase(pending: readonly GameRecord[]): Promise<Map<number, 
 }
 
 /** 任何一步失败都退到内存态，并让本次调用照常完成——绝不向上抛。 */
-function fallbackToMemory(): GameRecordsStorage {
+function fallbackToMemory(): MemoryGameRecords {
   // 传 true：从这里拿到的一定是**降级**的那份，界面要能说出来。
   if (memoryFallback === null) memoryFallback = memoryGameRecords(true)
   return memoryFallback
@@ -480,8 +484,8 @@ function fallbackToMemory(): GameRecordsStorage {
 
 /**
  * 正在跑的那一趟补写。同一时刻只跑一趟：并发的 `list()` 复用它；用兜底号读改删的调用
- * 先等它跑完再按「兜底号 → 库号」改道——补写拿的是内存兜底的快照、成功后整份丢弃，
- * 补写途中写进内存的替换会跟着一起丢掉。
+ * 先等它跑完再按「兜底号 → 库号」改道——补写拿的是内存兜底的快照，补写途中用兜底号
+ * 在内存里做的替换不在快照里，会和快照一起被删掉。
  */
 let draining: Promise<{ readonly pending: readonly GameRecord[]; readonly drained: boolean }> | null = null
 
@@ -501,15 +505,25 @@ async function drainFallbackOnce(): Promise<{ readonly pending: readonly GameRec
   if (pending.length === 0) return { pending, drained: false }
   const mapping = await drainIntoDatabase(pending).catch(() => null)
   if (mapping === null) return { pending, drained: false }
-  if (memoryFallback === fallback) memoryFallback = null
   // 记下「兜底号 → 库号」：入库链下一次终局会拿兜底号当 `replacesSeq`。
   for (const [from, to] of mapping) {
     drainedSeqs.set(from, to)
-    // 被它换掉的那条旧记录的号也改道到新条：界面手里可能还握着旧号。
+    // 被它换掉的那条旧记录的号也改道到新条：界面手里可能还握着旧号。上一次补写留下的
+    // 「更早的兜底号 → 旧号」也要跟着改，否则只跳一跳的查表会落到已删的旧号上。
     const replaced = pendingSeqReplaces.get(from)
-    if (replaced !== undefined && replaced !== to) drainedSeqs.set(replaced, to)
+    if (replaced !== undefined && replaced !== to) {
+      for (const [earlier, target] of drainedSeqs) if (target === replaced) drainedSeqs.set(earlier, to)
+      drainedSeqs.set(replaced, to)
+    }
     pendingSeqReplaces.delete(from)
   }
+  /*
+   * 只删快照里的那几条，兜底空了才放手。补写进行中另一笔写入可能刚好打开库失败、
+   * 退进了同一个兜底（它在入口等过 `settleDrain`，那时这一趟还没开始）：整份丢掉
+   * 就把它一起丢了（2026-12-01 第六次审查）。判空与放手在同一个同步段里。
+   */
+  for (const record of pending) await fallback.delete(record.seq)
+  if (memoryFallback === fallback && fallback.count() === 0) memoryFallback = null
   return { pending, drained: true }
 }
 
