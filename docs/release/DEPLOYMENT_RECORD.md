@@ -4,7 +4,28 @@
 > 以及线上验收的原始读数。与方案/清单分开，避免「计划」和「事实」混写。
 > 最新一次在最上面。
 
-## 0.7.6 · 2026-12-01 第五次全量审查整改（当前生产）
+## 0.7.7 · 2026-12-01 第六次全量审查整改（当前生产）
+
+| 项 | 值 |
+| --- | --- |
+| 应用版本 | `0.7.7` |
+| 引擎版本 | `search-1`（引擎逻辑未改；`bench:check` 断言行 19/19、不变量 29 项一致） |
+| 提交 / 标签 | `71656d3`（整改 `0347e80…79a4381`）/ `v0.7.7`（在写本记录之前推送） |
+| 生产部署 | `b7bc20dc`（https://b7bc20dc.gomoku-lab.pages.dev） |
+| 生产地址 | **https://gomoku-lab.pages.dev** |
+| 预览部署 | `5264fded`（https://5264fded.gomoku-lab-preview.pages.dev） |
+| 部署时间 | 2026-12-01（UTC+8） |
+| 部署方式 | 同 0.7.0：在 `71656d3` 的独立工作区里构建，`npx wrangler pages deploy dist …`（wrangler 4.169.1） |
+| 回滚目标 | `03ffbbad…`（`2db77bd` / 0.7.6）→ `57f3f581…`（`cdcc77d` / 0.7.5）→ … |
+| 产物 | `index-CuSzuIpU.js`（gzip **103.6 kB**）、`index-SBt7qbvZ.css`、`worker-qYZiJiIe.js` |
+| 验收 | 整改提交 CI `46608677791` 与发布提交 CI `46611010458` 各六个 job 一次全绿（基线守卫已在 `yarn gates` 里，CI 与 pre-push 同口径放行）；推送前本机全档（五条 + `e2e:prod` 9/9 + `e2e:browsers` 22/22 + `e2e:browsers:full` 395/395 + 八道闸门 + `ui:probe` 308 条量测与覆盖棘轮 + `bench:check`）绿；预览与生产 `e2e:remote`（`--workers=2`）均一次跑完 **244 / 244**；生产 meta `app-version=0.7.7`、`build-commit=71656d3…`；`/`、`/review` 200，`/nope-404` 404；安全头下发 |
+
+- **授权**：裁定 30——所有者在收尾时选「推送，CI 绿后发 0.7.7」，预览通过后上生产。
+- **内容**：见 `RELEASE_NOTES_0.7.7.md` 与 `docs/audit/FULL_REVIEW_2026-12-01-b.md`。
+- **数据格式**：无变化；补写收尾、两次降级的改道、偏好按项归属、恢复标题、进度 `lastVisited` 容错改了行为。
+- **回滚**：回 `03ffbbad…`（0.7.6）无数据代价，修复跟着撤回。
+
+## 0.7.6 · 2026-12-01 第五次全量审查整改（历史）
 
 | 项 | 值 |
 | --- | --- |
@@ -498,7 +519,7 @@ REMOTE_BASE=https://gomoku-lab.pages.dev yarn e2e:remote
 
 - 部署前跑全档：`yarn lint && yarn typecheck && yarn test && yarn build && yarn e2e && yarn e2e:prod && yarn gates && yarn bench:check`；
   界面结构有改动的，还要等 CI 的 `probe`（`yarn ui:probe --out ci` + 覆盖棘轮）与 `browsers` / `browsers-full` 全绿。
-- `e2e:remote` 的当前期望是 **239/239**（0.7.6 起；预览与生产各跑一次）。本机网络不稳时默认并发会让一批 `page.goto` 撞上 `ERR_TIMED_OUT`（0.7.6 预览实测），用 `--workers=2` 跑。
+- `e2e:remote` 的当前期望是 **244/244**（0.7.7 起；预览与生产各跑一次）。本机网络不稳时默认并发会让一批 `page.goto` 撞上 `ERR_TIMED_OUT`（0.7.6 预览实测），用 `--workers=2` 跑。
 - 部署前在发布提交的独立工作区里构建（`git worktree add --detach <dir> <提交>`），保证 `build-commit` 与发布提交一致，不被之后的本地文档提交带偏。
 - **标签在写上线记录之前推**（0.7.5 起）：生产验收通过后，趁发布提交还是当前检出的提交，`git tag vX.Y.Z && git push origin vX.Y.Z`，然后才写上线记录提交。顺序反过来的话，标签指向的发布提交已不是 HEAD，`.githooks/pre-push` 会拒绝（它只能测当前检出的提交），只剩 `--no-verify` 一条路——0.7.4 就是这样推的标签。
 
