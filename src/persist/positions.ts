@@ -401,6 +401,11 @@ function drainFallback(): Promise<boolean> {
   return draining
 }
 
+/** 用兜底号读改删之前先等在飞的补写落定，再查改道表。 */
+async function settleDrain(): Promise<void> {
+  if (draining !== null) await draining
+}
+
 async function drainFallbackOnce(): Promise<boolean> {
   if (memoryFallback === null) return true
   const pending = (await memoryFallback.list()).records
@@ -529,6 +534,7 @@ export const indexedDbPositions: PositionStorage = {
   },
 
   async get(requested) {
+    await settleDrain()
     const id = resolveId(requested)
     if (isFallbackId(id)) return (await memoryFallback?.get(id)) ?? null
     try {
@@ -540,6 +546,8 @@ export const indexedDbPositions: PositionStorage = {
   },
 
   async save(input, requested, now) {
+    // 补写进行中用兜底号保存：等它落定再改道（补写会把内存兜底里的那条出队丢掉）。
+    await settleDrain()
     const id = requested === null ? null : resolveId(requested)
     // 兜底号只在内存兜底里有意义：覆盖它不能落到库里同号的另一条上。
     if (id !== null && isFallbackId(id)) return fallbackToMemory().save(input, id, now)
@@ -552,7 +560,18 @@ export const indexedDbPositions: PositionStorage = {
        * 打不开库才是「本次会话内存兜底」；list() 也会走同一份兜底。
        * **不能沿用库号**：库里那条还在，与内存里那条同号，之后按号读、改、删都会落到
        * 库里那条上。发一个兜底号，并记下它要替换哪一条——库恢复补写时按覆盖写回。
+       *
+       * 改的是库里那条、而内存里已有同一盘面的**另一条**（降级期间先把 A 改成 X、再把 B 也改成 X）：
+       * 与库正常时同一口径拒掉。否则内存去重会把 A 的那条还回来、再把它的替换目标改写成 B——
+       * 恢复后 B 被盖成 X、标题却是 A 的，A 的修改悄悄丢了。
        */
+      if (id !== null) {
+        const key = positionContentKey(input)
+        const clash = (await fallbackToMemory().list()).records.find((record) => record.contentKey === key)
+        if (clash !== undefined && pendingReplaces.get(clash.id) !== id) {
+          throw new Error('同一盘面已存在，未覆盖原记录')
+        }
+      }
       const saved = await fallbackToMemory().save(input, id !== null && isFallbackId(id) ? id : null, () => stamp)
       if (id !== null && !isFallbackId(id)) pendingReplaces.set(saved.record.id, id)
       return saved
@@ -595,6 +614,7 @@ export const indexedDbPositions: PositionStorage = {
   },
 
   async delete(requested) {
+    await settleDrain()
     const id = resolveId(requested)
     if (isFallbackId(id)) {
       pendingReplaces.delete(id)

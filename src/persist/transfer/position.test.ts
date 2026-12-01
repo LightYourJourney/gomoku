@@ -33,6 +33,17 @@ describe('局面文件格式', () => {
     expect(parsed.provenance).toBeNull()
   })
 
+  // 2026-12-01 全量审查：手工构造的链接 / 文件把标题写成空串或全空格，原样存成一条无名局面。
+  it('空串或全空格的标题等同于没有标题', () => {
+    const position = applyEdit(createPosition(), { x: 7, y: 7 }, 'black')
+    for (const title of ['', '   ']) {
+      const file = { ...JSON.parse(JSON.stringify(toPositionFile(position, null, null))), title }
+      const parsed = parsePositionText(JSON.stringify(file))
+      if (!parsed.ok) throw new Error('应接受')
+      expect(parsed.title).toBeNull()
+    }
+  })
+
   it('已知手顺可以证明可重放，并原样往返', () => {
     const loaded = positionFromReplay(NINE_MOVES, BLACK, 5)
     const parsed = parsePositionText(

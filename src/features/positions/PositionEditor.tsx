@@ -84,6 +84,11 @@ export function PositionEditor({
   const [notice, setNotice] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   /*
+    「当前打开的是哪一条」换过几次（打开、载入棋谱、导入文件、删除）。保存在飞时换了，
+    保存回来就不能再把选择与标题写回保存前那一条：棋盘已经是别的局面，下一次保存会盖到旧那条上。
+  */
+  const selectionEpoch = useRef(0)
+  /*
     删除确认块里的「确认删除」「取消」按下去会被卸载（删成功时整块都没了），
     焦点没人接就掉到 `<body>`。取消 → 回到「删除」那颗；删成功 → 下拉框（常驻，下一步多半是另选一条）。
   */
@@ -137,6 +142,7 @@ export function PositionEditor({
 
   function loadSaved(record: SavedPosition): void {
     editor.getState().load(positionFromSaved(record), record.provenance)
+    selectionEpoch.current += 1
     setSavedId(record.id)
     setPicked(null)
     setTitle(record.title)
@@ -157,6 +163,7 @@ export function PositionEditor({
     }
     const loaded = positionFromReplay(record.moves, record.firstPlayer, n)
     editor.getState().load(loaded.position, loaded.provenance)
+    selectionEpoch.current += 1
     setSavedId(null)
     setPicked(null)
     setConfirmDelete(false)
@@ -167,6 +174,7 @@ export function PositionEditor({
   async function save(): Promise<void> {
     if (saving) return
     setSaving(true)
+    const epoch = selectionEpoch.current
     const clean = title.trim() === '' ? '未命名局面' : title.trim()
     let result
     try {
@@ -181,10 +189,13 @@ export function PositionEditor({
       setSaving(false)
       return
     }
-    setSavedId(result.record.id)
-    setPicked(null)
-    setConfirmDelete(false)
-    setTitle(result.record.title)
+    const stillOpen = (): boolean => selectionEpoch.current === epoch
+    if (stillOpen()) {
+      setSavedId(result.record.id)
+      setPicked(null)
+      setConfirmDelete(false)
+      setTitle(result.record.title)
+    }
     try {
       const list = await positions.list()
       setSaved(list.records)
@@ -194,7 +205,7 @@ export function PositionEditor({
        * 内容键在补写前后不变，且在库里唯一。不改的话「最近保存」与删除区块按号找不到它。
        */
       const canonical = list.records.find((entry) => entry.contentKey === result.record.contentKey)
-      if (canonical !== undefined) setSavedId(canonical.id)
+      if (canonical !== undefined && stillOpen()) setSavedId(canonical.id)
     } catch {
       // 保存已经成功；列表刷新失败不该把结果改写成“保存失败”。
     }
@@ -223,6 +234,7 @@ export function PositionEditor({
     }
     const list = await positions.list()
     setSaved(list.records)
+    selectionEpoch.current += 1
     setSavedId(null)
     setPicked(null)
     setConfirmDelete(false)
@@ -271,7 +283,9 @@ export function PositionEditor({
         return
       }
       editor.getState().load(parsed.position, parsed.provenance)
+      selectionEpoch.current += 1
       setSavedId(null)
+      setPicked(null)
       setConfirmDelete(false)
       setTitle(parsed.title ?? '导入的局面')
       flash('局面文件已导入')

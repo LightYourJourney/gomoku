@@ -694,6 +694,25 @@ describe('局面库 —— 降级期间编辑、多轮降级、只改标题', ()
     expect(after.records.map((entry) => entry.title)).toEqual(['新'])
   })
 
+  it('补写失败期间只改了标题的那条：列表只列编辑版（新标题），不列库里的旧标题', async () => {
+    const a = await indexedDbPositions.save(record('旧标题', 7), null, at(1_000))
+
+    down = true
+    await indexedDbPositions.save(record('新标题', 7), a.record.id, at(2_000))
+    down = false
+
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+      throw new Error('QuotaExceededError')
+    })
+    try {
+      const listed = await indexedDbPositions.list()
+      expect(listed.degraded).toBe(true)
+      expect(listed.records.map((entry) => entry.title)).toEqual(['新标题'])
+    } finally {
+      put.mockRestore()
+    }
+  })
+
   it('两个 list() 同时补写：都不报降级，记录不重复', async () => {
     down = true
     await indexedDbPositions.save(record('会话里存的', 7), null, at(1_000))
@@ -724,5 +743,56 @@ describe('局面库 —— 降级期间编辑、多轮降级、只改标题', ()
     const list = await indexedDbPositions.list()
     expect(list.records.map((entry) => entry.title)).toEqual(['新标题'])
     expect(list.records[0]!.updatedAt).toBe(2_000)
+  })
+
+  /*
+   * 2026-12-01 全量审查。降级期间先把 A 改成盘面 X，再把 B 也改成 X：内存去重直接把
+   * 第一条（「A 改」）还回来，再把它的替换目标从 A 改写成 B——恢复后 B 被盖成 X、标题却是
+   * 「A 改」，A 的修改悄悄丢了。库正常时第二次保存会被拒（「同一盘面已存在」），降级时同一口径。
+   */
+  it('降级期间把 A、B 改成同一盘面：第二次保存被拒，A 的修改不丢', async () => {
+    const a = await indexedDbPositions.save(record('A', 7), null, at(1_000))
+    const b = await indexedDbPositions.save(record('B', 3), null, at(1_000))
+
+    down = true
+    await indexedDbPositions.save(record('A 改', 9), a.record.id, at(2_000))
+    await expect(indexedDbPositions.save(record('B 改', 9), b.record.id, at(3_000))).rejects.toThrow(
+      '同一盘面已存在',
+    )
+    down = false
+
+    await indexedDbPositions.list()
+    expect((await indexedDbPositions.get(a.record.id))?.title).toBe('A 改')
+    expect((await indexedDbPositions.get(b.record.id))?.title).toBe('B')
+  })
+
+  /*
+   * 补写逐条出队、最后整份丢弃兜底。补写进行中用兜底号再存一次只写得进内存，
+   * 随后被出队删掉：那次修改丢了。
+   */
+  it('补写进行中用兜底号再存一次：等补写完再写进库，不丢', async () => {
+    down = true
+    const saved = await indexedDbPositions.save(record('会话里存的', 7), null, at(1_000))
+    down = false
+
+    let editing: Promise<unknown> | null = null
+    const add = IDBObjectStore.prototype.add
+    const spy = vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(function (
+      this: IDBObjectStore,
+      ...args: Parameters<IDBObjectStore['add']>
+    ) {
+      editing ??= indexedDbPositions.save(record('补写时改的', 5), saved.record.id, at(2_000))
+      return add.apply(this, args)
+    })
+    try {
+      await indexedDbPositions.list()
+    } finally {
+      spy.mockRestore()
+    }
+    await editing
+
+    const listed = await indexedDbPositions.list()
+    expect(listed.degraded).toBe(false)
+    expect(listed.records.map((entry) => entry.title)).toEqual(['补写时改的'])
   })
 })

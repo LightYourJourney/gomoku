@@ -1018,6 +1018,90 @@ describe('棋谱库 —— 补写之后的替换链与列表', () => {
     expect(after.records).toHaveLength(1)
   })
 
+  /*
+   * 2026-12-01 全量审查：补写时被替换的旧条删掉了，可它的内容身份还留在查重表里——
+   * 同一批里另一条与旧条内容相同的记录（降级期间导入的备份、新开一局下出同一局）
+   * 被当成「库里已有」，映射到那条已删的旧条，一条也没写进库。
+   */
+  it('补写时删掉的旧条不再拿来查重：与它同内容的另一条照样写进库', async () => {
+    const old = await indexedDbGameRecords.put(resignRecord())
+    down = true
+    await saveGameReplacing(winRecord(), old.record.seq)
+    const imported = await indexedDbGameRecords.importMany([resignRecord()])
+    expect(imported.storage).toBe('memory')
+    down = false
+
+    await indexedDbGameRecords.list()
+    // 再读一次：内存兜底此时已清空，列表只来自库。
+    const listed = await indexedDbGameRecords.list()
+    expect(listed.degraded).toBe(false)
+    expect(listed.records.map((record) => record.moves.length).sort((a, b) => a - b)).toEqual([
+      1,
+      FIVE_IN_NINE.length,
+    ])
+  })
+
+  it('降级期间替换出的那一局与库里另一条同内容：恢复后映射到那条，被替换的旧条照样删掉', async () => {
+    const old = await indexedDbGameRecords.put(resignRecord())
+    const other = await indexedDbGameRecords.put(winRecord())
+    down = true
+    const replaced = await saveGameReplacing(winRecord(), old.record.seq, { allowContentMatch: false })
+    expect(replaced.persisted).toBe(false)
+    down = false
+
+    await indexedDbGameRecords.list()
+    const listed = await indexedDbGameRecords.list()
+    expect(listed.records.map((record) => record.seq)).toEqual([other.record.seq])
+    expect((await indexedDbGameRecords.get(replaced.record.seq))?.seq).toBe(other.record.seq)
+  })
+
+  it('同一批里内容身份相同的两条只补写一条', async () => {
+    down = true
+    const first = await indexedDbGameRecords.put(resignRecord())
+    const second = await indexedDbGameRecords.put(resignRecord())
+    down = false
+
+    await indexedDbGameRecords.list()
+    const listed = await indexedDbGameRecords.list()
+    expect(listed.records).toHaveLength(1)
+    // 两个兜底号都改道到库里那一条。
+    expect((await indexedDbGameRecords.get(first.record.seq))?.seq).toBe(listed.records[0]!.seq)
+    expect((await indexedDbGameRecords.get(second.record.seq))?.seq).toBe(listed.records[0]!.seq)
+  })
+
+  /*
+   * 补写拿的是内存兜底的快照，成功后整份丢弃。补写进行中用兜底号替换（这局恰好终局）
+   * 只写得进内存，随后被一起丢掉：库里留着旧内容，新号取不到。
+   */
+  it('补写进行中用兜底号替换：等补写完再替换库里那条，不丢', async () => {
+    down = true
+    const fallback = await indexedDbGameRecords.put(resignRecord())
+    down = false
+
+    let replacing: Promise<{ readonly seq: number; readonly persisted: boolean }> | null = null
+    const add = IDBObjectStore.prototype.add
+    const spy = vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(function (
+      this: IDBObjectStore,
+      ...args: Parameters<IDBObjectStore['add']>
+    ) {
+      replacing ??= saveGameReplacing(winRecord(), fallback.record.seq, { allowContentMatch: false }).then(
+        (saved) => ({ seq: saved.record.seq, persisted: saved.persisted }),
+      )
+      return add.apply(this, args)
+    })
+    try {
+      await indexedDbGameRecords.list()
+    } finally {
+      spy.mockRestore()
+    }
+    const saved = await replacing!
+
+    const listed = await indexedDbGameRecords.list()
+    expect(listed.records.map((record) => record.moves.length)).toEqual([FIVE_IN_NINE.length])
+    expect((await indexedDbGameRecords.get(saved.seq))?.moves).toHaveLength(FIVE_IN_NINE.length)
+    expect(saved.persisted).toBe(true)
+  })
+
   afterEach(() => {
     down = false
     __setGameRecordsIndexedDbFactory(null)

@@ -219,6 +219,18 @@ describe('偏好 —— 多个标签页', () => {
     expect(useSettingsStore.getState().showCoords).toBe(false)
   })
 
+  // 三个 setter 各走一遍：原先只钉了主题，撤掉音效 setter 的垫底测试仍绿（2026-12-01 审查）。
+  it('改坐标、改音效同样不把另一页改的那一项盖回去', () => {
+    useSettingsStore.getState().setTheme('system')
+    otherTabWrites({ theme: 'dark', showCoords: true, soundEnabled: true })
+    useSettingsStore.getState().setShowCoords(false)
+    expect(JSON.parse(localStorage.getItem(KEY)!).state).toEqual({ theme: 'dark', showCoords: false, soundEnabled: true })
+
+    otherTabWrites({ theme: 'light', showCoords: false, soundEnabled: true })
+    useSettingsStore.getState().setSoundEnabled(false)
+    expect(JSON.parse(localStorage.getItem(KEY)!).state).toEqual({ theme: 'light', showCoords: false, soundEnabled: false })
+  })
+
   it('另一页写进来的坏值不采纳：只取校验过得去的字段', () => {
     useSettingsStore.getState().setSoundEnabled(true)
     otherTabWrites({ theme: 'neon', showCoords: 'yes', soundEnabled: false })
@@ -260,6 +272,28 @@ describe('偏好 —— 多个标签页', () => {
       expect(useSettingsStore.getState().showCoords).toBe(false)
     } finally {
       setItem.mockRestore()
+      useSettingsStore.setState({ persistFailed: false })
+    }
+  })
+
+  // 2026-12-01 审查（真浏览器实测）：A 页写不进存储时关掉坐标，B 页改音效，A 的坐标自己开回来了。
+  it('本页写入一直失败时不跟随另一页：没存上的改动不被另一页的写入撤回', async () => {
+    useSettingsStore.getState().setShowCoords(true)
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    try {
+      useSettingsStore.getState().setShowCoords(false)
+      expect(useSettingsStore.getState().persistFailed).toBe(true)
+    } finally {
+      setItem.mockRestore()
+    }
+    try {
+      otherTabWrites({ theme: 'system', showCoords: true, soundEnabled: false })
+      window.dispatchEvent(new StorageEvent('storage', { key: KEY, storageArea: localStorage }))
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(useSettingsStore.getState().showCoords).toBe(false)
+    } finally {
       useSettingsStore.setState({ persistFailed: false })
     }
   })

@@ -5,7 +5,8 @@ import type { SearchResponse } from '../../ai/types'
 import { ENGINE_VERSION } from '../../ai/version'
 import { BLACK } from '../../core/types'
 import { memoryGameRecords } from '../../persist/gameRecords'
-import { memoryPositions } from '../../persist/positions'
+import { inputFromPosition, memoryPositions } from '../../persist/positions'
+import { applyEdit, createPosition } from '../../core/position'
 import { MAX_IMPORT_BYTES } from '../../persist/transfer/validate'
 import { FALLBACK_WARNING } from '../../lib/confidence-labels'
 import { PositionEditor } from './PositionEditor'
@@ -516,4 +517,45 @@ describe('PositionEditor —— 按钮被禁用后焦点不掉到 body', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: '保存局面' }))
     expect(screen.getByRole('button', { name: '保存局面' })).not.toHaveAttribute('aria-disabled')
   })
+})
+
+/*
+ * 2026-12-01 全量审查：保存只挡住了「保存」自己。保存在飞时打开别的局面，保存回来会把
+ * 选择与标题写回保存前那一条——棋盘是 B、选择却是 A，再保存就把 B 的盘面盖到 A 上，删除也删 A。
+ */
+it('保存在飞时打开了另一条：回来后不把选择改回原来那条，之后的保存落在新打开的那条上', async () => {
+  const base = memoryPositions()
+  const clock = () => 1
+  const a = (await base.save(inputFromPosition(applyEdit(createPosition(), { x: 7, y: 7 }, 'black'), 'A', null), null, clock)).record
+  const b = (await base.save(inputFromPosition(applyEdit(createPosition(), { x: 3, y: 3 }, 'black'), 'B', null), null, clock)).record
+  let release: (() => void) | null = null
+  const positions = {
+    ...base,
+    save: (input: Parameters<typeof base.save>[0], id: number | null, now: () => number) =>
+      new Promise<Awaited<ReturnType<typeof base.save>>>((resolve) => {
+        if (release === null) release = () => resolve(base.save(input, id, now))
+        else resolve(base.save(input, id, now))
+      }),
+  }
+  setup({ positions })
+  await screen.findByRole('option', { name: 'B' })
+  const open = (id: number) => {
+    fireEvent.change(screen.getByLabelText('打开已保存局面'), { target: { value: String(id) } })
+    fireEvent.click(screen.getByRole('button', { name: '打开' }))
+  }
+
+  open(a.id)
+  fireEvent.click(screen.getByRole('button', { name: '保存局面' }))
+  open(b.id)
+  release!()
+  await waitFor(() => expect(screen.getByRole('button', { name: '保存局面' })).not.toHaveAttribute('aria-disabled'))
+
+  expect(screen.getByLabelText('局面名称')).toHaveValue('B')
+  expect(screen.getByLabelText('打开已保存局面')).toHaveValue(String(b.id))
+
+  fireEvent.click(screen.getByTestId('intersection-4-4'))
+  fireEvent.click(screen.getByRole('button', { name: '保存局面' }))
+  await waitFor(() => expect(screen.getByRole('button', { name: '保存局面' })).not.toHaveAttribute('aria-disabled'))
+  expect((await base.get(a.id))?.cells).toEqual(a.cells)
+  expect((await base.get(b.id))?.cells).not.toEqual(b.cells)
 })

@@ -120,7 +120,7 @@ function parseProvenance(
       return null
     }
     const point = { x: entry.x, y: entry.y }
-    if (point.x < 0 || point.x >= 15 || point.y < 0 || point.y >= 15) {
+    if (!inBounds(point.x, point.y)) {
       errors.push(issue('invalid_field', `${path}.moves[${i}]`, '坐标越界'))
       return null
     }
@@ -245,7 +245,8 @@ export function parsePositionText(text: string): PositionParseResult {
       errors.push(issue('invalid_field', 'file.title', `标题必须是不超过 ${MAX_TITLE} 字符的字符串`))
       return { ok: false, errors, warnings }
     }
-    title = parsed.title
+    // 空串、全空格与没写同义：原样收下会存成一条无名局面（编辑器自己保存时会先 trim）。
+    title = parsed.title.trim() === '' ? null : parsed.title
   }
 
   const position = { board, nextPlayer: parsed.nextPlayer }

@@ -158,8 +158,11 @@ if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
     // `key === null` 是整个存储被清空（`localStorage.clear()`）：没有新值可跟，保持现状。
     if (event.key !== SETTINGS_STORAGE_KEY) return
-    const next = storedPreferences()
     const current = useSettingsStore.getState()
+    // 本页写不进存储（`persistFailed`）时，存储已落后于本页内存：跟随会把本页没存上的改动
+    // 撤回（与 setter 此时不垫底同一口径）。本页按自己的内存继续，写入恢复后再同步。
+    if (current.persistFailed) return
+    const next = storedPreferences()
     const changed = (Object.keys(next) as Array<keyof PreferencesSnapshot>).some(
       (key) => next[key] !== current[key],
     )
