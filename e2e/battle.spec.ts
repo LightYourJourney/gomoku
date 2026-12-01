@@ -489,6 +489,34 @@ test.describe('会话入库的终局弹窗：带丢失风险，且不遮住获�
       console.log(`[dialog @${viewport.width}×${viewport.height}] ${Math.round(box!.width)}×${Math.round(box!.height)} @ (${Math.round(box!.x)},${Math.round(box!.y)})`)
     })
   }
+
+  /*
+   * 2026-12-01 第六次审查（三种浏览器同样读数）：弹窗开着时把窗口拉宽、跨过 1440（三栏布局由
+   * React 里的媒体查询切换），弹窗量的是切换前的棋盘位置——1280×800 → 1440×900 压住棋盘 113×164。
+   */
+  for (const [from, to] of [
+    [{ width: 1280, height: 800 }, { width: 1440, height: 900 }],
+    [{ width: 1024, height: 768 }, { width: 1920, height: 1080 }],
+    [{ width: 1920, height: 1080 }, { width: 1280, height: 800 }],
+  ] as const) {
+    test(`弹窗开着时 ${from.width}×${from.height} → ${to.width}×${to.height}：停靠位置跟着更新，不压棋盘`, async ({ page }) => {
+      await page.setViewportSize(from)
+      await page.goto('/')
+      await playPvpBlackWin(page)
+      const dialog = page.getByRole('dialog', { name: '本局结束' })
+      await expect(dialog).toBeVisible()
+
+      await page.setViewportSize(to)
+      await expect
+        .poll(async () => {
+          const box = await dialog.boundingBox()
+          const board = await page.getByTestId('board').boundingBox()
+          if (box === null || board === null) return 'missing'
+          return board.x + board.width <= box.x ? 'clear' : `dialog ${JSON.stringify(box)} board ${JSON.stringify(board)}`
+        }, { timeout: 3_000 })
+        .toBe('clear')
+    })
+  }
 })
 
 test('专家档深算期间悔棋，迟到的 AI 响应不会把棋子补回来', async ({ page }) => {

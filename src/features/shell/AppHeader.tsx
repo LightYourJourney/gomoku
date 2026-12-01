@@ -6,7 +6,13 @@ import type { Page } from '../../lib/routes'
 import { useLearnStore } from '../../store/learnStore'
 import { useNavigationStore } from '../../store/navigationStore'
 import { useSettingsStore } from '../../store/settingsStore'
-import { PREFS_FAILED_TEXT, useProgressFailedNotice } from './notices'
+import { useGameStore } from '../../store/useGameStore'
+import {
+  PREFS_FAILED_TEXT,
+  SESSION_SAVE_FAILED_TEXT,
+  sessionRestoreFailedText,
+  useProgressFailedNotice,
+} from './notices'
 
 /**
  * 品牌标记。
@@ -195,6 +201,25 @@ export interface AppHeaderProps {
  * `ProgressPersistBanner`（在 `components/`，不能反向 import 本文件）手写了同一串，改这里要一起改。
  */
 const NOTICE_CLASS = 'rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger wide-layout:py-0'
+/** 对局存档的两条沿用原先的警示色（它们说的是「这一局」，不是全站设置坏了）。 */
+const SESSION_NOTICE_CLASS = 'rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn wide-layout:py-0'
+
+/**
+ * 对局存档的一条提示（上次对局没能恢复 / 当前对局没能自动保存）。原先在对战页棋盘列里、自带
+ * `role="alert"`：每回一次对战页重念一遍，768×500 这类两栏窗口里还把棋盘挤到 301（§8.1 要求 ≥320）。
+ * 所有者裁定 30：挪进顶栏的提示区，读屏播报交给 `NoticeAnnouncer`（2026-12-01 第六次审查）。
+ */
+function SessionNoticeBar({ testId, text, clamp }: { readonly testId: string; readonly text: string; readonly clamp: boolean }) {
+  return (
+    <p
+      data-testid={testId}
+      title={clamp ? text : undefined}
+      className={cx(SESSION_NOTICE_CLASS, clamp ? 'wide-layout:line-clamp-1' : 'wide-layout:line-clamp-2')}
+    >
+      {text}
+    </p>
+  )
+}
 
 /**
  * 偏好写入失败的全站提示条（用户裁定）。顶栏是每一页共用的那一份，所以它长在顶栏里（见 `HeaderNotices`），
@@ -221,7 +246,7 @@ function PrefsSaveFailedBar({ clamp }: { readonly clamp: boolean }) {
 }
 
 /**
- * 全站提示条的容器：偏好写入失败、学习进度保存失败两条都住在这里，而且**住在 `<header>` 里**。
+ * 全站提示条的容器：偏好写入失败、学习进度保存失败、对局存档的两条都住在这里，而且**住在 `<header>` 里**。
  *
  * - **窄屏**：`order-last w-full`，在顶栏里另起一整行（导航之下），随顶栏一起吸顶——
  *   与此前「顶栏下方的一条」同样占文档流、同样看得见。
@@ -233,9 +258,9 @@ function PrefsSaveFailedBar({ clamp }: { readonly clamp: boolean }) {
  * 「上一步 / 下一步」在右侧，被提示条（尤其是它的「重试」）盖住后实测点不到——
  * 而存储坏掉时提示条会一直在，那两颗按钮就一直点不到。落在顶栏空闲处则谁也不盖。
  *
- * 两条同时出现时各只留一行（`clamp`），否则顶栏会被撑高、棋盘又被压。即便如此，两条加上
- * 「重试」按钮的行高（26px）合计 46px，宽屏下顶栏仍会高出约 2px（768×500 棋盘 329 → 327，
- * 仍 ≥320；`KNOWN_ISSUES.md` 登记）——两种存储同时坏掉才会出现。
+ * 多条同时出现时各只留一行（`clamp`），否则顶栏会被撑高、棋盘又被压。只是 localStorage 坏了时
+ * 偏好与对局存档两条同时出现，顶栏不变高；localStorage 与 IndexedDB 同时坏掉时再加上学习进度那条
+ * （带「重试」），三条叠起来宽屏顶栏 69 → 91px、768×500 棋盘 329 → 307（`KNOWN_ISSUES.md` L-7 登记）。
  * 没有提示时整个容器不渲染：空的 flex 项在换行布局里也会多占一行 `gap-y`。
  */
 function HeaderNotices() {
@@ -244,8 +269,11 @@ function HeaderNotices() {
   const retryPersist = useLearnStore((state) => state.retryPersist)
   // 失败之后的那次写（重试）进行中提示条留着，写成功才收（见 `useProgressFailedNotice`）。
   const progressFailed = useProgressFailedNotice()
-  if (!prefsFailed && !progressFailed) return null
-  const clamp = prefsFailed && progressFailed
+  const sessionError = useGameStore((state) => state.sessionError)
+  const sessionSaveFailed = useGameStore((state) => state.sessionSaveFailed)
+  const count = [prefsFailed, progressFailed, sessionError !== null, sessionSaveFailed].filter(Boolean).length
+  if (count === 0) return null
+  const clamp = count > 1
   return (
     <div
       data-testid="header-notices"
@@ -254,10 +282,14 @@ function HeaderNotices() {
       <PrefsSaveFailedBar clamp={clamp} />
       <ProgressPersistBanner
         failed={progressFailed}
-        retrying={persistState === 'saving'}
+        retrying={persistState === 'retrying'}
         onRetry={retryPersist}
         clamp={clamp}
       />
+      {sessionError !== null && (
+        <SessionNoticeBar testId="session-restore-error" text={sessionRestoreFailedText(sessionError)} clamp={clamp} />
+      )}
+      {sessionSaveFailed && <SessionNoticeBar testId="session-save-error" text={SESSION_SAVE_FAILED_TEXT} clamp={clamp} />}
     </div>
   )
 }

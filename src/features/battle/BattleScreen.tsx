@@ -83,8 +83,6 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
   const difficulty = useGameStore((state) => state.difficulty)
   const aiThinking = useGameStore((state) => state.aiThinking)
   const aiError = useGameStore((state) => state.aiError)
-  const sessionError = useGameStore((state) => state.sessionError)
-  const sessionSaveFailed = useGameStore((state) => state.sessionSaveFailed)
   const aiInfo = useGameStore((state) => state.aiInfo)
   const recordSaveState = useGameStore((state) => state.recordSaveState)
   const branch = useGameStore((state) => state.branch)
@@ -119,7 +117,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
   const restartRef = useRef<HTMLButtonElement>(null)
   /** 「求提示」按钮。提示面板的「收起」把焦点交还到这里——收起的正是它要来的东西。 */
   const hintButtonRef = useRef<HTMLButtonElement>(null)
-  // 棋盘舞台：终局弹窗靠它找到棋盘（舞台的第一个子节点就是棋盘 `<svg>`），两栏时停靠到棋盘右侧。
+  // 棋盘舞台：终局弹窗靠它找到棋盘（舞台的第一个子节点是包着棋盘的正方形容器，`BoardStage` 里 `aspect-square` 那一层），两栏时停靠到棋盘右侧。
   const stageRef = useRef<HTMLElement>(null)
 
   const ownSound = useMemo(() => createStoneSound(), [])
@@ -326,24 +324,6 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
           data-testid="battle-center-column"
           className="flex min-h-0 flex-col gap-1 px-3 py-1 wide-layout:px-4"
         >
-          {sessionError !== null && (
-            <p
-              role="alert"
-              data-testid="session-restore-error"
-              className="rounded-lg bg-warn-soft px-2 py-1 text-xs text-warn"
-            >
-              上次对局没能恢复：{sessionError}
-            </p>
-          )}
-          {sessionSaveFailed && (
-            <p
-              role="alert"
-              data-testid="session-save-error"
-              className="rounded-lg bg-warn-soft px-2 py-1 text-xs text-warn"
-            >
-              当前对局没能自动保存（浏览器存储不可用或已满），刷新后会丢失。
-            </p>
-          )}
           <MatchBar
             game={game}
             mode={mode}

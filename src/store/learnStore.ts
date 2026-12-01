@@ -13,8 +13,11 @@ export interface LearnStore {
   readonly progress: LearningProgress
   /** 进度是否已从存储载入。false 时界面不该断言「没做过」。 */
   readonly loaded: boolean
-  /** 最近一次写入是否失败；成功后回到 idle。 */
-  readonly persistState: 'idle' | 'saving' | 'failed'
+  /**
+   * 写入状态。失败之后、写成功之前的那次写是 `retrying`（不是 `saving`）：失败提示要一直留到写成功，
+   * 而提示条随页面重建，「之前失败过」不能只记在组件里（2026-12-01 第六次审查：换页时提示闪掉）。
+   */
+  readonly persistState: 'idle' | 'saving' | 'retrying' | 'failed'
 
   bootstrap(): void
   /** 导入备份后用合并结果替换内存态；写入走同一条串行队列。 */
@@ -89,7 +92,8 @@ export function createLearnStore(storage: ProgressStorage): UseBoundStore<StoreA
         while (queued !== null) {
           const next = queued
           queued = null
-          set({ persistState: 'saving' })
+          const failedBefore = get().persistState === 'failed' || get().persistState === 'retrying'
+          set({ persistState: failedBefore ? 'retrying' : 'saving' })
           try {
             const ok = storage.saveStrict
               ? await storage.saveStrict(next)

@@ -24,8 +24,8 @@ export interface ModalProps {
    * 贴到下沿之后棋盘的上半部分整个露出来，玩家不用先点「看看棋盘」才看得到连线。
    *
    * 贴下沿的弹窗**用紧凑间距**（`p-4` / 正文 `mt-2` / 页脚 `mt-3`，比居中那档矮 20px）：
-   * 获胜连线伸到棋盘下半部分时（探针的 H 列 8–12 行），高度 <900 的窗口里 188px 的弹窗
-   * 仍会压住最下面一颗（1024×768 压 18px、1280×800 压 11px）。每一像素都直接决定遮不遮子。
+   * 单栏布局里棋盘下沿离视口下沿很近，每一像素都直接决定遮不遮子。两栏布局传了 `beside`
+   * 时停靠在棋盘右侧、不再贴下沿（原先 1024×768 压 18px、1280×800 压 11px 的那一颗已不压）。
    */
   placement?: 'center' | 'bottom'
   /**
@@ -84,22 +84,48 @@ export function Modal({
     besideRef.current = beside
   })
 
-  // 绘制前就定好落点，免得先贴下沿闪一帧再跳到侧边。窗口尺寸变了重新算。
+  /*
+   * 绘制前就定好落点，免得先贴下沿闪一帧再跳到侧边。之后三种时机重新量：
+   *   - 窗口尺寸变了：当场量一次，**下一帧再量一次**——三栏布局是对战页在 React 里按媒体查询切的，
+   *     `resize` 事件那一刻页面还没换布局，量到的是旧位置（2026-12-01 第六次审查：1280×800 拉到
+   *     1440×900，弹窗压住棋盘右侧 113px，三种浏览器同样读数）；
+   *   - 棋盘自己变了尺寸（`ResizeObserver`）；
+   *   - 棋盘节点换了（布局切换时重新挂载）：每次量都重新认一次锚点、改观察对象。
+   */
   useLayoutEffect(() => {
     if (!open || placement !== 'bottom') return
+    let observed: Element | null = null
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => update())
     const update = (): void => {
       const anchor = besideRef.current?.() ?? null
+      if (anchor !== observed) {
+        if (observed !== null) observer?.unobserve(observed)
+        if (anchor !== null) observer?.observe(anchor)
+        observed = anchor
+      }
       if (anchor === null) {
         setSide(null)
         return
       }
       const left = anchor.getBoundingClientRect().right + SIDE_GAP
       const width = Math.min(SIDE_MAX_WIDTH, window.innerWidth - left - SIDE_GAP)
-      setSide(width >= SIDE_MIN_WIDTH ? { left, width } : null)
+      setSide((current) =>
+        width < SIDE_MIN_WIDTH ? null : current?.left === left && current.width === width ? current : { left, width },
+      )
+    }
+    let frame = 0
+    const onResize = (): void => {
+      update()
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(update)
     }
     update()
-    window.addEventListener('resize', update)
-    return () => window.removeEventListener('resize', update)
+    window.addEventListener('resize', onResize)
+    return () => {
+      window.removeEventListener('resize', onResize)
+      cancelAnimationFrame(frame)
+      observer?.disconnect()
+    }
   }, [open, placement])
   /**
    * 正文的 id：对话框用 `aria-describedby` 指向它。

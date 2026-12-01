@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { useGameStore } from '../../store/useGameStore'
 import { useLearnStore } from '../../store/learnStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import { AppHeader } from './AppHeader'
@@ -14,7 +15,21 @@ describe('NoticeAnnouncer', () => {
     act(() => {
       useLearnStore.setState({ persistState: 'idle' })
       useSettingsStore.setState({ persistFailed: false })
+      useGameStore.setState({ sessionError: null, sessionSaveFailed: false })
     })
+  })
+
+  // 第六次审查：对局存档的两条提示也挪到页面之外播报，回到对战页不再重念。
+  it('对局存档没存上、上次对局没恢复：页面之外各一条 alert，平时没有', () => {
+    const { container } = render(<NoticeAnnouncer />)
+    expect(container).toBeEmptyDOMElement()
+
+    act(() => useGameStore.setState({ sessionError: '存档损坏', sessionSaveFailed: true }))
+    const alerts = screen.getAllByRole('alert')
+    expect(alerts.map((node) => node.textContent)).toEqual([
+      expect.stringContaining('上次对局没能恢复：存档损坏'),
+      expect.stringContaining('当前对局没能自动保存'),
+    ])
   })
 
   it('顶栏随换页重建时，播报节点是同一个，不重新插入', () => {
@@ -59,7 +74,7 @@ describe('NoticeAnnouncer', () => {
     const { container } = render(<NoticeAnnouncer />)
     const alert = screen.getByRole('alert')
 
-    act(() => useLearnStore.setState({ persistState: 'saving' }))
+    act(() => useLearnStore.setState({ persistState: 'retrying' }))
     expect(screen.getByRole('alert')).toBe(alert)
 
     act(() => useLearnStore.setState({ persistState: 'idle' }))

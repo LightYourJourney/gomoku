@@ -58,7 +58,10 @@ export function ResultDialog({
    * 打开那一刻的存档状态。弹窗正文不是 live region：打开时读屏念的是那一刻的描述，
    * 之后「正在存入…」落定成「已存入本次会话，刷新后会丢失」或「没能保存」时什么也不念
    * （2026-12-01 审查，所有者裁定修）。下面的常驻 status 节点只念**打开之后**变过的结果；
-   * 打开时已经落定的（恢复对局的「不在棋谱库」）描述里已经有了，不再念一遍。
+   * 打开那一刻已经落定的，描述里已经有了，不再念一遍。恢复出的终局通常以 `idle` 打开、
+   * 「这局在不在库里」的查询随后才落定成 `absent`——那属于打开之后变的，会念。
+   * 节点放在页脚而不是正文里：对话框的 `aria-describedby` 指向正文，放在正文里描述会把
+   * 同一件事说两遍（2026-12-01 第六次审查）。
    */
   const [opened, setOpened] = useState({ open, saveState })
   if (opened.open !== open) setOpened({ open, saveState })
@@ -89,6 +92,10 @@ export function ResultDialog({
           <Button variant="primary" block onClick={onRestart}>
             再来一局
           </Button>
+          {/* 弹窗开着时对战页因此有两个 status（棋盘播报区 + 这里）：所有者裁定放宽「只有一个」，只限弹窗开着时。 */}
+          <p role="status" className="sr-only">
+            {announcement}
+          </p>
         </>
       }
     >
@@ -99,10 +106,6 @@ export function ResultDialog({
       <p className="mt-1 text-xs text-faint">
         共 {moves} 手。
         {saveState !== 'idle' && <> {SAVE_LABELS[saveState]}</>}
-      </p>
-      {/* 弹窗开着时对战页因此有两个 status（棋盘播报区 + 这里）：所有者裁定放宽「只有一个」，只限弹窗开着时。 */}
-      <p role="status" className="sr-only">
-        {announcement}
       </p>
     </Modal>
   )

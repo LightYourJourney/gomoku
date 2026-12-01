@@ -1,9 +1,12 @@
 import { PROGRESS_PERSIST_FAILED_TEXT } from '../../components/ProgressPersistBanner'
 import { useSettingsStore } from '../../store/settingsStore'
-import { PREFS_FAILED_TEXT, useProgressFailedNotice } from './notices'
+import { useGameStore } from '../../store/useGameStore'
+import { PREFS_FAILED_TEXT, SESSION_SAVE_FAILED_TEXT, sessionRestoreFailedText, useProgressFailedNotice } from './notices'
 
 /**
- * 两条全站失败提示的**读屏播报**。由 `App` 渲染在按页面重建的 `PageBoundary` 之外。
+ * 全站失败提示的**读屏播报**（偏好、学习进度、对局存档的两条）。由 `App` 渲染在按页面重建的
+ * `PageBoundary` 之外。对局存档的两条原先是对战页棋盘列里的 `role="alert"`，每回一次对战页
+ * 重念一遍（2026-12-01 第六次审查，裁定 30 挪进顶栏、播报挪到这里）。
  *
  * 看得见的提示条住在每一页自己的顶栏里（`AppHeader` 的 `HeaderNotices`），换页就重建；
  * live region 若也长在那里，每换一页（复盘页列表 ↔ 棋谱也算）节点重新插入，
@@ -16,6 +19,8 @@ import { PREFS_FAILED_TEXT, useProgressFailedNotice } from './notices'
 export function NoticeAnnouncer() {
   const prefsFailed = useSettingsStore((state) => state.persistFailed)
   const progressFailed = useProgressFailedNotice()
+  const sessionError = useGameStore((state) => state.sessionError)
+  const sessionSaveFailed = useGameStore((state) => state.sessionSaveFailed)
   return (
     <>
       {prefsFailed && (
@@ -26,6 +31,16 @@ export function NoticeAnnouncer() {
       {progressFailed && (
         <p role="alert" data-testid="progress-persist-announcer" className="sr-only">
           {PROGRESS_PERSIST_FAILED_TEXT}
+        </p>
+      )}
+      {sessionError !== null && (
+        <p role="alert" data-testid="session-restore-announcer" className="sr-only">
+          {sessionRestoreFailedText(sessionError)}
+        </p>
+      )}
+      {sessionSaveFailed && (
+        <p role="alert" data-testid="session-save-announcer" className="sr-only">
+          {SESSION_SAVE_FAILED_TEXT}
         </p>
       )}
     </>

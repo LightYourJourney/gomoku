@@ -87,4 +87,21 @@ describe('ResultDialog 的存档结果播报', () => {
     render(dialog('absent'))
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
+
+  // 第六次审查：恢复对局时弹窗先以 idle 打开，「这局在不在库里」的查询随后才落定——那时会念。
+  it('从 idle 打开、随后查到不在棋谱库：念出来', () => {
+    const { rerender } = render(dialog('idle'))
+    rerender(dialog('absent'))
+    expect(screen.getByRole('status')).toHaveTextContent('这一局不在棋谱库')
+  })
+
+  // 第六次审查：播报节点原先在正文里，`aria-describedby` 指向正文，描述把同一件事说两遍。
+  it('播报节点不在弹窗描述里：描述只有正文那一句', () => {
+    const { rerender } = render(dialog('saving'))
+    rerender(dialog('session'))
+    const description = screen.getByRole('dialog').getAttribute('aria-describedby')!
+    const body = document.getElementById(description)!
+    expect(body).not.toContainElement(screen.getByRole('status'))
+    expect(body.textContent).not.toContain('存档结果')
+  })
 })

@@ -235,7 +235,7 @@ describe('AppHeader —— 提示条的布局（吸顶、宽屏不占文档流�
    * 失败了又重新插入、alert 再念一遍。重试期间提示条留着，按钮说明正在重试。
    */
   it('点「重试」后提示条不卸载，焦点留在按钮上；写成功才消失', () => {
-    const retry = vi.fn(() => useLearnStore.setState({ persistState: 'saving' }))
+    const retry = vi.fn(() => useLearnStore.setState({ persistState: 'retrying' }))
     useLearnStore.setState({ persistState: 'failed', retryPersist: retry })
     render(<AppHeader />)
 
@@ -252,6 +252,22 @@ describe('AppHeader —— 提示条的布局（吸顶、宽屏不占文档流�
 
     act(() => useLearnStore.setState({ persistState: 'idle' }))
     expect(screen.queryByTestId('progress-persist-error')).not.toBeInTheDocument()
+  })
+
+  // 2026-12-01 第六次审查：粘滞状态原先每个组件实例各记一份，换页时新页顶栏挂载时状态已是写入中，提示条闪掉。
+  it('失败之后的写入进行中才挂载（换页）：提示条照样在，按钮说正在重试', () => {
+    useLearnStore.setState({ persistState: 'retrying' })
+    render(<AppHeader />)
+
+    expect(screen.getByTestId('progress-persist-error')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '正在重试…' })).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('平常的写入（之前没失败过）不显示提示条', () => {
+    useLearnStore.setState({ persistState: 'saving' })
+    render(<AppHeader />)
+
+    expect(screen.queryByTestId('progress-persist-error')).toBeNull()
   })
 
   it('没失败时两条提示都不渲染', () => {

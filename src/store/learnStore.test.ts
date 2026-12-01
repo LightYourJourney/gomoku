@@ -159,6 +159,29 @@ describe('完成与通关', () => {
     expect(storage.saved.completedLessons).toEqual(['rules'])
   })
 
+  /*
+   * 2026-12-01 第六次审查：「失败之后、还没写成功」原先由每个提示条组件各自记着（粘滞状态），
+   * 换页时新页的组件看到的是 `saving`，提示条闪掉（写入一直挂着时干脆不回来）。改为状态机自己区分。
+   */
+  it('失败之后的那次写进行中是 retrying（不是 saving），写成功才回到 idle', async () => {
+    state().bootstrap()
+    await tick()
+    storage.setFailSave(true)
+    state().completeLesson('rules')
+    await state().flush()
+    expect(state().persistState).toBe('failed')
+
+    storage.setFailSave(false)
+    state().solvePuzzle('win-h')
+    expect(state().persistState).toBe('retrying')
+    await state().flush()
+    expect(state().persistState).toBe('idle')
+
+    state().solvePuzzle('win-diag')
+    expect(state().persistState).toBe('saving')
+    await state().flush()
+  })
+
   it('adoptProgress 可只更新内存、跳过重复落盘', async () => {
     state().adoptProgress({ ...EMPTY_PROGRESS, completedLessons: ['rules'] }, false)
     await tick()

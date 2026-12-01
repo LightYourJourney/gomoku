@@ -861,5 +861,40 @@ test.describe('全站提示条不挤棋盘（宽屏）', () => {
       await pageNav.click({ trial: true, timeout: 5_000 })
       console.log(`[progress bar @${viewport.width}×${viewport.height}] board ${Math.round(controlBoard.width)}→${Math.round(after.width)}, header ${Math.round(controlHeader!.height)}→${Math.round(header!.height)}, bar ${Math.round(barBox!.width)}×${Math.round(barBox!.height)}`)
     })
+
+    /*
+     * 2026-12-01 第六次审查：「当前对局没能自动保存」原先在棋盘列里，768×500 / 900×500 下棋盘 329 → 301。
+     * 所有者裁定 30：挪进顶栏的提示区，宽屏不占文档流。
+     */
+    test(`对战页 @${viewport.width}×${viewport.height}：对局没能自动保存的提示条出现，棋盘仍 ≥320 且纹丝不动`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      // 只让对局存档那一项写失败：偏好与清场照常
+      await page.addInitScript(() => {
+        const original = Storage.prototype.setItem
+        Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
+          if (this === window.localStorage && key === 'gomoku-lab:session') throw new DOMException('full', 'QuotaExceededError')
+          return original.call(this, key, value)
+        }
+      })
+      await page.goto('/')
+      await page.getByRole('radio', { name: '本地双人' }).click()
+      const before = await boardBox(page)
+
+      await page.getByTestId('intersection-7-7').click()
+      const bar = page.getByTestId('session-save-error')
+      await expect(bar).toBeVisible()
+      await expect(bar).toBeInViewport()
+      await expect(page.getByRole('banner')).toContainText('当前对局没能自动保存')
+
+      const after = await boardBox(page)
+      expect(after.width).toBeGreaterThanOrEqual(MIN_BOARD)
+      expect(after.height).toBeGreaterThanOrEqual(MIN_BOARD)
+      expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(pixelTolerance())
+      expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(pixelTolerance())
+      const barBox = await bar.boundingBox()
+      expect(barBox).not.toBeNull()
+      expect(intersects(barBox!, after), `提示条 ${JSON.stringify(barBox)} 盖住了棋盘 ${JSON.stringify(after)}`).toBe(false)
+      console.log(`[session bar @${viewport.width}×${viewport.height}] board ${Math.round(before.width)}→${Math.round(after.width)}, bar ${Math.round(barBox!.width)}×${Math.round(barBox!.height)}`)
+    })
   }
 })

@@ -68,6 +68,27 @@ describe('BattleScreen —— 旧存档提示', () => {
   })
 })
 
+/*
+ * 2026-12-01 第六次审查（所有者裁定 30）：两条对局存档提示原先在棋盘列里、自带 `role="alert"`——
+ * 每回一次对战页重念一遍；768×500 这类两栏窗口里还把棋盘从 329 挤到 301（低于 §8.1 的 320）。
+ * 挪进顶栏的提示区（宽屏不占文档流），读屏播报交给页面之外的 `NoticeAnnouncer`。
+ */
+describe('BattleScreen —— 对局存档提示住在顶栏里', () => {
+  it('两条提示都在顶栏的提示区里，不在棋盘列里，也不自带 live region', () => {
+    useGameStore.setState({ sessionError: '存档损坏', sessionSaveFailed: true })
+    setup()
+
+    const notices = screen.getByTestId('header-notices')
+    const column = screen.getByTestId('battle-center-column')
+    for (const id of ['session-restore-error', 'session-save-error']) {
+      const bar = screen.getByTestId(id)
+      expect(notices).toContainElement(bar)
+      expect(column).not.toContainElement(bar)
+      expect(bar).not.toHaveAttribute('role')
+    }
+  })
+})
+
 describe('BattleScreen —— 切换模式后的焦点', () => {
   /*
    * 键盘路径才会踩到：方向键把选择挪向另一端时 `beforeChange` 拦下并开弹窗，
@@ -316,5 +337,19 @@ describe('BattleScreen —— 提示经棋盘播报区念出', () => {
 
     act(() => useGameStore.setState({ hint: null, hintError: '引擎没有响应' }))
     expect(screen.getByTestId('board-announcer')).toHaveTextContent('提示失败：引擎没有响应')
+  })
+
+  // 第六次审查：「求提示期间撤掉那句」的接线撤掉后单测全绿（只有 BoardAnnouncer 自己的用例）。
+  it('同一局面再求一次提示：算的时候撤掉上一句，算完重新念', () => {
+    const hint = [{ move: { x: 7, y: 7 }, score: 10, attack: 'none', defense: 'none' }] as const
+    setup()
+    act(() => useGameStore.setState({ hint: [...hint], hintError: null }))
+    const announcer = screen.getByTestId('board-announcer')
+    expect(announcer).toHaveTextContent('提示：首选 H8')
+
+    act(() => useGameStore.setState({ hintThinking: true }))
+    expect(announcer).not.toHaveTextContent('提示：')
+    act(() => useGameStore.setState({ hintThinking: false }))
+    expect(announcer).toHaveTextContent('提示：首选 H8')
   })
 })
