@@ -39,7 +39,12 @@
           { "name": "postMessage", "message": "只有 ai/worker.ts 是 Worker 入口" },
           { "name": "Worker", "message": "只有 ai/browserEngine.ts 创建 Worker" },
           { "name": "matchMedia", "message": "纯逻辑层不碰浏览器全局（AGENTS.md「硬性约束」）" },
-          { "name": "requestAnimationFrame", "message": "纯逻辑层不碰浏览器全局（AGENTS.md「硬性约束」）" }
+          { "name": "requestAnimationFrame", "message": "纯逻辑层不碰浏览器全局（AGENTS.md「硬性约束」）" },
+          { "name": "Function", "message": "纯逻辑层不用 Function 构造器（等同 eval，能拿到任何全局）" }
+        ],
+        "no-restricted-properties": [
+          "error",
+          { "property": "constructor", "message": "纯逻辑层不取 .constructor：`[].constructor.constructor` 就是 Function 构造器（等同 eval）" }
         ]
       }
     },
@@ -71,7 +76,19 @@
           { "name": "open", "message": "纯逻辑层不开窗口；导航交给界面层" },
           { "name": "Worker", "message": "只有 ai/browserEngine.ts 创建 Worker" },
           { "name": "matchMedia", "message": "纯逻辑层不碰浏览器全局（AGENTS.md「硬性约束」）" },
-          { "name": "requestAnimationFrame", "message": "纯逻辑层不碰浏览器全局（AGENTS.md「硬性约束」）" }
+          { "name": "requestAnimationFrame", "message": "纯逻辑层不碰浏览器全局（AGENTS.md「硬性约束」）" },
+          { "name": "Function", "message": "Worker 外壳只做消息收发（AGENTS.md「硬性约束」）；Function 构造器等同 eval" }
+        ],
+        "no-restricted-properties": [
+          "error",
+          { "object": "self", "property": "indexedDB", "message": "Worker 外壳只做消息收发（AGENTS.md「硬性约束」）：经 self 取存储 / 网络同样不行" },
+          { "object": "self", "property": "caches", "message": "Worker 外壳只做消息收发（AGENTS.md「硬性约束」）：经 self 取存储 / 网络同样不行" },
+          { "object": "self", "property": "fetch", "message": "Worker 外壳只做消息收发（AGENTS.md「硬性约束」）：经 self 取存储 / 网络同样不行" },
+          { "object": "self", "property": "navigator", "message": "Worker 外壳只做消息收发（AGENTS.md「硬性约束」）：经 self 取存储 / 网络同样不行" },
+          { "object": "self", "property": "location", "message": "Worker 外壳只做消息收发（AGENTS.md「硬性约束」）：经 self 取存储 / 网络同样不行" },
+          { "object": "self", "property": "localStorage", "message": "Worker 外壳只做消息收发（AGENTS.md「硬性约束」）：经 self 取存储 / 网络同样不行" },
+          { "object": "self", "property": "sessionStorage", "message": "Worker 外壳只做消息收发（AGENTS.md「硬性约束」）：经 self 取存储 / 网络同样不行" },
+          { "object": "self", "property": "importScripts", "message": "Worker 外壳只做消息收发（AGENTS.md「硬性约束」）：经 self 取存储 / 网络同样不行" }
         ]
       }
     },
@@ -104,7 +121,12 @@
           { "name": "self", "message": "只有 ai/worker.ts 是 Worker 入口" },
           { "name": "postMessage", "message": "只有 ai/worker.ts 是 Worker 入口" },
           { "name": "matchMedia", "message": "纯逻辑层不碰浏览器全局（AGENTS.md「硬性约束」）" },
-          { "name": "requestAnimationFrame", "message": "纯逻辑层不碰浏览器全局（AGENTS.md「硬性约束」）" }
+          { "name": "requestAnimationFrame", "message": "纯逻辑层不碰浏览器全局（AGENTS.md「硬性约束」）" },
+          { "name": "top", "message": "Worker 外壳只做消息收发（AGENTS.md「硬性约束」）；经别的窗口取存储 / DOM 同样不行" },
+          { "name": "parent", "message": "Worker 外壳只做消息收发（AGENTS.md「硬性约束」）；经别的窗口取存储 / DOM 同样不行" },
+          { "name": "frames", "message": "Worker 外壳只做消息收发（AGENTS.md「硬性约束」）；经别的窗口取存储 / DOM 同样不行" },
+          { "name": "opener", "message": "Worker 外壳只做消息收发（AGENTS.md「硬性约束」）；经别的窗口取存储 / DOM 同样不行" },
+          { "name": "Function", "message": "Worker 外壳只做消息收发（AGENTS.md「硬性约束」）；Function 构造器等同 eval" }
         ]
       }
     }

@@ -308,6 +308,28 @@ function loaderProblems(file, pure) {
     } else if (pure && ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
       add(node, 'import x = require(...)：绕开 import 图，madge 看不见')
     }
+    /*
+     * 生产文件引入测试文件（`*.test.ts` 或 `src/test/` 下的辅助）：测试文件不进依赖图、lint 与
+     * 类型压制检查也跳过它们，于是一个伪装成测试的文件能把任何东西走私进纯逻辑层（2026-12-01 审查实测）。
+     */
+    const spec =
+      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+      node.moduleSpecifier !== undefined &&
+      ts.isStringLiteralLike(node.moduleSpecifier)
+        ? node.moduleSpecifier.text
+        : ts.isCallExpression(node) &&
+            node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+            node.arguments[0] !== undefined &&
+            ts.isStringLiteralLike(node.arguments[0])
+          ? node.arguments[0].text
+          : null
+    if (spec !== null) {
+      const target = spec.startsWith('.') ? (resolveRelative(abs, spec) ?? resolve(dirname(abs), spec)) : spec
+      const rel = target.startsWith(SRC + sep) ? target.slice(SRC.length + 1).split(sep).join('/') : target
+      if (/\.test(\.[cm]?tsx?)?$/.test(rel) || rel.startsWith('test/')) {
+        add(node, `生产文件引入测试代码：${spec}（测试文件不进依赖图、也不受 lint / 类型压制检查，不能拿来运送生产逻辑）`)
+      }
+    }
     ts.forEachChild(node, visit)
   }
   visit(source)
