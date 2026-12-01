@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import { BattleScreen } from './features/battle/BattleScreen'
 import { LearnScreen, PuzzleScreen, ReviewScreen, SharePreview } from './features/shell/pages'
 import { PageBoundary, PageLoading } from './features/shell/PageBoundary'
+import { NoticeAnnouncer } from './features/shell/NoticeAnnouncer'
 import { indexedDbGameRecords } from './persist/gameRecords'
 import { indexedDbPositions } from './persist/positions'
 import { appEngine, useGameStore } from './store/useGameStore'
@@ -65,6 +66,7 @@ export default function App() {
       <div
         className={ROOT_CLASS}
       >
+        <NoticeAnnouncer />
         {/* 分享预览里不给主导航：点了只改地址，预览还在，等于一颗点了没反应的按钮。 */}
         <PageBoundary showNav={false}>
           <Suspense fallback={<PageLoading showNav={false} />}>
@@ -107,6 +109,8 @@ export default function App() {
        */
       className={ROOT_CLASS}
     >
+      {/* 全站失败提示的读屏播报住在页面之外：顶栏随页面重建，播报若跟着重建，每换一页就再念一遍。 */}
+      <NoticeAnnouncer />
       {/* 以页面为 key：一页的分块没下来，换一页就重置，不连累别的页面。 */}
       <PageBoundary key={view}>
         <Suspense fallback={<PageLoading />}>

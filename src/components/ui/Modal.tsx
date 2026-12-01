@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { cx } from '../../lib/cx'
 import { motionClass } from '../../lib/motion'
 import { createPortal } from 'react-dom'
@@ -28,6 +28,26 @@ export interface ModalProps {
    * 仍会压住最下面一颗（1024×768 压 18px、1280×800 压 11px）。每一像素都直接决定遮不遮子。
    */
   placement?: 'center' | 'bottom'
+  /**
+   * 贴下沿的弹窗要避开的元素（终局弹窗传棋盘）。它右边放得下弹窗时（两栏布局：棋盘在左、侧栏在右），
+   * 弹窗**停靠在它右侧**、竖直居中，落在侧栏上方，一颗子都不盖；放不下（单栏）时照旧贴下沿。
+   *
+   * 只贴下沿的话，高度 500 上下的两栏窗口（768×500）里弹窗顶到棋盘下半部分，压住最低几颗
+   * 获胜子（2026-12-01 审查实测，所有者裁定两栏时停靠侧栏）。按棋盘的实际位置算，而不是照抄
+   * 侧栏的栅格宽度：两栏、三栏、超宽三档的侧栏宽各不相同，抄一份迟早分叉。
+   */
+  beside?: () => Element | null
+}
+
+/** 停靠在 `beside` 右侧时与它、与视口右沿各留的空隙。 */
+const SIDE_GAP = 16
+/** 停靠时弹窗的最大 / 最小宽度：最大与居中那档的 `max-w-sm` 一致；窄于最小宽度就不停靠。 */
+const SIDE_MAX_WIDTH = 384
+const SIDE_MIN_WIDTH = 280
+
+interface SidePlacement {
+  readonly left: number
+  readonly width: number
 }
 
 /** 弹窗内可聚焦的元素。`[tabindex]` 那一支排除了 -1（不可 Tab 到的）。 */
@@ -55,8 +75,32 @@ export function Modal({
   footer,
   focusAfterClose,
   placement = 'center',
+  beside,
 }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null)
+  const [side, setSide] = useState<SidePlacement | null>(null)
+  const besideRef = useRef(beside)
+  useEffect(() => {
+    besideRef.current = beside
+  })
+
+  // 绘制前就定好落点，免得先贴下沿闪一帧再跳到侧边。窗口尺寸变了重新算。
+  useLayoutEffect(() => {
+    if (!open || placement !== 'bottom') return
+    const update = (): void => {
+      const anchor = besideRef.current?.() ?? null
+      if (anchor === null) {
+        setSide(null)
+        return
+      }
+      const left = anchor.getBoundingClientRect().right + SIDE_GAP
+      const width = Math.min(SIDE_MAX_WIDTH, window.innerWidth - left - SIDE_GAP)
+      setSide(width >= SIDE_MIN_WIDTH ? { left, width } : null)
+    }
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [open, placement])
   /**
    * 正文的 id：对话框用 `aria-describedby` 指向它。
    *
@@ -186,7 +230,7 @@ export function Modal({
         'fixed inset-0 z-50 grid bg-black/45 p-4 backdrop-blur-[2px]',
         // 贴下沿**且水平居中**。只写 `place-items-end` 是两个轴都靠末端，
         // 弹窗会跑到右下角去——那是我第一版写错的，截图当场看出来了。
-        placement === 'bottom' ? 'items-end justify-items-center' : 'place-items-center',
+        placement === 'center' ? 'place-items-center' : side !== null ? 'items-center' : 'items-end justify-items-center',
       )}
     >
       <div
@@ -196,6 +240,8 @@ export function Modal({
         aria-label={title}
         aria-describedby={bodyId}
         tabIndex={-1}
+        // 停靠侧边：遮罩自带 `p-4`（16px），左边距要扣掉它。
+        style={side === null ? undefined : { justifySelf: 'start', marginLeft: side.left - 16, width: side.width }}
         className={cx(
           // 浮层用 shadow-overlay：它压在整页之上，比面板高一档
           'w-full max-w-sm rounded-2xl border border-border bg-surface shadow-overlay outline-none',

@@ -482,3 +482,33 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     await expect(confirmButton).toHaveAccessibleDescription(/不能撤销/)
   })
 }
+
+/*
+ * 2026-12-01 审查（真浏览器实测）：删最后一行时，焦点送到「确认删除」，但页面不滚——
+ * 警告另起一行落在视口下沿之外，390×844 下只露出上沿几像素。`toBeInViewport()` 默认只要
+ * 露一点就算，所以这里要整句都在视口内。
+ */
+test('棋谱库 @390×844：删最后一行，「不能撤销」警告整句滚进视口', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await seedGameRecords(
+    page,
+    Array.from({ length: 5 }, () => ({
+      schemaVersion: 1,
+      moves: NINE_MOVE_WIN.map(([x, y]) => ({ x, y })),
+      firstPlayer: 1,
+      mode: 'pvp',
+      humanColor: 1,
+      difficulty: 'easy',
+      resignedBy: null,
+    })),
+  )
+  await page.goto('/review')
+  await expect(page.getByTestId(/^record-/)).toHaveCount(5)
+
+  const last = page.getByRole('button', { name: /^删除棋谱：.*（第 5 条）$/ })
+  await last.scrollIntoViewIfNeeded()
+  await last.click()
+
+  await expect(page.getByRole('button', { name: /^确认删除棋谱：.*（第 5 条）$/ })).toBeFocused()
+  await expect(page.getByText('删除后不能撤销')).toBeInViewport({ ratio: 1 })
+})

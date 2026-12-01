@@ -206,8 +206,11 @@ describe('GameLibrary —— 时间、分批、删除（阶段 D）', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('棋谱库删除被中止')
     expect(screen.getByTestId(`record-${record.seq}`)).toBeInTheDocument()
-    // 那一行还在，焦点回到它的「删除」，可以直接再试一次
-    expect(screen.getByRole('button', { name: /^删除棋谱：黑方胜，时间未知（第 \d+ 条）$/ })).toHaveFocus()
+    // 那一行还在，焦点回到它的「删除」，可以直接再试一次。焦点在渲染之后的 effect 里搬，
+    // 与报错出现不在同一刻：整套并发跑时偶发先断言后搬焦点（2026-12-01 实测红过一次），等它落定。
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^删除棋谱：黑方胜，时间未知（第 \d+ 条）$/ })).toHaveFocus(),
+    )
   })
 
   /**
@@ -312,13 +315,14 @@ describe('GameLibrary —— 时间、分批、删除（阶段 D）', () => {
     fireEvent.click(screen.getByRole('button', { name: /^删除棋谱：白方胜（对手认输），时间未知（第 \d+ 条）$/ }))
     fireEvent.click(screen.getByRole('button', { name: /^确认删除棋谱：白方胜（对手认输），时间未知（第 \d+ 条）$/ }))
     await waitFor(() => expect(screen.queryByTestId(`record-${middle.seq}`)).not.toBeInTheDocument())
-    expect(screen.getByTestId(`record-${oldest.seq}`)).toHaveFocus()
+    // 焦点在异步删除之后的 effect 里搬，高负载下晚于行消失那一刻（2026-12-01 整套跑时红过），等它落定。
+    await waitFor(() => expect(screen.getByTestId(`record-${oldest.seq}`)).toHaveFocus())
 
     // 删最后一行（oldest），下面没有了，焦点到上一行 newest。
     fireEvent.click(screen.getByRole('button', { name: /^删除棋谱：和棋，时间未知（第 \d+ 条）$/ }))
     fireEvent.click(screen.getByRole('button', { name: /^确认删除棋谱：和棋，时间未知（第 \d+ 条）$/ }))
     await waitFor(() => expect(screen.queryByTestId(`record-${oldest.seq}`)).not.toBeInTheDocument())
-    expect(screen.getByTestId(`record-${newest.seq}`)).toHaveFocus()
+    await waitFor(() => expect(screen.getByTestId(`record-${newest.seq}`)).toHaveFocus())
   })
 
   it('删光之后焦点落到空状态的「开始一局对战」', async () => {
@@ -657,6 +661,55 @@ describe('分析面板 —— 完成时读屏要听得到结论', () => {
     })
 
     expect(screen.getByTestId('analysis-announcement')).toBeEmptyDOMElement()
+  })
+
+  // 下面两条 2026-12-01 审查补：撤掉「只念这一局的结论」与「没有亏损」那一句，原先单测全绿。
+  it('分析结果属于别的棋谱时不念', async () => {
+    const storage = memoryGameRecords()
+    await storage.put(nineMoveRecord())
+    const injectedAnalysis = createAnalysisStore()
+    render(
+      <ReviewScreen
+        storage={storage}
+        engine={scriptedEngine([])}
+        stores={{ replay: createReplayStore(), analysis: injectedAnalysis }}
+      />,
+    )
+    fireEvent.click((await screen.findAllByTestId(/^record-/))[0]!)
+    fireEvent.click(await screen.findByRole('button', { name: '开始分析' }))
+    await waitFor(() => expect(injectedAnalysis.getState().running).toBe(false))
+    expect(screen.getByTestId('analysis-announcement')).toHaveTextContent(/分析完成/)
+
+    act(() => {
+      const target = injectedAnalysis.getState().target!
+      injectedAnalysis.setState({ target: { ...target, seq: target.seq + 1 } })
+    })
+
+    expect(screen.getByTestId('analysis-announcement')).toBeEmptyDOMElement()
+  })
+
+  it('没有算出亏损的手时也念一句结论', async () => {
+    const storage = memoryGameRecords()
+    await storage.put(nineMoveRecord())
+    const injectedAnalysis = createAnalysisStore()
+    render(
+      <ReviewScreen
+        storage={storage}
+        engine={scriptedEngine([])}
+        stores={{ replay: createReplayStore(), analysis: injectedAnalysis }}
+      />,
+    )
+    fireEvent.click((await screen.findAllByTestId(/^record-/))[0]!)
+    fireEvent.click(await screen.findByRole('button', { name: '开始分析' }))
+    await waitFor(() => expect(injectedAnalysis.getState().running).toBe(false))
+
+    // 只留与引擎首选相同的第 1 手（脚本引擎在手 0 给的就是玩家那一手）：没有亏损。
+    act(() => {
+      const first = injectedAnalysis.getState().verdicts.get(0)!
+      injectedAnalysis.setState({ verdicts: new Map([[0, first]]) })
+    })
+
+    expect(screen.getByTestId('analysis-announcement')).toHaveTextContent('这一局没有算出亏损的手')
   })
 
   it('失败时念出原因', async () => {
@@ -1251,10 +1304,23 @@ describe('GameLibrary —— 读不出棋谱时如实说明', () => {
       />,
     )
 
-    // 空状态的标题还在（探针等的就是它），下面多一句如实的说明
-    expect(await screen.findByText('还没有保存的对局')).toBeInTheDocument()
+    /*
+     * 库整个读不出来（`libraryUnreadable`）时不能说「还没有保存的对局」——库里可能有很多局，
+     * 只是现在读不到（2026-12-01 审查：11-30 只改了导出那句「棋谱库是空的」，列表页漏了）。
+     */
+    expect(await screen.findByText('现在读不到棋谱库')).toBeInTheDocument()
+    expect(screen.queryByText('还没有保存的对局')).not.toBeInTheDocument()
     expect(screen.getByTestId('library-degraded')).toBeInTheDocument()
     expect(screen.queryByText('正在读取棋谱…')).not.toBeInTheDocument()
+  })
+
+  it('库读不出来、本次会话里有棋谱：说明列出的只是本次会话里的', async () => {
+    const storage = memoryGameRecords(true)
+    const { record } = await storage.put(nineMoveRecord())
+    render(<GameLibrary storage={storage} onOpen={vi.fn()} onStartBattle={vi.fn()} />)
+
+    expect(await screen.findByTestId(`record-${record.seq}`)).toBeInTheDocument()
+    expect(screen.getByTestId('library-degraded')).toHaveTextContent('库里原有的没列出来')
   })
 
   it('有记录被跳过时给出条数', async () => {
@@ -1285,9 +1351,14 @@ describe('GameLibrary —— 读不出棋谱时如实说明', () => {
   })
 
   it('库里有棋谱时，降级提示换成对得上事实的措辞', async () => {
-    const storage = memoryGameRecords(true)
+    const fallback = memoryGameRecords(true)
     // 降级兜底的号段不从 1 起（避免与库里的自增号撞车），用存进去拿到的号定位
-    const { record } = await storage.put(nineMoveRecord())
+    const { record } = await fallback.put(nineMoveRecord())
+    // 库读得出来、只是补写没成功：`degraded` 而不是 `libraryUnreadable`。
+    const storage: GameRecordsStorage = {
+      ...fallback,
+      list: async () => ({ ...(await fallback.list()), libraryUnreadable: false }),
+    }
 
     render(
       <GameLibrary storage={storage} onOpen={vi.fn()} onStartBattle={vi.fn()} />,

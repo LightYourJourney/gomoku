@@ -1,4 +1,4 @@
-import type { RefObject } from 'react'
+import { useState, type RefObject } from 'react'
 import type { RecordSaveState } from '../../lib/record-save'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
@@ -15,6 +15,8 @@ export interface ResultDialogProps {
   onClose: () => void
   /** 关闭后焦点去哪里。见 `Modal` 的同名 prop。 */
   focusAfterClose?: RefObject<HTMLElement | null>
+  /** 棋盘。两栏布局下弹窗停靠在它右侧（见 `Modal` 的 `beside`）。 */
+  beside?: () => Element | null
 }
 
 const SAVE_LABELS: Record<Exclude<RecordSaveState, 'idle'>, string> = {
@@ -31,6 +33,17 @@ const SAVE_LABELS: Record<Exclude<RecordSaveState, 'idle'>, string> = {
   absent: '这局不在棋谱库（恢复的对局不会自动入库）',
 }
 
+/**
+ * 存档结果的**播报**措辞。刻意不与上面那几句逐字相同：两处都在弹窗里，同一串文字出现两次，
+ * 按文字找元素的测试与探针（`getByText(/这局已存入棋谱库/)`）就会找到两个。意思不变。
+ */
+const SAVE_ANNOUNCEMENTS: Record<Exclude<RecordSaveState, 'idle' | 'saving'>, string> = {
+  saved: '存档结果：已存进棋谱库',
+  session: '存档结果：只存进了本次会话，刷新后会丢失',
+  failed: '存档结果：这一局没有存上',
+  absent: '存档结果：这一局不在棋谱库',
+}
+
 export function ResultDialog({
   open,
   status,
@@ -39,7 +52,20 @@ export function ResultDialog({
   onRestart,
   onClose,
   focusAfterClose,
+  beside,
 }: ResultDialogProps) {
+  /*
+   * 打开那一刻的存档状态。弹窗正文不是 live region：打开时读屏念的是那一刻的描述，
+   * 之后「正在存入…」落定成「已存入本次会话，刷新后会丢失」或「没能保存」时什么也不念
+   * （2026-12-01 审查，所有者裁定修）。下面的常驻 status 节点只念**打开之后**变过的结果；
+   * 打开时已经落定的（恢复对局的「不在棋谱库」）描述里已经有了，不再念一遍。
+   */
+  const [opened, setOpened] = useState({ open, saveState })
+  if (opened.open !== open) setOpened({ open, saveState })
+  const announcement =
+    open && saveState !== opened.saveState && saveState !== 'idle' && saveState !== 'saving'
+      ? SAVE_ANNOUNCEMENTS[saveState]
+      : ''
   return (
     <Modal
       open={open}
@@ -50,8 +76,10 @@ export function ResultDialog({
         * 贴下沿，不居中：居中时它正好压在棋盘中线上，
         * 五颗获胜子里有两颗被盖住。贴下之后棋盘上半部分整个露出来，
         * 「五连」这件事在终局那一刻就看得见了，不必先点「看看棋盘」。
+        * 两栏布局下停靠在棋盘右侧（`beside`），一颗子都不盖。
       */
       placement="bottom"
+      beside={beside}
       footer={
         <>
           {/* 次要在前、主操作在后：视觉上是「左次右主」，Tab 顺序也是从左到右 */}
@@ -71,6 +99,10 @@ export function ResultDialog({
       <p className="mt-1 text-xs text-faint">
         共 {moves} 手。
         {saveState !== 'idle' && <> {SAVE_LABELS[saveState]}</>}
+      </p>
+      {/* 弹窗开着时对战页因此有两个 status（棋盘播报区 + 这里）：所有者裁定放宽「只有一个」，只限弹窗开着时。 */}
+      <p role="status" className="sr-only">
+        {announcement}
       </p>
     </Modal>
   )

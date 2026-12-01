@@ -166,5 +166,22 @@ describe('BoardAnnouncer', () => {
       expect(screen.getByTestId('board-announcer')).toHaveTextContent('开局，棋盘是空的')
       expect(screen.getByTestId('board-announcer')).not.toHaveTextContent('提示')
     })
+
+    /*
+     * 2026-12-01 审查：同一局面再求一次提示，候选相同时播报区一个字都没变，读屏什么也不念。
+     * 求提示期间撤掉那句、算完再插回：插入新节点才会被念。
+     */
+    it('再求一次、结果相同：算的时候撤掉那句，算完重新插入', () => {
+      const props = { game: createGame(), aiThinking: false, mode: 'pve' as const, humanColor: BLACK }
+      const { rerender } = render(<BoardAnnouncer {...props} hint={SUGGESTIONS} />)
+      const first = screen.getByTestId('hint-announcement')
+
+      rerender(<BoardAnnouncer {...props} hint={SUGGESTIONS} hintThinking />)
+      expect(screen.queryByTestId('hint-announcement')).toBeNull()
+
+      rerender(<BoardAnnouncer {...props} hint={SUGGESTIONS} hintThinking={false} />)
+      expect(screen.getByTestId('hint-announcement')).toHaveTextContent('提示：首选 H8，共 3 个候选')
+      expect(screen.getByTestId('hint-announcement')).not.toBe(first)
+    })
   })
 })

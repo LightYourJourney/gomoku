@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useLearnStore } from '../../store/learnStore'
@@ -130,7 +130,8 @@ describe('AppHeader —— 偏好写入失败', () => {
       expect(bar).toHaveTextContent('设置没能保存到浏览器')
       expect(bar).toHaveTextContent('刷新后会恢复原样')
       expect(bar).toHaveClass('text-danger')
-      expect(bar).toHaveAttribute('role', 'status')
+      // 看得见的条不自带 live region（播报由 App 里的 `NoticeAnnouncer` 负责，见 NoticeAnnouncer.test）
+      expect(bar).not.toHaveAttribute('role')
       // 窄屏另起一整行（`order-last w-full`，在导航之下），不挤进品牌那一行；
       // 宽屏落进顶栏那一行的空闲处（真实几何由 e2e 量）
       expect(bar.closest('header')).not.toBeNull()
@@ -214,7 +215,7 @@ describe('AppHeader —— 提示条的布局（吸顶、宽屏不占文档流�
 
     const bar = screen.getByTestId('progress-persist-error')
     const header = screen.getByRole('banner')
-    expect(bar).toHaveAttribute('role', 'alert')
+    expect(bar).not.toHaveAttribute('role')
     expect(header.parentElement).toContainElement(bar)
     expect(header.parentElement).toHaveClass('sticky', 'top-0')
   })
@@ -227,6 +228,30 @@ describe('AppHeader —— 提示条的布局（吸顶、宽屏不占文档流�
     fireEvent.click(screen.getByRole('button', { name: '重试' }))
 
     expect(retry).toHaveBeenCalledOnce()
+  })
+
+  /*
+   * 2026-12-01 审查：点「重试」状态立刻变成 saving，整条提示被卸载，焦点掉到 body；
+   * 失败了又重新插入、alert 再念一遍。重试期间提示条留着，按钮说明正在重试。
+   */
+  it('点「重试」后提示条不卸载，焦点留在按钮上；写成功才消失', () => {
+    const retry = vi.fn(() => useLearnStore.setState({ persistState: 'saving' }))
+    useLearnStore.setState({ persistState: 'failed', retryPersist: retry })
+    render(<AppHeader />)
+
+    const button = screen.getByRole('button', { name: '重试' })
+    button.focus()
+    act(() => button.click())
+
+    expect(screen.getByTestId('progress-persist-error')).toBeInTheDocument()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: '正在重试…' }))
+    expect(screen.getByRole('button', { name: '正在重试…' })).toHaveAttribute('aria-disabled', 'true')
+
+    act(() => useLearnStore.setState({ persistState: 'failed' }))
+    expect(screen.getByRole('button', { name: '重试' })).not.toHaveAttribute('aria-disabled')
+
+    act(() => useLearnStore.setState({ persistState: 'idle' }))
+    expect(screen.queryByTestId('progress-persist-error')).not.toBeInTheDocument()
   })
 
   it('没失败时两条提示都不渲染', () => {

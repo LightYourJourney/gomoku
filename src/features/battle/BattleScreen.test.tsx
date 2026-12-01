@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applyMove, createGame, resign } from '../../core/game'
 import type { GameState } from '../../core/game'
 import { BLACK } from '../../core/types'
@@ -292,5 +292,29 @@ describe('BattleScreen —— 关掉终局弹窗后切页再回来', () => {
     setGame(wonByBlack())
 
     expect(screen.getByRole('dialog', { name: '本局结束' })).toBeInTheDocument()
+  })
+})
+
+/*
+ * 提示的结果与失败由棋盘播报区念（裁定 28）。接线原先只有 e2e 钉着「首选」那一句，
+ * 撤掉 `hintError` 的传递单测全绿（2026-12-01 审查）。
+ */
+describe('BattleScreen —— 提示经棋盘播报区念出', () => {
+  afterEach(() => {
+    act(() => useGameStore.setState({ hint: null, hintError: null, hintThinking: false }))
+  })
+
+  it('提示算完念首选，失败念原因', () => {
+    setup()
+    act(() =>
+      useGameStore.setState({
+        hint: [{ move: { x: 7, y: 7 }, score: 10, attack: 'none', defense: 'none' }],
+        hintError: null,
+      }),
+    )
+    expect(screen.getByTestId('board-announcer')).toHaveTextContent('提示：首选 H8，共 1 个候选')
+
+    act(() => useGameStore.setState({ hint: null, hintError: '引擎没有响应' }))
+    expect(screen.getByTestId('board-announcer')).toHaveTextContent('提示失败：引擎没有响应')
   })
 })

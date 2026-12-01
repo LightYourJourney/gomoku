@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { cx } from '../../lib/cx'
 
 export interface BoardStageProps {
@@ -10,6 +10,8 @@ export interface BoardStageProps {
    * 不说「我排第几」。
    */
   className?: string
+  /** 容器节点。终局弹窗靠它找到棋盘、停靠到棋盘右侧（见 `Modal` 的 `beside`）。 */
+  ref?: Ref<HTMLElement>
 }
 
 /**
@@ -25,9 +27,10 @@ export interface BoardStageProps {
  * 而且父容器的高度必须是**确定的**——`container-type: size` 遇上 `auto` 高度会
  * 循环求值，棋盘会塌成 0。窄屏那档固定高度就是为这件事存在的。
  */
-export function BoardStage({ children, className }: BoardStageProps) {
+export function BoardStage({ children, className, ref }: BoardStageProps) {
   return (
     <section
+      ref={ref}
       className={cx(
         /*
           窄屏那档给一个**确定高度**（`56dvh`），两栏起就解除、交给 flex 分配——

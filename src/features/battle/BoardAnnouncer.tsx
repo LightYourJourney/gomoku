@@ -13,6 +13,8 @@ export interface BoardAnnouncerProps {
   readonly hint?: readonly MoveSuggestion[] | null
   /** 提示请求失败的原因。 */
   readonly hintError?: string | null
+  /** 提示正在算：那句提示先撤掉，算完重新插入——结果与上一次相同时，读屏也会再念一遍。 */
+  readonly hintThinking?: boolean
 }
 
 /**
@@ -29,8 +31,16 @@ export interface BoardAnnouncerProps {
  * 它自己的节点，局面播报那一段的节点不被改写，所以两者不会互相吞掉，
  * 「收起提示」也不会把局面播报再念一遍（节点被移除不触发播报）。
  */
-export function BoardAnnouncer({ game, aiThinking, mode, humanColor, hint, hintError }: BoardAnnouncerProps) {
-  const hintText = describeHint(hint ?? null, hintError ?? null)
+export function BoardAnnouncer({
+  game,
+  aiThinking,
+  mode,
+  humanColor,
+  hint,
+  hintError,
+  hintThinking = false,
+}: BoardAnnouncerProps) {
+  const hintText = hintThinking ? null : describeHint(hint ?? null, hintError ?? null)
   return (
     <div role="status" aria-live="polite" data-testid="board-announcer" className="sr-only">
       <p>{describe(game, aiThinking, mode, humanColor)}</p>

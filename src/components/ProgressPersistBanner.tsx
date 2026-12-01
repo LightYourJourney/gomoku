@@ -1,11 +1,13 @@
 import { cx } from '../lib/cx'
 import { Button } from './ui/Button'
 
-const TEXT = '学习进度未能保存到本机，刷新后可能丢失。'
+export const PROGRESS_PERSIST_FAILED_TEXT = '学习进度未能保存到本机，刷新后可能丢失。'
 
 export interface ProgressPersistBannerProps {
   readonly failed: boolean
   readonly onRetry: () => void
+  /** 重试正在写：提示条留着（卸载会让焦点掉到 body、失败后 alert 再念一遍），按钮说明正在重试。 */
+  readonly retrying?: boolean
   /** 宽屏下与别的提示同时出现时，文字只留一行（顶栏不能被撑高）。 */
   readonly clamp?: boolean
 }
@@ -20,22 +22,32 @@ export interface ProgressPersistBannerProps {
  * 外观与偏好写入失败那条同一串 class（`AppHeader.tsx` 的 `NOTICE_CLASS`；本文件在 `components/`，
  * 不能反向 import，改一处要一起改）。
  */
-export function ProgressPersistBanner({ failed, onRetry, clamp = false }: ProgressPersistBannerProps) {
+export function ProgressPersistBanner({ failed, onRetry, retrying = false, clamp = false }: ProgressPersistBannerProps) {
   if (!failed) return null
   return (
+    // 不设 `role="alert"`：这条随每页的顶栏重建，换页就会把同一句再念一遍。播报由
+    // `App` 里常驻页面之外的 `NoticeAnnouncer` 负责（2026-12-01 审查）。
     <div
-      role="alert"
       data-testid="progress-persist-error"
       className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger wide-layout:flex-nowrap wide-layout:py-0"
     >
       <span
-        title={clamp ? TEXT : undefined}
+        title={clamp ? PROGRESS_PERSIST_FAILED_TEXT : undefined}
         className={cx('wide-layout:min-w-0', clamp ? 'wide-layout:line-clamp-1' : 'wide-layout:line-clamp-2')}
       >
-        {TEXT}
+        {PROGRESS_PERSIST_FAILED_TEXT}
       </span>
-      <Button variant="ghost" size="sm" onClick={onRetry} className="shrink-0">
-        重试
+      {/* `aria-disabled` 而不是 `disabled`：原生禁用的那一刻焦点会掉到 body（与「求提示」同一做法）。 */}
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-disabled={retrying || undefined}
+        onClick={() => {
+          if (!retrying) onRetry()
+        }}
+        className="shrink-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+      >
+        {retrying ? '正在重试…' : '重试'}
       </Button>
     </div>
   )

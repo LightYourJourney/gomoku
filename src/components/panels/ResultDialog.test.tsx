@@ -57,3 +57,34 @@ describe('ResultDialog 的棋谱保存提示', () => {
     expect(screen.queryByText(/没能保存/)).not.toBeInTheDocument()
   })
 })
+
+/*
+ * 2026-12-01 审查（所有者裁定修）：弹窗打开时存档状态多半是「正在存入…」，之后变成
+ * 「已存入本次会话，刷新后会丢失」或「没能保存」——弹窗正文不是 live region，读屏听不到
+ * 这句丢失提醒。弹窗里加一个常驻的 status 节点，只念**打开之后**才落定的结果。
+ */
+describe('ResultDialog 的存档结果播报', () => {
+  function dialog(saveState: 'idle' | 'saving' | 'saved' | 'session' | 'failed' | 'absent') {
+    return <ResultDialog open status={WIN} moves={9} saveState={saveState} onRestart={vi.fn()} onClose={vi.fn()} />
+  }
+
+  it('打开后才落定的结果念出来；节点常驻，不跟着结果重新挂载', () => {
+    const { rerender } = render(dialog('saving'))
+    const status = screen.getByRole('status')
+    expect(status).toBeEmptyDOMElement()
+
+    rerender(dialog('session'))
+    expect(screen.getByRole('status')).toBe(status)
+    expect(status).toHaveTextContent('只存进了本次会话，刷新后会丢失')
+    // 与正文那句不逐字相同：按文字找「已存入本次会话」的探针与测试只会找到看得见的那一处
+    expect(screen.getAllByText(/已存入本次会话/)).toHaveLength(1)
+
+    rerender(dialog('failed'))
+    expect(status).toHaveTextContent('这一局没有存上')
+  })
+
+  it('打开时已经落定的结果不重复念（弹窗描述里已经有）', () => {
+    render(dialog('absent'))
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  })
+})

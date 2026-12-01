@@ -6,6 +6,7 @@ import type { Page } from '../../lib/routes'
 import { useLearnStore } from '../../store/learnStore'
 import { useNavigationStore } from '../../store/navigationStore'
 import { useSettingsStore } from '../../store/settingsStore'
+import { PREFS_FAILED_TEXT, useProgressFailedNotice } from './notices'
 
 /**
  * 品牌标记。
@@ -195,16 +196,13 @@ export interface AppHeaderProps {
  */
 const NOTICE_CLASS = 'rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger wide-layout:py-0'
 
-const PREFS_FAILED_TEXT = '设置没能保存到浏览器（存储已满或被禁用），本次照常生效，刷新后会恢复原样。'
-
 /**
  * 偏好写入失败的全站提示条（用户裁定）。顶栏是每一页共用的那一份，所以它长在顶栏里（见 `HeaderNotices`），
  * 哪一页点的主题按钮都看得见；写入恢复（`persistFailed` 变回 false）就消失。
  *
- * **它是「播报区常驻」约定的一个例外**：只在失败时才渲染 `role="status"`。
- * 常驻的话对战页会多出一个空的 live region，而 `e2e/a11y.spec.ts` 与 `e2e/variations.spec.ts`
- * 守着「对局界面只有棋盘播报区一个 live region」——那条守卫防的是两处各念一遍局面。
- * 代价是部分读屏可能不播报它第一次出现；所以主题按钮的可访问名里**保留**同一句失败说明，
+ * 它只管**看得见**：读屏播报由 `App` 里的 `NoticeAnnouncer` 负责（只在失败时渲染 `role="status"`）。
+ * 这一条随每页的顶栏重建，若自带 live region，换一页就把同一句再念一遍（2026-12-01 审查）。
+ * 部分读屏可能不播报 live region 第一次出现；所以主题按钮的可访问名里**保留**同一句失败说明，
  * 按下按钮的键盘 / 读屏用户在原地就能听到。
  */
 function PrefsSaveFailedBar({ clamp }: { readonly clamp: boolean }) {
@@ -212,7 +210,6 @@ function PrefsSaveFailedBar({ clamp }: { readonly clamp: boolean }) {
   if (!failed) return null
   return (
     <p
-      role="status"
       data-testid="prefs-save-failed"
       // 两条同时出现时宽屏只留一行，被截掉的部分靠悬停看全文（DOM 里文字始终是全文）
       title={clamp ? PREFS_FAILED_TEXT : undefined}
@@ -236,14 +233,17 @@ function PrefsSaveFailedBar({ clamp }: { readonly clamp: boolean }) {
  * 「上一步 / 下一步」在右侧，被提示条（尤其是它的「重试」）盖住后实测点不到——
  * 而存储坏掉时提示条会一直在，那两颗按钮就一直点不到。落在顶栏空闲处则谁也不盖。
  *
- * 两条同时出现时各只留一行（`clamp`），否则顶栏会被撑高、棋盘又被压。
+ * 两条同时出现时各只留一行（`clamp`），否则顶栏会被撑高、棋盘又被压。即便如此，两条加上
+ * 「重试」按钮的行高（26px）合计 46px，宽屏下顶栏仍会高出约 2px（768×500 棋盘 329 → 327，
+ * 仍 ≥320；`KNOWN_ISSUES.md` 登记）——两种存储同时坏掉才会出现。
  * 没有提示时整个容器不渲染：空的 flex 项在换行布局里也会多占一行 `gap-y`。
  */
 function HeaderNotices() {
   const prefsFailed = useSettingsStore((state) => state.persistFailed)
   const persistState = useLearnStore((state) => state.persistState)
   const retryPersist = useLearnStore((state) => state.retryPersist)
-  const progressFailed = persistState === 'failed'
+  // 失败之后的那次写（重试）进行中提示条留着，写成功才收（见 `useProgressFailedNotice`）。
+  const progressFailed = useProgressFailedNotice()
   if (!prefsFailed && !progressFailed) return null
   const clamp = prefsFailed && progressFailed
   return (
@@ -252,7 +252,12 @@ function HeaderNotices() {
       className="order-last flex w-full flex-col gap-1 wide-layout:order-none wide-layout:w-auto wide-layout:min-w-0 wide-layout:flex-1"
     >
       <PrefsSaveFailedBar clamp={clamp} />
-      <ProgressPersistBanner failed={progressFailed} onRetry={retryPersist} clamp={clamp} />
+      <ProgressPersistBanner
+        failed={progressFailed}
+        retrying={persistState === 'saving'}
+        onRetry={retryPersist}
+        clamp={clamp}
+      />
     </div>
   )
 }
@@ -276,7 +281,7 @@ export function AppHeader({ children, showNav = true }: AppHeaderProps) {
      * 写死任何 px 都会在某一档把提示条裁掉。
      * 学习进度的提示条原先由 `App` 渲染在各页面之前、同样是静态节点，窄屏一滚就走了
      * （390×844 滚动 500 后 top=-500），现在也住在这里。
-     * 宽屏下提示不占文档流（见 `HeaderNotices`），这个容器因此也是它的定位上下文。
+     * 宽屏下提示落进顶栏那一行的空闲处、不增加顶栏高度（见 `HeaderNotices`）。
      */
     <div className="sticky top-0 z-20 shrink-0">
       <header className="flex min-h-15 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface/80 px-4 py-3 backdrop-blur lg:px-6">

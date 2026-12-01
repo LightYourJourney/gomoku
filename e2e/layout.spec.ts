@@ -853,8 +853,12 @@ test.describe('全站提示条不挤棋盘（宽屏）', () => {
       expect(barBox).not.toBeNull()
       expect(intersects(barBox!, after), `提示条 ${JSON.stringify(barBox)} 盖住了棋盘 ${JSON.stringify(after)}`).toBe(false)
       // 「重试」没被别的东西盖住，也没盖住别的控件
-      await page.getByRole('button', { name: '重试' }).click({ trial: true })
-      await page.getByRole('button', { name: /^(上一步|下一步|回到讲解|下一题|继续)/ }).first().click({ trial: true }).catch(() => {})
+      await page.getByRole('button', { name: '重试' }).click({ trial: true, timeout: 5_000 })
+      // 页面工具栏上的导航按钮（判对之后至少有一颗）也点得中：提示条没盖住它。
+      // 原先这一步带 `.catch(() => {})`，永远不会失败，等于没有断言（2026-12-01 审查）。
+      const pageNav = page.getByRole('button', { name: /^(上一步|下一步|回到讲解|下一题|继续)/ }).first()
+      await expect(pageNav).toBeVisible()
+      await pageNav.click({ trial: true, timeout: 5_000 })
       console.log(`[progress bar @${viewport.width}×${viewport.height}] board ${Math.round(controlBoard.width)}→${Math.round(after.width)}, header ${Math.round(controlHeader!.height)}→${Math.round(header!.height)}, bar ${Math.round(barBox!.width)}×${Math.round(barBox!.height)}`)
     })
   }

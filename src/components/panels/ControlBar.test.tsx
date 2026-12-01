@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -149,4 +150,33 @@ describe('ControlBar 的层级', () => {
 
     expect(button('认输').className).toContain('bg-danger-soft')
   })
+})
+
+/*
+ * 2026-12-01 审查：悔到不能再悔，「悔棋」被原生禁用，焦点没人接（Chrome 掉到 body）——
+ * 棋盘的接管只在「可交互 / 焦点」变化时才跑，这里两者都没变。交给同组下一颗还能按的按钮。
+ */
+it('悔到不能再悔时，焦点交给同组下一颗还能按的按钮', async () => {
+  function Harness() {
+    const [canUndo, setCanUndo] = useState(true)
+    return (
+      <ControlBar
+        canUndo={canUndo}
+        canHint
+        hintThinking={false}
+        canResign
+        onUndo={() => setCanUndo(false)}
+        onHint={vi.fn()}
+        onRestart={vi.fn()}
+        onResign={vi.fn()}
+      />
+    )
+  }
+  render(<Harness />)
+  const undo = screen.getByRole('button', { name: '悔棋' })
+  undo.focus()
+  await userEvent.click(undo)
+
+  expect(undo).toBeDisabled()
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: '求提示' }))
 })

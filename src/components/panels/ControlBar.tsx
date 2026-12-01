@@ -1,5 +1,6 @@
 import type { Ref } from 'react'
 import { Button } from '../ui/Button'
+import { useFocusHandoff } from '../ui/useFocusHandoff'
 
 export interface ControlBarProps {
   canUndo: boolean
@@ -46,9 +47,21 @@ export function ControlBar({
   restartButtonRef,
   hintButtonRef,
 }: ControlBarProps) {
+  const handoff = useFocusHandoff()
   return (
     <div role="group" aria-label="对局操作" className="flex flex-wrap items-center gap-2">
-      <Button onClick={onUndo} disabled={!canUndo}>
+      {/*
+        悔到不能再悔时这颗被原生禁用，焦点没人接（棋盘的接管只在「可交互 / 焦点」变化时才跑）：
+        交给同组里下一颗还能按的按钮（轮到自己时是「求提示」，否则「重新开始」）。
+      */}
+      <Button
+        onClick={(event) => {
+          const source = event.currentTarget
+          handoff(source, () => source.parentElement?.querySelector<HTMLButtonElement>('button:not(:disabled)') ?? null)
+          onUndo()
+        }}
+        disabled={!canUndo}
+      >
         悔棋
       </Button>
       {/*

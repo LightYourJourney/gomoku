@@ -421,6 +421,8 @@ test.describe('会话入库的终局弹窗：带丢失风险，且不遮住获�
   // 落子动效与弹窗入场动效会让矩形在几百毫秒内缩放：量静止态，读数才可复现
   test.use({ reducedMotion: 'reduce' })
 
+  // 后三档是 2026-12-01 审查补的低高度两栏窗口：只贴下沿时 768×500 压住三颗获胜子
+  // （所有者裁定：两栏时停靠侧栏）。这几档两栏布局下弹窗与整块棋盘都不相交。
   const VIEWPORTS = [
     { width: 390, height: 844 },
     { width: 768, height: 1024 },
@@ -428,7 +430,13 @@ test.describe('会话入库的终局弹窗：带丢失风险，且不遮住获�
     { width: 1280, height: 800 },
     { width: 1440, height: 900 },
     { width: 1920, height: 1080 },
+    { width: 768, height: 500 },
+    { width: 900, height: 500 },
+    { width: 1024, height: 600 },
   ] as const
+  /** 走两栏（`index.css` 的 `wide-layout`）的视口：弹窗停靠侧栏，与棋盘不相交。 */
+  const twoColumn = (viewport: { width: number; height: number }): boolean =>
+    viewport.width >= 1024 || (viewport.width >= 768 && viewport.width > viewport.height && viewport.height >= 500)
 
   for (const viewport of VIEWPORTS) {
     test(`@${viewport.width}×${viewport.height}`, async ({ page }) => {
@@ -467,6 +475,16 @@ test.describe('会话入库的终局弹窗：带丢失风险，且不遮住获�
         covered,
         `弹窗矩形 ${JSON.stringify(box)} 盖住了获胜子 ${covered.join(' / ')}`,
       ).toEqual([])
+      if (twoColumn(viewport)) {
+        const board = await page.getByTestId('board').boundingBox()
+        expect(board).not.toBeNull()
+        const overlapsBoard =
+          board!.x < box!.x + box!.width &&
+          board!.x + board!.width > box!.x &&
+          board!.y < box!.y + box!.height &&
+          board!.y + board!.height > box!.y
+        expect(overlapsBoard, `两栏时弹窗 ${JSON.stringify(box)} 压到了棋盘 ${JSON.stringify(board)}`).toBe(false)
+      }
       // 读数留在测试输出里，汇报与回归对照用
       console.log(`[dialog @${viewport.width}×${viewport.height}] ${Math.round(box!.width)}×${Math.round(box!.height)} @ (${Math.round(box!.x)},${Math.round(box!.y)})`)
     })

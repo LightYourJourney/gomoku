@@ -187,6 +187,25 @@ test.describe('学习进度保存失败的提示条', () => {
     return header!.height
   }
 
+  // 2026-12-01 审查：alert 原先长在每页的顶栏里，换页节点重建、读屏再念一遍。现在播报在页面之外。
+  test('换页时播报节点不重建：同一句失败只念一次', async ({ page }) => {
+    await failIndexedDb(page)
+    await completeFirstPractice(page)
+    const alert = page.getByRole('alert')
+    await expect(alert).toHaveCount(1)
+    await expect(alert).toContainText('学习进度未能保存到本机')
+    await alert.evaluate((node) => node.setAttribute('data-e2e-mark', 'first'))
+
+    await page.getByRole('button', { name: '对战', exact: true }).click()
+    await expect(page.getByTestId('board')).toBeVisible()
+    await page.getByRole('button', { name: '复盘', exact: true }).click()
+
+    await expect(page.getByRole('alert')).toHaveCount(1)
+    await expect(page.getByRole('alert')).toHaveAttribute('data-e2e-mark', 'first')
+    // 看得见的提示条照样在新页面的顶栏里
+    await expect(page.getByTestId('progress-persist-error')).toBeVisible()
+  })
+
   test('@390×844：触发失败后滚动，提示条仍吸在视口顶部', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await failIndexedDb(page)

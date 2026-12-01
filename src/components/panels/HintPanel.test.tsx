@@ -54,8 +54,10 @@ describe('HintPanel —— 空态与引导', () => {
   it('提示请求失败时显示错误且不显示候选', () => {
     setup({ error: '提示超时', candidates: null, urgency: null })
 
-    expect(screen.getByRole('alert')).toHaveTextContent('提示超时')
+    expect(screen.getByText('提示超时')).toBeInTheDocument()
     expect(screen.queryAllByTestId(/^hint-candidate-/)).toHaveLength(0)
+    // 失败由棋盘播报区念（「提示失败：…」）；这里再设 alert 读屏会把同一句念两遍（2026-12-01 审查）。
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
 

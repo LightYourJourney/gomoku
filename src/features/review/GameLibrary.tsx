@@ -151,6 +151,11 @@ export function GameLibrary({
     if (id === null) return
     pendingFocus.current = null
     document.getElementById(id)?.focus()
+    // 「不能撤销」的警告在按钮下面另起一行：删最后一行时 `focus()` 只把按钮滚进来，
+    // 警告留在视口下沿之外（390×844 实测只露上沿）。把它也滚进来。jsdom 没有 scrollIntoView。
+    if (id.startsWith(`${idBase}-confirm-`)) {
+      document.getElementById(deleteWarningId)?.scrollIntoView?.({ block: 'nearest' })
+    }
   })
 
   async function deleteRecord(seq: number): Promise<void> {
@@ -242,10 +247,22 @@ export function GameLibrary({
       ) : result.records.length === 0 ? (
         <Panel padding="roomy" bodyClassName="text-center">
           <LibraryGlyph />
-          <p className="mt-3 text-sm font-medium text-fg">还没有保存的对局</p>
-          <p className="mx-auto mt-2 max-w-xs text-xs text-faint">
-            对局结束后会自动存进这里，之后可以逐手回放，也可以让引擎逐手分析、找出亏损最大的几手。
-          </p>
+          {/* 库整个读不出来时不能说「还没有」：库里可能有很多局，只是现在读不到。 */}
+          {result.libraryUnreadable === true ? (
+            <>
+              <p className="mt-3 text-sm font-medium text-fg">现在读不到棋谱库</p>
+              <p className="mx-auto mt-2 max-w-xs text-xs text-faint">
+                库里原有的对局暂时读不出来，稍后刷新再试。
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mt-3 text-sm font-medium text-fg">还没有保存的对局</p>
+              <p className="mx-auto mt-2 max-w-xs text-xs text-faint">
+                对局结束后会自动存进这里，之后可以逐手回放，也可以让引擎逐手分析、找出亏损最大的几手。
+              </p>
+            </>
+          )}
           <Button id={startBattleId} variant="primary" className="mt-4" onClick={onStartBattle}>
             开始一局对战
           </Button>
@@ -272,7 +289,9 @@ export function GameLibrary({
             <p className="mb-3 text-xs">
               {result.degraded && (
                 <span data-testid="library-degraded" className="text-warn">
-                  存储暂时不可用：下面有些对局还没写进浏览器，关掉页面就没了。
+                  {result.libraryUnreadable === true
+                    ? '现在读不到棋谱库：下面只有本次会话里的对局，库里原有的没列出来；这几局关掉页面就没了。'
+                    : '存储暂时不可用：下面有些对局还没写进浏览器，关掉页面就没了。'}
                 </span>
               )}
               {result.degraded && result.skipped > 0 && ' '}

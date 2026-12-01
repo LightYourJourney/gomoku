@@ -119,6 +119,8 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
   const restartRef = useRef<HTMLButtonElement>(null)
   /** 「求提示」按钮。提示面板的「收起」把焦点交还到这里——收起的正是它要来的东西。 */
   const hintButtonRef = useRef<HTMLButtonElement>(null)
+  // 棋盘舞台：终局弹窗靠它找到棋盘（舞台的第一个子节点就是棋盘 `<svg>`），两栏时停靠到棋盘右侧。
+  const stageRef = useRef<HTMLElement>(null)
 
   const ownSound = useMemo(() => createStoneSound(), [])
   const sound = injectedSound ?? ownSound
@@ -350,7 +352,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
             aiThinking={aiThinking}
           />
 
-          <BoardStage className="wide-layout:flex-1">
+          <BoardStage ref={stageRef} className="wide-layout:flex-1">
             <Board
               board={game.board}
               lastMove={game.lastMove}
@@ -384,6 +386,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
           aiThinking={aiThinking}
           hint={hint}
           hintError={hintError}
+          hintThinking={hintThinking}
         />
 
         {/* 右栏：按信息优先级 —— 概要 → 提示 → 分析 → 棋谱 →（窄档的）设置 */}
@@ -479,6 +482,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
         onRestart={() => newGame()}
         onClose={dismissResult}
         focusAfterClose={restartRef}
+        beside={() => stageRef.current?.firstElementChild ?? null}
       />
     </div>
   )

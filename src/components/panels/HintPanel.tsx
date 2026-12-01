@@ -131,8 +131,9 @@ export function HintPanel({
         </div>
       )}
 
+      {/* 不设 `role="alert"`：失败由对战页的棋盘播报区念（`BoardAnnouncer`），这里再念一遍就重复了。 */}
       {error !== null && (
-        <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger">
+        <p className="rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger">
           {error}
         </p>
       )}
