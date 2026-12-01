@@ -31,7 +31,7 @@ analysis   learn        ← 分析结论与教学内容（两条互不依赖的�
 | `components` | `core`、`ai`、`learn`、`lib` |
 | `features` | 以上全部 |
 
-依赖解析按 TypeScript AST 做，**动态 `import()` 也算 import**：字面量按其路径过允许表，非字面量在纯逻辑层直接失败；测试与渲染库（`@testing-library/*`、`vitest`、`jsdom`、`fake-indexeddb`）在纯逻辑层与生产文件上一律禁止。纯逻辑层的类型检查另有一道防绕：`check:suppressions` 按 `tsconfig.pure.json` 建类型检查程序，扫程序里 `src/` 下全部文件（含被 import 进来的非纯文件）的 `@ts-nocheck` / `@ts-ignore` / `@ts-expect-error` / 三斜线 reference，并禁纯逻辑层的 `.d.ts`、`declare global` 与顶层环境声明；`@ts-nocheck` 与 `.mts` / `.cts` / `.js` 系文件在 `src` 全范围禁。`check:layers` 另在纯逻辑层禁 `import.meta`（两个 Worker 外壳除外）、裸 `require`、`createRequire`，全仓禁 `import.meta.glob`——它们都能绕开 import 图把别的层拉进来。
+依赖解析按 TypeScript AST 做，**动态 `import()` 也算 import**：字面量按其路径过允许表，非字面量在纯逻辑层直接失败；测试与渲染库（`@testing-library/*`、`vitest`、`jsdom`、`fake-indexeddb`）只在纯逻辑四层（`core` / `ai` / `analysis` / `learn`）的生产文件上判红：直接或间接引入都不行，测试文件与 `src/test/` 不进依赖图。纯逻辑层的类型检查另有一道防绕：`check:suppressions` 按 `tsconfig.pure.json` 建类型检查程序，扫程序里 `src/` 下全部文件（含被 import 进来的非纯文件）的 `@ts-nocheck` / `@ts-ignore` / `@ts-expect-error` / 三斜线 reference，并禁纯逻辑层的 `.d.ts`、`declare global` 与顶层环境声明；`@ts-nocheck` 与 `.mts` / `.cts` / `.js` 系文件在 `src` 全范围禁。`check:layers` 另在纯逻辑层禁 `import.meta`（两个 Worker 外壳除外）、裸 `require`、`createRequire`，全仓禁 `import.meta.glob`——它们都能绕开 import 图把别的层拉进来。正因为测试文件不进依赖图、也不受 lint 与类型压制检查，**生产文件引入测试代码**（`*.test.*` 或 `src/test/` 下的文件，静态、再导出、字面量动态 import 都算）一律判红：否则一个伪装成测试的文件能把任何东西运进纯逻辑层（2026-12-01）。lint 侧，纯逻辑层另禁 `Function` 全局与 `.constructor`（`[].constructor.constructor` 就是 Function 构造器）；两个 Worker 外壳禁经 `self` / `top` / `parent` 一类取存储与网络。
 
 另一条：`core` / `ai` / `analysis` / `learn` 的生产文件**直接或间接**都不得引入 React / Zustand（`learn → lib` 合法，但 `lib` 里有 React hook）。
 下层要用的领域概念住在下层：`GameMode` 在 `core/types`、`moverAt` 在 `core/game`、`AiInfo` 在 `ai/types`、
@@ -62,9 +62,9 @@ analysis   learn        ← 分析结论与教学内容（两条互不依赖的�
 
 `threat.ts` 与 `searchBoard` 同样遵守「不改传入的棋盘」这条硬约定（内部先 `slice()` 一份）。
 
-热路径（`patterns.ts` 的 `buildLine` / `scanDirection`）会**内联** `board.ts` 的索引与边界运算：
-这两个函数在剖析里合计占 15% 的自耗时，而调用点逐候选、逐方向、逐格重复同一套判断。
-`board.ts` 仍是这些换算的**语义定义**；内联版本的等价性写在那两个函数的注释里，
+热路径（`patterns.ts` 的 `buildLine` / `scanDirection`）只**展开** `board.ts` 的边界判断，索引仍走 `idx`：
+这两个函数在剖析里合计占 15% 的自耗时（`yarn profile` 的历史读数），而调用点逐候选、逐方向、逐格重复同一套判断。
+`board.ts` 仍是这些换算的**语义定义**；展开版本的等价性写在那两个函数的注释里，
 并由 `patterns.test.ts` 的随机差分（含界外落点）钉住。
 
 **`bench/`** —— 基准脚本，跑出文档里的全部性能数字（`yarn bench`，独立于 `yarn test`）。它**不参与应用分层**，但会直接依赖 `ai/` 层（搜索、评估、棋型、难度参数），所以 `ai` 改接口时它要跟着改。
@@ -85,14 +85,14 @@ analysis   learn        ← 分析结论与教学内容（两条互不依赖的�
 **`sharing/`** —— 分享协议。`link.ts` 负责版本化外壳、base64url、FNV-1a 完整性校验、严格解码，以及整盘/局面分享内容与 URL 的生成；内容复用 Phase 11A/11B 的文件格式与校验器。`features/sharing/SharePreview.tsx` 负责只读预览与显式导入，`App.tsx` 只识别 `#share=` Fragment（取 token 的 `sharing/token.ts` 无依赖，入口包不必为此带上解码与校验）。分享链接的路径一律是应用根，不带页面地址。
 
 **`persist/`** —— 存档。
-`storage.ts` 负责对局存档的序列化与**结构校验**（localStorage）；`progress.ts` 负责学习进度、`gameRecords.ts` 负责多局棋谱（两者都在 IndexedDB）——它的 `list()` **从不上抛**（每一步失败都落内存兜底），所以把「读不出来」的几种情形**分开报**：`degraded`（列表里含只在本次会话里的记录，或整份列表来自内存兜底）、`libraryUnreadable`（库本身读不出来，列表**只有**本次会话里的记录——这时「空列表」不等于「库是空的」，导出据此如实说明）与 `skipped`（库里读到了但没通过校验；只数库里的，不被并进列表的内存记录抵消）。界面靠这几个信号如实说明，不会把它们一起说成「你还没下过棋」。棋谱的写入有两条：`put` 只写；`putReplacing` 在**一个读写事务**里找旧条（号，或内容身份）→ 写新 → 删旧，终局入库（`saveGameReplacing`）走它，「同一局只留一条」不再靠多个事务加补偿。`delete` 返回 `{ persisted }`——库打不开时只删得了内存兜底里的那份，界面据此不说「已删除」。降级内存兜底的棋谱号从 1,000,000,000,000（`FALLBACK_SEQ_BASE`）起，**每个兜底实例再占一个独立号段**（`FALLBACK_SEQ_STRIDE`，同一会话多次降级不撞号），`get` / `delete` / `putReplacing` 按号段路由，避免与库里自增号撞车、按号删掉库里另一局真实棋谱。库恢复后 `list()` 把内存里的记录补写进库：**一笔事务**里按内容身份去重、写新，并删掉它们各自要替换的旧条（`pendingSeqReplaces`：降级期间「悔棋 → 再终局」替换的若是库里的一条，记下「替换谁」）；补写后「兜底号 → 库号」记在 `drainedSeqs`，入库链与界面手里的旧号照样找得到那一条。补写没完成时列表 = 库里的 + 仍在内存里的。可选字段 `createdAt`（下完的时间，时钟由 `useGameStore` 注入）不递增 `schemaVersion`，缺失读成 null；`schema.ts` 是**库名、版本与建表的唯一出处**——两个模块共用一个库，各写一份版本号的话，先打开的那个只建自己的表，另一个同版本打开不触发升级、表不存在，事务失败后被内存兜底吞掉，症状是「界面说已保存、刷新就没了」。两处同一条口径：任何一处不符合预期都当作没有数据，宁可重来也不把半成品灌进状态机。
+`storage.ts` 负责对局存档的序列化与**结构校验**（localStorage）；`progress.ts` 负责学习进度、`gameRecords.ts` 负责多局棋谱（两者都在 IndexedDB）——它的 `list()` **从不上抛**（每一步失败都落内存兜底），所以把「读不出来」的几种情形**分开报**：`degraded`（列表里含只在本次会话里的记录，或整份列表来自内存兜底）、`libraryUnreadable`（库本身读不出来，列表**只有**本次会话里的记录——这时「空列表」不等于「库是空的」，导出据此如实说明）与 `skipped`（库里读到了但没通过校验；只数库里的，不被并进列表的内存记录抵消）。界面靠这几个信号如实说明，不会把它们一起说成「你还没下过棋」。棋谱的写入有两条：`put` 只写；`putReplacing` 在**一个读写事务**里找旧条（号，或内容身份）→ 写新 → 删旧，终局入库（`saveGameReplacing`）走它，「同一局只留一条」不再靠多个事务加补偿。`delete` 返回 `{ persisted }`——库打不开时只删得了内存兜底里的那份，界面据此不说「已删除」。降级内存兜底的棋谱号从 1,000,000,000,000（`FALLBACK_SEQ_BASE`）起，**每个兜底实例再占一个独立号段**（`FALLBACK_SEQ_STRIDE`，同一会话多次降级不撞号），`get` / `delete` / `putReplacing` 按号段路由，避免与库里自增号撞车、按号删掉库里另一局真实棋谱。库恢复后 `list()` 把内存里的记录补写进库：**一笔事务**里按内容身份去重、写新，并删掉它们各自要替换的旧条（`pendingSeqReplaces`：降级期间「悔棋 → 再终局」替换的若是库里的一条，记下「替换谁」）；补写后「兜底号 → 库号」记在 `drainedSeqs`，入库链与界面手里的旧号照样找得到那一条。要删的旧条在写之前一次定好、不再参与查重，同一批里同内容的记录只写一条（2026-12-01）。补写同一时刻只跑一趟（并发的 `list()` 复用），按号读改删的调用先等在飞的补写落定再改道——补写拿的是快照、成功后整份丢弃，途中写进内存的会跟着丢。补写没完成时列表 = 库里的 + 仍在内存里的。可选字段 `createdAt`（下完的时间，时钟由 `useGameStore` 注入）不递增 `schemaVersion`，缺失读成 null；`schema.ts` 是**库名、版本与建表的唯一出处**——两个模块共用一个库，各写一份版本号的话，先打开的那个只建自己的表，另一个同版本打开不触发升级、表不存在，事务失败后被内存兜底吞掉，症状是「界面说已保存、刷新就没了」。两处同一条口径：任何一处不符合预期都当作没有数据，宁可重来也不把半成品灌进状态机。
 
 **为什么分两种存储**：对局存档每次落子都要写、数据小、丢了就丢了；学习进度写得少但**丢了会让人白学一遍**，值得用更耐久的 IndexedDB。进度层在 IndexedDB 不可用时（隐私模式、open 抛错、被其他标签页占用）整体降级为内存态——进度丢了可以接受，白屏不行。学习进度另有一条写入规则：库里那条是**更新版本的应用**写的记录时（`progress.ts` 的 `isNewerThanCurrent`，`schemaVersion` 比当前大），读作空进度，但写入中止、如实报失败、**不覆盖**——那是回滚部署时真实用户的进度。
 
 
-`positions.ts` 是 Phase 11B 的自定义局面库：同一个 `gomoku-lab` 库的 `positions` 表（`DB_VERSION=4`），保存 `cells + nextPlayer + 可选 provenance + 创建/更新时间 + 内容键`；`contentKey` 唯一索引兜住同标签页/跨标签页重复保存；打不开库时退内存兜底，打开后事务失败则抛错让界面标失败。内存兜底与棋谱库同一套做法：兜底号从 `FALLBACK_ID_BASE` 起、每个兜底实例一个独立号段；降级期间编辑一条**已保存**的局面不沿用库号，而是发兜底号并记下「它要替换哪一条」（`pendingReplaces`）；库恢复后 `list()` 逐条补写（同一时刻只跑一趟）——覆盖原记录、或与库里另一条盘面相同时把标题写到那一条上（与库正常时「同一盘面已存在」同一口径，不去覆盖原记录）、或新增——并把「兜底号 → 库号」记进 `drainedIds`；补写没完成时列表里只列编辑后的那条、不同时列出被它替换的旧记录，`libraryUnreadable` 的含义同棋谱库；列表按最近保存排序，删除返回是否真正持久化；读到与盘面不一致的已知手顺时降级为自由摆盘，不丢盘面。内部记录 v1→v2 为只读迁移，旧记录时间显示「时间未知」；旧记录缺 `contentKey` 时，每个会话首次打开局面库后按读取路径的规范化值回填一次（冲突只跳过该条，不中止）。
+`positions.ts` 是 Phase 11B 的自定义局面库：同一个 `gomoku-lab` 库的 `positions` 表（`DB_VERSION=4`），保存 `cells + nextPlayer + 可选 provenance + 创建/更新时间 + 内容键`；`contentKey` 唯一索引兜住同标签页/跨标签页重复保存；打不开库时退内存兜底，打开后事务失败则抛错让界面标失败。内存兜底与棋谱库同一套做法：兜底号从 `FALLBACK_ID_BASE` 起、每个兜底实例一个独立号段；降级期间编辑一条**已保存**的局面不沿用库号，而是发兜底号并记下「它要替换哪一条」（`pendingReplaces`）；库恢复后 `list()` 逐条补写（同一时刻只跑一趟）——覆盖原记录、或与库里另一条盘面相同时把标题写到那一条上（与库正常时「同一盘面已存在」同一口径，不去覆盖原记录）、或新增——并把「兜底号 → 库号」记进 `drainedIds`；按号读改删先等在飞的补写落定；降级期间把库里的一条改成内存里另一条编辑的同一盘面，与库正常时同一口径拒绝；补写没完成时列表里只列编辑后的那条、不同时列出被它替换的旧记录，`libraryUnreadable` 的含义同棋谱库；列表按最近保存排序，删除返回是否真正持久化；读到与盘面不一致的已知手顺时降级为自由摆盘，不丢盘面。内部记录 v1→v2 为只读迁移，旧记录时间显示「时间未知」；旧记录缺 `contentKey` 时，每个会话首次打开局面库后按读取路径的规范化值回填一次（冲突只跳过该条，不中止）。
 
-**偏好（`settingsStore.ts`）写 localStorage 失败不抛**（配额满、浏览器禁用存储）：吞掉异常、置运行时信号 `persistFailed`，由顶栏里的提示 `PrefsSaveFailedBar`（`features/shell/AppHeader.tsx` 的 `HeaderNotices`，`role="status"`；学习进度写失败的 `ProgressPersistBanner` 也在这里——窄屏另起一行并随顶栏吸顶，宽屏落进顶栏那一行、不占文档流高度，免得把棋盘挤到 320 以下）告知，主题按钮的可访问名与提示文字里也带同一句说明（每页都在）；`persistFailed` 不落盘，成功一次就清掉。**多个标签页**：`persist` 每次整份写三项，所以单项的 setter 先取存储里此刻的值垫底、再盖上自己这一项（写入一直失败时不垫底——那时存储落后于本页内存），并监听 `storage` 事件把另一页的改动并进内存（只读不回写）；主题因此跨页实时同步，一页改的偏好不会被另一页的旧值盖回去。导出侧还有一条同源的自检：`features/review/DataManagementPanel.tsx` 的 `downloadIfRestorable` 在下载前用**导入解析器**量一遍将要下载的文本，导不回来的文件不下载并说明是哪条上限超了；整体能导但会少掉一段（进度 / 偏好 / 会话段被跳过）或少掉几局、几个局面的，同样不下载。
+**偏好（`settingsStore.ts`）写 localStorage 失败不抛**（配额满、浏览器禁用存储）：吞掉异常、置运行时信号 `persistFailed`，由顶栏里的提示 `PrefsSaveFailedBar`（`features/shell/AppHeader.tsx` 的 `HeaderNotices`；学习进度写失败的 `ProgressPersistBanner` 也在这里——窄屏另起一行并随顶栏吸顶，宽屏落进顶栏那一行、不占文档流高度，免得把棋盘挤到 320 以下）告知。这两条只管看得见：顶栏随页面重建，读屏播报由 `App` 里、页面之外的 `NoticeAnnouncer` 负责（偏好 `role="status"`、进度 `role="alert"`，只在失败时渲染），换页不重念（2026-12-01），主题按钮的可访问名与提示文字里也带同一句说明（每页都在）；`persistFailed` 不落盘，成功一次就清掉。**多个标签页**：`persist` 每次整份写三项，所以单项的 setter 先取存储里此刻的值垫底、再盖上自己这一项（写入一直失败时不垫底——那时存储落后于本页内存），并监听 `storage` 事件把另一页的改动并进内存（只读不回写；本页写入一直失败时不跟随，免得把本页没存上的改动撤回）；主题因此跨页实时同步，一页改的偏好不会被另一页的旧值盖回去。导出侧还有一条同源的自检：`features/review/DataManagementPanel.tsx` 的 `downloadIfRestorable` 在下载前用**导入解析器**量一遍将要下载的文本，导不回来的文件不下载并说明是哪条上限超了；整体能导但会少掉一段（进度 / 偏好 / 会话段被跳过）或少掉几局、几个局面的，同样不下载。
 
 **`persist/transfer/`** —— 对外交换格式（Phase 11A）。`format.ts` 定义 `gomoku-lab.game`（v1）/ `gomoku-lab.backup`（v2）两个版本化文件形状，备份 v2 含自定义局面，并用 `toGameFile` / `toBackupFile` 把内部记录转成**不含 `seq`** 的载荷；`validate.ts` 把导入文件当不可信输入，先查大小/深度，再用**单次 `replay()`** 做严格手顺校验（把截断变成明确失败），最后核对结束方式、认输方与胜负。`persist/recordIdentity.ts`（不在 `transfer/` 内；`format.ts` 从 `../recordIdentity` 导入）定义规范化的内容身份——重复判断不看自增 `seq`，看先手、手顺、模式、执子、难度与认输方。批量写入 `GameRecordsStorage.importMany` 在**一个 IndexedDB 事务**内去重 + 插入；失败整笔回滚并如实报 `persisted=false`。`restore.ts` 是恢复备份的策略（`restoreImport(plan, deps)`，依赖全部注入，阶段 E 从 `DataManagementPanel` 平移出来）：备份的棋谱段整笔失败则其余各段不动、进度 / 偏好 / 会话各自独立成败、局面逐条去重逐条写；组件只管预览与结果展示。读库、读文件共用的小守卫（`isObj` / `isPlayer` / `isFiniteInt` / `parsePoint`）在 `persist/parse.ts`，`transfer/guards.ts` 只留导入告警相关的类型与构造。session v3 持久化分支来源；外部格式版本与内部 `DB_VERSION` / `schemaVersion` **分开维护**，规范见 `docs/data/FILE_FORMAT.md`。
 
@@ -198,7 +198,7 @@ type PuzzleGoal =
 
 **`forcedWin` 的判定必须在落子前的盘面上做**（`isForcedWinStart`），不能拿落子后的盘面去调 `findForcedWin`：那个函数假定「传进来的盘面轮到攻方走」，而玩家落子之后轮到的是对手——等于白送一手，会把输棋判成赢棋。
 
-## 并发的六条关键约定
+## 并发的七条关键约定
 
 **过期响应必须丢弃。** 每个 AI 请求带 `requestId`（只增不减，跨对局也不重复）与 `gameVersion`（发起时的局面版本）。响应回来时两道闸门都要过：`requestId` 必须是当前在飞的那一个，`gameVersion` 必须等于当前棋局版本。悔棋、重新开始、切换执子都会把 `pendingRequestId` 置空，于是所有在飞的旧响应全部作废。这个判断位于 store 的纯函数 action 中，可以脱离浏览器直接单测。
 
@@ -263,7 +263,7 @@ Phase 03 之前它是一圈 `--c-danger` 的红环：`danger` 是「认输 / 错
 
 **roving tabindex**：整盘只有一个 `tabIndex=0` 的停靠点（默认天元），其余为 -1。方向键移动焦点、`Home`/`End` 跳到本行两端、`Enter`/`空格` 落子，越界即停不绕回。移动时**必须真的调 `focus()`**——读屏跟的是真实焦点，只改 `tabIndex` 等于原地打转。两处克制：挂载时不抢焦点（页面加载就把焦点拽到棋盘上对读屏用户是绑架），以及轮到 AI 时若玩家已把焦点 Tab 到别处（例如悔棋按钮），思考结束也不抢回来。
 
-**播报只有一处**：`BoardAnnouncer`（`role="status"`）说清「最后一手在哪」与「为什么按了没反应」（AI 思考中 / 等待对手）。状态药丸是同一份信息的可见版本，**不是** live region——两个 live region 会把同一件事念两遍。终局文案直接复用 `describeStatus`，避免同一屏幕上两种说法。求提示的结果也由它念（「提示：首选 H8，共 3 个候选」，失败与无候选各有一句）：播报区里局面与提示是两个子节点，提示出现、撤掉只增删自己的那个，不吞落子播报、收起后不重念。复盘页没有这条约束，分析完成由分析面板里常驻的 `analysis-announcement` 念结论。「终局弹窗已被关掉」记在 `gameStore`（`resultDismissedFor` 指向被关掉时的那个 `game` 对象），切页再回来不重弹，下一次分出胜负才重弹；不持久化，刷新后重新弹出是既定设计。
+**播报只有一处**：`BoardAnnouncer`（`role="status"`）说清「最后一手在哪」与「为什么按了没反应」（AI 思考中 / 等待对手）。状态药丸是同一份信息的可见版本，**不是** live region——两个 live region 会把同一件事念两遍。终局文案直接复用 `describeStatus`，避免同一屏幕上两种说法。求提示的结果也由它念（「提示：首选 H8，共 3 个候选」，失败与无候选各有一句）：播报区里局面与提示是两个子节点，提示出现、撤掉只增删自己的那个，不吞落子播报、收起后不重念；求提示期间那句先撤掉，结果与上一次相同时也会再念。提示面板的错误文字不另设 `alert`。两处例外（裁定 29）：全站存储失败的 `NoticeAnnouncer`（见上，只在失败时）、终局弹窗开着时它自己的 `status` 节点（只念打开之后才落定的存档结果）。复盘页没有这条约束，分析完成由分析面板里常驻的 `analysis-announcement` 念结论。「终局弹窗已被关掉」记在 `gameStore`（`resultDismissedFor` 指向被关掉时的那个 `game` 对象），切页再回来不重弹，下一次分出胜负才重弹；不持久化，刷新后重新弹出是既定设计。终局弹窗贴下沿，两栏布局下改为停靠在棋盘右侧（`Modal` 的 `beside`：棋盘右边放得下 ≥280px 时），一颗获胜子都不盖。
 
 **焦点环是画出来的 SVG 元素，不是 CSS 的 `outline`**：SVG 里 `outline-width` 与 `outline-offset`
 按**用户坐标**解释（1 单位 = 一整格），`outline: 2px` 于是成了两个格子宽的边框，焦点框能横跨半个棋盘。

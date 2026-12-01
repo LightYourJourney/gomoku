@@ -73,10 +73,10 @@ function createShapeCount(): ShapeCount {
  * 棋盘外面记为「被堵」而不是「空」——外面放不下棋子，对一条连线来说那和
  * 对手挡着是一回事。这个区别正是「贴边的 mmmm. 是冲四而不是活四」的由来。
  *
- * 边界判断在这里直接展开（不走 `inBounds`），索引仍经 `idx`：这两个函数在剖析里合计
- * 占 15% 的自耗时，而逐个候选、逐个方向、逐个格子的调用点让每次调用都在做
- * 同一件事。展开后行为不变——非整数坐标落到 `board[小数下标]` 得到 `undefined`，
- * 与 `inBounds` 判假一样记为 -1。
+ * 这两个函数只展开边界判断、索引仍走 `idx`（不调用 `inBounds`）：逐个候选、逐个方向、
+ * 逐个格子的调用点让每次调用都在做同一件事（剖析背景见 `docs/AI_ENGINE.md`
+ * 「已知局限」第 5 条）。展开后行为不变——非整数坐标落到 `board[小数下标]`
+ * 得到 `undefined`，与 `inBounds` 判假一样记为 -1。
  */
 function buildLine(
   board: Board,
@@ -95,7 +95,7 @@ function buildLine(
       continue
     }
 
-    // 坐标到索引只经 `idx`（`RULES.md` §棋盘与坐标）：`stride` 是索引空间上的步长，不在此列。
+    // 坐标到索引只经 `idx`（`RULES.md` §棋盘与坐标）。
     const cell = board[idx(x, y)]
     line[i] = cell === 0 ? 0 : cell === player ? 1 : -1
   }
@@ -335,9 +335,11 @@ export function completesFive(board: Board, point: Point, player: Player): boole
  * **已有棋子**的点调用，得到的是「假如这里是空的、落了会怎样」——
  * 一个看起来合理但毫无意义的答案，不会抛错也不会返回空。
  *
- * 当前全部生产调用点都满足这个前提：取点来源只有 `candidateMoves`
+ * 除 `learn/verify.ts` 的判题外，生产调用点都满足这个前提：取点来源只有 `candidateMoves`
  * （它只收 `board[index] === 0` 的空位）与 `threat.ts` 的 `isForcedWinStart` 开头那个显式的
- * `!== 0` 守卫。`patterns.test.ts` 里有一条用例把这个行为钉住——
+ * `!== 0` 守卫。`learn/verify.ts` 的 `judgeMove` 是唯一例外：它在落子后的盘面上
+ * 对己方已占的落点调用 `analyzePoint(after, move, player)`——`buildLine` 把落点当己方子，
+ * 等价于落子前试放，语义正好成立。`patterns.test.ts` 里有一条用例把这个行为钉住——
  * 将来若真要改语义，会因为那条用例变红而变成一次刻意决定。
  */
 export function analyzeFast(board: Board, point: Point, player: Player): FastThreat {
