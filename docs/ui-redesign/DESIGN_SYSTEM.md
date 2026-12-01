@@ -19,7 +19,7 @@
 | **对比度** | 19 个状态 × 8 档视口主题 + 4 张矮窗口补拍 = **156 次量测**逐元素扫过，**0 处低于 AA 4.5:1** | `src/lib/contrast.test.tsx` 两层守卫（令牌层 21 组配对 + 用法层逐元素扫真实页面） |
 | **两套主题共用一份实现** | 组件里**零个** `dark:` 前缀，主题只改 `<html>` 上的一个类 | `index.css` 的 `@theme inline` |
 | **棋盘键盘可达** | `role="grid"` + roving tabindex（单一 Tab 停靠点）+ 方向键 / Home / End / Enter | `Board.test.tsx`、`e2e/a11y.spec.ts` |
-| **播报只有一处** | 对局界面平时只有 `BoardAnnouncer` 一个 live region；药丸刻意**不是**。例外只在三种时刻出现：全站存储失败时的 `NoticeAnnouncer`（住在页面之外，换页不重念）、终局弹窗开着时它自己的存档结果节点（裁定 29）、复盘页分析面板的结论节点（裁定 28） | `BoardAnnouncer.test.tsx`、`NoticeAnnouncer.test.tsx`、`e2e/a11y.spec.ts` |
+| **播报只有一处** | 对局界面平时只有 `BoardAnnouncer` 一个 live region；药丸刻意**不是**。例外只在三种时刻出现：全站存储失败时的 `NoticeAnnouncer`（住在页面之外，换页不重念；对局存档的两条也由它念，裁定 30）、终局弹窗开着时它自己的存档结果节点（裁定 29）、复盘页分析面板的结论节点（裁定 28） | `BoardAnnouncer.test.tsx`、`NoticeAnnouncer.test.tsx`、`e2e/a11y.spec.ts` |
 | **棋盘焦点环** | 自绘双色环（主色 + 反色晕），四种底色下至少一个过 3:1 | `lib/contrast.test.tsx` 的棋盘一组 |
 | **命中区无缝** | 按格铺满的正方形 + `strokeWidth 0`，不存在格间死区 | `e2e/tablet.spec.ts` 的四角与四边中点 |
 | **棋盘自适应** | CSS 容器查询，`min(100cqw, 100cqh)`，无 JS 测量 | `BoardStage.tsx` |

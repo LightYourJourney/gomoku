@@ -7,7 +7,7 @@
 
 **线上地址：<https://gomoku-lab.pages.dev>**（Cloudflare Pages；应用 `0.7.6`、引擎 `search-1`、提交 `2db77bd`，标签 `v0.7.6`）。
 
-**当前进度：Phase 1–5、UI/UX 改版 Phase 00–07、Phase 08 独立审计、Phase 09A/09B 发布与首次上线、Phase 10A–10F AI 评测 / 优化 / 标定 / 审计 / 正式发布、Phase 11A 数据备份与导入导出、Phase 11B 棋盘编辑器与局面研究已正式发布；Phase 11C/11D/11E 已随 `0.5.0` 发布；`0.6.0` 已发布：备份 v2、DB v4、进度失败提示、分支来源持久化与跨浏览器全量；`0.7.0`（重构评估 A–E 合集）、`0.7.1`（复盘分析改中级档）、`0.7.2`（2026-11-25 全量审查整改）、`0.7.3`（2026-11-26 第二次全量审查整改）、`0.7.4`（2026-11-27 第三次全量审查整改）与 `0.7.5`（2026-11-30 第四次全量审查整改）已发布。**
+**当前进度：Phase 1–5、UI/UX 改版 Phase 00–07、Phase 08 独立审计、Phase 09A/09B 发布与首次上线、Phase 10A–10F AI 评测 / 优化 / 标定 / 审计 / 正式发布、Phase 11A 数据备份与导入导出、Phase 11B 棋盘编辑器与局面研究已正式发布；Phase 11C/11D/11E 已随 `0.5.0` 发布；`0.6.0` 已发布：备份 v2、DB v4、进度失败提示、分支来源持久化与跨浏览器全量；`0.7.0`（重构评估 A–E 合集）、`0.7.1`（复盘分析改中级档）、`0.7.2`（2026-11-25 全量审查整改）、`0.7.3`（2026-11-26 第二次全量审查整改）、`0.7.4`（2026-11-27 第三次全量审查整改）、`0.7.5`（2026-11-30 第四次全量审查整改）与 `0.7.6`（2026-12-01 第五次全量审查整改）已发布。**
 键盘与读屏可用、平板与触屏专项验证过、生产构建有独立的冒烟通道、用法有[使用说明](docs/USAGE.md)；
 发布就绪评估与部署方案见 [RELEASE_READINESS.md](docs/release/RELEASE_READINESS.md)；
 最终审计与残留问题见 [FINAL_AUDIT.md](docs/ui-redesign/FINAL_AUDIT.md) 与 [KNOWN_ISSUES.md](docs/ui-redesign/KNOWN_ISSUES.md)。
@@ -51,7 +51,7 @@ yarn dev          # 开发服务器
 | `yarn strength` | **AI 棋力评测**：配对赛 + 置信区间 + 搜索指标。`STRENGTH_MODE=smoke/standard/extended`、`STRENGTH_A/B=<难度>`；报告写 `bench/strength/results/` |
 | `yarn profile` | **搜索热点剖析**：V8 采样（固定深度 / 真实预算）、热点单价、增量评估生命周期；结果解读见 [CPU_PROFILE](docs/ai-research/CPU_PROFILE.md) |
 | `yarn strength:bundle` | 把任意源码树（含 `git worktree`）的引擎打成独立包，用于**版本对照** |
-| `yarn gates` | 七道防退化闸门串跑（`check:cycles` + `check:deadcode` + `check:dupes` + `check:tests` + `check:bundle` + `check:layers` + `check:suppressions`）。**pre-push 钩子跑的就是它**，见 [AGENTS.md](AGENTS.md) |
+| `yarn gates` | 八道防退化闸门串跑（`check:cycles` + `check:deadcode` + `check:dupes` + `check:tests` + `check:bundle` + `check:layers` + `check:suppressions` + `check:baseline`）。**pre-push 钩子跑的就是它**，见 [AGENTS.md](AGENTS.md) |
 | `yarn check:tests` | 测试条数棘轮：单测/e2e 条数与跳过数只许涨不许跌。删用例、加 `.skip` 都会红，要减就显式改 `quality/tests.baseline.json`。e2e 的跳过有两道：**静态**扫 `e2e/` 下所有 `.ts`（含 `helpers/`），代码里出现 `skip` / `fixme` / `fail` 就算——`playwright --list` 对跳过的用例不打标记；**运行期**由 `yarn check:e2e-skips` 读 Playwright JSON 报告，被跳过或预期失败的用例一条也不许有（CI 的 e2e / browsers / browsers-full 三个 job 跑完就查），别名、helper 里的跳过静态认不出也逃不掉；重试后才通过（flaky）的用例同样判红 |
 | `yarn check:coverage` | 覆盖棘轮：探针扫到的状态、每行的控件与棋盘，必须是入库基线的**超集**。**基线**的来源是 `docs/ui-redesign/screenshots/ci/measurements.json`（2026-11-15 重拍，写在 `quality/coverage.baseline.json` 的 `source` 里）。**脚本没有默认值**：必须用 `--current` 指定本次探针产物（`yarn check:coverage` 里固定传 `docs/ui-redesign/screenshots/ci/measurements.json`，与 CI 完全一致）；不给就退出 2 并打印用法——曾经那个默认值指向旧快照，本地跑永远恒绿。**改了界面之后要在 CI 的 probe job 里跑**（本地单跑用的是上一期产物，不是这次的新量测） |
 | `yarn check:bundle` | JS 体积预算：入口（`index.html` 的入口脚本 + `modulepreload`）gzip 后 ≤ **108,000 B**、`dist/assets` 全部 JS gzip 后 ≤ **162,000 B**（`quality/bundle-budget.mjs`）。上限按 2026-11-18 拆包后的实测（入口约 98.5 kB、总量约 147.7 kB）留出约 10% 余量：真要涨，先说明为什么这笔代码必须进主包 |
@@ -61,7 +61,7 @@ yarn dev          # 开发服务器
 
 提交前的完整清单见 [AGENTS.md](AGENTS.md)。
 
-`git push` 会被本地 pre-push 钩子拦一道（快档：lint / typecheck / test / build / 七道闸门，
+`git push` 会被本地 pre-push 钩子拦一道（快档：lint / typecheck / test / build / 八道闸门，
 热跑 30–45 秒，看机器负载）。**但它不含 e2e 与 `ui:probe`** —— 本地绿了只说明快档过了；
 改了界面结构、布局或扫描范围的人，要等 CI 的全档绿。装钩子靠 `yarn install`（`prepare` 里配的）。
 
@@ -101,7 +101,7 @@ yarn dev          # 开发服务器
 ![复盘分析](docs/screenshots/phase4-analysis.png)
 
 **键盘与无障碍**
-棋盘是一张 ARIA grid：单一 Tab 停靠点、方向键移动焦点、`Enter` / `空格` 落子，每格的可读名带坐标与状态。状态变化由**唯一一处** `aria-live` 播报（「AI 正在思考」「最后一手在 H8」……）。落子、面板与「思考中」的转圈在系统要求减少动态时自动关闭。见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+棋盘是一张 ARIA grid：单一 Tab 停靠点、方向键移动焦点、`Enter` / `空格` 落子，每格的可读名带坐标与状态。对局状态变化由棋盘播报区这一处 `aria-live` 播报（「AI 正在思考」「最后一手在 H8」……）；例外见 [docs/ui-redesign/DESIGN_SYSTEM.md](docs/ui-redesign/DESIGN_SYSTEM.md) §0。落子、面板与「思考中」的转圈在系统要求减少动态时自动关闭。见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
 **错误边界与存档**
 顶层错误边界兜住渲染异常，给一个说明与「重新加载」而不是白屏。每步自动存档，刷新即恢复；即使刷新时正轮到 AI，恢复后也会接着走完。存储不可用时（隐私模式等）整体降级为内存态。
@@ -167,8 +167,8 @@ bench/         引擎基准、渲染探针与棋力评测（测量脚本不进�
 
 | 项 | 数量 |
 | --- | --- |
-| 单元 / 组件用例 | **1888**（101 个文件） |
-| 端到端用例 | **239**（桌面 214 + 移动触屏 15 + 平板 10），另有 Firefox/WebKit 编辑器专项 22 条、全量核心 385 条 |
+| 单元 / 组件用例 | **1910**（101 个文件） |
+| 端到端用例 | **244**（桌面 219 + 移动触屏 15 + 平板 10），另有 Firefox/WebKit 编辑器专项 22 条、全量核心 395 条 |
 | 生产构建冒烟 | 9（`yarn e2e:prod`，含构建版本标识核对、分享预览、冷启动直达与分块载入失败） |
 
 关键实现都有反向验证记录（改坏实现确认用例会红），详见 [docs/TEST_REPORT.md](docs/TEST_REPORT.md)。

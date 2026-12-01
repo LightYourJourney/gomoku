@@ -46,7 +46,7 @@ const CENTER: Point = { x: Math.floor(BOARD_SIZE / 2), y: Math.floor(BOARD_SIZE 
  */
 const MATE_MARGIN = 1_000
 
-/** 每层最多记两个杀手着法：同层里造成过 beta 截断的着法，下一层优先试。 */
+/** 每层最多记两个杀手着法：同一 ply 里造成过 beta 截断的着法，同一层（同一 ply）的其它节点、含后续迭代，优先试。 */
 const KILLER_SLOTS = 2
 
 

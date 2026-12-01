@@ -15,7 +15,7 @@
 - [ ] `yarn e2e:prod` 全过（条数以 `quality/tests.baseline.json` 为准，棘轮只许涨）
 - [ ] `yarn e2e:browsers` 全过（Firefox / WebKit 各 11 条，基线：22）
 - [ ] `yarn gates` 通过（循环 / 死码 / 重复 / 测试条数棘轮 / 包体积 / 分层 / 类型压制）
-- [ ] CI 快档的「基线守卫」通过（`quality/baseline-guard.mjs`：相对推送前的提交，测试条数、包体预算、探针覆盖都没有放宽；真要调低时提交信息里有 `[baseline-down]` 与理由）
+- [ ] 基线守卫通过（`yarn gates` 的最后一道 `check:baseline`，`quality/baseline-guard.mjs`：自上个 `v*` 标签起逐个提交与父提交比，测试条数、包体预算、探针覆盖都没有放宽；真要调低时**那个提交**的信息里单独一行 `[baseline-down]` 并写明理由）
 - [ ] `yarn ui:probe --out docs/ui-redesign/screenshots/ci && yarn check:coverage` 通过（棘轮读的是这次探针的产物）
 - [ ] `yarn ui:probe --out <临时目录>` 七条判据全过（基线：38 状态 / 308 张）
 - [ ] `yarn bench:check` 通过（基线：19/19 + 29 项不变量）
