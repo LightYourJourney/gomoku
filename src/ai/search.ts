@@ -438,7 +438,6 @@ function negamax(
 
   if (hasExpired(ctx)) return ctx.evaluator.score(player)
 
-  const alphaOrigin = alpha
   const cached = ctx.table?.probe(key, depth) ?? null
 
   if (cached !== null) {
@@ -503,7 +502,9 @@ function negamax(
   }
 
   if (ctx.table !== null && !ctx.expired && bestMove !== null) {
-    const flag: TtFlag = best <= alphaOrigin ? 'upper' : best >= beta ? 'lower' : 'exact'
+    // 按**查表调整后**的窗口判边界：alpha 若被表里的下界抬高过，`best ≤ alpha` 只说明它是上界
+    // （按调整前的 alpha 判会把它存成 exact，2026-12-01 审查）。
+    const flag: TtFlag = best <= alpha ? 'upper' : best >= beta ? 'lower' : 'exact'
     ctx.table.store(key, {
       lo: key.lo,
       depth,
@@ -615,7 +616,7 @@ function runSearch(
       ? { candidates: buildSuggestions(own, player), urgency: computeUrgency(own, player) }
       : { candidates: [] as readonly MoveSuggestion[], urgency: 'normal' as Urgency }
 
-  // 三条捷径都不做搜索，因此节点数与置换表命中数都是 0。
+  // 四条捷径（开局、无子可下、一手成五、必防）都不做搜索，因此节点数与置换表命中数都是 0。
   const shortcut = { depth: 0, nodes: 0, ttHits: 0, ...diagnostics } as const
 
   if (!own.some((cell) => cell !== 0)) {
