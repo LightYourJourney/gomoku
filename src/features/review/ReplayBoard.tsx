@@ -144,13 +144,25 @@ export function ReplayBoard({ store, onExit, extraPanel, onContinue, onShare }: 
           <ReplayTimeline cursor={cursor} total={total} onSeek={goTo} />
 
           {onContinue !== undefined && (
-            <Button block onClick={() => onContinue(cursor)}>
+            <Button
+              block
+              onClick={() => {
+                if (playing) pause()
+                onContinue(cursor)
+              }}
+            >
               从这里继续对弈
             </Button>
           )}
 
           {onShare !== undefined && (
-            <Button block onClick={() => setShareOpen(true)}>
+            <Button
+              block
+              onClick={() => {
+                if (playing) pause()
+                setShareOpen(true)
+              }}
+            >
               分享棋谱
             </Button>
           )}

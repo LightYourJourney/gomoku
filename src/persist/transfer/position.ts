@@ -64,6 +64,7 @@ export function toPositionFile(
       if (cell === 1 || cell === 2) stones.push({ x, y, color: cell })
     }
   }
+  const cleanTitle = title === null ? '' : title.trim().slice(0, MAX_TITLE)
   return {
     format: POSITION_FORMAT,
     formatVersion: POSITION_FORMAT_VERSION,
@@ -71,7 +72,7 @@ export function toPositionFile(
     rules: RULES_FREESTYLE,
     nextPlayer: position.nextPlayer,
     stones,
-    ...(title === null || title === '' ? {} : { title }),
+    ...(cleanTitle === '' ? {} : { title: cleanTitle }),
     ...(provenance === null
       ? {}
       : {

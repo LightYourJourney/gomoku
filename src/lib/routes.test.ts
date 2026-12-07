@@ -42,6 +42,7 @@ describe('parseRoute / formatRoute', () => {
     '/review/-1',
     '/review/1.5',
     '/review/12/editor',
+    '/review/99999999999999999999',
     '/battle',
     '/other/learn',
   ])('认不出的地址 %s 返回 null', (path) => {

@@ -31,8 +31,10 @@ export function ShareLinkDialog({ open, title, options, onClose }: ShareLinkDial
   const descriptionIdBase = useId()
   const [result, setResult] = useState<ShareLinkResult | null>(null)
   const [copied, setCopied] = useState<'idle' | 'copied' | 'manual'>('idle')
+  const copyEpoch = useRef(0)
 
   function close(): void {
+    copyEpoch.current += 1
     setResult(null)
     setCopied('idle')
     onClose()
@@ -44,6 +46,7 @@ export function ShareLinkDialog({ open, title, options, onClose }: ShareLinkDial
    * 生成失败时选项列表还在、被点的按钮也还在，焦点不用动。
    */
   function choose(option: ShareOption): void {
+    copyEpoch.current += 1
     const next = option.generate()
     flushSync(() => {
       setCopied('idle')
@@ -53,16 +56,20 @@ export function ShareLinkDialog({ open, title, options, onClose }: ShareLinkDial
   }
 
   function reselect(): void {
+    copyEpoch.current += 1
     flushSync(() => setResult(null))
     firstOptionRef.current?.focus()
   }
 
   async function copy(): Promise<void> {
     if (result === null || !result.ok) return
+    const epoch = copyEpoch.current
     try {
       await navigator.clipboard.writeText(result.link)
+      if (copyEpoch.current !== epoch) return
       setCopied('copied')
     } catch {
+      if (copyEpoch.current !== epoch) return
       inputRef.current?.focus()
       inputRef.current?.select()
       setCopied('manual')
@@ -139,6 +146,7 @@ export function ShareLinkDialog({ open, title, options, onClose }: ShareLinkDial
             </div>
             {/* 播报区常驻、只换内容：随内容一起挂载的 `role="status"` 部分读屏不播报 */}
             <div role="status" data-testid="share-copy-status" className="empty:absolute">
+              {copied === 'copied' && <span className="sr-only">链接已复制到剪贴板。</span>}
               {copied === 'manual' && (
                 <p data-testid="share-manual" className="text-xs text-warn">
                   无法自动复制，请手动选择上面的链接。

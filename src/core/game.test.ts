@@ -356,6 +356,12 @@ describe('undo', () => {
     const state = mustMove(createGame(2), { x: 7, y: 7 })
     expect(undo(state).current).toBe(2)
   })
+
+  it('非法撤销手数（NaN / 小数）不改变状态，不清空棋局', () => {
+    const state = mustMove(createGame(), { x: 7, y: 7 }, { x: 8, y: 8 })
+    expect(undo(state, Number.NaN)).toBe(state)
+    expect(undo(state, 1.5)).toBe(state)
+  })
 })
 
 describe('resign', () => {

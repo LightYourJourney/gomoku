@@ -212,4 +212,51 @@ describe('ShareLinkDialog —— 手动复制提示的播报区', () => {
     expect(region).toContainElement(screen.getByTestId('share-manual'))
     expect(screen.getByTestId('share-manual')).not.toHaveAttribute('role')
   })
+
+  it('复制链接挂起期间重新选择另一个选项：旧复制返回不把新链接误标「已复制」', async () => {
+    let resolveCopy!: () => void
+    Object.defineProperty(window.navigator, 'clipboard', {
+      value: {
+        writeText: vi.fn(
+          () =>
+            new Promise<void>((resolve) => {
+              resolveCopy = resolve
+            }),
+        ),
+      },
+      configurable: true,
+    })
+    render(
+      <ShareLinkDialog
+        open
+        title="分享棋谱"
+        onClose={vi.fn()}
+        options={[
+          {
+            id: 'game',
+            label: '分享整盘',
+            description: '完整棋谱',
+            generate: () => ({ ok: true, link: 'https://example.test/#share=abc' }),
+          },
+          {
+            id: 'current',
+            label: '分享当前局面',
+            description: '当前回合',
+            generate: () => ({ ok: true, link: 'https://example.test/#share=def' }),
+          },
+        ]}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '分享整盘' }))
+    fireEvent.click(screen.getByRole('button', { name: '复制链接' }))
+    fireEvent.click(screen.getByRole('button', { name: '重新选择' }))
+    fireEvent.click(screen.getByRole('button', { name: '分享当前局面' }))
+
+    resolveCopy()
+    await new Promise((r) => setTimeout(r, 0))
+
+    expect(screen.getByRole('button', { name: '复制链接' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '已复制' })).not.toBeInTheDocument()
+  })
 })

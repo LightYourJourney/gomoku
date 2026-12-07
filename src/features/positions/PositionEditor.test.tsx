@@ -688,4 +688,144 @@ describe('PositionEditor —— 读写在飞时换了当前局面', () => {
 
     expect(screen.getByLabelText('局面名称')).toHaveValue('A 的新名字')
   })
+
+  it('删除在飞期间另存一条新局面：删除先返回，保存回来后照样选中新存的那条', async () => {
+    const { base, a } = await twoSaved()
+    let releaseDelete: (() => void) | null = null
+    let releaseSave: (() => void) | null = null
+    const positions = {
+      ...base,
+      delete: (id: number) =>
+        new Promise<Awaited<ReturnType<typeof base.delete>>>((resolve) => {
+          releaseDelete = () => resolve(base.delete(id))
+        }),
+      save: (input: Parameters<typeof base.save>[0], id: number | null, now: () => number) =>
+        new Promise<Awaited<ReturnType<typeof base.save>>>((resolve) => {
+          releaseSave = () => resolve(base.save(input, id, now))
+        }),
+    }
+    const records = memoryGameRecords()
+    await records.put({
+      moves: [{ x: 7, y: 7 }, { x: 7, y: 8 }, { x: 8, y: 8 }],
+      firstPlayer: BLACK,
+      mode: 'pvp',
+      humanColor: BLACK,
+      difficulty: 'easy',
+      resignedBy: null,
+    })
+    setup({ positions, records })
+    await screen.findByRole('option', { name: 'B' })
+    await waitFor(() => expect(screen.getByLabelText('棋谱')).toHaveTextContent('#1'))
+
+    open(a.id)
+    fireEvent.click(screen.getByRole('button', { name: '删除已保存局面' }))
+    fireEvent.click(screen.getByRole('button', { name: '确认删除' }))
+    // 删除还没回来：载入棋谱第 3 手（这时没有选中任何已存局面），另存为新记录
+    fireEvent.change(screen.getByLabelText('棋谱'), { target: { value: '1' } })
+    fireEvent.change(screen.getByLabelText('载入手数'), { target: { value: '3' } })
+    fireEvent.click(screen.getByRole('button', { name: '载入' }))
+    fireEvent.change(screen.getByLabelText('局面名称'), { target: { value: 'C' } })
+    fireEvent.click(screen.getByRole('button', { name: '保存局面' }))
+
+    // 删除 A 先回来：它不该让随后回来的保存以为「选择已经换过」而不选中新记录
+    releaseDelete!()
+    await waitFor(() => expect(screen.queryByRole('option', { name: 'A' })).not.toBeInTheDocument())
+    releaseSave!()
+    const created = await screen.findByRole('option', { name: 'C' })
+
+    await waitFor(() => expect(screen.getByLabelText('打开已保存局面')).toHaveValue((created as HTMLOptionElement).value))
+  })
+
+  it('连点「确认删除」只发一次 delete 请求，不把已删说成失败', async () => {
+    const { base, a } = await twoSaved()
+    let releaseDelete: (() => void) | null = null
+    const delSpy = vi.fn(
+      (id: number) =>
+        new Promise<Awaited<ReturnType<typeof base.delete>>>((resolve) => {
+          releaseDelete = () => resolve(base.delete(id))
+        }),
+    )
+    setup({ positions: { ...base, delete: delSpy } })
+    await screen.findByRole('option', { name: 'A' })
+
+    open(a.id)
+    fireEvent.click(screen.getByRole('button', { name: '删除已保存局面' }))
+    fireEvent.click(screen.getByRole('button', { name: '确认删除' }))
+    fireEvent.click(screen.getByRole('button', { name: '确认删除' }))
+    expect(delSpy).toHaveBeenCalledTimes(1)
+
+    releaseDelete!()
+    await screen.findByText(/只删了本次会话的「A」/)
+    expect(screen.queryByTestId('position-error')).not.toBeInTheDocument()
+  })
+
+  it('慢文件导入未完成时切换到已保存局面：迟到的导入结果不覆盖当前局面', async () => {
+    const { base, b } = await twoSaved()
+    setup({ positions: base })
+    await screen.findByRole('option', { name: 'B' })
+
+    let resolveText!: (value: string) => void
+    const slowFile = new File(['{}'], 'slow.json', { type: 'application/json' })
+    Object.defineProperty(slowFile, 'text', {
+      value: () =>
+        new Promise<string>((resolve) => {
+          resolveText = resolve
+        }),
+    })
+    fireEvent.change(screen.getByTestId('position-file'), { target: { files: [slowFile] } })
+
+    open(b.id)
+    expect(screen.getByLabelText('局面名称')).toHaveValue('B')
+
+    resolveText(JSON.stringify(toPositionFile(applyEdit(createPosition(), { x: 9, y: 9 }, 'black'), '迟到的导入', null)))
+    await waitFor(() => new Promise((r) => setTimeout(r, 10)))
+
+    expect(screen.getByLabelText('局面名称')).toHaveValue('B')
+    expect(screen.getByLabelText('打开已保存局面')).toHaveValue(String(b.id))
+  })
+
+  it('分析运行中「分析当前局面」按钮用 aria-disabled 保住焦点；载入空白手数不清空盘面', () => {
+    let resolveSearch!: (r: SearchResponse) => void
+    const slowEngine: AiEngine = {
+      search: () =>
+        new Promise<SearchResponse>((resolve) => {
+          resolveSearch = resolve
+        }),
+      handleResponse() {},
+      handleError() {},
+      cancel() {},
+      dispose() {},
+    }
+    setup({ engine: slowEngine })
+    fireEvent.click(screen.getByTestId('intersection-7-7'))
+    fireEvent.click(screen.getByRole('button', { name: '工具：白棋' }))
+    fireEvent.click(screen.getByTestId('intersection-8-8'))
+
+    const analyzeBtn = screen.getByRole('button', { name: '分析当前局面' })
+    analyzeBtn.focus()
+    fireEvent.click(analyzeBtn)
+
+    const runningBtn = screen.getByRole('button', { name: '分析中…' })
+    expect(runningBtn).not.toBeDisabled()
+    expect(runningBtn).toHaveAttribute('aria-disabled', 'true')
+    expect(document.activeElement).toBe(runningBtn)
+
+    resolveSearch({
+      requestId: 1,
+      gameVersion: 1,
+      move: { x: 7, y: 8 },
+      score: 10,
+      depth: 2,
+      nodes: 10,
+      elapsedMs: 1,
+      confidence: 'complete',
+      reason: 'search',
+      candidates: [],
+      urgency: 'normal',
+    })
+
+    fireEvent.change(screen.getByLabelText('载入手数'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: '载入' }))
+    expect(screen.getByTestId('stone-7-7')).toBeInTheDocument()
+  })
 })

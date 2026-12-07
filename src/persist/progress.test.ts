@@ -271,6 +271,62 @@ describe('学习进度存储 —— 损坏数据', () => {
     await saveProgress({ ...EMPTY_PROGRESS, completedLessons: ['three'] })
     expect((await loadProgress()).completedLessons).toEqual(['rules', 'two', 'three'])
   })
+
+  it('lastVisited.id 为空字符串时当没有，其余进度保留', async () => {
+    await writeRaw({
+      schemaVersion: PROGRESS_SCHEMA_VERSION,
+      completedLessons: ['rules'],
+      solvedPuzzles: [],
+      lastVisited: { kind: 'lesson', id: '' },
+      lastView: 'learn',
+    })
+
+    const loaded = await loadProgress()
+    expect(loaded.completedLessons).toEqual(['rules'])
+    expect(loaded.lastVisited).toBeNull()
+  })
+
+  it('读取事务中止时不永久挂起且会关闭数据库连接', async () => {
+    let closed = false
+    const fakeTx = {
+      objectStore() {
+        return { get: () => ({}) }
+      },
+      oncomplete: null as (() => void) | null,
+      onerror: null as (() => void) | null,
+      onabort: null as (() => void) | null,
+    }
+    const fakeDb = {
+      transaction() {
+        queueMicrotask(() => fakeTx.onabort?.())
+        return fakeTx
+      },
+      close() {
+        closed = true
+      },
+    }
+    const req = {
+      result: fakeDb,
+      onsuccess: null as (() => void) | null,
+      onerror: null as (() => void) | null,
+      onupgradeneeded: null as (() => void) | null,
+      onblocked: null as (() => void) | null,
+    }
+    const { __setIndexedDbFactory } = await import('./progress')
+    __setIndexedDbFactory({
+      open() {
+        queueMicrotask(() => req.onsuccess?.())
+        return req
+      },
+    } as unknown as IDBFactory)
+    try {
+      const loaded = await loadProgress()
+      expect(loaded).toEqual(EMPTY_PROGRESS)
+      expect(closed).toBe(true)
+    } finally {
+      __setIndexedDbFactory(null)
+    }
+  })
 })
 
 describe('进度迁移框架', () => {

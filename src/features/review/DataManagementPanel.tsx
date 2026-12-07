@@ -127,6 +127,7 @@ export function DataManagementPanel({
   degraded,
 }: DataManagementPanelProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const previewSeqRef = useRef(0)
   const [pending, setPending] = useState<Preview | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -167,6 +168,7 @@ export function DataManagementPanel({
   }
 
   async function openPreview(file: File): Promise<void> {
+    const seq = ++previewSeqRef.current
     setError(null)
     setOutcome(null)
     setExportNotice(null)
@@ -178,8 +180,11 @@ export function DataManagementPanel({
 
     let parsed: ReturnType<typeof parseImportText>
     try {
-      parsed = parseImportText(await file.text())
+      const text = await file.text()
+      if (seq !== previewSeqRef.current) return
+      parsed = parseImportText(text)
     } catch (err) {
+      if (seq !== previewSeqRef.current) return
       fail(err instanceof Error ? err.message : String(err))
       return
     }
@@ -191,6 +196,7 @@ export function DataManagementPanel({
     setBusy(true)
     try {
       const keys = await existingKeys()
+      if (seq !== previewSeqRef.current) return
       if (parsed.kind === 'game') {
         setPending({
           kind: 'game',
@@ -224,9 +230,10 @@ export function DataManagementPanel({
         setWithPositions(parsed.positions.length > 0)
       }
     } catch (err) {
+      if (seq !== previewSeqRef.current) return
       fail(err instanceof Error ? err.message : String(err))
     } finally {
-      setBusy(false)
+      if (seq === previewSeqRef.current) setBusy(false)
     }
   }
 

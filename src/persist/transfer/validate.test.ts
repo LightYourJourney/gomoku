@@ -482,4 +482,36 @@ describe('严格导入 · 告警规模', () => {
     if (!result.ok || result.kind !== 'backup') throw new Error('应解析为备份')
     expect(result.session?.branch?.sourceContentKey).toBe(key)
   })
+
+  it('导入时认不出的 lastVisited 只告警并当 null，不丢弃整段进度', () => {
+    const backup = JSON.parse(JSON.stringify(toBackupFile({ games: [] }))) as {
+      progress?: Record<string, unknown>
+    }
+    backup.progress = {
+      completedLessons: ['rules', 'two'],
+      solvedPuzzles: ['win-h'],
+      lastVisited: { kind: 'drill', id: 'future-1' },
+      lastView: 'learn',
+    }
+    const result = parse(backup)
+    expect(result.ok && result.kind).toBe('backup')
+    if (!result.ok || result.kind !== 'backup') throw new Error('unreachable')
+    expect(result.progress).toEqual({
+      completedLessons: ['rules', 'two'],
+      solvedPuzzles: ['win-h'],
+      lastVisited: null,
+      lastView: 'learn',
+    })
+    expect(result.warnings.some((warning) => warning.path.endsWith('.lastVisited'))).toBe(true)
+  })
+
+  it('未知字段已达告警上限时，坏掉的 createdAt 不会突破 MAX_WARNINGS', () => {
+    const game = JSON.parse(JSON.stringify(toGameFile(winRecord()))) as Record<string, unknown>
+    for (let i = 0; i < MAX_WARNINGS + 5; i++) game[`junk${i}`] = i
+    game.createdAt = 'invalid-date'
+
+    const result = parse(game)
+    expect(result.ok).toBe(true)
+    expect(result.warnings).toHaveLength(MAX_WARNINGS + 1)
+  })
 })

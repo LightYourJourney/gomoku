@@ -71,7 +71,10 @@ export function parseRoute(pathname: string, base: string): Route | null {
     case 'review':
       if (detail === undefined) return { page: 'review', sub: null }
       if (detail === 'editor') return { page: 'review', sub: { kind: 'editor' } }
-      if (/^[1-9]\d*$/.test(detail)) return { page: 'review', sub: { kind: 'record', seq: Number(detail) } }
+      if (/^[1-9]\d*$/.test(detail)) {
+        const seq = Number(detail)
+        if (Number.isSafeInteger(seq)) return { page: 'review', sub: { kind: 'record', seq } }
+      }
       return null
     default:
       return null

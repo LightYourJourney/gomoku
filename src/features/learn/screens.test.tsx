@@ -1028,4 +1028,16 @@ describe('LearnScreen —— 走到头的按钮交出焦点', () => {
     expect(prev).toBeDisabled()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: '下一手' }))
   })
+
+  it('翻离演示页再翻回来，演示进度重置为 0', () => {
+    render(<LearnScreen />)
+    openLesson('rules')
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }))
+    fireEvent.click(screen.getByRole('button', { name: '下一手' }))
+    expect(screen.getByTestId('sequence-progress')).toHaveTextContent('1 / 9')
+
+    fireEvent.click(screen.getByRole('button', { name: '上一步' }))
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }))
+    expect(screen.getByTestId('sequence-progress')).toHaveTextContent('0 / 9')
+  })
 })

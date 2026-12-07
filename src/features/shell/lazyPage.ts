@@ -10,7 +10,7 @@ export class PageLoadError extends Error {
 
 export interface LazyPage<P extends object> {
   (props: P): ReactNode
-  /** 提前下载这一页的分块。失败以 `PageLoadError` 拒绝；同一页只下一次。 */
+  /** 提前下载这一页的分块。失败以 `PageLoadError` 拒绝；成功后同一页只下一次；失败后再调会重新下载，并换掉缓存了失败的 lazy。 */
   preload(): Promise<unknown>
 }
 
@@ -27,21 +27,34 @@ export interface LazyPage<P extends object> {
 export function lazyPage<P extends object>(load: () => Promise<ComponentType<P>>): LazyPage<P> {
   let loaded: ComponentType<P> | null = null
   let loading: Promise<ComponentType<P>> | null = null
+  let failed = false
 
-  const preload = (): Promise<ComponentType<P>> => {
+  const ensureLoading = (): Promise<ComponentType<P>> => {
     loading ??= load().then(
       (component) => {
         loaded = component
+        failed = false
         return component
       },
       (error: unknown) => {
+        loading = null
+        failed = true
         throw new PageLoadError(error)
       },
     )
     return loading
   }
 
-  const Lazy = lazy(async () => ({ default: await preload() }))
+  const makeLazy = () => lazy(async () => ({ default: await ensureLoading() }))
+  let Lazy = makeLazy()
+
+  const preload = (): Promise<ComponentType<P>> => {
+    if (failed) {
+      failed = false
+      Lazy = makeLazy()
+    }
+    return ensureLoading()
+  }
 
   function Page(props: P): ReactNode {
     const [direct] = useState(() => loaded)

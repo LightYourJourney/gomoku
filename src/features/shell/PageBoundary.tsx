@@ -21,7 +21,8 @@ interface PageBoundaryState {
 /**
  * 页面一级的错误边界，只接分块载入失败。放在页面这一层、并由调用方以页面为 `key`：
  * 顶栏还在，换一页就重置，不会像根部的边界那样整屏失效。
- * 刷新是唯一可靠的恢复——`React.lazy` 会缓存失败的那次载入。
+ * 启动时后台预载失败不算数，第一次进这一页会重新下载；但进页时那次下载也失败了，
+ * `React.lazy` 会缓存这次失败，应用里没有别处再调 `preload`，刷新才是可靠的恢复。
  */
 export class PageBoundary extends Component<
   { readonly children: ReactNode; readonly showNav?: boolean },

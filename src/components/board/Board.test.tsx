@@ -924,4 +924,32 @@ describe('Board —— 标记形状的边界', () => {
     expect(screen.getByTestId('board-mark-0-0')).toHaveAttribute('data-shape', 'circle')
     expect(screen.getByTestId('board-mark-1-0')).toHaveAttribute('data-shape', 'circle')
   })
+
+  it('悬停空点后在不触发 mouseleave 时该点落子、不可交互或进入编辑模式，hover-stone 消失', () => {
+    const empty = createBoard()
+    const baseProps: BoardProps = {
+      board: empty,
+      lastMove: null,
+      winLine: null,
+      nextPlayer: BLACK,
+      showCoords: false,
+      interactive: true,
+      onPlay: vi.fn(),
+    }
+    const { rerender } = render(<Board {...baseProps} />)
+
+    fireEvent.mouseEnter(screen.getByTestId('intersection-7-7'))
+    expect(screen.getByTestId('hover-stone')).toBeInTheDocument()
+
+    const occupied = createBoard()
+    occupied[7 * 15 + 7] = BLACK
+    rerender(<Board {...baseProps} board={occupied} />)
+    expect(screen.queryByTestId('hover-stone')).not.toBeInTheDocument()
+
+    rerender(<Board {...baseProps} board={empty} interactive={false} />)
+    expect(screen.queryByTestId('hover-stone')).not.toBeInTheDocument()
+
+    rerender(<Board {...baseProps} board={empty} interactive editMode />)
+    expect(screen.queryByTestId('hover-stone')).not.toBeInTheDocument()
+  })
 })

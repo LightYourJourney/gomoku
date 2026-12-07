@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { Component, type ReactNode } from 'react'
+import { Component, type ComponentType, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { lazyPage } from './lazyPage'
 import { PageBoundary } from './PageBoundary'
@@ -60,5 +60,34 @@ describe('按页加载', () => {
     )
 
     expect(await screen.findByText('外层接住了')).toBeInTheDocument()
+  })
+
+  it('分块初次载入失败后，再次调用 preload 并重挂载可以恢复成功（不永久卡死）', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const load = vi
+      .fn<() => Promise<ComponentType>>()
+      .mockRejectedValueOnce(new TypeError('network down'))
+      .mockResolvedValueOnce(() => <h1>恢复成功</h1>)
+    const Page = lazyPage(load)
+
+    const first = render(
+      <Outer>
+        <PageBoundary>
+          <Page />
+        </PageBoundary>
+      </Outer>,
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent('页面没能载入')
+    first.unmount()
+
+    await expect(Page.preload()).resolves.toBeDefined()
+
+    render(
+      <PageBoundary>
+        <Page />
+      </PageBoundary>,
+    )
+    expect(await screen.findByRole('heading', { name: '恢复成功' })).toBeInTheDocument()
+    expect(load).toHaveBeenCalledTimes(2)
   })
 })

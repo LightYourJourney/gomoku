@@ -117,12 +117,20 @@ export function createReplayPositionShare(
   record: GameRecord,
   cursor: number,
 ): ShareTokenResult {
-  const loaded = positionFromReplay(record.moves, record.firstPlayer, cursor)
-  return createPositionShare(
-    loaded.position,
-    `棋谱第 ${loaded.provenance.ply} 手`,
-    loaded.provenance,
-  )
+  try {
+    const loaded = positionFromReplay(record.moves, record.firstPlayer, cursor)
+    return createPositionShare(
+      loaded.position,
+      `棋谱第 ${loaded.provenance.ply} 手`,
+      loaded.provenance,
+    )
+  } catch (error) {
+    return {
+      ok: false,
+      code: 'invalid_data',
+      message: error instanceof Error ? error.message : String(error),
+    }
+  }
 }
 
 export function createPositionShare(
@@ -166,6 +174,9 @@ function decodeEnvelope(token: string): ShareEnvelope | ShareFailure {
   }
 
   const versionText = parts[0]!
+  if (!/^[1-9]\d*$/.test(versionText)) {
+    return { ok: false, code: 'malformed', message: '分享链接版本无效。' }
+  }
   const version = Number(versionText)
   if (!Number.isInteger(version) || version < 1) {
     return { ok: false, code: 'malformed', message: '分享链接版本无效。' }
@@ -181,6 +192,10 @@ function decodeEnvelope(token: string): ShareEnvelope | ShareFailure {
     return { ok: false, code: 'malformed', message: '分享链接版本无效。' }
   }
 
+  if (!/^[A-Za-z0-9_-]+$/.test(parts[2]!)) {
+    return { ok: false, code: 'malformed', message: '分享链接内容不是有效的编码。' }
+  }
+
   let bytes: Uint8Array
   try {
     bytes = fromBase64Url(parts[2]!)
@@ -192,7 +207,12 @@ function decodeEnvelope(token: string): ShareEnvelope | ShareFailure {
     return { ok: false, code: 'checksum', message: '分享链接校验失败，内容可能被截断或修改。' }
   }
 
-  const text = new TextDecoder().decode(bytes)
+  let text: string
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return { ok: false, code: 'malformed', message: '分享链接内容不是有效的 UTF-8 文本。' }
+  }
   if (jsonDepth(text) > MAX_JSON_DEPTH) {
     return { ok: false, code: 'invalid_data', message: '分享链接的 JSON 嵌套过深。' }
   }

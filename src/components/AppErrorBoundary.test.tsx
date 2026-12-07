@@ -138,4 +138,26 @@ describe('AppErrorBoundary', () => {
       spy.mockRestore()
     }
   })
+
+  it('抛出非 Error 值（如字符串）时兜底界面照常渲染，不二次崩溃', () => {
+    const spy = silenceConsoleError()
+    function ThrowText(): never {
+      // eslint-disable-next-line no-throw-literal
+      throw '意外字符串'
+    }
+
+    try {
+      render(
+        <AppErrorBoundary>
+          <ThrowText />
+        </AppErrorBoundary>,
+      )
+
+      const alert = screen.getByRole('alert')
+      expect(alert).toHaveTextContent('出了点问题')
+      expect(alert).toHaveTextContent('意外字符串')
+    } finally {
+      spy.mockRestore()
+    }
+  })
 })

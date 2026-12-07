@@ -36,10 +36,8 @@ function openModal(): void {
 }
 
 /**
- * **刻意不测「关闭后把焦点还给原处」。** 那段实现加过又撤掉了：在真实浏览器里
- * 量下来它从未生效——本应用唯一的弹窗是终局结果弹窗，两条触发路径都会让
- * 「打开前持有焦点的元素」变得不可聚焦（棋盘在对局结束时摘掉 tabindex、
- * 「认输」按钮随后 disabled）。细节见 `Modal.tsx` 里那段注释与 `FINDINGS.md` F-28。
+ * 早期终局弹窗不测试关闭还焦（当时触发控件随即被移除/禁用，见 `FINDINGS.md` F-28）。
+ * 之后新增了按 `canRestoreFocus` 与 `focusAfterClose` 的还焦逻辑与对应测试（见下文 L228–282）。
  */
 
 function activeText(): string {
@@ -298,5 +296,42 @@ describe('Modal 的对话框语义', () => {
     const dialog = screen.getByRole('dialog')
     expect(dialog).toHaveAccessibleName('重新开始？')
     expect(dialog).toHaveAccessibleDescription('当前这局还没结束，已经下的 12 手会被清空。')
+  })
+
+  it('从底部侧停切换为居中定位且保持打开时，清除侧停内联样式', () => {
+    const anchor = document.createElement('div')
+    anchor.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, right: 500, bottom: 500, width: 500, height: 500, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect
+    const { rerender } = render(
+      <Modal open title="侧停测试" placement="bottom" beside={() => anchor} onClose={() => {}}>
+        内容
+      </Modal>,
+    )
+
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.style.marginLeft).not.toBe('')
+
+    rerender(
+      <Modal open title="侧停测试" placement="center" beside={() => anchor} onClose={() => {}}>
+        内容
+      </Modal>,
+    )
+
+    expect(dialog.style.marginLeft).toBe('')
+    expect(dialog.style.width).toBe('')
+  })
+
+  it('beside 锚点宽为 0 时不按 0 侧停，回退到底部居中', () => {
+    const zeroAnchor = document.createElement('div')
+    zeroAnchor.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect
+    render(
+      <Modal open title="零宽锚点" placement="bottom" beside={() => zeroAnchor} onClose={() => {}}>
+        内容
+      </Modal>,
+    )
+
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.style.marginLeft).toBe('')
   })
 })

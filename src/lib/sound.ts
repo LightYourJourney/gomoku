@@ -28,22 +28,26 @@ function sweep(
   ctx: AudioContext,
   options: { from: number; to: number; seconds: number; peak: number },
 ): void {
-  const now = ctx.currentTime
+  try {
+    const now = ctx.currentTime
 
-  const oscillator = ctx.createOscillator()
-  oscillator.type = 'sine'
-  oscillator.frequency.setValueAtTime(options.from, now)
-  oscillator.frequency.exponentialRampToValueAtTime(options.to, now + options.seconds)
+    const oscillator = ctx.createOscillator()
+    oscillator.type = 'sine'
+    oscillator.frequency.setValueAtTime(options.from, now)
+    oscillator.frequency.exponentialRampToValueAtTime(options.to, now + options.seconds)
 
-  const gain = ctx.createGain()
-  gain.gain.setValueAtTime(0.0001, now)
-  gain.gain.exponentialRampToValueAtTime(options.peak, now + 0.004)
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + options.seconds + 0.04)
+    const gain = ctx.createGain()
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.exponentialRampToValueAtTime(options.peak, now + 0.004)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + options.seconds + 0.04)
 
-  oscillator.connect(gain)
-  gain.connect(ctx.destination)
-  oscillator.start(now)
-  oscillator.stop(now + options.seconds + 0.06)
+    oscillator.connect(gain)
+    gain.connect(ctx.destination)
+    oscillator.start(now)
+    oscillator.stop(now + options.seconds + 0.06)
+  } catch {
+    // WebAudio 状态切换或参数被平台限制时静默降级，不影响落子交互。
+  }
 }
 
 /**
@@ -57,8 +61,15 @@ export function createStoneSound(
   let context: AudioContext | null | undefined
 
   function ensureContext(): AudioContext | null {
+    if (context !== undefined && context !== null && context.state === 'closed') {
+      context = undefined
+    }
     if (context === undefined) {
-      context = createContext()
+      try {
+        context = createContext()
+      } catch {
+        context = null
+      }
     }
     return context
   }

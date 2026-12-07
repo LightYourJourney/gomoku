@@ -859,17 +859,85 @@ describe('局面库 —— 降级期间编辑、多轮降级、只改标题', ()
       parked = null
       return transaction.apply(this, args)
     })
+    let firstList: Awaited<ReturnType<typeof indexedDbPositions.list>>
     try {
-      await indexedDbPositions.list()
+      firstList = await indexedDbPositions.list()
     } finally {
       spy.mockRestore()
     }
     const saved = await late
     expect(saved.persisted).toBe(false)
+    expect(firstList.degraded).toBe(true)
     expect((await indexedDbPositions.get(saved.record.id))?.title).toBe('恢复那一刻存的')
 
     const listed = await indexedDbPositions.list()
     expect(listed.degraded).toBe(false)
     expect(listed.records.map((entry) => entry.title).sort()).toEqual(['会话里存的', '恢复那一刻存的'])
+  })
+
+  it('补写命中库里 v1 记录的同盘面：补写不写坏时间字段，之后仍可读出', async () => {
+    const cells = [...record('v1 旧标题', 7).cells]
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = real.open(DB_NAME, DB_VERSION)
+      req.onupgradeneeded = () => ensureSchema(req.result, req.transaction)
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(POSITIONS_STORE, 'readwrite')
+      tx.objectStore(POSITIONS_STORE).put({
+        schemaVersion: 1,
+        id: 88,
+        title: 'v1 旧标题',
+        cells,
+        nextPlayer: BLACK,
+        provenance: null,
+        contentKey: positionContentKey(record('v1 旧标题', 7)),
+      })
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
+    })
+    db.close()
+
+    down = true
+    await indexedDbPositions.save(record('新标题', 7), null, at(2_000))
+    down = false
+
+    const list = await indexedDbPositions.list()
+    expect(list.degraded).toBe(false)
+    expect(list.records.map((entry) => entry.title)).toEqual(['新标题'])
+    expect((await indexedDbPositions.get(88))?.title).toBe('新标题')
+  })
+
+  it('降级期间两次按库号编辑同一局面：保留最新标题与盘面，仅留一条', async () => {
+    const original = await indexedDbPositions.save(record('原来', 7), null, at(1_000))
+
+    down = true
+    // 同盘面连续改两次标题
+    await indexedDbPositions.save(record('标题1', 7), original.record.id, at(2_000))
+    await indexedDbPositions.save(record('标题2', 7), original.record.id, at(3_000))
+    // 再改成不同盘面
+    await indexedDbPositions.save(record('最终盘面', 5), original.record.id, at(4_000))
+    down = false
+
+    const listed = await indexedDbPositions.list()
+    expect(listed.degraded).toBe(false)
+    expect(listed.records).toHaveLength(1)
+    expect(listed.records[0]!.title).toBe('最终盘面')
+    expect((await indexedDbPositions.get(original.record.id))?.title).toBe('最终盘面')
+  })
+
+  it('编辑已有局面仅改标题遇事务失败：报写入失败而非「同一盘面已存在」', async () => {
+    const saved = await indexedDbPositions.save(record('原标题', 7), null, at(1_000))
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+      throw new Error('QuotaExceededError')
+    })
+    try {
+      await expect(
+        indexedDbPositions.save(record('新标题', 7), saved.record.id, at(2_000)),
+      ).rejects.toThrow('局面库写入失败')
+    } finally {
+      put.mockRestore()
+    }
   })
 })

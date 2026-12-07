@@ -159,9 +159,22 @@ export function createLearnStore(storage: ProgressStorage): UseBoundStore<StoreA
       bootstrap() {
         void storage.load().then(
           (stored) => {
-            // 载入期间用户可能已经做完一节课。后到的旧数据不能把它盖掉，
-            // 所以合并而不是替换。
+            // 载入期间用户可能已经做完一节课或通过导入接管了进度（adoptProgress）。
+            // 后到的旧数据不能把已有进展或接管后的位置盖掉。
             const current = get().progress
+            if (get().loaded) {
+              set({
+                progress: {
+                  ...current,
+                  completedLessons: [
+                    ...new Set([...stored.completedLessons, ...current.completedLessons]),
+                  ],
+                  solvedPuzzles: [...new Set([...stored.solvedPuzzles, ...current.solvedPuzzles])],
+                },
+              })
+              pendingPersist = false
+              return
+            }
             set({
               progress: {
                 schemaVersion: stored.schemaVersion,
@@ -182,8 +195,12 @@ export function createLearnStore(storage: ProgressStorage): UseBoundStore<StoreA
             }
           },
           () => {
-            // 存储坏了也要翻成已载入，否则界面会永远停在加载态。
+            // 存储坏了也要翻成已载入，否则界面会永远停在加载态；载入期间挂起的写入仍要尝试落盘。
             set({ loaded: true })
+            if (pendingPersist) {
+              pendingPersist = false
+              persist(get().progress)
+            }
           },
         )
       },
@@ -193,6 +210,7 @@ export function createLearnStore(storage: ProgressStorage): UseBoundStore<StoreA
       },
 
       adoptProgress(progress, shouldPersist = true) {
+        pendingPersist = false
         set({ progress, loaded: true })
         if (shouldPersist) persist(progress)
       },

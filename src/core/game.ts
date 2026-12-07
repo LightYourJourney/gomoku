@@ -123,7 +123,8 @@ export function applyMove(state: GameState, point: Point): MoveOutcome {
 
 /** 撤销最近 plies 手。超出已有手数时回到空盘。 */
 export function undo(state: GameState, plies = 1): GameState {
-  const keep = Math.max(0, state.moves.length - Math.max(0, plies))
+  if (!Number.isInteger(plies) || plies <= 0) return state
+  const keep = Math.max(0, state.moves.length - plies)
   if (keep === state.moves.length) return state
   return replay(state.moves.slice(0, keep), state.firstPlayer)
 }

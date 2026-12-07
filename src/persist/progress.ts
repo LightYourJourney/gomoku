@@ -178,7 +178,7 @@ function parseProgress(value: unknown): LearningProgress | null {
   if (typeof raw.lastVisited === 'object' && raw.lastVisited !== null) {
     const visited = raw.lastVisited as Record<string, unknown>
     const kind = visited.kind
-    if ((kind === 'lesson' || kind === 'puzzle') && typeof visited.id === 'string') {
+    if ((kind === 'lesson' || kind === 'puzzle') && typeof visited.id === 'string' && visited.id.length > 0 && visited.id.length <= 200) {
       lastVisited = { kind, id: visited.id }
     }
   }
@@ -215,8 +215,9 @@ async function readFromIndexedDb(): Promise<LearningProgress | null> {
     return await new Promise<LearningProgress | null>((resolve, reject) => {
       const tx = db.transaction(STORE, 'readonly')
       const request = tx.objectStore(STORE).get(KEY)
-      request.onsuccess = () => resolve(parseProgress(request.result))
-      request.onerror = () => reject(new Error('读进度失败'))
+      tx.oncomplete = () => resolve(parseProgress(request.result))
+      tx.onerror = () => reject(new Error('读进度失败'))
+      tx.onabort = () => reject(new Error('读进度被中止'))
     })
   } finally {
     db.close()

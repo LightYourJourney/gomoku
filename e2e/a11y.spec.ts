@@ -370,6 +370,31 @@ test.describe('键盘操作', () => {
     await expect(page.getByTestId('board-announcer')).toContainText('最后一手在 I8')
   })
 
+  test('高倍缩放下方向键把焦点移出视口，页面跟着滚过去', async ({ page }) => {
+    // 320×256 约等于 1280×1024 放大到 400%。棋盘接回焦点时用了 preventScroll，
+    // 它只该用在「从 body 接回」那一下；方向键在格子间移动时若也不滚，焦点格会跑出视口。
+    await page.setViewportSize({ width: 320, height: 256 })
+    await page.goto('/')
+    await page.getByRole('radio', { name: '本地双人' }).click()
+
+    // 起点放在页顶、不让「把焦点放进 H8」本身滚动页面：H1 这时在视口下方，
+    // 之后页面要滚，只能是方向键那几下滚的。
+    await page.getByRole('gridcell', { name: 'H8 空位' }).evaluate((cell) => {
+      ;(cell as HTMLElement).focus({ preventScroll: true })
+      window.scrollTo(0, 0)
+    })
+    const below = await page.getByRole('gridcell', { name: 'H1 空位' }).boundingBox()
+    expect(below === null ? 0 : below.y, 'H1 起初应在视口下方，否则这条测不出东西').toBeGreaterThan(256)
+    for (let i = 0; i < 7; i++) await page.keyboard.press('ArrowDown')
+
+    await expect(page.getByRole('gridcell', { name: 'H1 空位' })).toBeFocused()
+    const box = await page.getByRole('gridcell', { name: 'H1 空位' }).boundingBox()
+    expect(box).not.toBeNull()
+    if (box === null) return
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.y + box.height).toBeLessThanOrEqual(256)
+  })
+
   test('焦点指示只占一格——它必须看得见，也不能糊住半个棋盘', async ({ page }) => {
     // 这条是目视复核换来的：焦点指示原先靠全局 `:focus-visible` 的 outline，
     // 而 SVG 里 outline-width / outline-offset 按**用户坐标**解释，

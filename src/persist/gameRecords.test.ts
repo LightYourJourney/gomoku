@@ -868,9 +868,36 @@ describe('棋谱库 —— 降级时的替换写', () => {
 describe('棋谱库 —— 补写之后的替换链与列表', () => {
   const real = globalThis.indexedDB
   let down = false
+  let holdNextOpen: (() => Promise<void>) | null = null
   const switchable = {
     open(name: string, version?: number) {
       if (down) throw new Error('隐私模式')
+      if (holdNextOpen !== null) {
+        const waitFor = holdNextOpen
+        holdNextOpen = null
+        const wrapper = {
+          result: undefined as unknown as IDBDatabase,
+          error: null as DOMException | null,
+          onsuccess: null as ((this: IDBOpenDBRequest, ev: Event) => unknown) | null,
+          onerror: null as ((this: IDBOpenDBRequest, ev: Event) => unknown) | null,
+          onupgradeneeded: null as ((this: IDBOpenDBRequest, ev: IDBVersionChangeEvent) => unknown) | null,
+          onblocked: null as ((this: IDBOpenDBRequest, ev: IDBVersionChangeEvent) => unknown) | null,
+        }
+        void waitFor().then(() => {
+          const req = real.open(name, version)
+          req.onupgradeneeded = (ev) => wrapper.onupgradeneeded?.call(wrapper as unknown as IDBOpenDBRequest, ev)
+          req.onblocked = (ev) => wrapper.onblocked?.call(wrapper as unknown as IDBOpenDBRequest, ev)
+          req.onsuccess = (ev) => {
+            wrapper.result = req.result
+            wrapper.onsuccess?.call(wrapper as unknown as IDBOpenDBRequest, ev)
+          }
+          req.onerror = (ev) => {
+            wrapper.error = req.error
+            wrapper.onerror?.call(wrapper as unknown as IDBOpenDBRequest, ev)
+          }
+        })
+        return wrapper as unknown as IDBOpenDBRequest
+      }
       return real.open(name, version)
     },
     deleteDatabase: (name: string) => real.deleteDatabase(name),
@@ -880,6 +907,7 @@ describe('棋谱库 —— 补写之后的替换链与列表', () => {
 
   beforeEach(() => {
     down = false
+    holdNextOpen = null
     __setGameRecordsIndexedDbFactory(switchable)
   })
 
@@ -1126,13 +1154,16 @@ describe('棋谱库 —— 补写之后的替换链与列表', () => {
       }
       return add.apply(this, args)
     })
+    let firstList: Awaited<ReturnType<typeof indexedDbGameRecords.list>>
     try {
-      await indexedDbGameRecords.list()
+      firstList = await indexedDbGameRecords.list()
     } finally {
       spy.mockRestore()
     }
     const saved = await late!
     expect(saved.persisted).toBe(false)
+    expect(firstList.degraded).toBe(true)
+    expect(firstList.records.map((record) => record.seq)).toContain(saved.record.seq)
     expect((await indexedDbGameRecords.get(saved.record.seq))?.moves).toHaveLength(FIVE_IN_NINE.length)
 
     const listed = await indexedDbGameRecords.list()
@@ -1141,6 +1172,65 @@ describe('棋谱库 —— 补写之后的替换链与列表', () => {
       1,
       FIVE_IN_NINE.length,
     ])
+  })
+
+  it('降级写入后删光内存兜底，库恢复后再以原兜底号 putReplacing：直接落库不误写内存', async () => {
+    down = true
+    const fallback = await indexedDbGameRecords.put(resignRecord())
+    expect(fallback.persisted).toBe(false)
+    down = false
+
+    await indexedDbGameRecords.delete(fallback.record.seq)
+    const afterDeleteList = await indexedDbGameRecords.list()
+    expect(afterDeleteList.degraded).toBe(false)
+
+    const next = await saveGameReplacing(winRecord(), fallback.record.seq)
+    expect(next.persisted).toBe(true)
+    expect((await indexedDbGameRecords.list()).records).toHaveLength(1)
+  })
+
+  it('补写完成到重读库之间并发 delete(兜底号)：list() 不把已删记录幽灵拼回', async () => {
+    down = true
+    const fallback = await indexedDbGameRecords.put(resignRecord())
+    down = false
+
+    // 让 delete 在 drain 期间排队等待；drain 完成后 list() 重读库时先等 delete 删掉库里那条再开库。
+    const add = IDBObjectStore.prototype.add
+    let deleting: Promise<unknown> | null = null
+    const addSpy = vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementation(function (
+      this: IDBObjectStore,
+      ...args: Parameters<IDBObjectStore['add']>
+    ) {
+      if (deleting === null) {
+        deleting = indexedDbGameRecords.delete(fallback.record.seq)
+        holdNextOpen = async () => {
+          await deleting
+        }
+      }
+      return add.apply(this, args)
+    })
+    let listed: Awaited<ReturnType<typeof indexedDbGameRecords.list>>
+    try {
+      listed = await indexedDbGameRecords.list()
+    } finally {
+      addSpy.mockRestore()
+      holdNextOpen = null
+    }
+    await deleting
+    expect(listed.records).toEqual([])
+  })
+
+  it('putReplacing 通过内容匹配删掉旧条时，指向旧条的兜底号同步改道到新条', async () => {
+    down = true
+    const fallback = await indexedDbGameRecords.put(resignRecord())
+    down = false
+    const drained = (await indexedDbGameRecords.list()).records[0]!
+
+    // replacesSeq 为 null，通过内容匹配替换 drained
+    const replaced = await saveGameReplacing(resignRecord(), null, { allowContentMatch: true })
+    expect(replaced.persisted).toBe(true)
+    expect(replaced.record.seq).not.toBe(drained.seq)
+    expect((await indexedDbGameRecords.get(fallback.record.seq))?.seq).toBe(replaced.record.seq)
   })
 
   // 第六次审查：`get` / `delete` 入口的 `settleDrain` 撤掉后测试仍全绿（只钉了 putReplacing）。

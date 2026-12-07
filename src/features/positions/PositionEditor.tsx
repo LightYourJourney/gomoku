@@ -76,6 +76,7 @@ export function PositionEditor({
   const [picked, setPicked] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [deletingId, setDeletingId] = useState<number | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
   const [title, setTitle] = useState('未命名局面')
   const [recordSeq, setRecordSeq] = useState('')
@@ -83,6 +84,10 @@ export function PositionEditor({
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const listReqId = useRef(0)
+  const importSeqRef = useRef(0)
+  const saveBlocked = saving || (savedId !== null && deletingId === savedId)
+  const deleteBlocked = saving || deletingId !== null
   /*
     「当前打开的是哪一条」换过几次（打开、载入棋谱、导入文件、删除）。保存在飞时换了，
     保存回来就不能再把选择与标题写回保存前那一条：棋盘已经是别的局面，下一次保存会盖到旧那条上。
@@ -102,13 +107,24 @@ export function PositionEditor({
   // 离开编辑器时放弃在飞的分析：它在只读 Worker 上，留着会挡住之后的提示。
   useEffect(() => () => editor.getState().abandonAnalysis(), [editor])
 
+  async function refreshSaved(): Promise<readonly SavedPosition[]> {
+    const reqId = ++listReqId.current
+    const list = await positions.list()
+    if (reqId === listReqId.current) {
+      setSaved(list.records)
+      setPositionsDegraded(list.degraded)
+    }
+    return list.records
+  }
+
   useEffect(() => {
     let alive = true
+    const reqId = ++listReqId.current
     void records.list().then((result) => {
       if (alive) setRecordsList(result.records)
     })
     void positions.list().then((result) => {
-      if (alive) {
+      if (alive && reqId === listReqId.current) {
         setSaved(result.records)
         setPositionsDegraded(result.degraded)
       }
@@ -157,7 +173,7 @@ export function PositionEditor({
       return
     }
     const n = Number(ply)
-    if (!Number.isInteger(n) || n < 0 || n > record.moves.length) {
+    if (ply.trim() === '' || !Number.isInteger(n) || n < 0 || n > record.moves.length) {
       fail(`手数必须在 0–${record.moves.length} 之间`)
       return
     }
@@ -172,7 +188,7 @@ export function PositionEditor({
   }
 
   async function save(): Promise<void> {
-    if (saving) return
+    if (saveBlocked) return
     setSaving(true)
     const epoch = selectionEpoch.current
     const typed = title
@@ -185,7 +201,7 @@ export function PositionEditor({
         now,
       )
     } catch (err) {
-      setConfirmDelete(false)
+      if (selectionEpoch.current === epoch) setConfirmDelete(false)
       fail(`保存失败：${err instanceof Error ? err.message : String(err)}`)
       setSaving(false)
       return
@@ -199,14 +215,13 @@ export function PositionEditor({
       setTitle((current) => (current === typed ? result.record.title : current))
     }
     try {
-      const list = await positions.list()
-      setSaved(list.records)
+      const refreshed = await refreshSaved()
       /*
        * 刚才那条可能已经补写回库、换了号（库不可用期间保存的只进了内存兜底，号是兜底号；
        * 这次列表顺带把它补写进库，拿到库里的新号）。按内容键把选择改到列表里那条上——
        * 内容键在补写前后不变，且在库里唯一。不改的话「最近保存」与删除区块按号找不到它。
        */
-      const canonical = list.records.find((entry) => entry.contentKey === result.record.contentKey)
+      const canonical = refreshed.find((entry) => entry.contentKey === result.record.contentKey)
       if (canonical !== undefined && stillOpen()) setSavedId(canonical.id)
     } catch {
       // 保存已经成功；列表刷新失败不该把结果改写成“保存失败”。
@@ -220,37 +235,53 @@ export function PositionEditor({
   }
 
   async function deleteSaved(): Promise<void> {
-    if (savedId === null) return
+    if (savedId === null || deleteBlocked) return
     if (!confirmDelete) {
       setConfirmDelete(true)
       return
     }
+    const targetId = savedId
     const target = selectedSaved
     // 删除在飞时可能打开了别的局面：回来后只刷新列表，不清掉新打开的那条（2026-12-01 第六次审查）。
     const epoch = selectionEpoch.current
-    const result = await positions.delete(savedId)
     const name = target?.title ?? '局面'
-    if (!result.deleted) {
-      // 不能把当前选择清掉：记录可能仍在库里，刷新列表会把它藏起来。
-      setConfirmDelete(false)
-      fail(`删除「${name}」失败：局面库不可用，记录可能仍在`)
-      return
-    }
-    const list = await positions.list()
-    setSaved(list.records)
-    const stillOpen = selectionEpoch.current === epoch
-    selectionEpoch.current += 1
-    if (stillOpen) {
-      setSavedId(null)
-      setPicked(null)
-      setConfirmDelete(false)
-      // 下拉框常驻，此刻就在 DOM 里，可以直接聚焦
-      savedSelectRef.current?.focus()
-    }
-    if (result.persisted) {
-      flash(`已删除「${name}」`)
-    } else {
-      flash(`只删了本次会话的「${name}」：刷新后可能仍在`)
+    setDeletingId(targetId)
+    try {
+      let result
+      try {
+        result = await positions.delete(targetId)
+      } catch (err) {
+        if (selectionEpoch.current === epoch) setConfirmDelete(false)
+        fail(`删除「${name}」失败：${err instanceof Error ? err.message : String(err)}`)
+        return
+      }
+      if (!result.deleted) {
+        // 不能把当前选择清掉：记录可能仍在库里，刷新列表会把它藏起来。
+        if (selectionEpoch.current === epoch) setConfirmDelete(false)
+        fail(`删除「${name}」失败：局面库不可用，记录可能仍在`)
+        return
+      }
+      try {
+        await refreshSaved()
+      } catch {
+        // 删除已成功；列表刷新失败不改写删除结果。
+      }
+      const stillOpen = selectionEpoch.current === epoch
+      if (stillOpen) {
+        selectionEpoch.current += 1
+        setSavedId(null)
+        setPicked(null)
+        setConfirmDelete(false)
+        // 下拉框常驻，此刻就在 DOM 里，可以直接聚焦
+        savedSelectRef.current?.focus()
+      }
+      if (result.persisted) {
+        flash(`已删除「${name}」`)
+      } else {
+        flash(`只删了本次会话的「${name}」：刷新后可能仍在`)
+      }
+    } finally {
+      setDeletingId(null)
     }
   }
 
@@ -283,8 +314,12 @@ export function PositionEditor({
       fail(`文件超过 ${MAX_IMPORT_BYTES} 字节，拒绝读取`)
       return
     }
+    const importSeq = ++importSeqRef.current
+    const startEpoch = selectionEpoch.current
     try {
-      const parsed = parsePositionText(await file.text())
+      const text = await file.text()
+      if (importSeq !== importSeqRef.current || selectionEpoch.current !== startEpoch) return
+      const parsed = parsePositionText(text)
       if (!parsed.ok) {
         fail(parsed.errors.map((issue) => `${issue.path}：${issue.message}`).join('；'))
         return
@@ -297,6 +332,7 @@ export function PositionEditor({
       setTitle(parsed.title ?? '导入的局面')
       flash('局面文件已导入')
     } catch (err) {
+      if (importSeq !== importSeqRef.current || selectionEpoch.current !== startEpoch) return
       fail(err instanceof Error ? err.message : String(err))
     }
   }
@@ -456,8 +492,12 @@ export function PositionEditor({
           <Button
             block
             variant="primary"
-            disabled={!report.searchable || analysis.status === 'running'}
-            onClick={() => editor.getState().analyze()}
+            disabled={!report.searchable}
+            aria-disabled={analysis.status === 'running' || undefined}
+            className="aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+            onClick={() => {
+              if (analysis.status !== 'running') editor.getState().analyze()
+            }}
           >
             {analysis.status === 'running' ? '分析中…' : '分析当前局面'}
           </Button>
@@ -517,7 +557,7 @@ export function PositionEditor({
             <Button
               size="sm"
               variant="primary"
-              aria-disabled={saving || undefined}
+              aria-disabled={saveBlocked || undefined}
               className="aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
               onClick={() => void save()}
             >
@@ -586,6 +626,8 @@ export function PositionEditor({
                   ref={deleteButtonRef}
                   size="sm"
                   variant={confirmDelete ? 'danger' : 'secondary'}
+                  aria-disabled={deleteBlocked || undefined}
+                  className="aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
                   onClick={() => void deleteSaved()}
                 >
                   {confirmDelete ? '确认删除' : '删除已保存局面'}
@@ -657,11 +699,13 @@ export function PositionEditor({
               {error}
             </p>
           )}
-          {notice !== null && (
-            <p role="status" data-testid="position-notice" className="text-xs text-muted">
-              {notice}
-            </p>
-          )}
+          <div role="status" className="empty:absolute">
+            {notice !== null && (
+              <p data-testid="position-notice" className="text-xs text-muted">
+                {notice}
+              </p>
+            )}
+          </div>
         </Panel>
       </aside>
 

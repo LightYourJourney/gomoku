@@ -14,7 +14,7 @@ import { useEffect } from 'react'
 export function useFlushOnHide(flush: () => Promise<void>): void {
   useEffect(() => {
     const run = (): void => {
-      void flush()
+      void flush().catch(() => {})
     }
     const onVisibilityChange = (): void => {
       if (document.visibilityState === 'hidden') run()

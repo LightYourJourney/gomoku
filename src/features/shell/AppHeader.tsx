@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { ProgressPersistBanner } from '../../components/ProgressPersistBanner'
+import { useFocusHandoff } from '../../components/ui/useFocusHandoff'
 import { cx } from '../../lib/cx'
 import { THEME_LABELS, THEME_PREFERENCES } from '../../lib/theme'
 import type { Page } from '../../lib/routes'
@@ -264,6 +265,7 @@ function PrefsSaveFailedBar({ clamp }: { readonly clamp: boolean }) {
  * 没有提示时整个容器不渲染：空的 flex 项在换行布局里也会多占一行 `gap-y`。
  */
 function HeaderNotices() {
+  const handoff = useFocusHandoff()
   const prefsFailed = useSettingsStore((state) => state.persistFailed)
   const persistState = useLearnStore((state) => state.persistState)
   const retryPersist = useLearnStore((state) => state.retryPersist)
@@ -283,7 +285,11 @@ function HeaderNotices() {
       <ProgressPersistBanner
         failed={progressFailed}
         retrying={persistState === 'retrying'}
-        onRetry={retryPersist}
+        onRetry={(source) => {
+          // 重试成功提示条就卸载：焦点交给正文 <main>，与换页时同一个落点（PageShell / BattleScreen）。
+          if (source !== undefined) handoff(source, () => document.querySelector<HTMLElement>('main'))
+          retryPersist()
+        }}
         clamp={clamp}
       />
       {sessionError !== null && (

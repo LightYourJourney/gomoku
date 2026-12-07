@@ -177,4 +177,14 @@ describe('SharePreview —— 保存结果的播报与焦点', () => {
     expect(document.activeElement).not.toBe(document.body)
     expect(document.activeElement).toBe(screen.getByTestId('share-save-state'))
   })
+
+  it('写入内存兜底后保存按钮禁用，不会再点出假「已经在本地」覆盖警示', async () => {
+    renderWith()
+
+    const save = await screen.findByTestId('share-save')
+    fireEvent.click(save)
+    await waitFor(() => expect(screen.getByTestId('share-save-state')).toHaveTextContent('内存兜底'))
+
+    expect(save).toBeDisabled()
+  })
 })

@@ -213,4 +213,23 @@ describe('arm —— 首次手势预热', () => {
     sound.arm(target)
     expect(() => target.dispatchEvent(new Event('pointerdown'))).not.toThrow()
   })
+
+  it('创建上下文抛错或上下文状态变成 closed 时安全降级或重建，不拖垮主流程', () => {
+    const broken = createStoneSound(() => {
+      throw new Error('NotAllowed')
+    })
+    expect(() => broken.play(BLACK)).not.toThrow()
+
+    let call = 0
+    const first = createFakeContext('running')
+    const second = createFakeContext('running')
+    const factory = vi.fn(() => (++call === 1 ? first.context : second.context))
+    const sound = createStoneSound(factory)
+
+    sound.play(BLACK)
+    ;(first.context as { state: AudioContextState }).state = 'closed'
+    sound.play(WHITE)
+
+    expect(factory).toHaveBeenCalledTimes(2)
+  })
 })

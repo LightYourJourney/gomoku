@@ -256,5 +256,54 @@ describe('分享链接不带入库时间（SECURITY_MODEL：分享不带本机�
     if (!decoded.ok) return
     expect(JSON.stringify(decoded)).not.toContain('createdAt')
   })
+
+  it('createReplayPositionShare 游标越界返回失败结果而不抛异常；超长标题仍可自解码', () => {
+    const outOfRange = createReplayPositionShare(game(), 999)
+    expect(outOfRange.ok).toBe(false)
+
+    const longPos = createPositionShare(createPosition(), '棋'.repeat(90), null)
+    expect(longPos.ok).toBe(true)
+    if (!longPos.ok) return
+    const decoded = decodeShareToken(longPos.token)
+    expect(decoded.ok).toBe(true)
+  })
+
+  it('拒绝格式松散的版本号（+1 / 01）与非 base64url 载荷（含 + / = 空白）', () => {
+    const encoded = createGameShare(game())
+    expect(encoded.ok).toBe(true)
+    if (!encoded.ok) return
+    const [, sum, payload] = encoded.token.split('.')
+    expect(decodeShareToken(`+1.${sum}.${payload}`).ok).toBe(false)
+    expect(decodeShareToken(`01.${sum}.${payload}`).ok).toBe(false)
+    expect(decodeShareToken(`1.${sum}. ${payload}`).ok).toBe(false)
+
+    // 把 base64url 的 - / _ 换回标准 base64 的 + / /：字节不变、校验和照样对得上，只有字符集检查能拦。
+    // 挑一个编码后带 - 或 _ 的标题，好让换字符之前这条链接本身是有效的。
+    const withSymbol = ['~', '~~', '~~~', '?>', '??>', '???>']
+      .map((title) => createPositionShare(createPosition(), title, null))
+      .find((share) => share.ok && /[-_]/.test(share.token.split('.')[2]!))
+    expect(withSymbol?.ok).toBe(true)
+    if (withSymbol === undefined || !withSymbol.ok) return
+    expect(decodeShareToken(withSymbol.token).ok).toBe(true)
+    const [, symbolSum, symbolPayload] = withSymbol.token.split('.') as [string, string, string]
+    const swapped = symbolPayload.replace(/[-_]/, (c) => (c === '-' ? '+' : '/'))
+    expect(decodeShareToken(`1.${symbolSum}.${swapped}`)).toMatchObject({ ok: false, code: 'malformed' })
+  })
+
+  it('拒绝校验和正确、但不是合法 UTF-8 的载荷', () => {
+    // 把标题里的一个字节换成 0xff，再用测试里复刻的 FNV-1a 重算校验和：损坏只出在编码上。
+    // 不按严格 UTF-8 解码，0xff 会变成 U+FFFD，JSON 照样合法，链接会被当成有效的收下。
+    const share = createPositionShare(createPosition(), 'Q', null)
+    expect(share.ok).toBe(true)
+    if (!share.ok) return
+    const raw = atob(share.token.split('.')[2]!.replaceAll('-', '+').replaceAll('_', '/'))
+    const bytes = Uint8Array.from(raw.replace('"Q"', '"\xff"'), (c) => c.charCodeAt(0))
+    expect(bytes).toContain(0xff)
+    let hash = 0x811c9dc5
+    for (const byte of bytes) hash = Math.imul(hash ^ byte, 0x01000193)
+    const sum = (hash >>> 0).toString(16).padStart(8, '0')
+    const payload = btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
+    expect(decodeShareToken(`1.${sum}.${payload}`)).toMatchObject({ ok: false, code: 'malformed' })
+  })
 })
 

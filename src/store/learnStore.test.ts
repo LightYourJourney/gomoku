@@ -223,6 +223,60 @@ describe('完成与通关', () => {
 
     expect(state().progress.completedLessons).toContain('defense')
   })
+
+  it('bootstrap 读失败时，载入期间挂起的写入仍会补写', async () => {
+    const failingLoad: ProgressStorage = {
+      load: () => Promise.reject(new Error('读失败')),
+      save: (p) => storage.save(p),
+      clear: () => storage.clear(),
+    }
+    store = createLearnStore(failingLoad)
+
+    state().bootstrap()
+    state().completeLesson('defense')
+    await tick()
+    await state().flush()
+
+    expect(state().loaded).toBe(true)
+    expect(storage.saved.completedLessons).toContain('defense')
+  })
+
+  it('bootstrap 还在飞时调用 adoptProgress(merged, false)：迟到的 load 不覆盖位置且不触发落盘', async () => {
+    let resolveLoad!: (p: LearningProgress) => void
+    let saveCalls = 0
+    const slowStorage: ProgressStorage = {
+      load: () =>
+        new Promise<LearningProgress>((resolve) => {
+          resolveLoad = resolve
+        }),
+      save: (p) => {
+        saveCalls += 1
+        return storage.save(p)
+      },
+      clear: () => storage.clear(),
+    }
+    store = createLearnStore(slowStorage)
+
+    state().bootstrap()
+    state().recordView('review')
+    state().adoptProgress(
+      { ...EMPTY_PROGRESS, completedLessons: ['two'], lastView: 'battle', lastVisited: null },
+      false,
+    )
+
+    resolveLoad({
+      ...EMPTY_PROGRESS,
+      completedLessons: ['rules'],
+      lastView: 'learn',
+      lastVisited: { kind: 'lesson', id: 'rules' },
+    })
+    await tick()
+
+    expect(state().progress.lastView).toBe('battle')
+    expect(state().progress.lastVisited).toBeNull()
+    expect(state().progress.completedLessons).toEqual(['rules', 'two'])
+    expect(saveCalls).toBe(0)
+  })
 })
 
 describe('视图', () => {

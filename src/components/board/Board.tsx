@@ -238,13 +238,13 @@ export function Board({
     // 焦点会掉到 body，这时必须把它接回来；但玩家也可能趁这段时间 Tab 到
     // 「悔棋」上——那时把焦点抢回棋盘是帮倒忙。
     const active = document.activeElement
+    const onCell = active?.getAttribute('role') === 'gridcell'
     const unclaimed =
-      active === null ||
-      active === document.body ||
-      active === document.documentElement ||
-      active.getAttribute('role') === 'gridcell'
+      active === null || active === document.body || active === document.documentElement || onCell
     if (!unclaimed) return
-    focusCellRef.current?.focus()
+    // 从 body 接回焦点时不滚页面（玩家可能正看着别处）；方向键在格子间移焦点时
+    // 必须照常滚动，否则高倍缩放下焦点格会移出视口。
+    focusCellRef.current?.focus(onCell ? undefined : { preventScroll: true })
   }, [focused, interactive])
 
   const handleKeyDown = (event: ReactKeyboardEvent, point: Point): void => {
@@ -440,6 +440,7 @@ export function Board({
 
       {showCoords && (
         <g
+          aria-hidden="true"
           fill="var(--c-star)"
           fontSize={0.52}
           fontFamily="var(--font-mono)"
@@ -473,6 +474,7 @@ export function Board({
       {/* 连线画在棋子下面：压在棋子上会把棋子的质感糊掉。 */}
       {winLine !== null && winLine.length >= 2 && (
         <line
+          aria-hidden="true"
           data-testid="win-line-segment"
           x1={winLine[0].x}
           y1={winLine[0].y}
@@ -486,7 +488,7 @@ export function Board({
         />
       )}
 
-      <g pointerEvents="none">
+      <g aria-hidden="true" pointerEvents="none">
         {stones.map((point) => {
           const player = board[idx(point.x, point.y)] as Player
           const key = pointKey(point)
@@ -589,7 +591,7 @@ export function Board({
         配色与最后一手的反色点分得开；命中区在最后，点击照常落到交叉点上。
       */}
       {visibleMarks.length > 0 && (
-        <g data-testid="board-marks" pointerEvents="none">
+        <g aria-hidden="true" data-testid="board-marks" pointerEvents="none">
           {visibleMarks.map((mark, index) => {
             const tone = mark.tone ?? 'accent'
             const radius = mark.radius ?? 0.4
@@ -643,7 +645,7 @@ export function Board({
         </g>
       )}
 
-      {hovered !== null && (
+      {interactive && !editMode && hovered !== null && board[idx(hovered.x, hovered.y)] === 0 && (
         <circle
           data-testid="hover-stone"
           data-player={nextPlayer}

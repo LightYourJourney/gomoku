@@ -183,10 +183,9 @@ function searchForcing(
     }
   }
 
-  const candidates = candidateMoves(board)
-
   // 活三链：守方应手必须全枚举
   if (ctx.options.allowThrees && threesLeft > 0 && remaining >= 5) {
+    const candidates = candidateMoves(board)
     for (const q of candidates) {
       if (requiredFirst !== null && !samePoint(q, requiredFirst)) continue
       if (timeUp(ctx)) return NO_WIN

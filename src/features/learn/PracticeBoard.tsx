@@ -208,7 +208,7 @@ export function PracticeBoard({
     hintLevel === 0
       ? null
       : hintLevel === 1
-        ? practice.hints[0]
+        ? (practice.hints[0] ?? goalHint(practice.goal))
         : hintLevel === 2
           ? (practice.hints[1] ?? goalHint(practice.goal))
           : goalHint(practice.goal)
@@ -267,7 +267,13 @@ export function PracticeBoard({
 
         <div className="flex items-center gap-2">
           {attempt !== null && !solved && (
-            <Button onClick={retry} block>
+            <Button
+              onClick={(event) => {
+                handoff(event.currentTarget, () => promptRef.current)
+                retry()
+              }}
+              block
+            >
               重试
             </Button>
           )}

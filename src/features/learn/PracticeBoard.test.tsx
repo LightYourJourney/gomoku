@@ -593,4 +593,16 @@ describe('PracticeBoard —— 键盘判题后的焦点', () => {
 
     expect(document.activeElement).toBe(hint)
   })
+
+  it('判错后点「重试」按钮卸载，焦点交接给题面而不是掉到 body', () => {
+    setup()
+
+    play(10, 10)
+    const retryBtn = screen.getByRole('button', { name: '重试' })
+    retryBtn.focus()
+    fireEvent.click(retryBtn)
+
+    expect(screen.queryByRole('button', { name: '重试' })).not.toBeInTheDocument()
+    expect(document.activeElement).not.toBe(document.body)
+  })
 })

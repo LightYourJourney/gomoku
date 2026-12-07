@@ -55,6 +55,7 @@ export function createAiEngine(
   return {
     search(request) {
       if (disposed) return Promise.reject(new Error('AI 引擎已释放'))
+      if (pending.has(request.requestId)) return Promise.reject(new Error('重复的 AI 请求号'))
 
       return new Promise<SearchResponse>((resolve, reject) => {
         pending.set(request.requestId, { resolve, reject })

@@ -220,7 +220,12 @@ export function SharePreview({ token, games, positions, now, onExit }: SharePrev
           <Button
             block
             variant="primary"
-            disabled={saveState === 'saving' || saveState === 'saved' || saveState === 'duplicate'}
+            disabled={
+              saveState === 'saving' ||
+              saveState === 'saved' ||
+              saveState === 'duplicate' ||
+              saveState === 'memory'
+            }
             data-testid="share-save"
             onClick={(event) => {
               handoff(event.currentTarget, () => saveStateRef.current)

@@ -74,6 +74,19 @@ describe('对外格式 · 单盘', () => {
     expect(() => toGameFile({ ...winRecord(), moves: NINE_MOVES.slice(0, 3) })).toThrow(/没结束/)
   })
 
+  it('含非法或重复落子的手顺不能导出', () => {
+    expect(() =>
+      toGamePayload({
+        ...winRecord(),
+        moves: [
+          { x: 7, y: 7 },
+          { x: 7, y: 7 },
+        ],
+        resignedBy: BLACK,
+      }),
+    ).toThrow(/非法/)
+  })
+
   it('内容身份不看 seq / 来源元数据', () => {
     const a = toGamePayload(winRecord())
     const b = { ...a, source: { app: 'gomoku-lab' as const, engineVersion: 'other' } }

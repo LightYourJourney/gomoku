@@ -260,4 +260,13 @@ describe('createAiEngine —— 只让指定请求失败', () => {
 
     expect(() => engine.handleError('崩溃', [42])).not.toThrow()
   })
+
+  it('重复 requestId 直接拒绝，不覆盖并悬空先前的挂起请求', async () => {
+    const engine = createAiEngine(() => {})
+    const first = engine.search(request(10))
+
+    await expect(engine.search(request(10))).rejects.toThrow(/重复/)
+    engine.handleResponse(response(10))
+    await expect(first).resolves.toMatchObject({ requestId: 10 })
+  })
 })

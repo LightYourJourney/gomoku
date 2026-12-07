@@ -464,6 +464,7 @@ export function createGameStore(
         set({
           game: resigned,
           aiThinking: false,
+          aiError: null,
           aiInfo: null,
           pendingRequestId: null,
           ...HINT_CLEARED,

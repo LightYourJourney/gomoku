@@ -99,8 +99,14 @@ export function createRecordNotifier(
    * 上一局的棋谱直接没了，比原本要修的「多一条」更重。
    */
   let generation = 0
+  /**
+   * 同一局内每次终局入库递增（`notifyGameEnd`）。
+   * 「终局 → 悔棋重下 → 再终局」不经过 `reset()`，前一次写入先兑现时若写回 `saved` 与旧 `seq1`，
+   * 会抢先盖掉第二次仍在排队中的 `saving` 状态。
+   */
+  let latestToken = 0
 
-  async function runSave(build: () => GameEndInput, gen: number, holder: SeqHolder): Promise<void> {
+  async function runSave(build: () => GameEndInput, gen: number, holder: SeqHolder, token: number): Promise<void> {
     try {
       // `build()` 在**轮到它执行时**才求值——那时持有者里已经是上一次的结果了。
       // 排队时就求值等于回到原来那个 bug（第二次终局拿到 null）。
@@ -111,7 +117,7 @@ export function createRecordNotifier(
       // 这里把上面那句 `saving` 退回去，等效。注意与「promise 兑现为 undefined」
       // 区分开——后者是「存过了、只是没拿到 seq」，仍然算 saved（有测试钉着）。
       if (result === undefined) {
-        if (gen !== generation) return
+        if (gen !== generation || token !== latestToken) return
         set({ recordSaveState: 'idle' })
         return
       }
@@ -131,12 +137,12 @@ export function createRecordNotifier(
       // 只存进内存的那一局同样记——兜底号在存储层里改道到库号（`drainedSeqs`）。
       if (seq !== null) holder.seq = seq
 
-      // 这一局已经翻篇了（开了新局 / 恢复了存档）：**界面状态不许写**——它现在属于新局。
-      if (gen !== generation) return
+      // 这一局已经翻篇了（开了新局 / 恢复了存档），或同一局已经发起了更新的终局写入：**界面状态不许写**。
+      if (gen !== generation || token !== latestToken) return
 
       set({ recordSaveState: sessionOnly ? 'session' : 'saved', recordedSeq: holder.seq })
     } catch {
-      if (gen !== generation) return
+      if (gen !== generation || token !== latestToken) return
       // 失败要如实说，而且**不动持有者里的号**——这一局还是没进库
       set({ recordSaveState: 'failed' })
     }
@@ -165,10 +171,11 @@ export function createRecordNotifier(
       // 局号在**发起时**记下，不在执行时读：排队期间可能已经开了新局，
       // 那时读到的会是新局号，这次写入就认不出自己已经过期了。
       const gen = generation
+      const token = ++latestToken
       // 持有者同理：发起时记下的是**这一局的**，`build()` 执行时再从它读号。
       const holder = current
       const step = (): Promise<void> =>
-        runSave(() => ({ ...base, replacesSeq: holder.seq }), gen, holder).then(() => {
+        runSave(() => ({ ...base, replacesSeq: holder.seq }), gen, holder, token).then(() => {
           pending--
         })
 

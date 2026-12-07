@@ -16,6 +16,9 @@ const spawn: Spawn = (events) => {
   worker.addEventListener('error', (event) => {
     events.error(event.message)
   })
+  worker.addEventListener('messageerror', () => {
+    events.error('AI 响应解析失败')
+  })
   return worker
 }
 

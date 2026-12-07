@@ -318,4 +318,23 @@ describe('AppHeader —— 提示条的布局（吸顶、宽屏不占文档流�
 
     expect(screen.queryByTestId('header-notices')).toBeNull()
   })
+
+  it('点「重试」并恢复 idle 卸载提示条后，焦点交给正文 main（与换页同一落点）', () => {
+    const retry = vi.fn(() => useLearnStore.setState({ persistState: 'retrying' }))
+    useLearnStore.setState({ persistState: 'failed', retryPersist: retry })
+    render(
+      <>
+        <AppHeader />
+        <main tabIndex={-1} data-testid="page-main" />
+      </>,
+    )
+
+    const retryBtn = screen.getByRole('button', { name: '重试' })
+    retryBtn.focus()
+    fireEvent.click(retryBtn)
+
+    act(() => useLearnStore.setState({ persistState: 'idle' }))
+    expect(screen.queryByTestId('progress-persist-error')).toBeNull()
+    expect(screen.getByTestId('page-main')).toHaveFocus()
+  })
 })

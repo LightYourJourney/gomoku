@@ -30,6 +30,11 @@ export interface StepViewProps {
  */
 export function StepView({ step, index, total, focusOnMount = false }: StepViewProps) {
   const [frame, setFrame] = useState(0)
+  const [seenStep, setSeenStep] = useState(step)
+  if (step !== seenStep) {
+    setSeenStep(step)
+    setFrame(0)
+  }
   // 演示走到头（第 0 手 / 末手），按下的那颗拿着焦点被禁用：交给反方向那颗。
   const handoff = useFocusHandoff()
   const prevFrameRef = useRef<HTMLButtonElement>(null)
@@ -44,7 +49,8 @@ export function StepView({ step, index, total, focusOnMount = false }: StepViewP
   const sequence = step.sequence
 
   const frameCount = sequence?.moves.length ?? 0
-  const shownMoves = sequence?.moves.slice(0, frame) ?? []
+  const shownFrame = Math.min(frame, frameCount)
+  const shownMoves = sequence?.moves.slice(0, shownFrame) ?? []
 
   const game = sequence === undefined ? null : replay(shownMoves, sequence.firstPlayer)
   const board =
@@ -91,7 +97,7 @@ export function StepView({ step, index, total, focusOnMount = false }: StepViewP
             <div className="flex items-center gap-2">
               <Button
                 ref={prevFrameRef}
-                disabled={frame === 0}
+                disabled={shownFrame === 0}
                 onClick={(event) => {
                   handoff(event.currentTarget, () => nextFrameRef.current)
                   setFrame((value) => Math.max(0, value - 1))
@@ -102,7 +108,7 @@ export function StepView({ step, index, total, focusOnMount = false }: StepViewP
               <Button
                 ref={nextFrameRef}
                 variant="primary"
-                disabled={frame >= frameCount}
+                disabled={shownFrame >= frameCount}
                 onClick={(event) => {
                   handoff(event.currentTarget, () => prevFrameRef.current)
                   setFrame((value) => Math.min(frameCount, value + 1))
@@ -114,7 +120,7 @@ export function StepView({ step, index, total, focusOnMount = false }: StepViewP
                 data-testid="sequence-progress"
                 className="ml-auto font-mono text-xs tabular-nums text-faint"
               >
-                {frame} / {frameCount}
+                {shownFrame} / {frameCount}
               </span>
             </div>
             <p className="mt-2 text-xs text-faint">

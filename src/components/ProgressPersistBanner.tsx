@@ -5,7 +5,7 @@ export const PROGRESS_PERSIST_FAILED_TEXT = '学习进度未能保存到本机�
 
 export interface ProgressPersistBannerProps {
   readonly failed: boolean
-  readonly onRetry: () => void
+  readonly onRetry: (source?: HTMLElement) => void
   /** 重试正在写：提示条留着（卸载会让焦点掉到 body、失败后 alert 再念一遍），按钮说明正在重试。 */
   readonly retrying?: boolean
   /** 宽屏下与别的提示同时出现时，文字只留一行（顶栏不能被撑高）。 */
@@ -42,8 +42,8 @@ export function ProgressPersistBanner({ failed, onRetry, retrying = false, clamp
         variant="ghost"
         size="sm"
         aria-disabled={retrying || undefined}
-        onClick={() => {
-          if (!retrying) onRetry()
+        onClick={(event) => {
+          if (!retrying) onRetry(event.currentTarget)
         }}
         className="shrink-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
       >

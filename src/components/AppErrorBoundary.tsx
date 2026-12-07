@@ -22,11 +22,11 @@ interface AppErrorBoundaryState {
 export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorBoundaryState> {
   override state: AppErrorBoundaryState = { error: null }
 
-  static getDerivedStateFromError(error: Error): AppErrorBoundaryState {
-    return { error }
+  static getDerivedStateFromError(error: unknown): AppErrorBoundaryState {
+    return { error: error instanceof Error ? error : new Error(String(error)) }
   }
 
-  override componentDidCatch(error: Error, info: ErrorInfo): void {
+  override componentDidCatch(error: unknown, info: ErrorInfo): void {
     // 离线应用没有上报去处，控制台是唯一能留下现场的地方。
     // componentStack 比 error.stack 有用：它指向出错的那个组件。
     console.error('界面渲染出错：', error, info.componentStack)

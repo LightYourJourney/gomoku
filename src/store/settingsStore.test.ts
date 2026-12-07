@@ -340,6 +340,66 @@ describe('偏好 —— 多个标签页', () => {
     expect(useSettingsStore.getState().showCoords).toBe(false)
   })
 
+  it('写入失败期间收到另一页的改动：跟上本页没动过的那几项，本页没存上的那项不撤回且保持欠账', async () => {
+    useSettingsStore.getState().setTheme('system')
+    useSettingsStore.getState().setShowCoords(true)
+    failOnce(() => useSettingsStore.getState().setShowCoords(false))
+    otherTabWrites({ theme: 'dark', showCoords: true, soundEnabled: true })
+
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    try {
+      window.dispatchEvent(new StorageEvent('storage', { key: KEY, storageArea: localStorage }))
+      await vi.waitFor(() => expect(useSettingsStore.getState().theme).toBe('dark'))
+      expect(useSettingsStore.getState().showCoords).toBe(false)
+      expect(useSettingsStore.getState().persistFailed).toBe(true)
+    } finally {
+      setItem.mockRestore()
+      useSettingsStore.getState().setSoundEnabled(true)
+    }
+  })
+
+  it('restorePreferences 写失败回滚后，不让全局 persistFailed 假警报卡死为 true', () => {
+    useSettingsStore.getState().setTheme('light')
+    expect(useSettingsStore.getState().persistFailed).toBe(false)
+
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    try {
+      expect(() =>
+        useSettingsStore.getState().restorePreferences({ theme: 'dark', showCoords: false, soundEnabled: false }),
+      ).toThrow('显示偏好写入失败')
+      expect(useSettingsStore.getState().theme).toBe('light')
+      expect(useSettingsStore.getState().persistFailed).toBe(false)
+    } finally {
+      setItem.mockRestore()
+    }
+  })
+
+  it('restorePreferences 先写失败、回滚那一下写成功：存储与内存一致，旧欠账一并清掉', () => {
+    useSettingsStore.getState().setTheme('light')
+    failOnce(() => useSettingsStore.getState().setShowCoords(false))
+
+    let calls = 0
+    const original = Storage.prototype.setItem
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      calls += 1
+      if (calls === 1) throw new DOMException('full', 'QuotaExceededError')
+      original.call(this, key, value)
+    })
+    try {
+      expect(() =>
+        useSettingsStore.getState().restorePreferences({ theme: 'dark', showCoords: true, soundEnabled: false }),
+      ).toThrow('显示偏好写入失败')
+      expect(useSettingsStore.getState().theme).toBe('light')
+      expect(useSettingsStore.getState().persistFailed).toBe(false)
+    } finally {
+      setItem.mockRestore()
+    }
+  })
+
   it('别的键的 storage 事件不理会', async () => {
     useSettingsStore.getState().setTheme('light')
     otherTabWrites({ theme: 'dark', showCoords: true, soundEnabled: true })

@@ -502,7 +502,10 @@ async function drainFallbackOnce(): Promise<{ readonly pending: readonly GameRec
   const fallback = memoryFallback
   if (fallback === null) return { pending: [], drained: false }
   const { records: pending } = await fallback.list()
-  if (pending.length === 0) return { pending, drained: false }
+  if (pending.length === 0) {
+    if (memoryFallback === fallback && fallback.count() === 0) memoryFallback = null
+    return { pending, drained: false }
+  }
   const mapping = await drainIntoDatabase(pending).catch(() => null)
   if (mapping === null) return { pending, drained: false }
   // 记下「兜底号 → 库号」：入库链下一次终局会拿兜底号当 `replacesSeq`。
@@ -552,19 +555,18 @@ export const indexedDbGameRecords: GameRecordsStorage = {
        * 提示与行为对不上。补写走 `drainFallback`（按内容身份去重、写新删旧），失败就保持原样、
        * 下一次列表再试，不影响本次读数。
        */
-      let pendingRecords: readonly GameRecord[] = []
       if (memoryFallback !== null) {
         const drain = await drainFallback()
-        pendingRecords = drain.pending
         if (drain.drained) raw = await withStore<unknown[]>('readonly', (store) => store.getAll())
         else drainFailed = drain.pending.length > 0
       }
 
       const parsed = raw.map((entry) => parseRecord(entry))
       const fromDb = parsed.filter((record): record is GameRecord => record !== null)
+      const pendingRecords = memoryFallback === null ? [] : (await memoryFallback.list()).records
       /*
-       * 补写没完成（典型是配额满）时把仍在内存里的那几条也列出来：它们就是
-       * 「只在本次会话里的」。不列出来，界面要么说「本次会话可用」却看不见（说假话），
+       * 补写没完成（典型是配额满）或补写途中又有新写入退进兜底时，把仍在内存里的那几条也列出来：
+       * 它们就是「只在本次会话里的」。不列出来，界面要么说「本次会话可用」却看不见（说假话），
        * 要么用户想把它们导出去腾空间时无处可取。
        */
       const seen = new Set(fromDb.map((record) => recordContentKey(record)))
@@ -574,7 +576,7 @@ export const indexedDbGameRecords: GameRecordsStorage = {
       ]
       return {
         records: records.sort((a, b) => b.seq - a.seq),
-        degraded: drainFailed,
+        degraded: drainFailed || pendingRecords.length > 0,
         // 数一下有多少条**读出来了但没通过校验**——那是「下过棋却看不到」
         // 的另一半原因，不能让它悄悄消失。只数库里的：`records` 里还并着尚未补写的
         // 内存记录，拿它来减会算出负数，把真读坏的那几条抵消掉。
@@ -595,7 +597,7 @@ export const indexedDbGameRecords: GameRecordsStorage = {
       const raw = await withStore<unknown>('readonly', (store) => store.get(seq))
       return raw === undefined ? null : parseRecord(raw)
     } catch {
-      return fallbackToMemory().get(seq)
+      return (await memoryFallback?.get(seq)) ?? null
     }
   },
 
@@ -621,7 +623,12 @@ export const indexedDbGameRecords: GameRecordsStorage = {
       requested.replacesSeq === null
         ? null
         : (drainedSeqs.get(requested.replacesSeq) ?? requested.replacesSeq)
-    if (mapped !== null && isFallbackSeq(mapped) && memoryFallback !== null) {
+    if (
+      mapped !== null &&
+      isFallbackSeq(mapped) &&
+      memoryFallback !== null &&
+      (await memoryFallback.get(mapped)) !== null
+    ) {
       const replaced = await memoryFallback.putReplacing(record, {
         replacesSeq: mapped,
         allowContentMatch: false,
@@ -642,28 +649,34 @@ export const indexedDbGameRecords: GameRecordsStorage = {
     let db: IDBDatabase | null = null
     try {
       db = await openDatabase()
-      const seq = await new Promise<number>((resolve, reject) => {
-        const tx = db!.transaction(STORE, 'readwrite')
-        const store = tx.objectStore(STORE)
-        let added = 0
-        // 读全表找旧条（号或内容身份）→ 写新 → 删旧，都在这一个事务里；任何一步抛错都会让事务中止、整笔回滚。
-        const all = store.getAll()
-        all.onsuccess = () => {
-          const old = replaceTargetIn(all.result, record, target)
-          const add = store.add(payload)
-          add.onsuccess = () => {
-            added = Number(add.result)
-            if (old !== null) store.delete(old)
+      const { seq, deleted } = await new Promise<{ readonly seq: number; readonly deleted: number | null }>(
+        (resolve, reject) => {
+          const tx = db!.transaction(STORE, 'readwrite')
+          const store = tx.objectStore(STORE)
+          let added = 0
+          let deletedSeq: number | null = null
+          // 读全表找旧条（号或内容身份）→ 写新 → 删旧，都在这一个事务里；任何一步抛错都会让事务中止、整笔回滚。
+          const all = store.getAll()
+          all.onsuccess = () => {
+            const old = replaceTargetIn(all.result, record, target)
+            const add = store.add(payload)
+            add.onsuccess = () => {
+              added = Number(add.result)
+              if (old !== null) {
+                deletedSeq = old
+                store.delete(old)
+              }
+            }
           }
-        }
-        tx.oncomplete = () => resolve(added)
-        tx.onerror = () => reject(new Error('棋谱库替换失败'))
-        tx.onabort = () => reject(new Error('棋谱库替换被中止'))
-      })
+          tx.oncomplete = () => resolve({ seq: added, deleted: deletedSeq })
+          tx.onerror = () => reject(new Error('棋谱库替换失败'))
+          tx.onabort = () => reject(new Error('棋谱库替换被中止'))
+        },
+      )
       // 旧条被换掉了：指向它的兜底号要改道到新条，否则界面手里的兜底号会取到空。
-      if (target.replacesSeq !== null) {
+      if (deleted !== null) {
         for (const [from, to] of drainedSeqs) {
-          if (to === target.replacesSeq) drainedSeqs.set(from, seq)
+          if (to === deleted) drainedSeqs.set(from, seq)
         }
       }
       return { record: { ...payload, seq }, persisted: true }
@@ -745,7 +758,9 @@ export const indexedDbGameRecords: GameRecordsStorage = {
     if (isFallbackSeq(seq)) {
       // 删掉内存里那条：它「要替换库里哪一条」的约定随之作废，库里那条原样留着。
       pendingSeqReplaces.delete(seq)
-      return fallbackToMemory().delete(seq)
+      const result = (await memoryFallback?.delete(seq)) ?? { persisted: false }
+      if (memoryFallback?.count() === 0) memoryFallback = null
+      return result
     }
     let db: IDBDatabase | null = null
     try {
@@ -759,7 +774,7 @@ export const indexedDbGameRecords: GameRecordsStorage = {
       })
       return { persisted: true }
     } catch (error) {
-      if (db === null) return fallbackToMemory().delete(seq)
+      if (db === null) return (await memoryFallback?.delete(seq)) ?? { persisted: false }
       throw error
     } finally {
       db?.close()

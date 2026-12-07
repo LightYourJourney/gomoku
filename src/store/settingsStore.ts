@@ -37,6 +37,7 @@ export interface SettingsStore {
  * 任何一次写成功都清空它：那一刻存储与本页内存一致。
  */
 const unsaved = new Set<keyof PreferencesSnapshot>()
+let restoring = false
 
 /**
  * 写失败不往上抛的 localStorage。
@@ -44,7 +45,8 @@ const unsaved = new Set<keyof PreferencesSnapshot>()
  * zustand 的 `persist` 在每次 `set` 之后**同步**调 `setItem`、不捕获异常：配额满时
  * `setTheme` 这类按钮回调会把 `QuotaExceededError` 抛进事件处理器——内存值已改、
  * 用户却什么提示都看不到。这里吞掉异常、改为置 `persistFailed`，成功一次就清掉。
- * `restorePreferences` 不受影响：它写完会**读回校验**，写不进去照样回滚并抛错。
+ * `restorePreferences` 不受影响：它写完会**读回校验**，写不进去照样回滚并抛错，
+ * 恢复期间写失败不置 `persistFailed`（那是恢复失败，调用方会报）。
  */
 const guardedLocalStorage: StateStorage = {
   getItem: (name) => localStorage.getItem(name),
@@ -57,6 +59,9 @@ const guardedLocalStorage: StateStorage = {
       failed = true
     }
     if (!failed) unsaved.clear()
+    // 恢复备份时写不进去由 `restorePreferences` 自己回滚并抛错，不算「偏好没存上」；
+    // 但那期间写成功了（比如回滚那一下），存储与内存照样一致，欠账照清。
+    if (failed && restoring) return
     // 只在状态真的翻转时 set：`set` 会再触发一次 `setItem`，不加这道判断就是死循环。
     if (useSettingsStore.getState().persistFailed !== failed) {
       useSettingsStore.setState({ persistFailed: failed })
@@ -124,6 +129,7 @@ export const useSettingsStore = create<SettingsStore>()(
           showCoords: get().showCoords,
           soundEnabled: get().soundEnabled,
         }
+        restoring = true
         try {
           set(next)
           const raw = localStorage.getItem(SETTINGS_STORAGE_KEY)
@@ -143,6 +149,8 @@ export const useSettingsStore = create<SettingsStore>()(
             // 存储仍不可用，至少保持内存回滚；由调用方显示失败。
           }
           throw new Error('显示偏好写入失败')
+        } finally {
+          restoring = false
         }
       },
     }),

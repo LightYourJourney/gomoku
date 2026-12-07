@@ -335,5 +335,62 @@ describe('createLaneEngine —— 预热', () => {
     expect(workers).toHaveLength(1)
     expect(workers[0]!.received.map((r) => r.purpose)).toEqual(['play'])
   })
+
+  it('dispose 之后再调 warmUp 不会创建孤儿 Worker', () => {
+    const { engine, workers } = harness()
+    engine.dispose()
+    engine.warmUp()
+    expect(workers).toHaveLength(0)
+  })
+})
+
+describe('createLaneEngine —— 异常与同步重入保护', () => {
+  it('只读车道取消排头重建后，重发队列某条 postMessage 抛错不抛出也不留下悬空 Promise', async () => {
+    let workerCount = 0
+    const engine = createLaneEngine(() => {
+      const idx = workerCount++
+      let count = 0
+      return {
+        postMessage() {
+          count++
+          if (idx === 1 && count === 2) throw new Error('重发失败')
+        },
+        terminate() {},
+      }
+    })
+    const head = request('analyze')
+    void engine.search(head).catch(() => {})
+    const rest1 = track(engine.search(request('analyze')))
+    const rest2 = track(engine.search(request('hint')))
+
+    expect(() => engine.cancel(head.requestId)).not.toThrow()
+    await flush()
+
+    expect(rest1.settled).toBe(true)
+    expect(rest1.error).toBeInstanceOf(Error)
+    expect(rest2.settled).toBe(true)
+    expect(rest2.error).toBeInstanceOf(Error)
+  })
+
+  it('同步回包的假 Worker 在 postMessage 内部立即结算，不误杀健康 Worker', async () => {
+    let created = 0
+    let terminated = 0
+    const engine = createLaneEngine((events) => {
+      created++
+      return {
+        postMessage(req) {
+          events.message(response(req.requestId))
+        },
+        terminate() {
+          terminated++
+        },
+      }
+    })
+
+    await expect(engine.search(request('play'))).resolves.toBeDefined()
+    await expect(engine.search(request('play'))).resolves.toBeDefined()
+    expect(created).toBe(1)
+    expect(terminated).toBe(0)
+  })
 })
 

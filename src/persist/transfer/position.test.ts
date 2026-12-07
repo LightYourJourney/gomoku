@@ -100,4 +100,15 @@ describe('局面文件格式', () => {
     if (parsed.ok) return
     expect(parsed.errors[0]!.message).toContain('不支持版本')
   })
+
+  it('超过 80 字符或带首尾空白的标题导出时规范化，保证能导回来', () => {
+    const position = applyEdit(createPosition(), { x: 7, y: 7 }, 'black')
+    const longTitle = `  ${'棋'.repeat(90)}  `
+    const file = toPositionFile(position, longTitle, null)
+    expect(file.title).toBe('棋'.repeat(80))
+    const parsed = parsePositionText(JSON.stringify(file))
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) return
+    expect(parsed.title).toBe('棋'.repeat(80))
+  })
 })

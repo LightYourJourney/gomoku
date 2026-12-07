@@ -49,7 +49,7 @@ export const useGameStore = createGameStore(appEngine, {
  * `recordSaveState`、`aiInfo`…）都会把回调跑一遍。落子一手会连着触发好几次，
  * 每次都 `JSON.stringify` 整条手顺并**同步**写 localStorage。
  *
- * 存档里只有这四项，所以只在它们**真的**变了的时候才写——`game` 是不可变的，
+ * 存档里只有这五项，所以只在它们**真的**变了的时候才写——`game` 是不可变的，
  * 引用比较就够。这既省掉了多余序列化，也省掉了 localStorage 的同步写。
  */
 type SessionSnapshot = {

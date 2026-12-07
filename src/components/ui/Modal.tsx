@@ -80,7 +80,7 @@ export function Modal({
   const dialogRef = useRef<HTMLDivElement>(null)
   const [side, setSide] = useState<SidePlacement | null>(null)
   const besideRef = useRef(beside)
-  useEffect(() => {
+  useLayoutEffect(() => {
     besideRef.current = beside
   })
 
@@ -107,7 +107,12 @@ export function Modal({
         setSide(null)
         return
       }
-      const left = anchor.getBoundingClientRect().right + SIDE_GAP
+      const rect = anchor.getBoundingClientRect()
+      if (rect.width <= 0 || rect.right < 0) {
+        setSide(null)
+        return
+      }
+      const left = rect.right + SIDE_GAP
       const width = Math.min(SIDE_MAX_WIDTH, window.innerWidth - left - SIDE_GAP)
       setSide((current) =>
         width < SIDE_MIN_WIDTH ? null : current?.left === left && current.width === width ? current : { left, width },
@@ -249,6 +254,7 @@ export function Modal({
   if (!open) return null
 
   const dock = placement === 'bottom'
+  const activeSide = dock ? side : null
 
   return createPortal(
     <div
@@ -256,7 +262,7 @@ export function Modal({
         'fixed inset-0 z-50 grid bg-black/45 p-4 backdrop-blur-[2px]',
         // 贴下沿**且水平居中**。只写 `place-items-end` 是两个轴都靠末端，
         // 弹窗会跑到右下角去——那是我第一版写错的，截图当场看出来了。
-        placement === 'center' ? 'place-items-center' : side !== null ? 'items-center' : 'items-end justify-items-center',
+        placement === 'center' ? 'place-items-center' : activeSide !== null ? 'items-center' : 'items-end justify-items-center',
       )}
     >
       <div
@@ -267,7 +273,7 @@ export function Modal({
         aria-describedby={bodyId}
         tabIndex={-1}
         // 停靠侧边：遮罩自带 `p-4`（16px），左边距要扣掉它。
-        style={side === null ? undefined : { justifySelf: 'start', marginLeft: side.left - 16, width: side.width }}
+        style={activeSide === null ? undefined : { justifySelf: 'start', marginLeft: activeSide.left - 16, width: activeSide.width }}
         className={cx(
           // 浮层用 shadow-overlay：它压在整页之上，比面板高一档
           'w-full max-w-sm rounded-2xl border border-border bg-surface shadow-overlay outline-none',

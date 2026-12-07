@@ -75,8 +75,8 @@ function createShapeCount(): ShapeCount {
  *
  * 这两个函数只展开边界判断、索引仍走 `idx`（不调用 `inBounds`）：逐个候选、逐个方向、
  * 逐个格子的调用点让每次调用都在做同一件事（剖析背景见 `docs/AI_ENGINE.md`
- * 「已知局限」第 5 条）。展开后行为不变——非整数坐标落到 `board[小数下标]`
- * 得到 `undefined`，与 `inBounds` 判假一样记为 -1。
+ * 「已知局限」第 5 条）。对**整数坐标**展开后行为完全等价（调用方均传入整数坐标；
+ * 本身不检查 `Number.isInteger`，例如 `y = 7.2` 时 `idx(7, 7.2)` 会落成整数下标）。
  */
 function buildLine(
   board: Board,

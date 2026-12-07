@@ -661,4 +661,33 @@ describe('数据管理面板 · 导入', () => {
     expect(await screen.findByTestId('import-result')).toHaveTextContent('无效 1 条')
     expect((await storage.list()).records).toHaveLength(1)
   })
+
+  it('慢文件解析未完成时又选择了另一个文件：慢文件晚到不覆盖后选文件的预览', async () => {
+    const storage = memoryGameRecords()
+    render(
+      <DataManagementPanel positions={memoryPositions()} storage={storage} services={services()} onImported={vi.fn()} degraded={false} />,
+    )
+
+    let resolveSlow!: (value: string) => void
+    const slowFile = new File(['{}'], 'slow.json', { type: 'application/json' })
+    Object.defineProperty(slowFile, 'text', {
+      value: () =>
+        new Promise<string>((resolve) => {
+          resolveSlow = resolve
+        }),
+    })
+    const fastFile = fileOf(toBackupFile({ games: [record(), otherRecord()] }))
+
+    const input = screen.getByTestId('import-file')
+    fireEvent.change(input, { target: { files: [slowFile] } })
+    fireEvent.change(input, { target: { files: [fastFile] } })
+
+    const preview = await screen.findByRole('heading', { name: '导入预览' })
+    expect(preview.parentElement).toHaveTextContent('棋谱 2 条')
+
+    resolveSlow(JSON.stringify(toGameFile(record())))
+    await waitFor(() => new Promise((r) => setTimeout(r, 10)))
+
+    expect(screen.getByRole('heading', { name: '导入预览' }).parentElement).toHaveTextContent('棋谱 2 条')
+  })
 })

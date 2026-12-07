@@ -440,7 +440,7 @@ function validateGamePayload(
   let createdAt: string | undefined
   if (game.createdAt !== undefined) {
     if (isoToMillis(game.createdAt) === null) {
-      warnings.push(issue('invalid_field', `${path}.createdAt`, '入库时间不是有效的 ISO 时间，已忽略'))
+      addWarning(warnings, issue('invalid_field', `${path}.createdAt`, '入库时间不是有效的 ISO 时间，已忽略'))
     } else {
       createdAt = game.createdAt as string
     }
@@ -537,17 +537,21 @@ function validateProgress(
 
   let lastVisited: BackupProgress['lastVisited'] = null
   if (raw.lastVisited !== null && raw.lastVisited !== undefined) {
-    const visited = objectAt(raw.lastVisited, `${path}.lastVisited`, errors)
-    if (visited === null) return null
-    if (visited.kind !== 'lesson' && visited.kind !== 'puzzle') {
-      errors.push(issue('bad_progress', `${path}.lastVisited.kind`, '必须是 lesson / puzzle'))
-      return null
+    if (!isObj(raw.lastVisited)) {
+      addWarning(warnings, issue('bad_progress', `${path}.lastVisited`, '上次位置格式无效，已忽略'))
+    } else {
+      const visited = raw.lastVisited
+      if (
+        (visited.kind !== 'lesson' && visited.kind !== 'puzzle') ||
+        typeof visited.id !== 'string' ||
+        visited.id.length === 0 ||
+        visited.id.length > MAX_STRING_LENGTH
+      ) {
+        addWarning(warnings, issue('bad_progress', `${path}.lastVisited`, '上次位置认不出，已忽略'))
+      } else {
+        lastVisited = { kind: visited.kind, id: visited.id }
+      }
     }
-    if (typeof visited.id !== 'string' || visited.id.length === 0 || visited.id.length > MAX_STRING_LENGTH) {
-      errors.push(issue('bad_progress', `${path}.lastVisited.id`, 'ID 应为 1–200 字符'))
-      return null
-    }
-    lastVisited = { kind: visited.kind, id: visited.id }
   }
 
   /*

@@ -438,6 +438,10 @@ function negamax(
 
   if (hasExpired(ctx)) return ctx.evaluator.score(player)
 
+  // depth <= 0 的叶子在本搜索内数学上不可能命中写表（每层必落 1 子且只写 depth >= 1 的节点），
+  // 提前返回静态分免去占搜索树绝大多数的必未命中查表。
+  if (depth <= 0) return ctx.evaluator.score(player)
+
   const cached = ctx.table?.probe(key, depth) ?? null
 
   if (cached !== null) {
@@ -451,8 +455,6 @@ function negamax(
     }
     if (alpha >= beta) return cachedScore
   }
-
-  if (depth <= 0) return ctx.evaluator.score(player)
 
   const candidates = orderMoves(
     board,

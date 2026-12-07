@@ -2000,4 +2000,15 @@ describe('放弃的请求被取消（阶段 B）', () => {
     expect(posted).toHaveLength(2)
     expect(aborted).toEqual([])
   })
+
+  it('AI 报错后立刻认输，会清空 aiError 不再残留', async () => {
+    state().playHuman({ x: 7, y: 7 })
+    engine.fail(new Error('引擎异常'))
+    await flush()
+    expect(state().aiError).toBe('引擎异常')
+
+    state().resign()
+    expect(state().game.status).toBe('resigned')
+    expect(state().aiError).toBeNull()
+  })
 })

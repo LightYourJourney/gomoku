@@ -68,8 +68,13 @@ function playLane(spawn: Spawn, sink: Sink): Lane & { warm(): void } {
         sink.cancel(superseded)
       }
       worker ??= create()
-      worker.postMessage(request)
       inflight = request.requestId
+      try {
+        worker.postMessage(request)
+      } catch (error) {
+        if (inflight === request.requestId) inflight = null
+        throw error
+      }
     },
     abort(requestId) {
       if (requestId === inflight) drop()
@@ -112,8 +117,13 @@ function readLane(spawn: Spawn, sink: Sink): Lane {
   return {
     post(request) {
       worker ??= create()
-      worker.postMessage(request)
       sent.push(request)
+      try {
+        worker.postMessage(request)
+      } catch (error) {
+        sent = sent.filter((item) => item.requestId !== request.requestId)
+        throw error
+      }
     },
     abort(requestId) {
       const index = sent.findIndex((request) => request.requestId === requestId)
@@ -136,9 +146,24 @@ function readLane(spawn: Spawn, sink: Sink): Lane {
         )
         return
       }
-      for (const request of rest) {
-        worker.postMessage(request)
+      for (let i = 0; i < rest.length; i++) {
+        const request = rest[i]!
         sent.push(request)
+        try {
+          worker.postMessage(request)
+        } catch (error) {
+          const failed = [
+            ...new Set([
+              ...sent.map((item) => item.requestId),
+              ...rest.slice(i).map((item) => item.requestId),
+            ]),
+          ]
+          worker?.terminate()
+          worker = null
+          sent = []
+          sink.error(error instanceof Error ? error.message : String(error), failed)
+          return
+        }
       }
     },
     close() {
@@ -180,14 +205,18 @@ export function createLaneEngine(spawn: Spawn): LaneEngine {
       read.abort(requestId)
     },
   )
+  let disposed = false
+
   return {
     ...engine,
     dispose() {
+      disposed = true
       engine.dispose()
       play.close()
       read.close()
     },
     warmUp() {
+      if (disposed) return
       play.warm()
     },
   }

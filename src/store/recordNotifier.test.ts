@@ -85,4 +85,28 @@ describe('只存进本次会话的那一局', () => {
     expect(states).toContain('session')
     expect(states).toContain('saved')
   })
+
+  it('同一局连续终局：第一次写入完成时，第二次仍在飞，不抢先标 saved 或露出旧 seq', async () => {
+    const saves = deferredSaves()
+    let current = { recordSaveState: 'idle' as string | undefined, recordedSeq: null as number | null | undefined }
+    const notifier = createRecordNotifier(saves.onGameEnd, (partial) => {
+      current = { ...current, ...partial }
+    })
+
+    notifier.notifyGameEnd(context, resign(playing, BLACK))
+    notifier.notifyGameEnd(context, resign(playing, BLACK))
+    expect(current.recordSaveState).toBe('saving')
+
+    // 第一次完成，但第二次还在排队等待
+    saves.resolvers[0](41)
+    await flush()
+    expect(current.recordSaveState).toBe('saving')
+    expect(current.recordedSeq).toBeNull()
+
+    // 第二次完成后才写回最终状态与最新 seq
+    saves.resolvers[1](42)
+    await flush()
+    expect(current.recordSaveState).toBe('saved')
+    expect(current.recordedSeq).toBe(42)
+  })
 })

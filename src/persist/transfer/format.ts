@@ -1,6 +1,6 @@
 import { ENGINE_VERSION } from '../../ai/version'
 import { opponentOf } from '../../core/board'
-import { replay } from '../../core/game'
+import { replayStrict } from '../../core/game'
 import { BOARD_SIZE, type GameMode, type Player, type Point } from '../../core/types'
 import type { Difficulty } from '../../ai/types'
 import type { ThemePreference } from '../../lib/theme'
@@ -122,7 +122,11 @@ export type ExportableGame = RecordIdentity & { readonly createdAt?: number | nu
 
 /** 内部记录（或导入的载荷）→ 对外单盘载荷。未结束的棋不能导出。 */
 export function toGamePayload(record: ExportableGame): GamePayload {
-  const state = replay(record.moves, record.firstPlayer)
+  const replayed = replayStrict(record.moves, record.firstPlayer)
+  if (!replayed.ok) {
+    throw new Error('手顺包含非法落子，不能导出')
+  }
+  const state = replayed.state
   const time = millisOrNull(record.createdAt)
   const stamp = time === null ? {} : { createdAt: new Date(time).toISOString() }
 

@@ -412,7 +412,7 @@ async function settleDrain(): Promise<void> {
 
 async function drainFallbackOnce(): Promise<boolean> {
   if (memoryFallback === null) return true
-  const pending = (await memoryFallback.list()).records
+  const pending = [...(await memoryFallback.list()).records].reverse()
   let db: IDBDatabase
   try {
     db = await openDatabase()
@@ -459,7 +459,8 @@ async function drainFallbackOnce(): Promise<boolean> {
               ...duplicate,
               title: record.title,
               provenance: record.provenance,
-              updatedAt: record.updatedAt ?? duplicate.updatedAt,
+              createdAt: duplicate.createdAt ?? record.createdAt ?? 0,
+              updatedAt: record.updatedAt ?? duplicate.updatedAt ?? 0,
             })
             drainedIds.set(record.id, duplicate.id)
           } else {
@@ -536,7 +537,7 @@ export const indexedDbPositions: PositionStorage = {
         sortPositions,
       )
       // `degraded` 的含义：**列表里含只在本次会话里的记录**（或整份列表来自内存兜底）。
-      return { records, degraded: !drained }
+      return { records, degraded: !drained || shownPending.length > 0 }
     } catch {
       return fallbackToMemory().list()
     }
@@ -550,7 +551,7 @@ export const indexedDbPositions: PositionStorage = {
       const raw = await withStore<unknown>('readonly', (store) => store.get(id))
       return raw === undefined ? null : parseSavedPosition(raw)
     } catch {
-      return fallbackToMemory().get(id)
+      return (await memoryFallback?.get(id)) ?? null
     }
   },
 
@@ -568,21 +569,29 @@ export const indexedDbPositions: PositionStorage = {
       /*
        * 打不开库才是「本次会话内存兜底」；list() 也会走同一份兜底。
        * **不能沿用库号**：库里那条还在，与内存里那条同号，之后按号读、改、删都会落到
-       * 库里那条上。发一个兜底号，并记下它要替换哪一条——库恢复补写时按覆盖写回。
+       * 库里那条上。发一个兜底号，并记下它要替换哪一条——库恢复补写时按覆盖写回；
+       * 同一条库记录在降级期间再改一次，复用它已有的兜底号，不再另发。
        *
        * 改的是库里那条、而内存里已有同一盘面的**另一条**（降级期间先把 A 改成 X、再把 B 也改成 X）：
        * 与库正常时同一口径拒掉。否则内存去重会把 A 的那条还回来、再把它的替换目标改写成 B——
        * 恢复后 B 被盖成 X、标题却是 A 的，A 的修改悄悄丢了。
        */
+      let targetFallbackId: number | null = null
       if (id !== null) {
         const key = positionContentKey(input)
         const clash = (await fallbackToMemory().list()).records.find((record) => record.contentKey === key)
         if (clash !== undefined && pendingReplaces.get(clash.id) !== id) {
           throw new Error('同一盘面已存在，未覆盖原记录')
         }
+        for (const [fid, target] of pendingReplaces) {
+          if (target === id) {
+            targetFallbackId = fid
+            break
+          }
+        }
       }
-      const saved = await fallbackToMemory().save(input, id !== null && isFallbackId(id) ? id : null, () => stamp)
-      if (id !== null && !isFallbackId(id)) pendingReplaces.set(saved.record.id, id)
+      const saved = await fallbackToMemory().save(input, targetFallbackId, () => stamp)
+      if (id !== null && targetFallbackId === null) pendingReplaces.set(saved.record.id, id)
       return saved
     }
 
@@ -612,7 +621,7 @@ export const indexedDbPositions: PositionStorage = {
       const duplicate = await findByContentKey().catch(() => null)
       if (duplicate !== null) {
         if (id === null) return { record: duplicate, persisted: true }
-        throw new Error('同一盘面已存在，未覆盖原记录')
+        if (duplicate.id !== id) throw new Error('同一盘面已存在，未覆盖原记录')
       }
       // 打开成功但事务失败（典型是配额）：不要退回内存。list() 仍读 IndexedDB，
       // 内存里的那条记录会在列表里“消失”，界面却以为本次会话可用。
@@ -627,7 +636,9 @@ export const indexedDbPositions: PositionStorage = {
     const id = resolveId(requested)
     if (isFallbackId(id)) {
       pendingReplaces.delete(id)
-      return fallbackToMemory().delete(id)
+      const result = (await memoryFallback?.delete(id)) ?? { deleted: false, persisted: false }
+      if (memoryFallback?.count() === 0) memoryFallback = null
+      return result
     }
     let db: IDBDatabase | null = null
     try {
@@ -652,8 +663,7 @@ export const indexedDbPositions: PositionStorage = {
       })
       return { deleted, persisted: true }
     } catch {
-      // 打不开库 / 事务失败都退回内存态：删除是幂等的，界面会按 `deleted` 说明结果。
-      return fallbackToMemory().delete(id)
+      return (await memoryFallback?.delete(id)) ?? { deleted: false, persisted: false }
     } finally {
       db?.close()
     }

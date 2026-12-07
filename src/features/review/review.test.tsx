@@ -447,6 +447,31 @@ describe('ReplayBoard', () => {
     }
   })
 
+  it('自动播放中点「分享棋谱」或「从这里继续对弈」时自动暂停', () => {
+    vi.useFakeTimers()
+    try {
+      const onContinue = vi.fn()
+      const onShare = vi.fn(() => ({ ok: true as const, link: 'https://example.test/#share=abc' }))
+      act(() => replay.getState().open(fullRecord))
+      render(<ReplayBoard store={replay} onExit={vi.fn()} onContinue={onContinue} onShare={onShare} />)
+
+      fireEvent.click(screen.getByRole('button', { name: '自动播放' }))
+      expect(replay.getState().playing).toBe(true)
+
+      fireEvent.click(screen.getByRole('button', { name: '分享棋谱' }))
+      expect(replay.getState().playing).toBe(false)
+
+      fireEvent.click(screen.getByRole('button', { name: '自动播放' }))
+      expect(replay.getState().playing).toBe(true)
+
+      fireEvent.click(screen.getByRole('button', { name: '从这里继续对弈' }))
+      expect(replay.getState().playing).toBe(false)
+      expect(onContinue).toHaveBeenCalledOnce()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('卸载后自动播放定时器不再推进（Review Focus 第 4 条）', () => {
     vi.useFakeTimers()
     try {
