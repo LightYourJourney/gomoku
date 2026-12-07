@@ -1,6 +1,7 @@
 # 测试报告
 
 **日期**：2026-11-18（阶段 A：复盘分差同视界 + 可靠度四类，见「〇之二四」；A+ 必防续搜，见「〇之二五」；阶段 E 前两项，见「〇之二六」；阶段 B 双 Worker + 取消，见「〇之二七」；阶段 C 导航进历史 + 深链接 + 按页拆包，见「〇之二八」；阶段 D 棋谱库，见「〇之二九」；单测 **1,711**、E2E **202**）
+**2026-12-03 / 12-08**：第七次全量审查（六路只读排查，六批 TDD 整改；12-08 五路复核与二次整改，裁定 4 项），见「〇之三十八」；单测 **1,955**（+45）、E2E **245**（+1）、门禁与基准均全绿，未发布。
 **2026-12-01（下午）**：第六次全量审查（七路只读审查，主会话整改），见「〇之三十七」；单测 **1,910**、E2E **244**；随 `0.7.7` 上线，预览与生产 `e2e:remote` 均 244/244。
 **2026-12-01**：第五次全量审查（七路只读审查 + 两轴审查，主会话整改），见「〇之三十六」；单测 **1,888**、E2E **239**；随 `0.7.6` 上线，生产 `e2e:remote` 239/239。
 **2026-11-30**：第四次全量审查（七路只读审查，含一路真实浏览器运行时；主控与三路并行整改），见「〇之三十五」；单测 **1,865**、E2E **234**；随 `0.7.5` 上线，预览与生产 `e2e:remote` 均 234/234。
@@ -45,10 +46,10 @@ Phase 07 的最终门禁、探针对照与基准在 `ui-redesign/FINAL_TEST_REPO
 
 | 项 | 数量 |
 | --- | --- |
-| 单元 / 组件用例 | **1910**（101 个文件，2026-12-01 第六次审查） |
-| 端到端用例 | **244**（桌面 219 + 移动触屏 15 + 平板 10，共 16 个 spec 文件；另有 `prod.spec.ts` 供 `e2e:prod`），另有生产构建冒烟 9 条（`yarn e2e:prod`）、Firefox/WebKit 编辑器专项 22 条与全量核心 395 条 |
+| 单元 / 组件用例 | **1955**（101 个文件，2026-12-08 第七次审查复核） |
+| 端到端用例 | **245**（桌面 220 + 移动触屏 15 + 平板 10，共 16 个 spec 文件；另有 `prod.spec.ts` 供 `e2e:prod`），另有生产构建冒烟 9 条（`yarn e2e:prod`）、Firefox/WebKit 编辑器专项 22 条与全量核心 395 条 |
 | 界面基线与量测 | `yarn ui:probe`：38 个受控状态 × 视口矩阵 = 308 张截图 + 308 条 DOM 量测，逐张可对照（Phase 05 是 34 / 276，Phase 04 是 29 / 236，Phase 03 是 27 / 220，Phase 02 是 21 / 172） |
-| 质量门禁 | 本地 pre-push 快档（5 条命令，热跑 30–45 秒，看机器负载）+ CI 全档（6 个 job）+ 七道防退化闸门 + 两把覆盖棘轮，见「〇之十一」 |
+| 质量门禁 | 本地 pre-push 快档（5 条命令，热跑 30–45 秒，看机器负载）+ CI 全档（6 个 job）+ 八道防退化闸门 + 两把覆盖棘轮，见「〇之十一」 |
 | 基准脚本 | `yarn bench`（引擎，结果见 `docs/AI_ENGINE.md` 的「实测」一节）；`yarn bench:render`（首屏、落子，以及 Phase 06 之后新增的**回放拖动**——200 手棋谱下中位 1.60–2.90 ms，Phase 07 复跑 **2.20 ms**；前两者的历史结果见本文「〇之四、Phase 5 摘要 · 性能实测」与 `ui-redesign/FINAL_TEST_REPORT.md` §5） |
 
 各阶段发现并修复的问题：
@@ -206,13 +207,14 @@ e2e 162 / e2e:prod 5 不受影响（本阶段未改产品代码路径）。
 
 | | 跑什么 | 在哪跑 |
 | --- | --- | --- |
-| **快档** | `lint` / `typecheck` / `test` / `build` / `yarn gates`（七道闸门，第五道包体积预算、第六道分层依赖、第七道类型压制是后加的） | 本地 `git push` 自动拦（`.githooks/pre-push`）+ CI 的 `fast` job |
+| **快档** | `lint` / `typecheck` / `test` / `build` / `yarn gates`（八道闸门，第五道包体积预算、第六道分层依赖、第七道类型压制、第八道基线守卫是后加的） | 本地 `git push` 自动拦（`.githooks/pre-push`）+ CI 的 `fast` job |
 | **全档** | 上面 + `e2e` + `e2e:prod` + 探针 + 覆盖棘轮 + `bench:check` | 只有 CI |
 
-七道防退化闸门（`yarn gates`）：类型压制（纯逻辑层禁 `@ts-nocheck` / `@ts-ignore` / `@ts-expect-error` / 三斜线 reference，`src` 全范围禁 `@ts-nocheck`）、循环依赖（madge，扫描文件数以 `yarn check:cycles` 的输出为准、零环）、
+八道防退化闸门（`yarn gates`）：类型压制（纯逻辑层禁 `@ts-nocheck` / `@ts-ignore` / `@ts-expect-error` / 三斜线 reference，`src` 全范围禁 `@ts-nocheck`）、循环依赖（madge，扫描文件数以 `yarn check:cycles` 的输出为准、零环）、
 死代码（knip，`knip.jsonc` 里按**符号种类**放行「只被签名引用」那一类并写明理由）、
 重复代码（jscpd，`src/` 排除测试、**阈值 0**、文件豁免见 TECH_DEBT §1.3）、测试条数棘轮、
-入口与总量包体积预算（`quality/bundle-budget.mjs`）、分层依赖方向（`quality/layers.mjs`）。
+入口与总量包体积预算（`quality/bundle-budget.mjs`）、分层依赖方向（`quality/layers.mjs`）、
+基线守卫（`quality/baseline-guard.mjs`：自上个 `v*` 标签起逐提交，上面这些基线与 `bench/baseline.json` 都不许悄悄放宽）。
 
 两把覆盖棘轮（**这一半才是用户真正担心的**）：探针扫到的状态/控件/棋盘（`quality/coverage.baseline.json`，172 条 / 21 状态）
 与测试条数（`quality/tests.baseline.json`，**1060 / 0 / 0 / 162**——2026-10-19 把
@@ -3332,3 +3334,39 @@ N = 库里预先灌入的棋谱数；入库 = 空盘认输到出现「已存入�
 另量了两种存储同时坏掉时顶栏的提示区（Chrome）：只是 localStorage 坏（偏好 + 对局存档两条）顶栏 69px 不变、768×500 棋盘 329 不动；再加 IndexedDB 坏（三条）宽屏顶栏 69 → 91、768×500 / 900×500 棋盘 329 → 307，登记为 `KNOWN_ISSUES` L-7。引擎代码未改，`bench:check` 未重跑。
 
 **推送后 CI 与发布 0.7.7**（裁定 30）：整改提交 CI `46608677791` 与发布提交 CI `46611010458` 各六个 job 一次全绿。在发布提交的独立工作区构建后部署：预览 `5264fded…` 与生产 `b7bc20dc…` 的 `e2e:remote`（`--workers=2`）均一次跑完 **244 / 244**；生产 meta、页面地址、404、安全头抽查通过；`bench:check` 19/19。标签 `v0.7.7` 在写上线记录之前推送。
+
+---
+
+## 〇之三十八、第七次全量审查：查出与处置（2026-12-03）
+
+问题汇总与六批处置清单见 [audit/FULL_REVIEW_2026-12-03.md](audit/FULL_REVIEW_2026-12-03.md)。
+
+**做法**：基于 `v0.7.7`（`cd53a16`）组织六路只读审查（持久化与状态、Core/AI、教学/编辑器/分享/库、UI/对局/复盘/外壳、质量门禁、文档与注释一致性），按 Persist & Store → Core & AI → Editor/Sharing/Learn/Lib → Shell/Board/Modal/Review → Gates → Docs/Comments 分六批落实整改；每项行为修复均严格先写失败用例确认变红、再最小修复。
+
+**结果**（2026-12-03，本机）：
+
+| 命令 | 结果 |
+| --- | --- |
+| `yarn lint` / `yarn typecheck`（含 `tsconfig.pure.json`）/ `yarn build` | 通过（oxlint 0 警告 0 错误，4 套 tsconfig 全过） |
+| `yarn test` | **1,956 / 1,956**（101 个文件，+46 条回归用例，跳过 0 / 待办 0） |
+| `yarn gates`（八道，含 `check:baseline`） | 全过（0 环 / 0 未使用 / 0 克隆 / 入口 & 全量体积在预算内） |
+| `yarn bench:check` | 断言行 **19 / 19** 一致 / 跳过 6 条 / 不变量 **29** 项一致 |
+| `yarn e2e` | **244 / 244** |
+| `node quality/baseline-guard.mjs v0.7.6` | 通过（范围内没有改动 `bench/baseline.json` 的提交，新检查这次没有真正比到；12-08 在副本里构造放宽提交另行验证，见下） |
+
+以上是第一轮作者记录的读数。那一轮的 1,956 条在 12-08 复核时于高负载机器上实测 1955 过、1 条（`patterns.test` 5,000+ 局面逐点比对）90 秒超时，`patterns.ts` 只改了注释，属负载所致；E2E 244 条当时找不到运行日志作证。
+
+**复核与二次整改**（2026-12-08，本机；做法、撤回项与所有者裁定见 [audit/FULL_REVIEW_2026-12-03.md](audit/FULL_REVIEW_2026-12-03.md) 第七节）：
+
+| 命令 | 结果 |
+| --- | --- |
+| `yarn lint` / `yarn typecheck` / `yarn build` | 通过 |
+| `yarn test` | **1,955 / 1,955**（101 个文件；第一轮 +46，复核撤回 4 条只钉多余改动的用例、补 3 条） |
+| `yarn e2e` | **245 / 245**（+1：`a11y.spec`「高倍缩放下方向键把焦点移出视口，页面跟着滚过去」） |
+| `yarn bench:check` | 断言行 **19 / 19** 一致 / 跳过 6 条 / 不变量 **29** 项一致 |
+| `yarn gates`（八道） | 全过；`tests.baseline.json` 抬到 1955 / 245 |
+| 基线守卫放宽演练（副本） | 改 `nodes` / `found` / `evaluateCalls` / `maxBudgetRatio` 退出 1；只调行序与键序、带 `[baseline-down]` 放行；JSON 写坏退出 2 |
+| 撤修复反验 | `link.ts` 新增 2 条、`PositionEditor` 改写 1 条、`settingsStore` 新增 1 条、`AppHeader` 焦点 1 条、`a11y.spec` 新增 1 条，撤掉对应修复全部变红 |
+| 引擎语义 A/B | 81 个局面确定性探针（时钟冻结、无时间预算），`cd53a16` 与改后版的选点、分数、深度、节点数、`ttHits`、VCF/VCT 结果逐字节相同 |
+
+没跑：`e2e:browsers` / `e2e:browsers:full`（Firefox、WebKit）、`ui:probe`、线上部署——推送后由 CI 的 browsers / browsers-full / probe 三个 job 跑。
