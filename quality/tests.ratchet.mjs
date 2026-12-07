@@ -220,6 +220,15 @@ const checks = [
   ],
 ]
 
+// 报告里有红的用例，条数就不能拿来比：先让 yarn test 全绿，这和「安全网变小」是两回事。
+if (report.success === false || (typeof report.numFailedTests === 'number' && report.numFailedTests > 0)) {
+  console.error(
+    `✗ 测试条数棘轮：vitest-report.json 来自一次没全绿的运行（success=${String(report.success)}，` +
+      `numFailedTests=${String(report.numFailedTests)}）。先修好失败的单测、重跑 yarn test，再跑这道闸门。`,
+  )
+  process.exit(1)
+}
+
 const failures = []
 for (const [name, actual, expected, dir, why] of checks) {
   if (actual === null || actual === undefined) {

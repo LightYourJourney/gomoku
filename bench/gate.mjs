@@ -64,6 +64,12 @@ function assertBaselineShape(baseline) {
   if (inv === undefined || !Array.isArray(inv.vct) || inv.vct.length === 0) {
     bad.push('invariants.vct 不是非空数组（空数组＝这一组不变量一条都不会被断言）')
   }
+  if (typeof inv?.evaluateCalls !== 'number') {
+    bad.push('invariants.evaluateCalls 不是数字')
+  }
+  if (typeof inv?.analysisPoints !== 'number') {
+    bad.push('invariants.analysisPoints 不是数字')
+  }
   assertShape(bad, 'bench/baseline.json')
 }
 

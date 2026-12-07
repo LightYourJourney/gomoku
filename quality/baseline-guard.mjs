@@ -1,7 +1,11 @@
 #!/usr/bin/env node
 /*
  * 基线只许往严里改：自上一个发布标签（`v*`）以来的**每一个提交**都和它的父提交比，
- * 测试条数不许降、跳过数不许升、包体预算不许放宽、探针覆盖不许少（行数、每行按钮与标题的个数、有没有棋盘）。
+ * 测试条数不许降、跳过数不许升、包体预算不许放宽、探针覆盖不许少（行数、每行按钮与标题的个数、有没有棋盘），
+ * 基准基线（`bench/baseline.json`）不许删行、删不变量、取消断言，判等的期望值（各行的 depth / nodes / budgetMs、
+ * maxBudgetRatio、威胁与 VCT 不变量、evaluateCalls / analysisPoints）**任何改动**都算——那些字段 `bench/gate.mjs`
+ * 只做相等比较，改成退化后的值就等于把退化写进了基线（2026-12-08 所有者裁定）。引擎换版本、确实要重录基准时，
+ * 同样在那个提交里写 `[baseline-down]` 和理由。
  *
  * 为什么要有它：三个棘轮都拿「工作区里的基线文件」当判据，基线本身被调低时没有任何检查会红——
  * 2026-12-01 审查实测，把 `unitTotal` 与测试报告同时改成 1700，`yarn gates` 照样通过。
@@ -28,8 +32,15 @@ const MARKER = '[baseline-down]'
 const TESTS = 'quality/tests.baseline.json'
 const BUNDLE = 'quality/bundle-budget.mjs'
 const COVERAGE = 'quality/coverage.baseline.json'
+const BENCH = 'bench/baseline.json'
 
 const git = (...args) => execFileSync('git', args, { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+/** 判等字段比较：只看值，不看对象里键的先后。 */
+const same = (a, b) => {
+  if (typeof a !== 'object' || a === null || typeof b !== 'object' || b === null) return a === b
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)])
+  return [...keys].every((key) => same(a[key], b[key]))
+}
 const fail = (message) => {
   console.error(`✗ 基线守卫：${message}`)
   process.exit(2)
@@ -131,6 +142,60 @@ function loosened(parent, commit) {
     }
   }
 
+  const benchBefore = at(parent, BENCH)
+  const benchAfter = at(commit, BENCH)
+  if (benchBefore !== null) {
+    if (benchAfter === null) out.push(`${BENCH} 被删了`)
+    else {
+      const parse = (text, rev) => {
+        try {
+          return JSON.parse(text)
+        } catch (error) {
+          fail(`${rev.slice(0, 7)} 的 ${BENCH} 不是合法 JSON：${error.message}`)
+        }
+      }
+      const before = parse(benchBefore, parent)
+      const after = parse(benchAfter, commit)
+      const rowKey = (row) => `${row.difficulty}|${row.position}`
+      const afterRows = new Map((after.rows ?? []).map((row) => [rowKey(row), row]))
+      for (const row of before.rows ?? []) {
+        const key = rowKey(row)
+        const current = afterRows.get(key)
+        if (current === undefined) out.push(`${BENCH} 删掉了行 ${key}`)
+        else if (row.gated === true && current.gated !== true) {
+          out.push(`${BENCH} 的 ${key} 取消了断言（gated: true → ${JSON.stringify(current.gated)}）`)
+        } else {
+          // gate.mjs 对这几项做判等：把期望值改成退化后的结果，闸门就把退化当成了基线。
+          for (const field of ['depth', 'nodes', 'budgetMs']) {
+            if (!same(row[field], current[field])) {
+              out.push(`${BENCH} 的 ${key} 改了 ${field}（${JSON.stringify(row[field])} → ${JSON.stringify(current[field])}）`)
+            }
+          }
+        }
+      }
+      if (!same(before.maxBudgetRatio, after.maxBudgetRatio)) {
+        out.push(`${BENCH} 改了 maxBudgetRatio（${before.maxBudgetRatio} → ${JSON.stringify(after.maxBudgetRatio)}）`)
+      }
+      for (const group of ['threat', 'vct']) {
+        const afterItems = new Map((after.invariants?.[group] ?? []).map((item) => [item.name, item]))
+        for (const item of before.invariants?.[group] ?? []) {
+          const current = afterItems.get(item.name)
+          if (current === undefined) out.push(`${BENCH} 删掉了 invariants.${group}「${item.name}」`)
+          else if (!same(item, current)) {
+            out.push(`${BENCH} 改了 invariants.${group}「${item.name}」的期望值`)
+          }
+        }
+      }
+      for (const field of ['evaluateCalls', 'analysisPoints']) {
+        if (!same(before.invariants?.[field], after.invariants?.[field])) {
+          out.push(
+            `${BENCH} 改了 invariants.${field}（${JSON.stringify(before.invariants?.[field])} → ${JSON.stringify(after.invariants?.[field])}）`,
+          )
+        }
+      }
+    }
+  }
+
   return out
 }
 
@@ -158,4 +223,4 @@ if (blocked > 0) {
   console.error(`  真要调低，在那个提交的信息里单独写一行 ${MARKER} 并写明理由（git commit --amend / rebase 改写那个提交）。`)
   process.exit(1)
 }
-console.log(`✓ 基线守卫：自 ${since} 起 ${commits.length} 个提交，测试条数、包体预算、探针覆盖都没有被悄悄放宽`)
+console.log(`✓ 基线守卫：自 ${since} 起 ${commits.length} 个提交，测试条数、包体预算、探针覆盖、基准基线都没有被悄悄放宽`)

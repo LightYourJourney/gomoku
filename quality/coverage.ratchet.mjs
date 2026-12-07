@@ -69,7 +69,11 @@ const key = (r) => `${r.state}|${r.size}|${r.theme}`
 assertBaselineShape(baseline)
 
 const baseRows = new Map(baseline.rows.map((r) => [key(r), r]))
-const curRows = new Map((measured.measurements ?? []).map((r) => [key(r), r]))
+if (!Array.isArray(measured.measurements) || measured.measurements.length === 0) {
+  console.error(`✗ ${currentArg} 的 measurements 不是非空数组（量测产物格式无效，失败关闭）`)
+  process.exit(2)
+}
+const curRows = new Map(measured.measurements.map((r) => [key(r), r]))
 
 const failures = []
 /** 实际比对过的控件/标题条数。**必须报出来**：判据跑了 0 次与跑了几千次都印 ✓ 的话，读的人看不出差别。 */
