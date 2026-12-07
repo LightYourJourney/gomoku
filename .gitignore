@@ -55,3 +55,6 @@ docs/ui-redesign/screenshots/**/*.png
 # Phase 10B 剖析产物（每次 yarn profile 覆盖，需要留档的复制到 docs/ai-research/runs/）
 bench/profile/last-*.json
 bench/profile/last-*.cpuprofile
+
+# Serena 代码助手的本机配置与缓存
+.serena/
