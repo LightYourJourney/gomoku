@@ -214,7 +214,8 @@ e2e 162 / e2e:prod 5 不受影响（本阶段未改产品代码路径）。
 死代码（knip，`knip.jsonc` 里按**符号种类**放行「只被签名引用」那一类并写明理由）、
 重复代码（jscpd，`src/` 排除测试、**阈值 0**、文件豁免见 TECH_DEBT §1.3）、测试条数棘轮、
 入口与总量包体积预算（`quality/bundle-budget.mjs`）、分层依赖方向（`quality/layers.mjs`）、
-基线守卫（`quality/baseline-guard.mjs`：自上个 `v*` 标签起逐提交，上面这些基线与 `bench/baseline.json` 都不许悄悄放宽）。
+基线守卫（`quality/baseline-guard.mjs`：自上个 `v*` 标签起逐提交、合并提交和每个父提交分别比，上面这些基线与 `bench/baseline.json` 都不许悄悄放宽；放行要单独一行 `[baseline-down]` 并在下面写理由）。
+2026-12-08 补的判据：覆盖基线按名字比（删或换都算）且不许有重复项；单测里出现 `.fails` 判红；`src` 非测试代码里出现 lint 禁用注释判红；基准断言行除 depth / nodes 外也比 `reason`。
 
 两把覆盖棘轮（**这一半才是用户真正担心的**）：探针扫到的状态/控件/棋盘（`quality/coverage.baseline.json`，172 条 / 21 状态）
 与测试条数（`quality/tests.baseline.json`，**1060 / 0 / 0 / 162**——2026-10-19 把

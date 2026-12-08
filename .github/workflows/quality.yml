@@ -15,6 +15,10 @@ name: quality
 
 on: [push, pull_request]
 
+# 每个 job 都只读代码跑检查，没有一个要写仓库、PR 或包。
+permissions:
+  contents: read
+
 # 同一分支连着推时，把上一次还没跑完的取消掉——省一份 CI 时间，也免得看两份日志。
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
