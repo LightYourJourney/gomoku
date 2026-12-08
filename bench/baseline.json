@@ -1,5 +1,5 @@
 {
-  "artifact": "runs/7a08f32.json",
+  "artifact": "runs/c2ec2cb.json",
   "note": "断言行由 gated 决定，预算是冻结值。改这里 = 显式改基线，改动进 diff。",
   "maxBudgetRatio": 0.2,
   "rows": [
@@ -98,7 +98,7 @@
       "position": "开局",
       "budgetMs": 1000,
       "depth": 4,
-      "nodes": 746,
+      "nodes": 619,
       "reason": "search",
       "gated": true
     },
@@ -107,7 +107,7 @@
       "position": "中盘",
       "budgetMs": 1000,
       "depth": 4,
-      "nodes": 596,
+      "nodes": 591,
       "reason": "search",
       "gated": true
     },
@@ -125,7 +125,7 @@
       "position": "双三",
       "budgetMs": 1000,
       "depth": 4,
-      "nodes": 864,
+      "nodes": 680,
       "reason": "search",
       "gated": true
     },
@@ -218,7 +218,7 @@
       "position": "接近满盘",
       "budgetMs": 2600,
       "depth": 8,
-      "nodes": 1738,
+      "nodes": 1731,
       "reason": "search",
       "gated": true
     }

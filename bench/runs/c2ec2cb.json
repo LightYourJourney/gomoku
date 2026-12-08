@@ -1,0 +1,289 @@
+{
+  "runs": 5,
+  "search": [
+    {
+      "difficulty": "beginner",
+      "position": "开局",
+      "depth": 1,
+      "nodes": 12,
+      "elapsedMs": 1,
+      "reason": "search"
+    },
+    {
+      "difficulty": "beginner",
+      "position": "中盘",
+      "depth": 1,
+      "nodes": 12,
+      "elapsedMs": 1,
+      "reason": "search"
+    },
+    {
+      "difficulty": "beginner",
+      "position": "四连威胁",
+      "depth": 0,
+      "nodes": 0,
+      "elapsedMs": 0,
+      "reason": "win"
+    },
+    {
+      "difficulty": "beginner",
+      "position": "双三",
+      "depth": 1,
+      "nodes": 12,
+      "elapsedMs": 2,
+      "reason": "search"
+    },
+    {
+      "difficulty": "beginner",
+      "position": "接近满盘",
+      "depth": 1,
+      "nodes": 12,
+      "elapsedMs": 1,
+      "reason": "search"
+    },
+    {
+      "difficulty": "easy",
+      "position": "开局",
+      "depth": 2,
+      "nodes": 59,
+      "elapsedMs": 4,
+      "reason": "search"
+    },
+    {
+      "difficulty": "easy",
+      "position": "中盘",
+      "depth": 2,
+      "nodes": 68,
+      "elapsedMs": 5,
+      "reason": "search"
+    },
+    {
+      "difficulty": "easy",
+      "position": "四连威胁",
+      "depth": 0,
+      "nodes": 0,
+      "elapsedMs": 0,
+      "reason": "win"
+    },
+    {
+      "difficulty": "easy",
+      "position": "双三",
+      "depth": 2,
+      "nodes": 71,
+      "elapsedMs": 5,
+      "reason": "search"
+    },
+    {
+      "difficulty": "easy",
+      "position": "接近满盘",
+      "depth": 2,
+      "nodes": 46,
+      "elapsedMs": 3,
+      "reason": "search"
+    },
+    {
+      "difficulty": "medium",
+      "position": "开局",
+      "depth": 4,
+      "nodes": 619,
+      "elapsedMs": 48,
+      "reason": "search"
+    },
+    {
+      "difficulty": "medium",
+      "position": "中盘",
+      "depth": 4,
+      "nodes": 591,
+      "elapsedMs": 83,
+      "reason": "search"
+    },
+    {
+      "difficulty": "medium",
+      "position": "四连威胁",
+      "depth": 0,
+      "nodes": 0,
+      "elapsedMs": 0,
+      "reason": "win"
+    },
+    {
+      "difficulty": "medium",
+      "position": "双三",
+      "depth": 4,
+      "nodes": 680,
+      "elapsedMs": 85,
+      "reason": "search"
+    },
+    {
+      "difficulty": "medium",
+      "position": "接近满盘",
+      "depth": 4,
+      "nodes": 265,
+      "elapsedMs": 35,
+      "reason": "search"
+    },
+    {
+      "difficulty": "hard",
+      "position": "开局",
+      "depth": 6,
+      "nodes": 9039,
+      "elapsedMs": 851,
+      "reason": "search"
+    },
+    {
+      "difficulty": "hard",
+      "position": "中盘",
+      "depth": 6,
+      "nodes": 6891,
+      "elapsedMs": 622,
+      "reason": "search"
+    },
+    {
+      "difficulty": "hard",
+      "position": "四连威胁",
+      "depth": 0,
+      "nodes": 0,
+      "elapsedMs": 0,
+      "reason": "win"
+    },
+    {
+      "difficulty": "hard",
+      "position": "双三",
+      "depth": 6,
+      "nodes": 11145,
+      "elapsedMs": 1527,
+      "reason": "search"
+    },
+    {
+      "difficulty": "hard",
+      "position": "接近满盘",
+      "depth": 6,
+      "nodes": 808,
+      "elapsedMs": 126,
+      "reason": "search"
+    },
+    {
+      "difficulty": "expert",
+      "position": "开局",
+      "depth": 6,
+      "nodes": 17910,
+      "elapsedMs": 2600,
+      "reason": "timeout"
+    },
+    {
+      "difficulty": "expert",
+      "position": "中盘",
+      "depth": 6,
+      "nodes": 15869,
+      "elapsedMs": 2600,
+      "reason": "timeout"
+    },
+    {
+      "difficulty": "expert",
+      "position": "四连威胁",
+      "depth": 0,
+      "nodes": 0,
+      "elapsedMs": 0,
+      "reason": "win"
+    },
+    {
+      "difficulty": "expert",
+      "position": "双三",
+      "depth": 5,
+      "nodes": 12169,
+      "elapsedMs": 2600,
+      "reason": "timeout"
+    },
+    {
+      "difficulty": "expert",
+      "position": "接近满盘",
+      "depth": 8,
+      "nodes": 1731,
+      "elapsedMs": 570,
+      "reason": "search"
+    }
+  ],
+  "evaluate": {
+    "perCallUs": 346.91796667,
+    "calls": 200000
+  },
+  "threat": [
+    {
+      "name": "活三（3 手胜）",
+      "expected": "有杀（3 手）",
+      "found": true,
+      "plies": 3,
+      "nodes": 4,
+      "elapsedMs": 1,
+      "mismatch": false
+    },
+    {
+      "name": "已成四（1 手胜）",
+      "expected": "有杀（1 手）",
+      "found": true,
+      "plies": 1,
+      "nodes": 1,
+      "elapsedMs": 0,
+      "mismatch": false
+    },
+    {
+      "name": "有活三但被反先（无杀）",
+      "expected": "无杀",
+      "found": false,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 1,
+      "mismatch": false
+    },
+    {
+      "name": "散子安静局面（无杀）",
+      "expected": "无杀",
+      "found": false,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 0,
+      "mismatch": false
+    }
+  ],
+  "vct": [
+    {
+      "name": "孤立活三",
+      "vcfFound": true,
+      "vcfPlies": 3,
+      "vcfMs": 1.1907090000167955,
+      "vctFound": true,
+      "vctPlies": 3,
+      "vctMs": 46.09333400000469,
+      "ratio": 38.710830269490295,
+      "gains": false
+    },
+    {
+      "name": "两条活三",
+      "vcfFound": true,
+      "vcfPlies": 7,
+      "vcfMs": 2.826249999983702,
+      "vctFound": true,
+      "vctPlies": 11,
+      "vctMs": 129.60204200001317,
+      "ratio": 45.85653852304663,
+      "gains": false
+    },
+    {
+      "name": "活三 + 远处活二",
+      "vcfFound": true,
+      "vcfPlies": 3,
+      "vcfMs": 1.7565419999882579,
+      "vctFound": true,
+      "vctPlies": 3,
+      "vctMs": 808.1164580000041,
+      "ratio": 460.0609937054771,
+      "gains": false
+    }
+  ],
+  "analysis": {
+    "fastUs": 3.235191272727785,
+    "pointUs": 13.645676136363445,
+    "ratio": 4.217888522201023,
+    "suggestionsMs": 1.0746216700000515,
+    "points": 44
+  }
+}
