@@ -259,7 +259,10 @@ export function Modal({
   return createPortal(
     <div
       className={cx(
-        'fixed inset-0 z-50 grid bg-black/45 p-4 backdrop-blur-[2px]',
+        // 遮罩只压暗、不模糊：终局弹窗特意停靠在棋盘旁边，为的是让人还看得清那五颗子，
+        // 模糊会把这层用意抵消掉（原先是 45% 黑 + 模糊，整盘发灰）。
+        'fixed inset-0 z-50 grid bg-scrim p-4',
+        motionClass('scrimIn'),
         // 贴下沿**且水平居中**。只写 `place-items-end` 是两个轴都靠末端，
         // 弹窗会跑到右下角去——那是我第一版写错的，截图当场看出来了。
         placement === 'center' ? 'place-items-center' : activeSide !== null ? 'items-center' : 'items-end justify-items-center',

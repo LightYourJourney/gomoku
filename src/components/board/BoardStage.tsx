@@ -55,7 +55,12 @@ export function BoardStage({ children, className, ref }: BoardStageProps) {
       )}
       style={{ containerType: 'size' }}
     >
-      <div className="aspect-square w-[min(100cqw,100cqh)] overflow-hidden rounded-2xl border border-board-edge/40 shadow-panel">
+      {/*
+        棋盘是一块有厚度的木板：`shadow-board` 画出顶沿的受光、底下 3px 的侧面与落在桌面上的影子
+        （全是 box-shadow，不占布局——中列的纵向预算一像素没动）。
+        圆角用控件那一档（8px）而不是浮层的 16px：木板的角不该像药丸。
+      */}
+      <div className="aspect-square w-[min(100cqw,100cqh)] overflow-hidden rounded-lg border border-board-edge/50 shadow-board">
         {children}
       </div>
     </section>

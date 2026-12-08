@@ -182,7 +182,7 @@ export function PuzzleScreen() {
               */}
               <span
                 data-testid={`category-${group.category}-progress`}
-                className="font-mono text-xs tabular-nums text-faint"
+                className="text-xs tabular-nums text-faint"
               >
                 {group.done} / {group.puzzles.length}
               </span>

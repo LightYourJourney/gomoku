@@ -898,9 +898,11 @@ describe('PuzzleScreen —— 出口（Phase 05）', () => {
     render(<PuzzleScreen />)
     fireEvent.click(screen.getByTestId('puzzle-win-h'))
 
-    // 这一屏唯一的主操作是出口那一颗
-    expect(screen.getByRole('button', { name: '下一题 →' }).className).toContain('bg-accent')
-    expect(screen.getByTestId('ask-hint').className).not.toContain('bg-accent')
+    // 这一屏唯一的主操作是出口那一颗。按**整个类名**比，不按子串：次级按钮带着
+    // `aria-pressed:bg-accent-soft`（切换型按钮的选中态），子串匹配会把它误认成实心主色。
+    const classesOf = (element: HTMLElement): string[] => element.className.split(/\s+/)
+    expect(classesOf(screen.getByRole('button', { name: '下一题 →' }))).toContain('bg-accent')
+    expect(classesOf(screen.getByTestId('ask-hint'))).not.toContain('bg-accent')
   })
 
   it('这一类全通了就给分类完成提示', () => {

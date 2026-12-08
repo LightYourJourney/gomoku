@@ -74,7 +74,7 @@ export function MatchBar({ game, mode, humanColor, difficulty, aiThinking }: Mat
           active={playing && status.player === WHITE} />
         <span
           data-testid="match-moves"
-          className="shrink-0 font-mono text-xs tabular-nums text-faint"
+          className="shrink-0 text-xs tabular-nums text-faint"
         >
           {game.moves.length} 手
         </span>

@@ -149,17 +149,21 @@ describe('AiPanel —— 两级信息', () => {
   })
 
   /*
-   * `DESIGN_SYSTEM.md` §3.1：等宽只用于数字与坐标。「判断」「结论」两格是中文，
-   * 原先跟数字一起套了 `font-mono`，中文也被排成等宽。
+   * `DESIGN_SYSTEM.md` §3.1：等宽数字只用于数字与坐标。「判断」「结论」两格是中文，
+   * 原先跟数字一起套了等宽族，中文也被排成等宽。
+   * （第二轮改版去掉了等宽**字族**，数字改用正文字族的等宽数字 `tabular-nums`；
+   * 这条守的仍是同一件事：数字格对齐，中文格不套数字的排法。）
    */
-  it('技术详情里只有数字格用等宽，中文格不用', () => {
+  it('技术详情里只有数字格用等宽数字，中文格不用', () => {
     setup({ info: INFO })
     openInfo()
 
-    expect(screen.getByText('搜索结果')).not.toHaveClass('font-mono')
-    expect(screen.getByText('搜满档位深度')).not.toHaveClass('font-mono')
+    expect(screen.getByText('搜索结果')).not.toHaveClass('tabular-nums')
+    expect(screen.getByText('搜满档位深度')).not.toHaveClass('tabular-nums')
     for (const value of ['2 层', '42', '3 ms', '-700']) {
-      expect(screen.getByText(value)).toHaveClass('font-mono', 'tabular-nums')
+      expect(screen.getByText(value)).toHaveClass('tabular-nums')
+      // 等宽**字族**不许回来：那是把棋谱排成日志的那一版
+      expect(screen.getByText(value)).not.toHaveClass('font-mono')
     }
   })
 

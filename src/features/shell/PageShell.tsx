@@ -14,7 +14,12 @@ import { AppHeader } from './AppHeader'
  * （Phase 05 并过来的），三栏另由 JS 判 ≥1440。
  */
 export const SIDE_PANEL_CLASS =
-  'wide-layout:overflow-y-auto wide-layout:border-l wide-layout:border-border wide-layout:px-4 wide-layout:py-4'
+  /*
+   * `rail`：这一栏是一张连续的纸（`bg-surface`），里面的 `Panel` 不再各自成卡，
+   * 只用细线分节（见 `Panel` 与 `index.css` 的 `rail` 变体）。
+   * 单列堆叠时它排在棋盘下面，上沿一条线与棋盘那块「桌面」分开。
+   */
+  'rail flex-1 border-t border-border bg-surface pt-3 wide-layout:overflow-y-auto wide-layout:border-t-0 wide-layout:border-l wide-layout:px-4 wide-layout:py-4'
 
 export type PageVariant =
   /** 阅读型：正文是居中限宽的一列。教学 / 残局 / 复盘的列表页。 */

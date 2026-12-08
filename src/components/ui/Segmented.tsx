@@ -178,7 +178,9 @@ export function Segmented<T extends string>({
             onKeyDown={(event) => handleKeyDown(event, option.value)}
             className={cx(
               'min-w-0 truncate rounded-md px-2 py-2 text-xs font-medium transition',
-              active ? 'bg-surface text-fg shadow-sm' : 'text-muted hover:text-fg',
+              // 选中项是槽里浮起的一枚滑块。用 `raised` 而不是 `surface`：深色主题里
+              // `surface` 比槽（`surface-2`）还暗，「浮起」会变成「凹陷」。
+              active ? 'bg-raised text-fg shadow-panel' : 'text-muted hover:text-fg',
               disabled && 'cursor-not-allowed opacity-40 hover:text-muted',
             )}
           >

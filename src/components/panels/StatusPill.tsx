@@ -13,7 +13,7 @@ export interface GameStatusDescriptor {
 }
 
 const TONE_CLASS: Record<StatusTone, string> = {
-  playing: 'border-border bg-surface text-fg',
+  playing: 'border-border bg-raised text-fg shadow-panel',
   thinking: 'border-accent/35 bg-accent-soft text-accent',
   result: 'border-transparent bg-fg text-bg',
 }

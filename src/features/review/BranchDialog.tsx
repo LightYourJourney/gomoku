@@ -71,7 +71,7 @@ export function BranchDialog({
       <div data-testid="branch-dialog" className="space-y-3">
         <div className="flex justify-between text-sm">
           <span className="text-faint">分支起点</span>
-          <span className="font-mono tabular-nums text-fg">
+          <span className="tabular-nums text-fg">
             {cursor} / {record.moves.length} 手
           </span>
         </div>

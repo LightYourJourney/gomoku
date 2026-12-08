@@ -99,7 +99,7 @@ export function ProgressBlock({ loaded, done, total, testId, texts, next }: Prog
         <span data-testid={testId} className="text-xs text-muted">
           {texts.doneLabel} {done} / {total} {texts.unit}
         </span>
-        <span className="font-mono text-xs tabular-nums text-faint">{percent}%</span>
+        <span className="text-xs tabular-nums text-faint">{percent}%</span>
       </div>
 
       <div

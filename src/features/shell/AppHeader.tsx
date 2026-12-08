@@ -32,8 +32,8 @@ import {
  * 与 `AppErrorBoundary` 写死颜色是同一种取舍——**自己画底，就不能再继承**。
  */
 const BRAND = {
-  woodA: '#edd3a6',
-  woodB: '#dcbb87',
+  woodA: '#eccd98',
+  woodB: '#dcb67c',
   grid: 'rgb(72 47 18 / 0.45)',
   black: '#0b0b0d',
   white: '#ffffff',
@@ -101,7 +101,7 @@ function ThemeToggle() {
       onClick={() => setTheme(next)}
       title={`主题：${THEME_LABELS[theme]}（点击切换为${THEME_LABELS[next]}）${failNote}`}
       aria-label={`主题：${THEME_LABELS[theme]}，点击切换为${THEME_LABELS[next]}${failNote}`}
-      className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-surface text-muted transition hover:border-border-strong hover:text-fg active:brightness-95"
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-raised text-muted shadow-panel transition hover:border-border-strong hover:text-fg active:brightness-95"
     >
       <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
         {theme === 'dark' ? (
@@ -157,8 +157,9 @@ function AppNav() {
   return (
     <nav
       aria-label="主导航"
-      // 窄屏铺成等宽四列、占满整行；sm 以上收成贴着文字的横排
-      className="grid grid-cols-4 gap-1 rounded-lg bg-surface-2 p-1 sm:flex sm:items-center"
+      // 窄屏铺成等宽四列、占满整行；sm 以上收成贴着文字的横排。
+      // 没有底槽：带槽的一排是「分段控件」的长相（一组互斥的设置），导航不是设置。
+      className="grid grid-cols-4 gap-1 sm:flex sm:items-center"
     >
       {NAV_ORDER.map((entry) => (
         <button
@@ -179,7 +180,7 @@ function AppNav() {
              */
             view === entry
               ? 'bg-accent-soft text-accent'
-              : 'text-muted hover:text-fg active:brightness-95',
+              : 'text-muted hover:bg-surface-2 hover:text-fg active:brightness-95',
           )}
         >
           {NAV_LABELS[entry]}
@@ -322,7 +323,7 @@ export function AppHeader({ children, showNav = true }: AppHeaderProps) {
      * 宽屏下提示落进顶栏那一行的空闲处、不增加顶栏高度（见 `HeaderNotices`）。
      */
     <div className="sticky top-0 z-20 shrink-0">
-      <header className="flex min-h-15 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface/80 px-4 py-3 backdrop-blur lg:px-6">
+      <header className="flex min-h-15 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface px-4 py-3 lg:px-6">
         <BrandMark />
         {/*
           导航紧跟在品牌后面；窄屏上靠 `order-last w-full` 换行到第二行，**铺满整行**。

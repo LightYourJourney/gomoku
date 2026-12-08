@@ -36,16 +36,16 @@ describe('applyTheme', () => {
   it('同步 meta theme-color——否则深色主题下手机地址栏还是浅色（F-UI-17）', () => {
     const meta = document.createElement('meta')
     meta.setAttribute('name', 'theme-color')
-    meta.setAttribute('content', '#f6f4f0')
+    meta.setAttribute('content', '#eef0eb')
     document.head.append(meta)
     const root = document.createElement('div')
 
     try {
       applyTheme('dark', root)
-      expect(meta.getAttribute('content')).toBe('#0f1115')
+      expect(meta.getAttribute('content')).toBe('#0e1211')
 
       applyTheme('light', root)
-      expect(meta.getAttribute('content')).toBe('#f6f4f0')
+      expect(meta.getAttribute('content')).toBe('#eef0eb')
     } finally {
       meta.remove()
     }

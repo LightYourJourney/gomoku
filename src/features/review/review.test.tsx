@@ -812,10 +812,11 @@ describe('分析面板 —— 等宽只给坐标', () => {
     expect(rows.length).toBeGreaterThan(0)
     for (const row of rows) {
       const line = within(row).getByText(/引擎推荐/)
-      expect(line).not.toHaveClass('font-mono')
-      const mono = [...row.querySelectorAll('.font-mono')]
-      expect(mono.length).toBeGreaterThan(0)
-      for (const element of mono) expect(element.textContent).toMatch(/^[A-O]\d{1,2}$/)
+      expect(line).not.toHaveClass('tabular-nums')
+      const numeric = [...row.querySelectorAll('.tabular-nums')]
+      expect(numeric.length).toBeGreaterThan(0)
+      for (const element of numeric) expect(element.textContent).toMatch(/^[A-O]\d{1,2}$/)
+      expect(row.querySelector('.font-mono')).toBeNull()
     }
   })
 })

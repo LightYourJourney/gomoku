@@ -100,11 +100,24 @@ const LAST_MOVE_DOT_RADIUS = 0.13
 const BADGE_PADDING = 0.12
 
 /**
+ * 标记外沿的一圈暗线。深色主题的棋盘是中明度的胡桃木，强调色的徽标压上去只有约 2.7:1，
+ * 这一圈把徽标从木色里勾出来；浅色主题下它几乎看不见，不碍事。
+ */
+const MARK_OUTLINE = { stroke: 'rgb(0 0 0 / 0.3)', strokeWidth: 0.03 } as const
+
+/** 不超过这个数的标记按次序错开点出（提示最多三个）；更多时一起出现。 */
+const STAGGERED_MARKS = 5
+
+/** 标记里的数字等宽：1 与 8 一样宽，两位数的 pill 才不会忽宽忽窄。 */
+const TABULAR: CSSProperties = { fontVariantNumeric: 'tabular-nums' }
+
+/**
  * 按标签估算文字宽度，用来决定底色徽标要多大。
  *
  * **只多不少**：全角按 1 em、半角按 0.62 em 估，宁可在两侧多留一点白，
  * 也不让字出框——出框的白字会落到木纹上，直接看不见。
- * `--font-mono` 是等宽族，CJK 走全角，这个估法与实测吻合。
+ * 0.62 em 原是按等宽族定的；现在标记用正文字族的粗体等宽数字（`tabular-nums`），
+ * 系统无衬线的数字宽 0.55–0.61 em，这个估法仍然只多不少。
  */
 function labelWidth(label: string, fontSize: number): number {
   let em = 0
@@ -159,6 +172,31 @@ const STAR_POINTS: readonly Point[] = [
 ]
 
 const AXIS = Array.from({ length: BOARD_SIZE }, (_, i) => i)
+
+/**
+ * 顺纹：几条横贯盘面的浅弧线，粗细不一。
+ *
+ * 画成路径而不是滤镜（`feTurbulence`）：滤镜要按像素算，225 个命中区每次重绘都得跟着重算，
+ * 而且在高分屏上会糊。十三条固定的三次曲线是一次性的矢量，缩放不失真、也不随渲染变化——
+ * 截图对照时不会因为噪声种子不同而每次不一样。
+ *
+ * 每项是 `[起点 y, 三个控制点相对起点的 y 偏移, 线宽]`，单位都是格。
+ */
+const GRAIN: ReadonlyArray<readonly [number, number, number, number, number]> = [
+  [-0.62, 0.2, -0.1, 0.08, 0.05],
+  [0.42, -0.14, 0.2, -0.06, 0.09],
+  [1.7, 0.24, 0.04, 0.18, 0.04],
+  [2.86, -0.08, -0.22, 0.1, 0.11],
+  [4.18, 0.2, 0.14, -0.1, 0.05],
+  [5.4, -0.2, 0.08, 0.16, 0.08],
+  [6.72, 0.1, -0.18, -0.04, 0.04],
+  [7.9, 0.22, 0.16, 0.24, 0.1],
+  [9.16, -0.12, 0.1, -0.08, 0.05],
+  [10.44, 0.16, -0.14, 0.12, 0.08],
+  [11.6, -0.22, 0.06, -0.12, 0.04],
+  [12.82, 0.12, 0.2, 0.06, 0.1],
+  [14.1, -0.1, -0.16, 0.14, 0.05],
+]
 
 /** 键盘焦点的默认起点：天元。五子棋的第一手，也是个好记的坐标。 */
 const CENTER_POINT: Point = { x: 7, y: 7 }
@@ -391,19 +429,41 @@ export function Board({
           <stop offset="100%" stopColor="var(--c-board-b)" />
         </linearGradient>
 
+        {/* 暗角。坐标字就压在它最深的那一圈上——对比度守卫按这里的最大值核算，别调深了不看守卫 */}
         <radialGradient id={`${uid}-vignette`} cx="50%" cy="42%" r="78%">
-          <stop offset="50%" stopColor="#000000" stopOpacity="0" />
-          <stop offset="100%" stopColor="#000000" stopOpacity="0.16" />
+          <stop offset="55%" stopColor="#000000" stopOpacity="0" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0.12" />
         </radialGradient>
 
-        <radialGradient id={`${uid}-black`} cx="36%" cy="30%" r="80%">
+        {/*
+          黑子是哑光的石：亮部是一团很宽的暗灰，高光只有淡淡一抹。
+          白子是贝：通体亮，只在背光的右下收一点暖灰。两种材质靠这一处区分，
+          不是同一个球换了颜色。
+        */}
+        <radialGradient id={`${uid}-black`} cx="34%" cy="28%" r="78%">
           <stop offset="0%" stopColor="var(--c-stone-black-a)" />
           <stop offset="100%" stopColor="var(--c-stone-black-b)" />
         </radialGradient>
 
-        <radialGradient id={`${uid}-white`} cx="36%" cy="30%" r="80%">
+        <radialGradient id={`${uid}-white`} cx="36%" cy="30%" r="74%">
           <stop offset="0%" stopColor="var(--c-stone-white-a)" />
+          <stop offset="42%" stopColor="var(--c-stone-white-a)" />
           <stop offset="100%" stopColor="var(--c-stone-white-b)" />
+        </radialGradient>
+
+        {/*
+          投影与高光都是「中心实、边缘化开」的径向渐变，不用 `filter`
+          （`DESIGN_SYSTEM` §8.3：滤镜按像素算，225 颗子太贵）。
+          原先两者都是硬边的实心形状：投影像一枚偏移的黑币，高光像贴上去的椭圆。
+        */}
+        <radialGradient id={`${uid}-shadow`}>
+          <stop offset="62%" stopColor="#000000" stopOpacity="0.42" />
+          <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+        </radialGradient>
+
+        <radialGradient id={`${uid}-gloss`}>
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
         </radialGradient>
       </defs>
 
@@ -415,6 +475,16 @@ export function Board({
         fill={`url(#${uid}-wood)`}
       />
 
+      <g aria-hidden="true" fill="none" stroke="var(--c-grain)" strokeLinecap="round" pointerEvents="none">
+        {GRAIN.map(([y, a, b, c, width]) => (
+          <path
+            key={y}
+            d={`M ${-MARGIN} ${y} C ${EXTENT * 0.3} ${y + a}, ${EXTENT * 0.65} ${y + b}, ${EXTENT + MARGIN} ${y + c}`}
+            strokeWidth={width}
+          />
+        ))}
+      </g>
+
       {/* `data-testid` 是给探针的把手：网格线的设备像素宽度要单独量（避免线条模糊）。 */}
       <g data-testid="board-grid" stroke="var(--c-grid)" strokeWidth={0.032} strokeLinecap="round">
         {AXIS.map((i) => (
@@ -423,12 +493,12 @@ export function Board({
         {AXIS.map((i) => (
           <line key={`v${i}`} x1={i} y1={0} x2={i} y2={EXTENT} />
         ))}
-        <rect x={0} y={0} width={EXTENT} height={EXTENT} fill="none" strokeWidth={0.07} />
+        <rect x={0} y={0} width={EXTENT} height={EXTENT} fill="none" strokeWidth={0.06} />
       </g>
 
       <g fill="var(--c-star)">
         {STAR_POINTS.map((point) => (
-          <circle key={pointKey(point)} cx={point.x} cy={point.y} r={0.085} />
+          <circle key={pointKey(point)} cx={point.x} cy={point.y} r={0.09} />
         ))}
       </g>
 
@@ -444,10 +514,13 @@ export function Board({
       {showCoords && (
         <g
           aria-hidden="true"
-          // 约 11px 的文字，按 4.5:1 单独配色（`lib/contrast.test.tsx` 守着）；别再压 opacity
+          // 小字，按 4.5:1 单独配色（`lib/contrast.test.tsx` 守着）；别再压 opacity。
+          // 字号由 `.board-coord` 按棋盘尺寸分三档（见 `index.css`）；这里的 0.52 是没有
+          // 样式表时的兜底，也是最小那一档的值。
+          className="board-coord"
           fill="var(--c-coord)"
           fontSize={0.52}
-          fontFamily="var(--font-mono)"
+          fontFamily="var(--font-sans)"
           textAnchor="middle"
           dominantBaseline="central"
         >
@@ -488,6 +561,9 @@ export function Board({
           strokeLinecap="round"
           opacity={0.5}
           pointerEvents="none"
+          // 从第一子画到第五子。`pathLength` 把线长归一成 1，动效的虚线偏移才与线的实际长度无关
+          pathLength={1}
+          className={motionClass('winLine')}
         />
       )}
 
@@ -508,28 +584,28 @@ export function Board({
               className={key === lastKey ? motionClass('stoneDrop') : undefined}
             >
               <circle
-                cx={point.x + 0.04}
-                cy={point.y + 0.06}
-                r={STONE_RADIUS}
-                fill="#000000"
-                opacity={isBlack ? 0.34 : 0.24}
+                cx={point.x + 0.03}
+                cy={point.y + 0.07}
+                r={STONE_RADIUS + 0.07}
+                fill={`url(#${uid}-shadow)`}
+                opacity={isBlack ? 1 : 0.7}
               />
               <circle
                 cx={point.x}
                 cy={point.y}
                 r={STONE_RADIUS}
                 fill={`url(#${uid}-${isBlack ? 'black' : 'white'})`}
-                stroke={isBlack ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.16)'}
+                stroke={isBlack ? 'rgba(255,255,255,0.08)' : 'rgba(70,56,30,0.3)'}
                 strokeWidth={0.02}
               />
               <ellipse
-                cx={point.x - 0.13}
-                cy={point.y - 0.15}
-                rx={0.17}
-                ry={0.11}
-                fill="#ffffff"
-                opacity={isBlack ? 0.3 : 0.75}
-                transform={`rotate(-34 ${point.x - 0.13} ${point.y - 0.15})`}
+                cx={point.x - 0.14}
+                cy={point.y - 0.17}
+                rx={0.2}
+                ry={0.12}
+                fill={`url(#${uid}-gloss)`}
+                opacity={isBlack ? 0.34 : 0.85}
+                transform={`rotate(-34 ${point.x - 0.14} ${point.y - 0.17})`}
               />
               {/*
                 最后一手：与所在棋子**反色**的点。黑子上用浅点、白子上用深点，
@@ -560,11 +636,16 @@ export function Board({
       */}
       {winLine !== null && (
         <g data-testid="win-line" pointerEvents="none">
-          {winLine.map((point) => {
+          {winLine.map((point, index) => {
             const isBlack = board[idx(point.x, point.y)] === 1
 
             return (
-              <g key={pointKey(point)}>
+              // 跟着连线依次点亮：线 420ms 画完，五枚环在这段时间里一个个出现
+              <g
+                key={pointKey(point)}
+                className={motionClass('winRing')}
+                style={{ animationDelay: `${index * 70}ms` }}
+              >
                 <circle
                   data-testid="win-ring-halo"
                   cx={point.x}
@@ -610,6 +691,14 @@ export function Board({
                 data-testid={`board-mark-${mark.point.x}-${mark.point.y}`}
                 data-tone={tone}
                 data-shape={isPill ? 'pill' : 'circle'}
+                // 标记是按坐标挂键的：已经在盘上的不会重播，只有新出现的那几个点出来。
+                // 少量标记（提示的 1 / 2 / 3）按次序错开；回放一次挂上几十个编号时不排队，一起出现。
+                className={motionClass('markIn')}
+                style={
+                  visibleMarks.length <= STAGGERED_MARKS
+                    ? { animationDelay: `${index * 60}ms` }
+                    : undefined
+                }
               >
                 {isPill ? (
                   <rect
@@ -620,6 +709,7 @@ export function Board({
                     rx={radius}
                     fill={MARK_FILL[tone]}
                     opacity={0.92}
+                    {...MARK_OUTLINE}
                   />
                 ) : (
                   <circle
@@ -628,14 +718,16 @@ export function Board({
                     r={radius}
                     fill={MARK_FILL[tone]}
                     opacity={0.92}
+                    {...MARK_OUTLINE}
                   />
                 )}
                 <text
                   x={mark.point.x}
                   y={mark.point.y}
                   fontSize={fontSize}
-                  fontFamily="var(--font-mono)"
+                  fontFamily="var(--font-sans)"
                   fontWeight="700"
+                  style={TABULAR}
                   textAnchor="middle"
                   dominantBaseline="central"
                   fill="var(--c-accent-fg)"
@@ -655,8 +747,9 @@ export function Board({
           cx={hovered.x}
           cy={hovered.y}
           r={STONE_RADIUS * 0.92}
-          fill={nextPlayer === 1 ? 'var(--c-stone-black-b)' : 'var(--c-stone-white-a)'}
-          opacity={0.32}
+          // 与真棋子同一套渐变，半透明：预览的是「这颗子落在这里的样子」，不是一个色块
+          fill={`url(#${uid}-${nextPlayer === 1 ? 'black' : 'white'})`}
+          opacity={0.45}
           pointerEvents="none"
         />
       )}

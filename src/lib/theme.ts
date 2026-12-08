@@ -35,5 +35,5 @@ export function applyTheme(
    */
   root.ownerDocument
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', theme === 'dark' ? '#0f1115' : '#f6f4f0')
+    ?.setAttribute('content', theme === 'dark' ? '#0e1211' : '#eef0eb')
 }

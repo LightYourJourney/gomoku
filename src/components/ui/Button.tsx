@@ -14,10 +14,19 @@ export type ButtonSize = 'md' | 'sm'
 
 const VARIANT_CLASS: Record<Exclude<ButtonVariant, 'default'>, string> = {
   /** 当前唯一该做的事。一屏最多一个。 */
-  primary: 'bg-accent text-accent-fg border-transparent hover:brightness-110 active:brightness-95',
-  /** 常规操作。 */
+  primary:
+    'bg-accent text-accent-fg border-transparent shadow-panel hover:brightness-110 active:brightness-95',
+  /**
+   * 常规操作。一枚「浮起的键」：`raised` 在两套主题里都比它所在的底（页面、面板）亮，
+   * 所以深色下不靠那条几乎看不见的描边也立得住。原先是 `surface-2`，
+   * 浅色里是米色底上的米色块，深色里则比面板还暗。
+   *
+   * `aria-pressed`：切换型按钮（编辑器的工具、回放的速度）按下去的那一颗用
+   * 「当前选中项」的配色（强调色浅底），而不是换成 `primary`——
+   * `primary` 是「下一步该做的事」，一屏只许一颗；「选中」不是动作。
+   */
   secondary:
-    'bg-surface-2 text-fg border-border hover:border-border-strong active:brightness-95',
+    'bg-raised text-fg border-border shadow-panel hover:border-border-strong active:brightness-95 aria-pressed:border-accent/50 aria-pressed:bg-accent-soft aria-pressed:text-accent aria-pressed:shadow-none',
   /**
    * 低权重操作（错误条里的「重试」、提示面板的「收起」）。
    *
@@ -64,7 +73,8 @@ export function Button({
     <button
       type={type}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-lg border font-medium whitespace-nowrap transition',
+        // 按下去沉 1px：键是有行程的。`motion-reduce` 时只留亮度变化
+        'inline-flex items-center justify-center gap-2 rounded-lg border font-medium whitespace-nowrap transition active:translate-y-px motion-reduce:active:translate-y-0',
         'disabled:cursor-not-allowed disabled:opacity-40',
         SIZE_CLASS[size],
         VARIANT_CLASS[resolved],

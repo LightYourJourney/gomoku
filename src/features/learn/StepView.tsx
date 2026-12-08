@@ -118,7 +118,7 @@ export function StepView({ step, index, total, focusOnMount = false }: StepViewP
               </Button>
               <span
                 data-testid="sequence-progress"
-                className="ml-auto font-mono text-xs tabular-nums text-faint"
+                className="ml-auto text-xs tabular-nums text-faint"
               >
                 {shownFrame} / {frameCount}
               </span>

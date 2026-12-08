@@ -15,6 +15,14 @@ export const MOTION = {
   panelIn: 'motion-panel-in',
   /** 判题反馈条滑入。 */
   bannerIn: 'motion-banner-in',
+  /** 胜利连线从第一子画到第五子。 */
+  winLine: 'motion-win-line',
+  /** 胜利环依次点出（延时由 `Board` 写在 `animation-delay` 上）。 */
+  winRing: 'motion-win-ring',
+  /** 棋盘标记点出：提示的 1 / 2 / 3、判题的对错、回放的新编号。 */
+  markIn: 'motion-mark-in',
+  /** 弹窗遮罩淡入。 */
+  scrimIn: 'motion-scrim-in',
 } as const
 
 export type MotionKey = keyof typeof MOTION

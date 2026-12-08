@@ -81,7 +81,7 @@ function Stat({ label, value, numeric = false }: { label: string; value: string;
   return (
     <div className="rounded-lg bg-surface-2 px-3 py-2">
       <div className="text-xs text-faint">{label}</div>
-      <div className={cx('mt-1 text-xs text-fg', numeric && 'font-mono tabular-nums')}>{value}</div>
+      <div className={cx('mt-1 text-xs text-fg', numeric && 'tabular-nums')}>{value}</div>
     </div>
   )
 }
@@ -188,7 +188,7 @@ export function AiPanel({ thinking, info, error, canRetry, onRetry, onDismissErr
                 {info.confidence === 'fallback' ? FALLBACK_PLAYER_TEXT : REASON_TEXT[info.reason].player}
               </span>
               {' '}落点{' '}
-              <span data-testid="ai-move" className="font-mono font-semibold tabular-nums">
+              <span data-testid="ai-move" className="font-semibold tabular-nums">
                 {formatPoint(info.move)}
               </span>
               。

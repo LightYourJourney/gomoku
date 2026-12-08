@@ -32,7 +32,7 @@ export function ReplayTimeline({ cursor, total, onSeek }: ReplayTimelineProps) {
     <div className="space-y-1">
       <div className="flex items-baseline justify-between text-xs">
         <span className="text-muted">进度</span>
-        <span data-testid="timeline-counter" className="font-mono tabular-nums text-faint">
+        <span data-testid="timeline-counter" className="tabular-nums text-faint">
           {cursor} / {total} 手
         </span>
       </div>

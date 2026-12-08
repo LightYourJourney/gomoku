@@ -121,7 +121,7 @@ export function ReplayBoard({ store, onExit, extraPanel, onContinue, onShare }: 
         <Panel title="回放" bodyClassName="space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-sm text-muted">
-              <span data-testid="move-counter" className="font-mono tabular-nums">
+              <span data-testid="move-counter" className="tabular-nums">
                 {cursor} / {total}
               </span>{' '}
               手

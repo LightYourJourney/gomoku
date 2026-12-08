@@ -66,12 +66,30 @@ export function Panel({
   return (
     <section
       className={cx(
+        /*
+          两副样子，由所在位置决定（第二轮改版）：
+
+          - 平常是一张卡：描边 + 面板底色 + 一道贴地的接触影。
+          - **在侧栏里（`rail:`）不成卡**：侧栏本身就是那张纸，面板只是纸上的一节，
+            与上一节之间隔一条细线。原先右栏四块面板是四张带阴影的卡叠着，
+            层级全靠盒子表达；现在靠标题与细线。第一节上面没有线（`first:`）。
+
+          标题栏与内容之间也不再有分隔线——一块面板里上下各一条线，
+          四块面板就是八条，眼睛先看见的是格子不是内容。
+        */
         'overflow-hidden rounded-xl border border-border bg-surface shadow-panel',
+        'rail:overflow-visible rail:rounded-none rail:border-0 rail:border-t rail:bg-transparent rail:pt-1 rail:shadow-none first:rail:border-t-0 first:rail:pt-0',
         className,
       )}
     >
       {title !== undefined && (
-        <header className="flex items-center gap-2 border-b border-border px-3 py-2">
+        <header
+          className={cx(
+            'flex items-center gap-2 px-3 pt-3 rail:px-0 rail:pt-2',
+            // 折起来时标题栏就是整块面板，下面要自己留白；展开时由内容区的内边距接着
+            !expanded && 'pb-3 rail:pb-2',
+          )}
+        >
           {/*
             标题是 14px 而不是更小：它比面板**里面**的正文还小的话，容器的标签
             弱于内容，层级就是反的。字号提上来、颜色压到 muted，
@@ -105,7 +123,17 @@ export function Panel({
         </header>
       )}
       {expanded && (
-        <div id={bodyId} className={cx(PADDING_CLASS[padding], bodyClassName)}>
+        <div
+          id={bodyId}
+          className={cx(
+            PADDING_CLASS[padding],
+            // 有标题时标题与内容只隔 8px（标题栏已经没有分隔线，离远了像两块东西）；
+            // 侧栏里左右不再缩进——侧栏自己有内边距，再缩一层内容就比标题窄一截。
+            title !== undefined && 'pt-2',
+            'rail:px-0 rail:pb-1',
+            bodyClassName,
+          )}
+        >
           {children}
         </div>
       )}

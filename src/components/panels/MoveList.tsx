@@ -56,7 +56,7 @@ export function MoveList({ moves, firstPlayer, lastMove }: MoveListProps) {
   */
   return (
     <div ref={scrollRef} className="max-h-64 overflow-y-auto wide-layout:max-h-56">
-      <ol className="space-y-0.5 font-mono text-xs">
+      <ol className="space-y-0.5 text-xs">
         {rows.map((row) => (
           <li
             key={row.turn}

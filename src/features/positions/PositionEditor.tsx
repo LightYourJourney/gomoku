@@ -460,7 +460,7 @@ export function PositionEditor({
         <Panel title="局面信息" bodyClassName="space-y-2">
           <div className="flex justify-between text-xs">
             <span className="text-faint">棋子</span>
-            <span className="font-mono tabular-nums">
+            <span className="tabular-nums">
               黑 {report.black} / 白 {report.white}
             </span>
           </div>

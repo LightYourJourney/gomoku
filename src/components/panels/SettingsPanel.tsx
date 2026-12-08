@@ -62,7 +62,9 @@ export function SettingsPanel(props: SettingsPanelProps) {
   } = props
 
   return (
-    <div className="space-y-3">
+    // 侧栏里它可能排在别的面板后面（窄档并进右栏底部）：那时自己上面也要有一条分节线，
+    // 否则「棋谱」与「对局设置」之间是全栏唯一没有线的地方。
+    <div className="space-y-3 rail:border-t rail:border-border rail:pt-1 first:rail:border-t-0 first:rail:pt-0">
       {/*
         这一组**默认展开**：模式 / 执子 / 难度是「需要经常调整的基础对战设置」
         （任务书 §六 对左栏的定位），把它们折起来等于给高频操作加一次点击。

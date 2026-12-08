@@ -47,7 +47,7 @@ function Candidate({ suggestion, rank }: { suggestion: MoveSuggestion; rank: num
       <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-accent-fg">
         {rank}
       </span>
-      <span className="font-mono text-xs font-semibold tabular-nums text-fg">
+      <span className="text-xs font-semibold tabular-nums text-fg">
         {formatPoint(move)}
       </span>
       <span className="flex flex-wrap gap-1 text-xs">
@@ -62,7 +62,7 @@ function Candidate({ suggestion, rank }: { suggestion: MoveSuggestion; rank: num
           </span>
         )}
       </span>
-      <span className="ml-auto font-mono text-xs tabular-nums text-faint">{score}</span>
+      <span className="ml-auto text-xs tabular-nums text-faint">{score}</span>
     </li>
   )
 }

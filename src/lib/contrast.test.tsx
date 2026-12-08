@@ -48,6 +48,10 @@ const PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['--c-fg', '--c-surface'],
   ['--c-fg', '--c-surface-2'],
   ['--c-fg', '--c-bg'],
+  // 浮起的键与滑块（次级按钮、分段控件的选中项、状态药丸）
+  ['--c-fg', '--c-raised'],
+  ['--c-muted', '--c-raised'],
+  ['--c-accent', '--c-raised'],
   ['--c-muted', '--c-surface'],
   ['--c-muted', '--c-surface-2'],
   ['--c-muted', '--c-bg'],
@@ -142,6 +146,7 @@ const SURFACE_CLASSES: Readonly<Record<string, string>> = {
   'bg-bg': '--c-bg',
   'bg-surface': '--c-surface',
   'bg-surface-2': '--c-surface-2',
+  'bg-raised': '--c-raised',
   'bg-good-soft': '--c-good-soft',
   'bg-danger-soft': '--c-danger-soft',
   'bg-accent-soft': '--c-accent-soft',

@@ -41,58 +41,90 @@
 }
 
 /*
+ * 「侧栏里」。棋盘旁边那一栏（对战页左右两栏、课程 / 残局 / 回放 / 编辑器的右栏）是一张
+ * 连续的记录纸：面板在里面不再各自成卡，只用一条细线分区（见 `Panel`）。
+ * 容器挂 `rail` 类，里面的组件用 `rail:` 前缀改写自己的外观——
+ * 「我在不在侧栏里」由位置决定，不用每个调用点传一个属性。
+ */
+@custom-variant rail (&:where(.rail *));
+
+/*
  * 设计令牌
  *
  * 深浅两套的 `faint` / `accent` / `good` / `warn` 是按 WCAG AA 的 4.5:1 反推出来的，
  * 不是随手挑的——它们要压在自己的浅底上（`bg-good-soft text-good` 这类），
- * 而原先浅色主题下只有 2.6–4.1。改动这些值前先跑 `src/lib/contrast.test.ts`。
+ * 而原先浅色主题下只有 2.6–4.1。改动这些值前先跑 `src/lib/contrast.test.tsx`。
  * 浅色 / 深色两套值挂在 :root 与 .dark 上，再通过 @theme inline 暴露给 Tailwind。
  * 组件里直接写 bg-surface / text-muted，不需要到处散落 dark: 前缀。
+ *
+ * **一暖众冷**（第二轮改版，`docs/ui-redesign/V2_VISUAL_REFRESH.md` §二）：木色是界面里
+ * 唯一的暖色。页面、面板、文字都退到带一点青的石灰色里——浅色像青席，深色像夜里的棋室——
+ * 棋盘不靠任何装饰就是焦点。原先页面底、面板与棋盘同属一个米色家族，棋盘是融在环境里的。
+ *
+ * 这两个块里的颜色令牌必须是**单行十六进制**（`rgb()` 只给棋盘线条用）：
+ * 对比度守卫按行读它们，并且读到块里第一个右花括号为止。
  */
 :root {
   color-scheme: light;
 
-  --c-bg: #f6f4f0;
-  --c-surface: #fffefb;
-  --c-surface-2: #f1ede5;
-  --c-border: #e2ddd2;
-  --c-border-strong: #cdc5b6;
-  --c-fg: #1c1917;
-  --c-muted: #6f675e;
-  --c-faint: #736a61;
-  --c-accent: #2c7768;
-  --c-accent-soft: #e2efeb;
+  --c-bg: #eef0eb;
+  --c-surface: #fbfcfa;
+  --c-surface-2: #e5e9e2;
+  /* 浮起的滑块（分段控件的选中项）。两套主题里都比它所在的槽（surface-2）亮 */
+  --c-raised: #ffffff;
+  --c-border: #d8ddd4;
+  --c-border-strong: #bbc3b8;
+  --c-fg: #161a17;
+  --c-muted: #525c55;
+  --c-faint: #5c665f;
+  --c-accent: #1f6a5b;
+  --c-accent-soft: #d9eae3;
   --c-accent-fg: #ffffff;
-  --c-danger: #b8412c;
-  --c-danger-soft: #f7e6e1;
-  --c-good: #287b3c;
-  --c-good-soft: #e4f1e6;
-  --c-warn: #936315;
-  --c-warn-soft: #f8eed8;
+  --c-danger: #ad3a26;
+  --c-danger-soft: #f6e3dd;
+  --c-good: #25743a;
+  --c-good-soft: #dfeee1;
+  --c-warn: #855a0f;
+  --c-warn-soft: #f5ead0;
 
-  --c-board-a: #edd3a6;
-  --c-board-b: #dcbb87;
-  --c-board-edge: #b8934f;
-  --c-grid: rgb(72 47 18 / 0.55);
-  --c-star: rgb(58 36 12 / 0.85);
+  --c-board-a: #eccd98;
+  --c-board-b: #dcb67c;
+  --c-board-edge: #b08a4c;
+  /* 棋盘的侧面：木板有厚度，朝下的那一面背光 */
+  --c-board-side: #a17a40;
+  --c-grid: rgb(66 42 14 / 0.6);
+  --c-star: rgb(58 36 12 / 0.9);
+  /* 顺纹：几条极淡的深色线。它会从坐标字底下穿过，所以不透明度压得很低 */
+  --c-grain: rgb(120 78 30 / 0.09);
   /* 坐标字：对木纹两端与暗角最深处都 ≥4.5:1 */
-  --c-coord: #47331a;
+  --c-coord: #3f2b10;
 
   /*
    * 焦点环（棋盘上自绘的那枚）。它可能压在木纹两端或黑白棋子上，单色做不到
    * 通吃，所以是「主色环 + 反色晕」两圈：判据是两者之中至少一个有 3:1。
    */
-  --c-focus-ring: #215349;
+  --c-focus-ring: #1d4f44;
   --c-focus-halo: #ffffff;
 
-  --c-stone-black-a: #5c5c63;
+  --c-stone-black-a: #54555c;
   --c-stone-black-b: #0b0b0d;
   --c-stone-white-a: #ffffff;
-  --c-stone-white-b: #d5cfc4;
+  --c-stone-white-b: #d3cdc0;
 
-  --shadow-panel: 0 1px 2px rgb(28 25 23 / 0.06), 0 8px 24px -12px rgb(28 25 23 / 0.14);
+  /* 遮罩：只压暗、不模糊——终局弹窗停靠在棋盘旁边，就是为了让人还看得清那五颗子 */
+  --c-scrim: rgb(22 26 23 / 0.28);
+
+  /* 面板几乎不靠阴影分层（靠底色与细线），这一档只是一道贴地的接触影 */
+  --shadow-panel: 0 1px 2px rgb(22 26 23 / 0.06);
   /* 浮层比面板高一档：它压在整页之上，需要把下面的内容推开 */
-  --shadow-overlay: 0 2px 4px rgb(28 25 23 / 0.08), 0 24px 48px -16px rgb(28 25 23 / 0.28);
+  --shadow-overlay: 0 2px 4px rgb(22 26 23 / 0.08), 0 24px 48px -16px rgb(22 26 23 / 0.3);
+  /*
+   * 棋盘的影子不是第三档「层级」，是器物本身的一部分：顶沿一线受光、
+   * 底下露出 3px 的侧面、再落一片影子在桌面上。全用 box-shadow 画，不占布局。
+   */
+  --shadow-board:
+    inset 0 1px 0 rgb(255 255 255 / 0.4), 0 3px 0 var(--c-board-side), 0 4px 0 rgb(60 40 14 / 0.3),
+    0 16px 24px -12px rgb(46 34 14 / 0.4);
 
   /*
    * 动效令牌。
@@ -103,51 +135,68 @@
    * 所以只把它收进令牌，一个数值都没动。
    */
   --dur-banner: 140ms;
+  --dur-mark: 140ms;
   --dur-panel: 160ms;
   --dur-stone: 180ms;
   --dur-pulse: 260ms;
+  --dur-win: 420ms;
   --ease-entrance: cubic-bezier(0, 0, 0.2, 1);
+  /* 落定：略微过冲再回来，只给「一个实物落到位」的那几个动效（棋子、标记） */
+  --ease-settle: cubic-bezier(0.2, 0.9, 0.3, 1.25);
 }
 
 .dark {
   color-scheme: dark;
 
-  --c-bg: #0f1115;
-  --c-surface: #171a20;
-  --c-surface-2: #1f232b;
-  --c-border: #2a2f39;
-  --c-border-strong: #3b424f;
-  --c-fg: #ece8e3;
-  --c-muted: #9aa0aa;
-  --c-faint: #848a95;
-  --c-accent: #52b39c;
-  --c-accent-soft: #17332d;
-  --c-accent-fg: #07211b;
-  --c-danger: #e2725b;
-  --c-danger-soft: #35211d;
-  --c-good: #5fbf76;
-  --c-good-soft: #16301d;
-  --c-warn: #d9a441;
-  --c-warn-soft: #33291a;
+  --c-bg: #0e1211;
+  --c-surface: #151a18;
+  --c-surface-2: #1d2421;
+  --c-raised: #303a35;
+  --c-border: #28312d;
+  --c-border-strong: #3a4640;
+  --c-fg: #e8ebe6;
+  --c-muted: #98a39c;
+  --c-faint: #8b9690;
+  --c-accent: #58b9a1;
+  --c-accent-soft: #15332c;
+  --c-accent-fg: #06211b;
+  --c-danger: #e5775f;
+  --c-danger-soft: #36211c;
+  --c-good: #63c27a;
+  --c-good-soft: #16311e;
+  --c-warn: #dba843;
+  --c-warn-soft: #342a19;
 
-  --c-board-a: #3b3129;
-  --c-board-b: #2a231d;
-  --c-board-edge: #4d4034;
-  --c-grid: rgb(255 226 178 / 0.3);
-  --c-star: rgb(255 226 178 / 0.6);
-  --c-coord: #ac9b7e;
+  /*
+   * 深色主题的棋盘是**灯下的胡桃木**，不是近黑的木头。原先是 #3b3129 → #2a231d：
+   * 黑子边缘对盘面只有约 1.0:1，全靠高光认子。中明度的木色下黑子 3.25:1、白子 6.27:1，
+   * 两色都立得住；「木色是唯一的暖色」在深色里也成立。
+   */
+  --c-board-a: #7a5a3a;
+  --c-board-b: #5d4329;
+  --c-board-edge: #8a6842;
+  --c-board-side: #3b2a18;
+  --c-grid: rgb(24 14 4 / 0.62);
+  --c-star: rgb(20 12 4 / 0.88);
+  --c-grain: rgb(20 10 2 / 0.12);
+  --c-coord: #f6e8cf;
 
-  --c-focus-ring: #52b39c;
+  --c-focus-ring: #7fe0c6;
   --c-focus-halo: #0b0b0d;
 
-  --c-stone-black-a: #4a4a52;
+  --c-stone-black-a: #4d4e55;
   --c-stone-black-b: #050506;
   --c-stone-white-a: #ffffff;
-  --c-stone-white-b: #bdb7ad;
+  --c-stone-white-b: #c4beb2;
 
-  --shadow-panel: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -14px rgb(0 0 0 / 0.7);
+  --c-scrim: rgb(0 0 0 / 0.42);
+
+  --shadow-panel: 0 1px 2px rgb(0 0 0 / 0.4);
   /* 深色下阴影本来就看不出来，靠描边与更深的底色分层；这里只把范围放大一点 */
   --shadow-overlay: 0 2px 6px rgb(0 0 0 / 0.5), 0 24px 56px -16px rgb(0 0 0 / 0.8);
+  --shadow-board:
+    inset 0 1px 0 rgb(255 236 200 / 0.16), 0 3px 0 var(--c-board-side), 0 4px 0 rgb(0 0 0 / 0.5),
+    0 18px 28px -12px rgb(0 0 0 / 0.75);
 }
 
 @theme inline {
@@ -167,14 +216,18 @@
   --text-micro: 0.6875rem;
   --text-micro--line-height: 1rem;
 
+  /*
+   * 只有一个字族。坐标、手数、评分用的也是它，再加 `tabular-nums` 对齐——
+   * 这里原先另有一个等宽族专给数字用，棋谱读起来像日志（第二轮改版去掉）。
+   */
   --font-sans:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', 'Noto Sans SC', sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --color-bg: var(--c-bg);
   --color-surface: var(--c-surface);
   --color-surface-2: var(--c-surface-2);
+  --color-raised: var(--c-raised);
   --color-border: var(--c-border);
   --color-border-strong: var(--c-border-strong);
   --color-fg: var(--c-fg);
@@ -193,6 +246,7 @@
   --color-board-a: var(--c-board-a);
   --color-board-b: var(--c-board-b);
   --color-board-edge: var(--c-board-edge);
+  --color-scrim: var(--c-scrim);
   --color-grid: var(--c-grid);
   --color-star: var(--c-star);
   --color-stone-black-a: var(--c-stone-black-a);
@@ -202,6 +256,7 @@
 
   --shadow-panel: var(--shadow-panel);
   --shadow-overlay: var(--shadow-overlay);
+  --shadow-board: var(--shadow-board);
 }
 
 @layer base {
@@ -243,17 +298,47 @@
   }
 }
 
+/* ── 棋盘上的字 ─────────────────────────────────────────────────
+   SVG 里 `font-size` 的 px 就是用户单位（1 单位 = 一格 = 棋盘宽 / 16），所以字会跟着棋盘
+   一起放大：0.52 格在 340px 的棋盘上是 11px，到 729px 的棋盘上就成了 24px——
+   坐标成了盘面上最响的东西，压过星位与棋子。
+
+   按棋盘尺寸分三档往下收。最小那档不动（320px 的棋盘上 10.4px，`DESIGN_SYSTEM` §8.2
+   的下限是 10px）；每一档的起点都落在 14px 上下，全程不低于 11px。
+   查询的是 `BoardStage` 那个 `container-type: size` 的容器，**宽高都要够**——
+   棋盘边长是两者里小的那个，只看宽度的话「很宽但很矮」的窗口会被误判成大棋盘。 */
+.board-coord {
+  font-size: 0.52px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+@container (min-width: 480px) and (min-height: 480px) {
+  .board-coord {
+    font-size: 0.44px;
+  }
+}
+
+@container (min-width: 620px) and (min-height: 620px) {
+  .board-coord {
+    font-size: 0.37px;
+  }
+}
+
 /* ── 动效 ────────────────────────────────────────────────────────
    只在「变化发生的那一刻」播：落下的那颗子、最后一手的环、弹窗、反馈条。
    降级统一由下面的媒体查询负责（JS 不判 matchMedia，理由见 lib/motion.ts）。 */
 
+/*
+ * 落子：从略大处落定，不是「从 1.5 倍缩下来」。原先的 1.5 倍在桌面档 729px 的棋盘上
+ * 是一颗 60px 的子闪一下，像弹出来的贴纸；1.14 倍加一点过冲，读起来是一颗子放到了盘上。
+ */
 @keyframes motion-stone-drop {
   0% {
-    transform: scale(1.5);
+    transform: scale(1.14);
     opacity: 0;
   }
-  60% {
-    transform: scale(0.96);
+  45% {
     opacity: 1;
   }
   100% {
@@ -272,11 +357,42 @@
 
 @keyframes motion-panel-in {
   from {
-    transform: translateY(6px);
+    transform: translateY(8px) scale(0.985);
     opacity: 0;
   }
   to {
     transform: none;
+    opacity: 1;
+  }
+}
+
+/* 胜利连线：从第一子画到第五子。线上带 `pathLength="1"`，偏移量才与线长无关 */
+@keyframes motion-win-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* 胜利环与棋盘标记：一个个点出来 */
+@keyframes motion-pop-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes motion-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
     opacity: 1;
   }
 }
@@ -294,9 +410,33 @@
 
 /* SVG 元素上的 transform 以自身为中心，scale 才是「从中心长出来」 */
 .motion-stone-drop {
-  animation: motion-stone-drop var(--dur-stone) var(--ease-entrance);
+  animation: motion-stone-drop var(--dur-stone) var(--ease-settle);
   transform-box: fill-box;
   transform-origin: center;
+}
+
+/*
+ * `stroke-dasharray` 写在类上而不是元素上：减少动态时动画被关掉，
+ * 偏移量回到初始值 0，一整段虚线正好等于整条线——连线完整显示，不会消失。
+ */
+.motion-win-line {
+  stroke-dasharray: 1;
+  animation: motion-win-line var(--dur-win) var(--ease-entrance) both;
+}
+
+/*
+ * `both`：环与标记带着延时依次出现（延时由调用方写在 `animation-delay` 上），
+ * 轮到之前必须是起始帧的样子，否则会先整个亮一下再重播。
+ */
+.motion-win-ring,
+.motion-mark-in {
+  animation: motion-pop-in var(--dur-mark) var(--ease-settle) both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.motion-scrim-in {
+  animation: motion-fade-in var(--dur-panel) var(--ease-entrance);
 }
 
 .motion-last-move-pulse {
@@ -321,6 +461,10 @@
   .motion-last-move-pulse,
   .motion-panel-in,
   .motion-banner-in,
+  .motion-win-line,
+  .motion-win-ring,
+  .motion-mark-in,
+  .motion-scrim-in,
   /*
    * Tailwind 的 `animate-spin` 不在这份自定义名单里，而「AI 思考中」那颗
    * 转圈正是它（`StatusPill`）——一个无限循环、用户关不掉的动画。
