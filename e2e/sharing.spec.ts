@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { BLACK, type Point } from '../src/core/types'
 import { DB_NAME, RECORDS_STORE } from '../src/persist/schema'
 import { seedGameRecords } from './helpers/seed'
-import { createGameShare } from '../src/sharing/link'
+import { createGameShare, createPositionShare } from '../src/sharing/link'
+import { applyEdit, createPosition } from '../src/core/position'
 
 const MOVES: readonly Point[] = [
   { x: 3, y: 7 }, { x: 3, y: 9 },
@@ -426,4 +427,21 @@ test('分享：本地存档是一局已结束的棋时，打开链接同样不�
       (await indexedDB.databases()).some((database) => database.name === 'gomoku-lab'),
     ),
   ).toBe(false)
+})
+
+// 标题是分享者写的任意文字：80 个不带断点的字符也要在 320 宽里换行，jsdom 量不到。
+test('分享：320 宽下超长标题换行，不撑破布局也不被裁掉', async ({ page }) => {
+  const share = createPositionShare(applyEdit(createPosition(), { x: 7, y: 7 }, 'black'), 'W'.repeat(80), null)
+  expect(share.ok).toBe(true)
+  if (!share.ok) return
+
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto(`/#share=${share.token}`)
+  const title = page.getByTestId('share-title')
+  await expect(title).toBeVisible()
+
+  expect(await title.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0)
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+  ).toBeLessThanOrEqual(0)
 })

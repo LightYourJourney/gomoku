@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { BLACK, type Point } from '../../core/types'
+import { BLACK, WHITE, type Point } from '../../core/types'
 import { applyEdit, createPosition } from '../../core/position'
 import { memoryGameRecords } from '../../persist/gameRecords'
 import { memoryPositions } from '../../persist/positions'
@@ -186,5 +186,82 @@ describe('SharePreview —— 保存结果的播报与焦点', () => {
     await waitFor(() => expect(screen.getByTestId('share-save-state')).toHaveTextContent('内存兜底'))
 
     expect(save).toBeDisabled()
+  })
+})
+
+describe('SharePreview —— 局面的标题与行棋方', () => {
+  function renderPosition(title: string | null, nextPlayer: typeof BLACK | typeof WHITE = BLACK) {
+    const position = { ...applyEdit(createPosition(), { x: 7, y: 7 }, 'black'), nextPlayer }
+    const result = createPositionShare(position, title, null)
+    if (!result.ok) throw new Error(result.message)
+    return render(
+      <SharePreview
+        token={result.token}
+        games={memoryGameRecords()}
+        positions={memoryPositions()}
+        now={() => 1}
+        onExit={vi.fn()}
+      />,
+    )
+  }
+
+  it('显示分享者写的标题', () => {
+    renderPosition('  中局的一手  ')
+
+    expect(screen.getByTestId('share-title').textContent).toBe('中局的一手')
+  })
+
+  it('没有标题（或全是空格）时不显示标题行', () => {
+    renderPosition('   ')
+
+    expect(screen.getByTestId('share-kind')).toHaveTextContent('自定义局面')
+    expect(screen.queryByTestId('share-title')).not.toBeInTheDocument()
+  })
+
+  it('标题是不可信输入：标签字样原样当文字显示', () => {
+    const title = '<img src=x onerror=alert(1)>'
+    const { container } = renderPosition(title)
+
+    expect(screen.getByTestId('share-title').textContent).toBe(title)
+    expect(container.querySelector('img')).toBeNull()
+  })
+
+  it.each([
+    [BLACK, '轮到黑棋'],
+    [WHITE, '轮到白棋'],
+  ])('说清轮到谁走（%s → %s）', (nextPlayer, text) => {
+    renderPosition(null, nextPlayer)
+
+    expect(screen.getByTestId('share-turn').textContent).toBe(text)
+  })
+
+  it('棋谱分享不出现标题与行棋方两行', () => {
+    render(
+      <SharePreview token={gameShare()} games={memoryGameRecords()} positions={memoryPositions()} now={() => 1} onExit={vi.fn()} />,
+    )
+
+    expect(screen.queryByTestId('share-title')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('share-turn')).not.toBeInTheDocument()
+  })
+})
+
+describe('SharePreview —— 局面查重', () => {
+  it('同一局面链接第二次保存提示已存在，局面库里只有一条', async () => {
+    const positions = memoryPositions()
+    const token = positionShare()
+    const renderOnce = () =>
+      render(
+        <SharePreview token={token} games={memoryGameRecords()} positions={positions} now={() => 1} onExit={vi.fn()} />,
+      )
+    const first = renderOnce()
+    fireEvent.click(screen.getByTestId('share-save'))
+    await waitFor(() => expect(screen.getByTestId('share-save-state')).toHaveTextContent('内存兜底'))
+    first.unmount()
+
+    renderOnce()
+    fireEvent.click(screen.getByTestId('share-save'))
+
+    await waitFor(() => expect(screen.getByTestId('share-save-state')).toHaveTextContent('已经在本地'))
+    expect((await positions.list()).records).toHaveLength(1)
   })
 })

@@ -202,6 +202,18 @@ export function SharePreview({ token, games, positions, now, onExit }: SharePrev
           <p data-testid="share-kind" className="text-sm font-medium text-fg">
             {decoded.kind === 'game' ? '单盘棋谱' : '自定义局面'}
           </p>
+          {/* 标题是分享者写的不可信输入：只当文本节点渲染。解码时已去首尾空格，空标题是 null。 */}
+          {positionShare !== null && positionShare.title !== null && (
+            <p data-testid="share-title" className="break-words text-sm text-fg">
+              {positionShare.title}
+            </p>
+          )}
+          {/* 棋谱分享是下完的棋，结局已写在下一行，没有「轮到谁」 */}
+          {position !== null && (
+            <p data-testid="share-turn" className="text-xs text-muted">
+              轮到{position.nextPlayer === 1 ? '黑棋' : '白棋'}
+            </p>
+          )}
           <p className="text-xs text-muted">
             {game !== null
               ? `${game.moves.length} 手 · ${endingLabel(game)}`
