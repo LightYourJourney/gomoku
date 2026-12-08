@@ -249,9 +249,10 @@ test('播放速度：切到快速后，按新间隔走完', async ({ page }) => 
   await page.getByRole('button', { name: '自动播放' }).click()
   await expect(page.getByRole('button', { name: '暂停' })).toBeVisible()
 
-  // 快速档 400ms/手：9 手 3.6 秒。给到 8 秒，比标准档（8.1 秒）短，
-  // 所以这条**能区分**两档——若速度没生效，标准档跑不完。
-  await expect(page.getByTestId('move-counter')).toHaveText('9 / 9', { timeout: 8_000 })
+  // 快速档 400ms × 9 手 = 3.6 秒；标准档 900ms × 9 手 = 8.1 秒。超时给 6 秒：快速档还有 2.4 秒余量；
+  // 超时从上面「暂停」断言之后才起算（比点击晚 d 秒），速度没生效时要 d ≥ 8.1 − 6 = 2.1 秒才会误过。
+  // （原先给 8 秒，只要 d ≥ 0.1 秒标准档就能过，分不出两档。）
+  await expect(page.getByTestId('move-counter')).toHaveText('9 / 9', { timeout: 6_000 })
   // 到尾自动停：按钮弹回「自动播放」
   await expect(page.getByRole('button', { name: '自动播放' })).toBeVisible()
 })

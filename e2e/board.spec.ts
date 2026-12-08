@@ -215,10 +215,29 @@ test.describe('移动端触控（任务书 §四）', () => {
     )
     expect(scrollable, '页面本身滚不动的话，这条用例证明不了任何事').toBe(true)
 
-    await page.mouse.move(195, 800)
-    await page.mouse.wheel(0, 400)
+    // 上面点「本地双人」时 Playwright 可能已经把页面滚过了，先归零，否则下面的断言恒真。
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
 
-    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+    const startX = 195
+    const startY = 800
+    const board = await page.getByTestId('board').boundingBox()
+    expect(board, '找不到棋盘').not.toBeNull()
+    expect(board!.y + board!.height, '起手点必须在棋盘下方').toBeLessThan(startY)
+
+    // 必须是真实的触摸序列（同 `mobile.spec.ts`）：滚轮不受 touch-action 约束，整页误锁也照样滚。
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: startX, y: startY }] })
+    for (let dy = 10; dy <= 200; dy += 10) {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: startX, y: startY - dy }],
+      })
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await cdp.detach()
+
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
   })
 })
 
