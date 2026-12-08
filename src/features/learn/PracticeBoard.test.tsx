@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Practice } from '../../learn/types'
+import { formatPoint } from '../../lib/coords'
 import { PracticeBoard } from './PracticeBoard'
 
 /** 黑棋四连横排，两端都能成五——故意留两个解，好验证「判定看棋谱不看坐标」。 */
@@ -151,6 +152,27 @@ describe('PracticeBoard —— 三级提示', () => {
       marks[0]!.getAttribute('data-testid'),
     )
     expect(hintButton()).toBeDisabled()
+  })
+
+  // 棋盘上的「解」标记是 `aria-hidden`，格子名里也没有它：读屏只能从提示文字里拿坐标。
+  it('第三级提示的文字里带解法点坐标（只给读屏），与棋盘上的标记是同一点', () => {
+    setup()
+
+    const hintButton = screen.getByTestId('ask-hint')
+    fireEvent.click(hintButton)
+    fireEvent.click(hintButton)
+    expect(screen.getByTestId('hint')).not.toHaveTextContent('解法点')
+    fireEvent.click(hintButton)
+
+    const [x, y] = screen
+      .getByTestId(/^board-mark-/)
+      .getAttribute('data-testid')!
+      .replace('board-mark-', '')
+      .split('-')
+      .map(Number)
+    const spoken = screen.getByText(`解法点：${formatPoint({ x: x!, y: y! })}。`)
+    expect(spoken).toHaveClass('sr-only')
+    expect(screen.getByTestId('hint')).toContainElement(spoken)
   })
 
   /*

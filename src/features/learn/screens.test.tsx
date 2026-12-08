@@ -10,7 +10,7 @@ import { useLearnStore } from '../../store/learnStore'
 import { PuzzleScreen } from '../puzzles/PuzzleScreen'
 import { LearnScreen } from './LearnScreen'
 import type { Page } from '../../lib/routes'
-import { useNavigationStore } from '../../store/navigationStore'
+import { createNavigationStore, useNavigationStore } from '../../store/navigationStore'
 /**
  * 「从顶栏进入这一页」（原来这里写的是 `view: '…'`）：先回到对战页再进，
  * 展开上次那节的规则（裁定 17）与真实点击走同一条路。
@@ -383,14 +383,22 @@ describe('LearnScreen —— 进度与推荐（Phase 04）', () => {
   })
 
   /*
-   * **这里刻意没有「推荐上次停留那一节」的用例。**
-   *
-   * 那条路在这层根本走不到：`lastVisited` 是一节有效的课时，`LearnScreen`
-   * 装载就会把那一节展开（见下面「存在上次停留的课程时，直接展开那一节」），
-   * 列表压根不渲染。`resolveNext` 因此不看 `lastVisited`——
-   * 这条判断连同一个「它是什么都不影响推荐」的用例，记在 `courseOutline.test.ts`。
-   * 写一条测不到的用例，等于给一个不存在的状态写断言。
+   * 点顶栏进来会展开上次那节；直达 / 刷新 `/learn` 则以地址为准看列表——这时 `lastVisited`
+   * 还是一节有效的课，推荐照样是「第一节没做完的」，不是上次那节。
    */
+  it('直达 /learn：看到列表而不展开上次那节，推荐仍是第一节没做完的', () => {
+    useLearnStore.setState({
+      progress: { ...EMPTY_PROGRESS, completedLessons: ['rules'], lastVisited: { kind: 'lesson', id: 'defense' } },
+    })
+    window.history.replaceState(null, '', '/learn')
+
+    const direct = createNavigationStore({ window, learn: useLearnStore, base: '/' })
+    expect(direct.getState().route).toEqual({ page: 'learn', lesson: null })
+    expect(useLearnStore.getState().progress.lastVisited).toEqual({ kind: 'lesson', id: 'defense' })
+
+    render(<LearnScreen />)
+    expect(screen.getByRole('button', { name: '继续学习：活二与眠二' })).toBeInTheDocument()
+  })
 
   it('八节全做完时给完成状态，不再推荐任何一节', () => {
     useLearnStore.setState({

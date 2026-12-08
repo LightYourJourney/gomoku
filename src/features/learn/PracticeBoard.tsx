@@ -5,6 +5,7 @@ import { FeedbackBanner } from '../../components/panels/FeedbackBanner'
 import { Panel } from '../../components/ui/Panel'
 import { Button } from '../../components/ui/Button'
 import { useFocusHandoff } from '../../components/ui/useFocusHandoff'
+import { formatPoint } from '../../lib/coords'
 import { cx } from '../../lib/cx'
 import { parseBoardLines } from '../../lib/board-lines'
 import { goalHint, HINT_LEVELS } from '../../learn/hints'
@@ -190,7 +191,7 @@ export function PracticeBoard({
    * **渲染期间调整，不放进 effect**：effect 里 setState 会多跑一轮渲染，
    * 而那一帧看到的还是上一题的结果。React 给「props 变了要调 state」这个场景
    * 的写法就是渲染期调整，本仓另有两处同样写法（`BattleScreen.tsx` 的
-   * seenStatus、`LearnScreen.tsx` 的 restored）。
+   * seenStatus、`StepView.tsx` 的 seenStep）。
    *
    * 两个调用点目前都靠外层换 `key` 强制重建组件，所以这段在生产路径上不会走到
    * （`LessonView.tsx` 用 `key={lesson.id}`、`PuzzleScreen.tsx` 用
@@ -309,6 +310,8 @@ export function PracticeBoard({
               className="text-xs leading-relaxed text-muted outline-none"
             >
               {hintText}
+              {/* 棋盘上的「解」标记读屏拿不到。放在这一段里：提示用满后焦点正落在它上面。 */}
+              {solutionMark !== null && <span className="sr-only">解法点：{formatPoint(solutionMark)}。</span>}
             </p>
             {/*
               条件是 `solution !== null`，**不是** `hintLevel >= HINT_LEVELS`。
