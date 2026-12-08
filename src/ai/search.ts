@@ -418,6 +418,43 @@ function bestGreedy(
   return { move: best, score: bestScore }
 }
 
+/** 叶子上最多顺着「只有一个成五点、必须堵」的强制应手往下走几步。 */
+const LEAF_FORCED_PLIES = 4
+
+/**
+ * 叶子取分。静态分不含「轮到谁走」，四的归属必须先算清，而且**两边要一样算**：
+ *
+ * - 轮走方有成五点：下一手就赢。
+ * - 对方有成五点：轮走方只能去堵。两个以上堵不过来，判负；只有一个就堵上再取分。
+ *
+ * 只做前一条会偏：己方在视界上做的四被算清了（对方必堵，四作废），对方最后一手做的四
+ * 却还按「一个没人管的冲四」计分。
+ */
+function settleLeaf(
+  board: Board,
+  player: Player,
+  ply: number,
+  ctx: SearchContext,
+  forcedLeft: number,
+): number {
+  const evaluator = ctx.evaluator
+  if (evaluator.hasFivePoint(player)) return WIN_SCORE - ply
+
+  const opponent = opponentOf(player)
+  if (forcedLeft <= 0 || !evaluator.hasFivePoint(opponent)) return evaluator.score(player)
+
+  const threats = evaluator.fivePoints(opponent)
+  if (threats.length !== 1) return -(WIN_SCORE - (ply + 1))
+
+  const index = threats[0]!
+  board[index] = player
+  evaluator.place(index, player)
+  const value = -settleLeaf(board, opponent, ply + 1, ctx, forcedLeft - 1)
+  evaluator.undo()
+  board[index] = 0
+  return value
+}
+
 /**
  * Negamax + alpha-beta + 置换表。
  *
@@ -441,9 +478,7 @@ function negamax(
   // depth <= 0 的叶子在本搜索内数学上不可能命中写表（每层必落 1 子且只写 depth >= 1 的节点），
   // 提前返回免去占搜索树绝大多数的必未命中查表。
   // 静态分不含「轮到谁走」：轮走方的冲四下一手就成五，光看分值可能还是负的，必须先判。
-  if (depth <= 0) {
-    return ctx.evaluator.hasFivePoint(player) ? WIN_SCORE - ply : ctx.evaluator.score(player)
-  }
+  if (depth <= 0) return settleLeaf(board, player, ply, ctx, LEAF_FORCED_PLIES)
 
   const cached = ctx.table?.probe(key, depth) ?? null
 

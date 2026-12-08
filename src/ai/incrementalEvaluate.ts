@@ -124,6 +124,8 @@ export interface IncrementalEvaluator {
   score(player: Player): number
   /** `player` 有没有成五点（轮到该方走时下一手就赢）。读计数器，不扫盘。 */
   hasFivePoint(player: Player): boolean
+  /** `player` 的全部成五点（格子下标，去重）。只扫带标记的线段；没有成五点时不扫。 */
+  fivePoints(player: Player): number[]
   /** 落一子并更新受影响的线段。只接受空点。 */
   place(index: number, player: Player): void
   /** 撤销最近一次 `place()`，恢复它之前的全部分数。 */
@@ -202,6 +204,31 @@ export function createIncrementalEvaluator(source: Board): IncrementalEvaluator 
 
     hasFivePoint(player: Player): boolean {
       return (player === BLACK ? fiveBlack : fiveWhite) > 0
+    },
+
+    fivePoints(player: Player): number[] {
+      const found: number[] = []
+      if ((player === BLACK ? fiveBlack : fiveWhite) === 0) return found
+      const bit = player === BLACK ? 1 : 2
+      for (let lineId = 0; lineId < lineCount; lineId++) {
+        if ((lineFlags[lineId]! & bit) === 0) continue
+        const line = EVALUATION_LINES[lineId]!
+        for (let from = 0; from + WIN_LENGTH <= line.length; from++) {
+          let own = 0
+          let gap = -1
+          let gaps = 0
+          for (let k = from; k < from + WIN_LENGTH; k++) {
+            const cell = board[line[k]!]
+            if (cell === player) own++
+            else if (cell === 0) {
+              gaps++
+              gap = line[k]!
+            }
+          }
+          if (own === WIN_LENGTH - 1 && gaps === 1 && !found.includes(gap)) found.push(gap)
+        }
+      }
+      return found
     },
 
     place(index: number, player: Player): void {
