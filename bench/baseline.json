@@ -9,6 +9,7 @@
       "budgetMs": 250,
       "depth": 1,
       "nodes": 12,
+      "reason": "search",
       "gated": true
     },
     {
@@ -17,6 +18,7 @@
       "budgetMs": 250,
       "depth": 1,
       "nodes": 12,
+      "reason": "search",
       "gated": true
     },
     {
@@ -25,6 +27,7 @@
       "budgetMs": 250,
       "depth": 0,
       "nodes": 0,
+      "reason": "win",
       "gated": true
     },
     {
@@ -33,6 +36,7 @@
       "budgetMs": 250,
       "depth": 1,
       "nodes": 12,
+      "reason": "search",
       "gated": true
     },
     {
@@ -41,6 +45,7 @@
       "budgetMs": 250,
       "depth": 1,
       "nodes": 12,
+      "reason": "search",
       "gated": true
     },
     {
@@ -49,6 +54,7 @@
       "budgetMs": 500,
       "depth": 2,
       "nodes": 59,
+      "reason": "search",
       "gated": true
     },
     {
@@ -57,6 +63,7 @@
       "budgetMs": 500,
       "depth": 2,
       "nodes": 68,
+      "reason": "search",
       "gated": true
     },
     {
@@ -65,6 +72,7 @@
       "budgetMs": 500,
       "depth": 0,
       "nodes": 0,
+      "reason": "win",
       "gated": true
     },
     {
@@ -73,6 +81,7 @@
       "budgetMs": 500,
       "depth": 2,
       "nodes": 71,
+      "reason": "search",
       "gated": true
     },
     {
@@ -81,6 +90,7 @@
       "budgetMs": 500,
       "depth": 2,
       "nodes": 46,
+      "reason": "search",
       "gated": true
     },
     {
@@ -89,6 +99,7 @@
       "budgetMs": 1000,
       "depth": 4,
       "nodes": 746,
+      "reason": "search",
       "gated": true
     },
     {
@@ -97,6 +108,7 @@
       "budgetMs": 1000,
       "depth": 4,
       "nodes": 596,
+      "reason": "search",
       "gated": true
     },
     {
@@ -105,6 +117,7 @@
       "budgetMs": 1000,
       "depth": 0,
       "nodes": 0,
+      "reason": "win",
       "gated": true
     },
     {
@@ -113,6 +126,7 @@
       "budgetMs": 1000,
       "depth": 4,
       "nodes": 864,
+      "reason": "search",
       "gated": true
     },
     {
@@ -121,6 +135,7 @@
       "budgetMs": 1000,
       "depth": 4,
       "nodes": 265,
+      "reason": "search",
       "gated": true
     },
     {
@@ -145,6 +160,7 @@
       "budgetMs": 1600,
       "depth": 0,
       "nodes": 0,
+      "reason": "win",
       "gated": true
     },
     {
@@ -161,6 +177,7 @@
       "budgetMs": 1600,
       "depth": 6,
       "nodes": 808,
+      "reason": "search",
       "gated": true
     },
     {
@@ -185,6 +202,7 @@
       "budgetMs": 2600,
       "depth": 0,
       "nodes": 0,
+      "reason": "win",
       "gated": true
     },
     {
@@ -201,6 +219,7 @@
       "budgetMs": 2600,
       "depth": 8,
       "nodes": 1738,
+      "reason": "search",
       "gated": true
     }
   ],

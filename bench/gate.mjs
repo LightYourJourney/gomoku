@@ -8,7 +8,8 @@
  *
  * 所以判据分两半：
  *   1. `search` 里**余量充足**的行（基线耗时 ≤ 预算 × maxBudgetRatio，即 ≥5 倍余量）：
- *      断言 depth/nodes 与基线**完全相等**。跑成 timeout 是**响亮地红**——不是静默跳过。
+ *      断言 depth/nodes/reason 与基线**完全相等**。跑成 timeout 是**响亮地红**——不是静默跳过。
+ *      （reason 也要比：同样的深度与节点数，「直接成五」变成「只能堵」是走法判断变了。）
  *      余量不足（耗时占比超过 `maxBudgetRatio`）的行**跳过**，但逐行打印为什么跳过。
  *   2. **与机器速度无关的不变量**（棋型判定、VCT 结果、调用次数）：成本为零，一律断言。
  *
@@ -19,6 +20,9 @@
  *
  * **基线本身也要校验**（`assertBaselineShape`）：基线丢一个字段就会让对应判据
  * 跑 0 次却照样印 ✓——那正是这道闸门要防的形态，不能让它自己踩。
+ *
+ * 基线没有生成脚本：从一次 `yarn bench` 的产物（`bench/last-run.json`，留档到 `bench/runs/`）手工抄进
+ * `bench/baseline.json`；断言行要连 `reason` 一起抄，漏了下面的形状校验会直接停。
  *
  * 用法：`node bench/gate.mjs [--current <产物路径>]`
  */
@@ -50,6 +54,10 @@ function assertBaselineShape(baseline) {
     if (typeof r?.budgetMs !== 'number') bad.push(`${where}：budgetMs 不是数字`)
     if (typeof r?.depth !== 'number' || typeof r?.nodes !== 'number') {
       bad.push(`${where}：depth/nodes 不是数字`)
+    }
+    // 断言行要钉住 reason；timeout 行不可能是「搜完了」的基线。
+    if (r?.gated === true && (typeof r.reason !== 'string' || r.reason === '' || r.reason === 'timeout')) {
+      bad.push(`${where}：断言行的 reason 缺失或是 timeout（实际 ${JSON.stringify(r.reason)}）`)
     }
   }
   /*
@@ -114,10 +122,10 @@ for (const [k, b] of baseRows) {
     )
     continue
   }
-  if (c.depth !== b.depth || c.nodes !== b.nodes) {
+  if (c.depth !== b.depth || c.nodes !== b.nodes || c.reason !== b.reason) {
     failures.push(
       `${k}：\n` +
-        `      基线 depth=${b.depth} nodes=${b.nodes}\n` +
+        `      基线 depth=${b.depth} nodes=${b.nodes} reason=${b.reason}\n` +
         `      本次 depth=${c.depth} nodes=${c.nodes}（reason=${c.reason}，耗时 ${c.elapsedMs}ms / 预算 ${b.budgetMs}ms）`,
     )
     continue
