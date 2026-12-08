@@ -569,6 +569,49 @@ describe('数据管理面板 · 导入', () => {
     expect((await positions.list()).records[0]!.title).toBe('天元')
   })
 
+  const TENGEN = {
+    title: '天元',
+    cells: Array(225).fill(0).map((_, i) => (i === 112 ? BLACK : 0)),
+    nextPlayer: WHITE,
+    provenance: null,
+  }
+
+  it('库里已有同一局面：预览就记作重复，不说可导入；结果一致', async () => {
+    const positions = memoryPositions()
+    await positions.save(TENGEN, null, () => 1)
+    // 文件内彼此重复的那一个同样算重复（与棋谱同一口径）
+    const other = { ...TENGEN, nextPlayer: BLACK }
+    const backup = toBackupFile({ games: [], positions: [TENGEN, other, other] })
+    render(
+      <DataManagementPanel positions={positions} storage={memoryGameRecords()} services={services()} onImported={vi.fn()} degraded={false} />,
+    )
+
+    fireEvent.change(screen.getByTestId('import-file'), { target: { files: [fileOf(backup)] } })
+    await screen.findByRole('heading', { name: '导入预览' })
+    expect(screen.getByTestId('import-preview')).toHaveTextContent('自定义局面 3 个：可导入 1 个，重复 2 个，无效 0 个')
+    fireEvent.click(screen.getByRole('button', { name: '确认导入' }))
+
+    expect(await screen.findByTestId('import-result')).toHaveTextContent('自定义局面：导入 1 个，跳过重复 2 个')
+  })
+
+  it('局面段全部无效：不说「文件中没有自定义局面」，结果里报无效数', async () => {
+    const backup = toBackupFile({
+      games: [record()],
+      positions: [{ ...TENGEN, cells: [0, 1] }],
+    })
+    render(
+      <DataManagementPanel positions={memoryPositions()} storage={memoryGameRecords()} services={services()} onImported={vi.fn()} degraded={false} />,
+    )
+
+    fireEvent.change(screen.getByTestId('import-file'), { target: { files: [fileOf(backup)] } })
+    await screen.findByRole('heading', { name: '导入预览' })
+    expect(screen.queryByText('文件中没有自定义局面。')).not.toBeInTheDocument()
+    expect(screen.getByText('自定义局面全部无效，已跳过。')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: '确认导入' }))
+
+    expect(await screen.findByTestId('import-result')).toHaveTextContent('自定义局面：导入 0 个，跳过重复 0 个，无效 1 个')
+  })
+
   it('明说完整备份包含自定义局面', () => {
     render(
       <DataManagementPanel positions={memoryPositions()} storage={memoryGameRecords()} services={services()} onImported={vi.fn()} degraded={false} />,

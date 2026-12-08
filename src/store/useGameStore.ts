@@ -1,11 +1,11 @@
 import { createBrowserAiEngine } from '../ai/browserEngine'
-import { resignerOf, type GameState } from '../core/game'
+import type { GameState } from '../core/game'
 import type { Difficulty } from '../ai/types'
 import type { GameMode, Player } from '../core/types'
 import { indexedDbGameRecords, saveGameReplacing } from '../persist/gameRecords'
 import { recordContentKey } from '../persist/recordIdentity'
 import { loadSessionResult, saveSession } from '../persist/storage'
-import { createGameStore, type BranchOrigin } from './gameStore'
+import { createGameStore, sessionInputOf, type BranchOrigin } from './gameStore'
 
 /**
  * 应用唯一的 AI 引擎实例。
@@ -37,8 +37,12 @@ export const useGameStore = createGameStore(appEngine, {
   findSavedGame: async (input) => {
     const { records, degraded } = await indexedDbGameRecords.list()
     if (degraded) return null
+    // 这一处比对不看难度：终局后改难度照样会自动存档，刷新后拿新难度查就对不上，
+    // 界面会谎称「这局不在棋谱库」。代价是同手顺的另一档也算已存。入库去重仍按含难度的身份。
     const key = recordContentKey(input)
-    return records.some((record) => recordContentKey(record) === key)
+    return records.some(
+      (record) => recordContentKey({ ...record, difficulty: input.difficulty }) === key,
+    )
   },
 })
 
@@ -88,15 +92,7 @@ function persistSession(state: SessionSnapshot): void {
   lastSaved = snapshotOf(state)
 
   // 写失败必须能被看见：存储满/被禁用时不提示，用户会以为刷新后还在。
-  const saved = saveSession({
-    moves: game.moves,
-    firstPlayer: game.firstPlayer,
-    mode,
-    humanColor,
-    difficulty,
-    resignedBy: resignerOf(game),
-    branch,
-  })
+  const saved = saveSession(sessionInputOf(state))
   useGameStore.getState().setSessionSaveFailed(!saved)
 }
 

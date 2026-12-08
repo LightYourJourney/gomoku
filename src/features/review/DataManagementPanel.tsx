@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { PersistedSession } from '../../persist/storage'
 import {
+  positionContentKey,
   positionFromSaved,
   type PositionStorage,
   type SavedPosition,
@@ -84,6 +85,7 @@ type Preview =
       readonly positions: readonly BackupPosition[]
       readonly positionErrors: readonly BackupPositionError[]
       readonly duplicates: number
+      readonly positionDuplicates: number
       readonly warnings: readonly ImportIssue[]
     }
 
@@ -211,6 +213,15 @@ export function DataManagementPanel({
           if (keys.has(key)) duplicates += 1
           else keys.add(key)
         }
+        // 局面与棋谱同一口径：库里已有的、文件内彼此重复的都算重复。
+        const positionKeys = new Set((await positions.list()).records.map(positionContentKey))
+        if (seq !== previewSeqRef.current) return
+        let positionDuplicates = 0
+        for (const position of parsed.positions) {
+          const key = positionContentKey(position)
+          if (positionKeys.has(key)) positionDuplicates += 1
+          else positionKeys.add(key)
+        }
         setPending({
           kind: 'backup',
           formatVersion: parsed.formatVersion,
@@ -222,6 +233,7 @@ export function DataManagementPanel({
           positions: parsed.positions,
           positionErrors: parsed.positionErrors,
           duplicates,
+          positionDuplicates,
           warnings: parsed.warnings,
         })
         setWithProgress(parsed.progress !== null)
@@ -254,6 +266,7 @@ export function DataManagementPanel({
             preferences: pending.preferences,
             session: pending.session,
             positions: pending.positions,
+            positionsInvalid: pending.positionErrors.length,
             include: {
               progress: withProgress,
               preferences: withPreferences,
@@ -539,9 +552,13 @@ export function DataManagementPanel({
             {outcome.session !== 'absent' && (
               <p>当前对局会话：{outcome.session === 'restored' ? '已恢复' : sectionLabel(outcome.session, '恢复')}</p>
             )}
-            {(outcome.positionsImported > 0 || outcome.positionsDuplicates > 0 || outcome.positionsFailed > 0) && (
+            {(outcome.positionsImported > 0 ||
+              outcome.positionsDuplicates > 0 ||
+              outcome.positionsFailed > 0 ||
+              outcome.positionsInvalid > 0) && (
               <p>
                 自定义局面：导入 {outcome.positionsImported} 个，跳过重复 {outcome.positionsDuplicates} 个
+                {outcome.positionsInvalid > 0 ? `，无效 ${outcome.positionsInvalid} 个` : ''}
                 {outcome.positionsFailed > 0 ? `，失败 ${outcome.positionsFailed} 个` : ''}
                 {outcome.positionsMemory > 0 ? `，其中 ${outcome.positionsMemory} 个仅本次会话可用` : ''}
               </p>
@@ -612,7 +629,8 @@ export function DataManagementPanel({
                 </p>
                 <p>
                   自定义局面 {pending.positions.length + pending.positionErrors.length} 个：可导入{' '}
-                  {pending.positions.length} 个，无效 {pending.positionErrors.length} 个。
+                  {pending.positions.length - pending.positionDuplicates} 个，重复 {pending.positionDuplicates}{' '}
+                  个，无效 {pending.positionErrors.length} 个。
                 </p>
                 {pending.positionErrors.slice(0, 3).map((entry) => (
                   <p key={entry.index} className="text-warn">
@@ -676,6 +694,8 @@ export function DataManagementPanel({
                     label="导入自定义局面"
                     description="按盘面/下一手/已知手顺去重，不删除现有局面"
                   />
+                ) : pending.positionErrors.length > 0 ? (
+                  <p className="text-xs text-danger">自定义局面全部无效，已跳过。</p>
                 ) : (
                   <p className="text-xs text-faint">文件中没有自定义局面。</p>
                 )}

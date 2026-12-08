@@ -212,7 +212,9 @@ export function createLearnStore(storage: ProgressStorage): UseBoundStore<StoreA
       adoptProgress(progress, shouldPersist = true) {
         pendingPersist = false
         set({ progress, loaded: true })
+        // 不用再写 = 调用方已经严格写成功了，之前那次失败随之作废。
         if (shouldPersist) persist(progress)
+        else set({ persistState: 'idle' })
       },
 
       flush,

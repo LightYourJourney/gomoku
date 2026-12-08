@@ -11,6 +11,8 @@ import { GameLibrary } from './GameLibrary'
 import { CURRENT_STEP_RADIUS, PLAIN_STEP_RADIUS, ReplayBoard } from './ReplayBoard'
 import { ReviewScreen } from './ReviewScreen'
 import { useNavigationStore } from '../../store/navigationStore'
+import { bootstrapStore, useGameStore } from '../../store/useGameStore'
+import { memoryPositions } from '../../persist/positions'
 
 type ReplayRecord = Omit<GameRecord, 'seq' | 'schemaVersion'>
 
@@ -561,6 +563,25 @@ describe('ReviewScreen 三段流转', () => {
     await waitFor(() =>
       expect(screen.queryByTestId('branch-dialog')).not.toBeInTheDocument(),
     )
+  })
+
+  it('分支弹窗开着时后退再前进：弹窗不复活', async () => {
+    const storage = memoryGameRecords()
+    const { record } = await storage.put(threeMoveRecord())
+    render(<ReviewScreen storage={storage} engine={idleEngine()} onStartBranch={vi.fn()} />)
+    fireEvent.click((await screen.findAllByTestId(/^record-/))[0]!)
+    fireEvent.change(screen.getByLabelText('回放手数'), { target: { value: '3' } })
+    fireEvent.click(screen.getByRole('button', { name: '从这里继续对弈' }))
+    expect(await screen.findByTestId('branch-dialog')).toHaveTextContent('3 / 3 手')
+
+    // 浏览器后退 / 前进落到应用里就是地址变化
+    const { navigate } = useNavigationStore.getState()
+    act(() => navigate({ page: 'review', sub: null }))
+    await screen.findAllByTestId(/^record-/)
+    act(() => navigate({ page: 'review', sub: { kind: 'record', seq: record.seq } }))
+
+    expect(await screen.findByTestId('move-counter')).toHaveTextContent('0 / 3')
+    expect(screen.queryByTestId('branch-dialog')).not.toBeInTheDocument()
   })
 
   it('分析面板标注引擎档位、预算与版本（结论的出处）', async () => {
@@ -1120,6 +1141,42 @@ function idleEngine(): AiEngine {
     dispose() {},
   }
 }
+
+describe('ReviewScreen 的完整备份取当前对局', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    useGameStore.getState().newGame({ mode: 'pvp' })
+    localStorage.clear()
+  })
+
+  it('自动存档写不进之后继续下棋再备份：文件里是现在的局面', async () => {
+    const blobs: Blob[] = []
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: (blob: Blob) => {
+        blobs.push(blob)
+        return 'blob:test'
+      },
+    })
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: () => {} })
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+
+    useGameStore.getState().newGame({ mode: 'pvp' })
+    bootstrapStore()
+    useGameStore.getState().playHuman({ x: 7, y: 7 })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError')
+    })
+    useGameStore.getState().playHuman({ x: 8, y: 8 })
+
+    render(<ReviewScreen storage={memoryGameRecords()} engine={idleEngine()} positions={memoryPositions()} />)
+    fireEvent.click(await screen.findByRole('button', { name: '完整备份' }))
+
+    await waitFor(() => expect(blobs).toHaveLength(1))
+    const file = JSON.parse(await blobs[0]!.text()) as { session: { moves: unknown[] } }
+    expect(file.session.moves).toEqual([{ x: 7, y: 7 }, { x: 8, y: 8 }])
+  })
+})
 
 describe('ReviewScreen 离开页面时停掉后台工作', () => {
   it('卸载后分析被停止——不再占着只读 Worker、挡住之后的提示', async () => {

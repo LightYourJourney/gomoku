@@ -34,6 +34,7 @@ function backup(overrides: Partial<Extract<RestorePlan, { kind: 'backup' }>> = {
     preferences: { theme: 'dark', showCoords: true, soundEnabled: false },
     session: null,
     positions: [position(0), position(1)],
+    positionsInvalid: 0,
     include: { progress: true, preferences: true, session: true, positions: true },
     ...overrides,
   }
@@ -112,6 +113,7 @@ describe('restoreImport —— 各段独立成败', () => {
         imported: 1, duplicates: 0, invalid: 0, persisted: false, storage: 'memory',
         progress: 'merged', preferences: 'restored', session: 'restored',
         positionsImported: 2, positionsDuplicates: 0, positionsFailed: 0, positionsMemory: 2,
+        positionsInvalid: 0,
       },
     })
   })
@@ -141,8 +143,11 @@ describe('restoreImport —— 各段独立成败', () => {
     expect(result).toMatchObject({ ok: true, outcome: { progress: 'failed', preferences: 'failed', positionsImported: 2 } })
   })
 
-  it('无效棋谱条数原样带进结果', async () => {
-    expect(await restoreImport(backup({ invalid: 3 }), deps())).toMatchObject({ ok: true, outcome: { invalid: 3 } })
+  it('无效棋谱与无效局面的条数原样带进结果', async () => {
+    expect(await restoreImport(backup({ invalid: 3, positionsInvalid: 2 }), deps())).toMatchObject({
+      ok: true,
+      outcome: { invalid: 3, positionsInvalid: 2 },
+    })
   })
 })
 

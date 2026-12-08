@@ -182,6 +182,20 @@ describe('完成与通关', () => {
     await state().flush()
   })
 
+  it('写失败之后导入合并已严格写成功：「没能保存」随之撤掉', async () => {
+    state().bootstrap()
+    await tick()
+    storage.setFailSave(true)
+    state().completeLesson('rules')
+    await state().flush()
+    expect(state().persistState).toBe('failed')
+
+    // persist=false：调用方（备份导入）已经用严格写入落过盘了
+    state().adoptProgress(state().progress, false)
+
+    expect(state().persistState).toBe('idle')
+  })
+
   it('adoptProgress 可只更新内存、跳过重复落盘', async () => {
     state().adoptProgress({ ...EMPTY_PROGRESS, completedLessons: ['rules'] }, false)
     await tick()

@@ -50,7 +50,8 @@ function migratedResignedBy(value: unknown, version: number): Player | null | un
 
 /**
  * 分支来源的取值范围：`cursor` 是「看到第几手」，只能是 `0…sourceMoves`；来源手数
- * 不可能超过棋盘格数；`sourceSeq` 是棋谱库序号，从 1 开始。
+ * 可以是 0（空盘认输的棋谱合法且会入库，照样能从它开分支），但不超过棋盘格数；
+ * `sourceSeq` 是棋谱库序号，从 1 开始。
  *
  * **本地存档与导入校验（`transfer/validate.ts`）共用这一条**——两份各写一遍时，
  * 只有导入那份补上了范围检查，手改 localStorage 就能让横幅显示「从第 -5 手继续」。
@@ -58,7 +59,7 @@ function migratedResignedBy(value: unknown, version: number): Player | null | un
 export function isBranchInRange(branch: Omit<PersistedBranch, 'sourceContentKey'>): boolean {
   return (
     branch.sourceSeq >= 1 &&
-    branch.sourceMoves >= 1 &&
+    branch.sourceMoves >= 0 &&
     branch.sourceMoves <= CELL_COUNT &&
     branch.cursor >= 0 &&
     branch.cursor <= branch.sourceMoves

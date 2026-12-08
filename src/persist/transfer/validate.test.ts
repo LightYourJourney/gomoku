@@ -42,6 +42,18 @@ function winRecord(): GameRecordInput {
   }
 }
 
+/** 一段合法的会话（九手、黑方已五连）。 */
+function sessionOf(): Record<string, unknown> {
+  return {
+    moves: NINE_MOVES.map((point) => ({ x: point.x, y: point.y })),
+    firstPlayer: BLACK,
+    mode: 'pve',
+    humanColor: BLACK,
+    difficulty: 'easy',
+    resignedBy: null,
+  }
+}
+
 function validGame(): Record<string, unknown> {
   return JSON.parse(JSON.stringify(toGameFile(winRecord()))) as Record<string, unknown>
 }
@@ -343,7 +355,8 @@ describe('严格导入 · 告警规模', () => {
       { sourceSeq: 1, cursor: -1, sourceMoves: 9 },
       { sourceSeq: 1, cursor: 10, sourceMoves: 9 },
       { sourceSeq: 0, cursor: 0, sourceMoves: 9 },
-      { sourceSeq: 1, cursor: 0, sourceMoves: 0 },
+      { sourceSeq: 1, cursor: 0, sourceMoves: -1 },
+      { sourceSeq: 1, cursor: 1, sourceMoves: 0 },
       { sourceSeq: 1, cursor: 0, sourceMoves: 226 },
     ]
     for (const branch of cases) {
@@ -453,6 +466,82 @@ describe('严格导入 · 告警规模', () => {
     expect(result.ok && result.kind).toBe('backup')
     if (!result.ok || result.kind !== 'backup') throw new Error('unreachable')
     expect(result.session?.branch).toMatchObject({ cursor: 4, sourceMoves: 9 })
+  })
+
+  it('0 手棋谱开出的分支保留（空盘认输的棋谱合法且会入库）', () => {
+    const backup = JSON.parse(JSON.stringify(toBackupFile({ games: [] }))) as { session?: unknown }
+    const branch = { sourceSeq: 1, sourceContentKey: 'k', cursor: 0, sourceMoves: 0 }
+    backup.session = { ...sessionOf(), branch }
+    const result = parse(backup)
+    expect(result.ok && result.kind).toBe('backup')
+    if (!result.ok || result.kind !== 'backup') throw new Error('unreachable')
+    expect(result.session?.branch).toEqual(branch)
+  })
+
+  it('分支来源内容键超过 2048 字符时整段会话被拒绝', () => {
+    const sessionWithKey = (length: number) => {
+      const backup = JSON.parse(JSON.stringify(toBackupFile({ games: [] }))) as { session?: unknown }
+      backup.session = {
+        ...sessionOf(),
+        branch: { sourceSeq: 1, sourceContentKey: 'k'.repeat(length), cursor: 0, sourceMoves: 9 },
+      }
+      const result = parse(backup)
+      if (!result.ok || result.kind !== 'backup') throw new Error('应解析为备份')
+      return result.session
+    }
+    expect(sessionWithKey(2_048)).not.toBeNull()
+    expect(sessionWithKey(2_049)).toBeNull()
+  })
+
+  it('手顺已经分出胜负、却还带认输方的会话被拒绝', () => {
+    const backup = JSON.parse(JSON.stringify(toBackupFile({ games: [] }))) as { session?: unknown }
+    backup.session = { ...sessionOf(), resignedBy: WHITE }
+    const result = parse(backup)
+    expect(result.ok && result.kind).toBe('backup')
+    if (!result.ok || result.kind !== 'backup') throw new Error('unreachable')
+    expect(result.session).toBeNull()
+    expect(result.warnings.some((warning) => warning.code === 'bad_session')).toBe(true)
+  })
+
+  it('局面超过 1,000 个时整份备份被拒绝', () => {
+    const withPositions = (length: number) =>
+      parse({
+        ...JSON.parse(JSON.stringify(toBackupFile({ games: [] }))),
+        positions: Array.from({ length }, () => ({
+          title: null,
+          cells: Array(225).fill(0),
+          nextPlayer: BLACK,
+          provenance: null,
+        })),
+      })
+    expect(withPositions(1_000).ok).toBe(true)
+    const result = withPositions(1_001)
+    expect(result.ok).toBe(false)
+    if (result.ok) return
+    expect(result.errors.map((error) => error.message)).toContain('最多 1,000 个局面')
+  })
+
+  it('局面来源手顺的下一手与 nextPlayer 不一致：这个局面被拒绝', () => {
+    const cells = Array(225).fill(0)
+    cells[7 * 15 + 7] = BLACK
+    const result = parse({
+      ...JSON.parse(JSON.stringify(toBackupFile({ games: [] }))),
+      positions: [
+        {
+          title: null,
+          cells,
+          // 黑棋走完一手该白棋
+          nextPlayer: BLACK,
+          provenance: { kind: 'replay', firstPlayer: BLACK, ply: 1, moves: [{ x: 7, y: 7 }] },
+        },
+      ],
+    })
+    expect(result.ok && result.kind).toBe('backup')
+    if (!result.ok || result.kind !== 'backup') throw new Error('unreachable')
+    expect(result.positions).toHaveLength(0)
+    expect(result.positionErrors[0]!.errors.map((error) => error.message)).toContain(
+      '手顺的下一手与 nextPlayer 不一致',
+    )
   })
 
   it('满盘来源棋谱生成的 sourceContentKey 也能导回来（导出的就必须能导入）', () => {

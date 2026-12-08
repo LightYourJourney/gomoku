@@ -15,12 +15,18 @@ import { Panel } from '../../components/ui/Panel'
 import { useFocusHandoff } from '../../components/ui/useFocusHandoff'
 import { PageShell } from '../shell/PageShell'
 import type { AiEngine } from '../../ai/engine'
-import type { BranchConfig, BranchStartInput, BranchStartResult } from '../../store/gameStore'
+import {
+  sessionInputOf,
+  type BranchConfig,
+  type BranchStartInput,
+  type BranchStartResult,
+} from '../../store/gameStore'
+import { useGameStore } from '../../store/useGameStore'
 import { useLearnStore } from '../../store/learnStore'
 import { useNavigationStore } from '../../store/navigationStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import { mergeProgress, saveProgressStrict } from '../../persist/progress'
-import { loadSession, saveSession, SCHEMA_VERSION, type PersistedSession } from '../../persist/storage'
+import { saveSession, SCHEMA_VERSION, type PersistedSession } from '../../persist/storage'
 import { indexedDbPositions, type PositionStorage } from '../../persist/positions'
 import type { DataManagementServices } from './DataManagementPanel'
 import { GameLibrary } from './GameLibrary'
@@ -41,10 +47,7 @@ export interface ReviewScreenProps {
     readonly replay: ReturnType<typeof createReplayStore>
     readonly analysis: ReturnType<typeof createAnalysisStore>
   }
-  /**
-   * 恢复备份里的进行中对局。**由 App 注入**：`useGameStore` 在模块加载时就
-   * 创建 Worker，不能为了一个回调把它拖进组件测试（jsdom 没有 Worker）。
-   */
+  /** 恢复备份里的进行中对局。**由 App 注入**，测试可换成假回调。 */
   readonly onRestoreSession?: (session: PersistedSession) => void
   /** 测试可注入；生产默认用 IndexedDB 局面库。 */
   readonly positions?: PositionStorage
@@ -96,14 +99,19 @@ export function ReviewScreen({
   const seq = sub?.kind === 'record' ? sub.seq : null
   const editorOpen = sub?.kind === 'editor'
   /**
-   * 分支弹窗挂在哪一局的哪一手上。记下棋谱号：后退 / 前进换了一局时，
-   * 旧的弹窗状态不能落到新的一局上。
+   * 分支弹窗挂在哪一局的哪一手上。记下棋谱号：地址一离开这一局（后退 / 前进、换一局）
+   * 就丢掉——回放那时已经重开，弹窗再回来说的手数和背后的棋盘对不上。
    */
   const [branch, setBranch] = useState<{ readonly seq: number; readonly cursor: number } | null>(null)
   const [branchError, setBranchError] = useState<string | null>(null)
   const branchSubmitting = useRef(false)
   const replayRecord = useStore(replay, (state) => state.record)
-  const branchCursor = branch !== null && branch.seq === seq ? branch.cursor : null
+  // 渲染期间直接复位（React 推荐的写法），不经 effect 多渲染一轮旧弹窗。
+  if (branch !== null && branch.seq !== seq) {
+    setBranch(null)
+    setBranchError(null)
+  }
+  const branchCursor = branch?.cursor ?? null
 
   /*
    * 回放跟着地址走。从列表点开时 `openRecord` 已经把那一局装进回放，这里什么都不做；
@@ -143,7 +151,8 @@ export function ReviewScreen({
     now: Date.now,
     // 备份取**此刻真实的**进度（内存优先）：写库失败时库里是旧值，直接读库会少掉刚完成的那一项。
     loadProgress: () => useLearnStore.getState().currentProgress(),
-    loadSession,
+    // 会话与进度、偏好一样取内存里的当前值：自动存档写不进时，存储里的是旧局面。
+    loadSession: () => ({ schemaVersion: SCHEMA_VERSION, ...sessionInputOf(useGameStore.getState()) }),
     preferences: () => {
       const settings = useSettingsStore.getState()
       return {

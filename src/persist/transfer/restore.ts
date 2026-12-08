@@ -26,6 +26,7 @@ export interface RestoreOutcome {
   readonly positionsDuplicates: number
   readonly positionsFailed: number
   readonly positionsMemory: number
+  readonly positionsInvalid: number
 }
 
 /** 要导入什么：单盘文件只有一局；完整备份还有四段，各带「用户选没选」。 */
@@ -40,6 +41,8 @@ export type RestorePlan =
       readonly preferences: BackupPreferences | null
       readonly session: BackupSession | null
       readonly positions: readonly BackupPosition[]
+      /** 文件里没通过校验的局面个数，原样带进结果。 */
+      readonly positionsInvalid: number
       readonly include: {
         readonly progress: boolean
         readonly preferences: boolean
@@ -164,6 +167,7 @@ export async function restoreImport(plan: RestorePlan, deps: RestoreDeps): Promi
       positionsDuplicates,
       positionsFailed,
       positionsMemory,
+      positionsInvalid: plan.kind === 'backup' ? plan.positionsInvalid : 0,
     },
   }
 }

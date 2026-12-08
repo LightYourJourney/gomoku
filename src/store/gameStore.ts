@@ -154,6 +154,22 @@ export interface GameStore {
   clearHint(): void
 }
 
+/** 当前状态里要存档的那几项。自动存档与完整备份共用这一处，两边存的是同一份东西。 */
+export function sessionInputOf(
+  state: Pick<GameStore, 'game' | 'mode' | 'humanColor' | 'difficulty' | 'branch'>,
+): Omit<PersistedSession, 'schemaVersion'> {
+  const { game, mode, humanColor, difficulty, branch } = state
+  return {
+    moves: game.moves,
+    firstPlayer: game.firstPlayer,
+    mode,
+    humanColor,
+    difficulty,
+    resignedBy: resignerOf(game),
+    branch,
+  }
+}
+
 /** 终局弹窗对当前这一局是不是已被关掉。见 `GameStore.resultDismissedFor`。 */
 export function isResultDismissed(state: Pick<GameStore, 'game' | 'resultDismissedFor'>): boolean {
   return state.resultDismissedFor === state.game

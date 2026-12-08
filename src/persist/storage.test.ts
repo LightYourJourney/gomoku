@@ -45,13 +45,19 @@ describe('encodeSession / decodeSession', () => {
       { ...good, cursor: -5 },
       { ...good, cursor: 10 },
       { ...good, sourceSeq: 0 },
-      { ...good, sourceMoves: 0, cursor: 0 },
+      { ...good, sourceMoves: -1, cursor: 0 },
+      { ...good, sourceMoves: 0, cursor: 1 },
       { ...good, sourceMoves: 226 },
     ]) {
       expect(decodeSession(encodeSession({ ...sample, branch: bad })), JSON.stringify(bad)).toBeNull()
     }
     expect(decodeSession(encodeSession({ ...sample, branch: { ...good, cursor: 0 } }))?.branch?.cursor).toBe(0)
     expect(decodeSession(encodeSession({ ...sample, branch: { ...good, cursor: 9 } }))?.branch?.cursor).toBe(9)
+  })
+
+  it('0 手棋谱开出的分支能读回（空盘认输的棋谱合法且会入库）', () => {
+    const branch = { sourceSeq: 7, sourceContentKey: 'key', cursor: 0, sourceMoves: 0 }
+    expect(decodeSession(encodeSession({ ...sample, branch }))?.branch).toEqual(branch)
   })
 
   it('空存档返回 null', () => {
