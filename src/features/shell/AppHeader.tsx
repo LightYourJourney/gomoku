@@ -347,11 +347,14 @@ export function AppHeader({ children, showNav = true }: AppHeaderProps) {
           只靠 `flex-wrap` 自己折行不行：四列是 `minmax(0,1fr)`，最小宽度是 0，要么永远不折
           （标签叠在一起），要么折下去之后主题按钮被挤到第三行（两轮评审各指出一半）。
 
-          拉伸只给窄屏（那条带 max-sm 前缀的类）：sm 起导航贴着文字排、不拉伸。不能写成
-          「容器查询里拉伸、再用 sm 断点关掉」——生成的 CSS 里断点规则排在容器规则前面，关不掉。
+          **这几条全部只在窄屏生效（都带 max-sm 前缀），sm 起导航不依赖任何容器查询**，就是贴着文字的一排。
+          两个原因：其一，生成的 CSS 里断点规则排在容器规则前面，「容器查询里拉伸、再用 sm 关掉」关不掉；
+          其二是 Firefox 上量出来的——宽屏若也走「先两行、容器查询命中后并成一行」，顶栏变矮之后
+          棋盘的 `100cqh` 不跟着重算，棋盘比该有的小 44px（768×500 下 293px，低于 320 的底线；
+          `e2e:browsers:full` 的六条布局用例当场红）。窄屏的棋盘高度是定死的，不受顶栏影响。
         */}
         {showNav && (
-          <div className="order-last w-full @min-[20.5rem]:order-none @min-[20.5rem]:w-auto max-sm:@min-[20.5rem]:grow sm:ml-1">
+          <div className="max-sm:order-last max-sm:w-full max-sm:@min-[20.5rem]:order-none max-sm:@min-[20.5rem]:w-auto max-sm:@min-[20.5rem]:grow sm:ml-1">
             <AppNav />
           </div>
         )}

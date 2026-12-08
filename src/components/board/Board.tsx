@@ -112,18 +112,25 @@ const STAGGERED_MARKS = 5
 /** 标记里的数字等宽：1 与 8 一样宽，两位数的 pill 才不会忽宽忽窄。 */
 const TABULAR: CSSProperties = { fontVariantNumeric: 'tabular-nums' }
 
+/** 两位以上的纯数字标签（回放编号的 10 起）。它们的宽度要压到估宽，理由见 `labelWidth`。 */
+const MULTI_DIGIT = /^\d{2,}$/
+
 /**
  * 按标签估算文字宽度，用来决定底色徽标要多大。
  *
  * 全角按 1 em、半角按 0.62 em 估，宁可在两侧多留一点白，
  * 也不让字出框——出框的白字会落到木纹上，直接看不见。
  * 0.62 em 原是按等宽族定的。现在标记用正文字族的等宽数字（`tabular-nums`、600 字重），
- * 它比 0.62 em 宽：Chrome / macOS 实测三位数的回放编号（字号 0.51）比估宽多 0.118 格，
- * 每侧伸出 0.059——由每侧 0.12 的内边距吸收，还剩 0.061，字不出框。
- * 所以这里**不再是「只多不少」**，是「差值小于内边距」。系数没有跟着调大：pill 的宽度只取决于它，
- * 调到 0.7 的话相邻两个三位数编号的重叠会从 0.19 格涨到 0.31 格。
- * 换字体或调字重会改变这个余量——`e2e/review.spec.ts`「三位数的回放编号：文字完全落在 pill 里」
- * 量的是真实渲染，把内边距改成 0 它会红（反向验证过）。
+ * 它**比 0.62 em 宽，而且各家不一样宽**：系统字体在很小的标称字号下会自动加大字距
+ *（SVG 里的字号是 0.5 上下的用户单位，浏览器按这个标称值选字距，之后才整体放大）。
+ * 实测三位数的回放编号（字号 0.51）比估宽每侧多出：Chrome 0.059 格、Firefox 0.122 格——
+ * 后者已经超过每侧 0.12 的内边距，字会顶出 pill（`e2e/review.spec.ts`「三位数的回放编号」
+ * 在 Firefox 上红过）。
+ *
+ * 所以多位数字不再赌字体：渲染时用 `textLength` 把这串字**压到估宽**（见 `MULTI_DIGIT`），
+ * 只收字距、不压字形。估宽于是对数字重新成立，pill 的宽度不用动
+ *（系数调大的话相邻两个三位数编号的重叠会从 0.19 格涨到 0.31 格）。
+ * 中文标签不做这层约束：全角按 1 em 估本来就够，那条「标记的文字完全落在底色里」一直是绿的。
  */
 function labelWidth(label: string, fontSize: number): number {
   let em = 0
@@ -740,9 +747,12 @@ export function Board({
                   y={mark.point.y}
                   fontSize={fontSize}
                   fontFamily="var(--font-sans)"
-                  // 600 而不是 700：粗一档数字更宽，三位数的编号会顶到 pill 的边
                   fontWeight="600"
                   style={TABULAR}
+                  // 多位数字压到估宽：`spacing` 只收字距、不压字形。一位数与中文不加这层约束
+                  {...(MULTI_DIGIT.test(label)
+                    ? { textLength: labelWidth(label, fontSize), lengthAdjust: 'spacing' as const }
+                    : null)}
                   textAnchor="middle"
                   dominantBaseline="central"
                   fill="var(--c-accent-fg)"
