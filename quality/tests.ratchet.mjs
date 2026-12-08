@@ -5,7 +5,7 @@
  * 为什么要有它：整套门禁里没有任何一处读测试条数——删掉一个 e2e 文件、给用例加个
  * `.skip`（`forbidOnly` 只拦 `.only`，拦不住 `.skip`），全绿。而那正是「安全网悄悄变小」。
  *
- * 八条判据：
+ * 九条判据：
  *   单测总数                    ≥ 基线   删用例/删文件
  *   单测被跳过的（.skip）       ≤ 基线   加 .skip
  *   单测待办的（.todo）         ≤ 基线   加 .todo
@@ -14,12 +14,14 @@
  *   e2e:browsers 总数           ≥ 基线   删 e2e:browsers 用例/改配置
  *   e2e:browsers:full 总数      ≥ 基线   删 e2e:browsers:full 用例/改配置
  *   e2e 被跳过的（.skip/.fixme）≤ 基线   加跳过标记
+ *   单测的预期失败（.fails）    = 0      必败断言在报告里记为 passed，上面几条数不出来
  *
  * 用法：`yarn check:tests`。前提是刚跑过 `yarn test`（它落盘 vitest-report.json）。
  */
 
 import { readdir, readFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
+import { createRequire } from 'node:module'
 import { dirname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -27,6 +29,7 @@ import { assertShape, readJson } from './lib.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
+const ts = createRequire(import.meta.url)('typescript')
 
 const baseline = await readJson(resolve(HERE, 'tests.baseline.json'), '基线')
 
@@ -197,6 +200,33 @@ for (const f of e2eSpecs) {
   })
 }
 
+/*
+ * 单测的**预期失败**：`it.fails` / `test.fails` 里的必败断言在报告里记为 passed，总数、跳过、待办
+ * 都不变——判据就这么被关掉了。扫单测所在的两棵树（`vite.config.ts` 的 `test.include`，连同它们的辅助文件），
+ * 按语法树认 `fails` 这个名字：链式（`it.concurrent.fails.each`）、选项对象（`{ fails: true }`）、解构、
+ * 别名都带着它；方括号 / 引号键写法单独认字符串。现状 0 处，没有合法用途。
+ */
+async function findExpectedFailures() {
+  const hits = []
+  for (const root of ['src', 'bench/strength']) {
+    for (const f of (await readdir(resolve(REPO, root), { recursive: true })).filter((f) => /\.tsx?$/.test(f)).sort()) {
+      const path = `${root}/${f.split(sep).join('/')}`
+      const source = ts.createSourceFile(path, await readFile(resolve(REPO, path), 'utf8'), ts.ScriptTarget.Latest, true)
+      const visit = (node) => {
+        const named = ts.isIdentifier(node) && node.text === 'fails'
+        const keyed =
+          ts.isStringLiteralLike(node) && node.text === 'fails' &&
+          (ts.isElementAccessExpression(node.parent) || (ts.isPropertyAssignment(node.parent) && node.parent.name === node))
+        if (named || keyed) hits.push(`${path}:${source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1}`)
+        ts.forEachChild(node, visit)
+      }
+      visit(source)
+    }
+  }
+  return hits
+}
+const failsHits = await findExpectedFailures()
+
 const checks = [
   ['单测总数', report.numTotalTests, baseline.unitTotal, 'below', 'vitest-report.json 里没有这个字段'],
   ['单测被跳过的（.skip）', report.numPendingTests, baseline.unitPending, 'above', 'vitest-report.json 里没有这个字段'],
@@ -230,6 +260,7 @@ if (report.success === false || (typeof report.numFailedTests === 'number' && re
 }
 
 const failures = []
+if (failsHits.length > 0) failures.push(`单测里有预期失败（.fails）：${failsHits.join('、')}`)
 for (const [name, actual, expected, dir, why] of checks) {
   if (actual === null || actual === undefined) {
     failures.push(`${name}：拿不到数值 —— ${why}`)
@@ -255,6 +286,6 @@ if (failures.length > 0) {
 } else {
   console.log(
     `✓ 测试条数棘轮通过：单测 ${report.numTotalTests}（跳过 ${report.numPendingTests} / 待办 ${report.numTodoTests}）、` +
-      `e2e ${e2eTotal}（扫了 e2e/ 下 ${e2eSpecs.length} 个 .ts，skip/fixme/fail 标记 ${skipHits.length} 个）`,
+      `e2e ${e2eTotal}（扫了 e2e/ 下 ${e2eSpecs.length} 个 .ts，skip/fixme/fail 标记 ${skipHits.length} 个）、单测 .fails 0 处`,
   )
 }

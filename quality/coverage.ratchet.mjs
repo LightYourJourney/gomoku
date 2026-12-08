@@ -57,7 +57,7 @@ function assertBaselineShape(baseline) {
 const currentArg = argValue('--current') ?? DEFAULTS.current
 if (currentArg === null) {
   console.error('✗ 缺少 --current：覆盖棘轮必须对着**本次** `yarn ui:probe` 的量测产物跑。')
-  console.error('  先运行：yarn ui:probe --out docs/ui-redesign/screenshots/ci')
+  console.error('  先运行：yarn ui:probe --out ci')
   console.error('  再运行：node quality/coverage.ratchet.mjs --current docs/ui-redesign/screenshots/ci/measurements.json')
   process.exit(2)
 }

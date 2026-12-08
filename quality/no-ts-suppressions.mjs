@@ -30,6 +30,9 @@
  *      madge、本脚本、tsconfig 的 include 对它们都有盲区，现状为 0，没有理由放行。
  *   4. `src` 全范围（含测试）禁 `@ts-nocheck`：它会把整个文件从类型检查里摘出去，放哪儿都不该有。
  *      `@ts-ignore` / `@ts-expect-error` 的全局禁令不在本脚本范围。
+ *   5. `src` 下非测试代码（**含两个 Worker 外壳**）禁 lint 禁用注释（`oxlint-disable` / `eslint-disable`，
+ *      含 `-next-line`、`-line` 与块注释形式）：纯逻辑层与外壳「不碰浏览器全局」有一半只靠 lint 守，
+ *      一行注释就整条放过（第八次审查实测四道闸门全绿）。现状 0 处。
  *
  * 用法：`yarn check:suppressions`（在 `yarn gates` 里）。
  */
@@ -220,6 +223,13 @@ for (const file of srcFilesAll) {
   scanText(file, readFileSync(file, 'utf8'), [SUPPRESSIONS[0]])
 }
 
+// ---- 判据 5：src 非测试代码禁 lint 禁用注释 ----
+const LINT_DISABLE = { label: 'lint 禁用注释（oxlint-disable / eslint-disable）', re: /(?:oxlint|eslint)-disable/ }
+for (const file of srcFilesAll) {
+  if (!TS_FAMILY.test(file) || isTest(file) || file.startsWith(resolve(SRC, 'test') + sep)) continue
+  scanText(file, readFileSync(file, 'utf8'), [LINT_DISABLE])
+}
+
 // 同一处可能被「程序内扫描」与「全 src 扫描」各报一次（@ts-nocheck）：去重。
 const uniqueProblems = [...new Set(problems)]
 
@@ -235,5 +245,5 @@ if (uniqueProblems.length > 0) {
 console.log(
   `✓ 类型压制：纯类型检查程序里 src 下 ${programSrc} 个文件（含被 import 进来的非纯文件）` +
     '无三斜线指令 / @ts-nocheck / @ts-ignore / @ts-expect-error / .d.ts / declare 补名字，' +
-    `未拉进 lib.dom 或 src 外文件；src 全范围 ${srcFiles} 个文件无 .mts / .cts / .js 系、无 @ts-nocheck`,
+    `未拉进 lib.dom 或 src 外文件；src 全范围 ${srcFiles} 个文件无 .mts / .cts / .js 系、无 @ts-nocheck，非测试代码无 lint 禁用注释`,
 )

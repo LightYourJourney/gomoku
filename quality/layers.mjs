@@ -22,7 +22,7 @@
  *      现状 src 里只有 `import.meta.env` 与 browserEngine 的 `import.meta.url`，没有合法的 glob 用法（2026-11-30 grep 确认）。
  *      `.mts` / `.cts` 一律红（madge 的 fileExtensions 已含它们，图里看得见；文件本身的禁令在 no-ts-suppressions.mjs）。
  *      生产文件引入测试代码（`*.test.*`，含 `.test.js` 写法，或 `src/test/` 下的文件）一律红。
- *   4. 纯逻辑层与 Worker 外壳的「暗门」：`Reflect`、以字符串提敏感名字、方括号里运行期拼出的键、
+ *   4. 纯逻辑层与 Worker 外壳的「暗门」：`Reflect`、把 `Function` 当值用、以字符串提敏感名字、方括号里运行期拼出的键、
  *      Worker 外壳里多余的 `self` / 类型断言 / `any`（见 `escapeHatchProblems` 上方的说明）。
  *
  * 不查的：测试文件与 `src/test/` 本身（组装场景时跨层是常态；被排除的文件连同指向它们的边都不进图，
@@ -348,7 +348,8 @@ function loaderProblems(file, pure) {
  * 实测这些都能绕过：`Reflect.get(proto, 'constructor')`、`proto['construct' + 'or']`、
  * `(globalThis as …)['local' + 'Storage']`、给 Worker 的 `self` 另起一个宽类型的别名再取存储。
  * 所有者裁定（裁定 30）用 AST 做更强的检查，查的是**写法**，不看类型：
- *   a. `Reflect` 一律红（对象上按名取值的万能钥匙）。
+ *   a. `Reflect` 一律红（对象上按名取值的万能钥匙）；`Function` 当值用一律红（`new Function(…)`、
+ *      `Function(…)`、`const F = Function` 都是 eval；类型位置的 `: Function` 不算）。
  *   b. 敏感名字（`SENSITIVE_NAMES`：Function 构造器的几条路、浏览器存储 / 网络 / 全局对象）
  *      不许以字符串出现——字面量、模板、`'a' + 'b'` 拼接、`['a','b'].join('')`、
  *      `String.fromCharCode(…)` 都先常量折叠再比；点号取它们也红（`x.constructor`、`x.localStorage`）。
@@ -451,6 +452,14 @@ function escapeHatchProblems(file) {
   const visit = (node) => {
     if (ts.isIdentifier(node) && node.text === 'Reflect') {
       add(node, 'Reflect：按名取值的万能钥匙（Reflect.get(proto, \'constructor\') 就是 Function 构造器），纯逻辑层与 Worker 外壳不用')
+    }
+    // `.Function` 由下面的敏感成员那条报；类型标注里的 `Function` 不产生运行期代码。
+    if (
+      ts.isIdentifier(node) && node.text === 'Function' &&
+      !ts.isTypeReferenceNode(node.parent) &&
+      !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node)
+    ) {
+      add(node, 'Function：构造器等同 eval，能拿到任何全局，纯逻辑层与 Worker 外壳不用')
     }
     if (ts.isPropertyAccessExpression(node) && SENSITIVE_NAMES.has(node.name.text)) {
       add(node, `.${node.name.text}：纯逻辑层与 Worker 外壳不取这个成员（浏览器全局或 Function 构造器的入口）`)
@@ -572,5 +581,5 @@ if (problems.length > 0) {
 console.log(
   `✓ 依赖方向：${Object.keys(graph).length} 个生产文件、${crossEdges} 条跨层 import，均在允许表内；` +
     '纯逻辑层不引入 React / Zustand / 测试渲染库（含字面量动态 import），无 import.meta / require / createRequire，全仓无 import.meta.glob；' +
-    '纯逻辑层与 Worker 外壳无 Reflect、敏感名字符串与运行期拼键，生产文件不引入测试代码',
+    '纯逻辑层与 Worker 外壳无 Reflect、Function 取值、敏感名字符串与运行期拼键，生产文件不引入测试代码',
 )
