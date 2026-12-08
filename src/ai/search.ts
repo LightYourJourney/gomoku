@@ -430,12 +430,12 @@ const LEAF_FORCED_PLIES = 4
  * 只做前一条会偏：己方在视界上做的四被算清了（对方必堵，四作废），对方最后一手做的四
  * 却还按「一个没人管的冲四」计分。
  */
-function settleLeaf(
+export function settleLeaf(
   board: Board,
   player: Player,
   ply: number,
-  ctx: SearchContext,
-  forcedLeft: number,
+  ctx: Pick<SearchContext, 'evaluator'>,
+  forcedLeft: number = LEAF_FORCED_PLIES,
 ): number {
   const evaluator = ctx.evaluator
   if (evaluator.hasFivePoint(player)) return WIN_SCORE - ply
@@ -478,7 +478,7 @@ function negamax(
   // depth <= 0 的叶子在本搜索内数学上不可能命中写表（每层必落 1 子且只写 depth >= 1 的节点），
   // 提前返回免去占搜索树绝大多数的必未命中查表。
   // 静态分不含「轮到谁走」：轮走方的冲四下一手就成五，光看分值可能还是负的，必须先判。
-  if (depth <= 0) return settleLeaf(board, player, ply, ctx, LEAF_FORCED_PLIES)
+  if (depth <= 0) return settleLeaf(board, player, ply, ctx)
 
   const cached = ctx.table?.probe(key, depth) ?? null
 

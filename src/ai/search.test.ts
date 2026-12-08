@@ -11,8 +11,10 @@ import {
   prescreenCandidates,
   searchBoard,
   searchOptionsFor,
+  settleLeaf,
   toTableScore,
 } from './search'
+import { createIncrementalEvaluator } from './incrementalEvaluate'
 import { WIN_SCORE, type Difficulty, type SearchRequest, type SearchResponse } from './types'
 
 /** `purpose` 不在可覆盖之列：会被展开成 `RequestPurpose | undefined`，破坏必填性。 */
@@ -981,5 +983,74 @@ describe('searchBoard —— 叶子上轮走方能立刻成五', () => {
 
     expect(result.reason).toBe('search')
     expect(result.move).toEqual(map(7, 3))
+  })
+})
+
+/*
+ * 2026-12-08：只替轮走方算清四（有成五点 = 赢）会偏——根方自己在视界上做的四被算清，
+ * 对手最后一手做的四却还按「没人管的冲四」计分。固定深度对弈实测，那样的版本在中级、高级
+ * 对 `search-1` 只有 39% 的得分率；两边一样算之后是 59% / 57%（各 88 局）。
+ */
+describe('settleLeaf —— 叶子上两边的四一样算清', () => {
+  const ctxOf = (board: Board) => ({ evaluator: createIncrementalEvaluator(board) })
+
+  it('轮走方有成五点：下一手就赢', () => {
+    const board = boardFromLines(['.BBBB.W........'])
+
+    expect(settleLeaf(board, BLACK, 3, ctxOf(board))).toBe(WIN_SCORE - 3)
+  })
+
+  it('对方有两个成五点（活四）：堵不过来，判负', () => {
+    const board = boardFromLines(['...............', '..WWWW.........'])
+
+    // 轮走方在 ply 3 落子，对方在 ply 4 成五
+    expect(settleLeaf(board, BLACK, 3, ctxOf(board))).toBe(-(WIN_SCORE - 4))
+  })
+
+  it('对方只有一个成五点（冲四）：堵上再取分，棋盘与评估器原样还回', () => {
+    const board = boardFromLines(['...............', 'BWWWW..........', '...............', '....BB.........'])
+    const ctx = ctxOf(board)
+    const before = board.slice()
+    const staticBefore = ctx.evaluator.score(BLACK)
+
+    const blocked = board.slice()
+    blocked[idx(5, 1)] = BLACK
+    const expected = createIncrementalEvaluator(blocked).score(BLACK)
+
+    // `+ 0`：取负得到的 -0 与 0 是同一个分
+    expect(settleLeaf(board, BLACK, 2, ctx) + 0).toBe(expected + 0)
+    // 冲四被堵掉之后不再值一个冲四的分——比不堵就取静态分要好
+    expect(expected).toBeGreaterThan(staticBefore)
+    expect(board).toEqual(before)
+    expect(ctx.evaluator.score(BLACK)).toBe(staticBefore)
+    expect(ctx.evaluator.depth).toBe(0)
+  })
+
+  it('堵的那一手自己成了冲四：对方接着必堵，顺着强制应手走下去', () => {
+    // 白冲四的成五点 (5,1) 正好接上黑的 (5,2)(5,3)(5,4)：黑堵上即成冲四（另一头 (5,5) 是白子），白只能堵 (5,0)
+    const board = boardFromLines([
+      '...............',
+      'BWWWW..........',
+      '.....B.........',
+      '.....B.........',
+      '.....B.........',
+      '.....W.........',
+    ])
+    const ctx = ctxOf(board)
+
+    const settled = board.slice()
+    settled[idx(5, 1)] = BLACK
+    settled[idx(5, 0)] = WHITE
+    const expected = createIncrementalEvaluator(settled).score(BLACK)
+
+    expect(settleLeaf(board, BLACK, 2, ctx)).toBe(expected)
+    expect(ctx.evaluator.depth).toBe(0)
+  })
+
+  it('强制应手的步数用完就取静态分', () => {
+    const board = boardFromLines(['...............', 'BWWWW..........'])
+    const ctx = ctxOf(board)
+
+    expect(settleLeaf(board, BLACK, 2, ctx, 0)).toBe(ctx.evaluator.score(BLACK))
   })
 })

@@ -490,7 +490,18 @@ function bruteFivePoint(board: Board, player: Player): boolean {
   return false
 }
 
-describe('hasFivePoint —— 某方有没有成五点', () => {
+/** 同一判据，列出全部成五点（下标升序）。 */
+function bruteFivePoints(board: Board, player: Player): number[] {
+  const found: number[] = []
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
+      if (board[idx(x, y)] === 0 && completesFive(board, { x, y }, player)) found.push(idx(x, y))
+    }
+  }
+  return found
+}
+
+describe('hasFivePoint / fivePoints —— 某方的成五点', () => {
   it('同一条线上两个活三分数很高，但没有成五点', () => {
     const evaluator = createIncrementalEvaluator(boardFromLines(['.BBB..W.BBB....']))
 
@@ -534,6 +545,10 @@ describe('hasFivePoint —— 某方有没有成五点', () => {
           if (expected) positives++
           if (evaluator.hasFivePoint(player) !== expected) {
             throw new Error(`种子 ${seed} 第 ${step} 步，${player} 方：应为 ${expected}`)
+          }
+          const points = evaluator.fivePoints(player).sort((a, b) => a - b)
+          if (points.join() !== bruteFivePoints(board, player).join()) {
+            throw new Error(`种子 ${seed} 第 ${step} 步，${player} 方：成五点应为 ${bruteFivePoints(board, player)}，得到 ${points}`)
           }
         }
       }
