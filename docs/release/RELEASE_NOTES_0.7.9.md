@@ -1,7 +1,7 @@
 # Gomoku Lab 0.7.9 发布说明
 
 **版本**：应用 `0.7.9` / 引擎 `search-2`（着法会变；见 §2）
-**状态**：待发布
+**状态**：已发布（2026-12-08，`234734e` / `v0.7.9`，生产部署 `eecf66ab…`）
 **基线**：`0.7.8`（`3779ba5` / 部署 `a4cec9a6…`）
 
 ## 1. 本次变化
@@ -54,4 +54,4 @@
 
 ## 5. 验证
 
-见 `TEST_REPORT.md`「〇之三十九」与 `DEPLOYMENT_RECORD.md`。
+见 `TEST_REPORT.md`「〇之三十九」与 `DEPLOYMENT_RECORD.md`。读数：CI `48020935751`（`234734e`）六个 job 全绿（`browsers-full` 重跑一次后通过）；预览与生产 `e2e:remote` 均 **247 / 247**（一次跑完）；生产 meta `app-version=0.7.9`、`engine-version=search-2`、`build-commit=234734e…`。
