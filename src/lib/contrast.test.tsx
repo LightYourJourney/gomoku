@@ -1,5 +1,8 @@
 import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { Board } from '../components/board/Board'
+import { createBoard } from '../core/board'
+import { BLACK } from '../core/types'
 import { EMPTY_PROGRESS } from '../persist/progress'
 import { useLearnStore } from '../store/learnStore'
 // ?raw 由 Vite 提供：src 的 tsconfig 只带 vite/client 类型，读文件用不了 node:fs。
@@ -288,6 +291,71 @@ describe.each(['light', 'dark'] as const)('用法层：%s 主题下渲染出来�
       const { container } = render(<PuzzleScreen />)
       expect(contrastProblems(container, theme)).toEqual([])
     })
+  })
+})
+
+/**
+ * 棋盘坐标字（约 11px 的文字，阈值 4.5:1）。
+ *
+ * 它压在木纹渐变上，上面还叠着一层暗角，所以按**最不利处**算：渐变两端 ×
+ * 无暗角 / 暗角最深。颜色、不透明度与暗角深度都从渲染出来的 `Board` 上读——
+ * 只核对令牌的话，在组件上再压一层 `opacity` 守卫是看不见的。
+ */
+describe.each(Object.entries(TOKENS))('棋盘坐标字：%s 主题', (_name, selector) => {
+  /** 认 `#rrggbb` 与 `rgb(r g b / a)` 两种写法。 */
+  function readColor(name: string): { rgb: number[]; alpha: number } {
+    const start = cssSource.indexOf(`${selector} {`)
+    const block = cssSource.slice(start, cssSource.indexOf('}', start))
+    const value = new RegExp(`^\\s*${name}:\\s*([^;]+);`, 'm').exec(block)?.[1]
+    if (value === undefined) throw new Error(`${selector} 里没有 ${name}`)
+    if (value.startsWith('#')) {
+      return { rgb: [1, 3, 5].map((i) => Number.parseInt(value.slice(i, i + 2), 16)), alpha: 1 }
+    }
+    const [r, g, b, alpha = 1] = value.match(/[\d.]+/g)!.map(Number)
+    return { rgb: [r!, g!, b!], alpha }
+  }
+
+  /** 前景按 alpha 叠在底色上，得到屏幕上实际的颜色。 */
+  function blend(fg: number[], alpha: number, bg: number[]): number[] {
+    return fg.map((value, i) => Math.round(value * alpha + bg[i]! * (1 - alpha)))
+  }
+
+  const toHex = (rgb: number[]): string => `#${rgb.map((v) => v.toString(16).padStart(2, '0')).join('')}`
+
+  it('渐变两端、有无暗角四处都不低于 4.5:1', () => {
+    const { container, getAllByTestId } = render(
+      <Board
+        board={createBoard()}
+        lastMove={null}
+        winLine={null}
+        nextPlayer={BLACK}
+        showCoords
+        interactive={false}
+        onPlay={() => {}}
+      />,
+    )
+    const group = getAllByTestId('coord')[0]!.parentElement!
+    const token = /^var\((--[\w-]+)\)$/.exec(group.getAttribute('fill') ?? '')![1]!
+    const opacity = Number(group.getAttribute('opacity') ?? 1)
+    const vignette = Math.max(
+      ...[...container.querySelectorAll('radialGradient[id$="-vignette"] stop')].map((stop) =>
+        Number(stop.getAttribute('stop-opacity')),
+      ),
+    )
+    expect(vignette, '没读到暗角——守卫会按没有暗角算').toBeGreaterThan(0)
+
+    const text = readColor(token)
+    const ratios = ['--c-board-a', '--c-board-b'].flatMap((wood) =>
+      [0, vignette].map((shade) => {
+        const background = blend([0, 0, 0], shade, readColor(wood).rgb)
+        const painted = blend(text.rgb, text.alpha * opacity, background)
+        return { at: `${wood} 暗角 ${shade}`, ratio: contrast(toHex(painted), toHex(background)) }
+      }),
+    )
+
+    expect(
+      ratios.filter(({ ratio }) => ratio < MIN_RATIO).map(({ at, ratio }) => `${at}：${ratio.toFixed(3)}:1`),
+    ).toEqual([])
   })
 })
 

@@ -249,6 +249,8 @@ export function Board({
 
   const handleKeyDown = (event: ReactKeyboardEvent, point: Point): void => {
     if (!interactive) return
+    // 带修饰键的按键是浏览器的（Alt+← / Cmd+← 是后退），不拦
+    if (event.altKey || event.ctrlKey || event.metaKey) return
 
     const step: Record<string, Point> = {
       ArrowUp: { x: 0, y: -1 },
@@ -346,11 +348,12 @@ export function Board({
       onEdit?.(point)
       return
     }
-    if (board[idx(point.x, point.y)] !== 0) return
-    setHovered(null)
     // 点过哪一格，Tab 停靠点就跟到哪一格——否则点完再按方向键会从旧格继续。
+    // 占用点也要跟：浏览器已经把 DOM 焦点给了它，不跟的话焦点环还画在旧格上。
     // 不走 moveFocus：那是键盘路径，不该让鼠标也开启「AI 走完自动还焦点」。
     setFocused(point)
+    if (board[idx(point.x, point.y)] !== 0) return
+    setHovered(null)
     onPlay(point)
   }
 
@@ -441,12 +444,12 @@ export function Board({
       {showCoords && (
         <g
           aria-hidden="true"
-          fill="var(--c-star)"
+          // 约 11px 的文字，按 4.5:1 单独配色（`lib/contrast.test.tsx` 守着）；别再压 opacity
+          fill="var(--c-coord)"
           fontSize={0.52}
           fontFamily="var(--font-mono)"
           textAnchor="middle"
           dominantBaseline="central"
-          opacity={0.85}
         >
           {AXIS.map((x) => (
             <text key={`colTop${x}`} data-testid="coord" x={x} y={-0.6}>

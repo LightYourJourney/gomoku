@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, createEvent, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createBoard } from '../../core/board'
+import { createBoard, idx } from '../../core/board'
 import { BLACK, WHITE } from '../../core/types'
 import { boardFromLines } from '../../test/board-fixtures'
 import { Board, type BoardProps } from './Board'
@@ -951,5 +951,44 @@ describe('Board —— 标记形状的边界', () => {
 
     rerender(<Board {...baseProps} board={empty} interactive editMode />)
     expect(screen.queryByTestId('hover-stone')).not.toBeInTheDocument()
+  })
+})
+
+describe('Board —— 点已有棋子', () => {
+  // 鼠标按下时浏览器已经把 DOM 焦点给了被点的格；停靠点与焦点环必须跟过去。
+  it('焦点环与 Tab 停靠点跟到被点的那一格，且不落子', () => {
+    const board = createBoard()
+    board[idx(3, 3)] = BLACK
+    const { onPlay } = setup({ board })
+    const center = screen.getByTestId('intersection-7-7')
+    const occupied = screen.getByTestId('intersection-3-3')
+    act(() => center.focus())
+
+    act(() => occupied.focus())
+    fireEvent.click(occupied)
+
+    expect(onPlay).not.toHaveBeenCalled()
+    expect(occupied).toHaveAttribute('tabindex', '0')
+    expect(screen.getByTestId('focus-ring')).toHaveAttribute('cx', '3')
+    expect(screen.getByTestId('focus-ring')).toHaveAttribute('cy', '3')
+    expect(document.activeElement).toBe(occupied)
+  })
+})
+
+describe('Board —— 带修饰键的按键交还浏览器', () => {
+  // Alt+← / Cmd+← 是浏览器后退：棋盘不能 preventDefault，也不能移动焦点。
+  it.each(['altKey', 'ctrlKey', 'metaKey'] as const)('%s + 方向键 / Home / End 不拦、焦点不动', (modifier) => {
+    setup()
+    const center = screen.getByTestId('intersection-7-7')
+    act(() => center.focus())
+
+    for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']) {
+      const event = createEvent.keyDown(center, { key, [modifier]: true })
+      fireEvent(center, event)
+
+      expect(event.defaultPrevented, key).toBe(false)
+      expect(document.activeElement, key).toBe(center)
+      expect(center).toHaveAttribute('tabindex', '0')
+    }
   })
 })

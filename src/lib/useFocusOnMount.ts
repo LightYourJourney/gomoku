@@ -22,11 +22,16 @@ import { useEffect, useRef, type RefObject } from 'react'
  * 容器要配 `tabIndex={-1}`：可编程聚焦，但**不进 Tab 顺序**
  * （Tab 直接落到正文里的第一个控件，不会在容器上多停一次）。
  * 也要配 `outline-none`——给容器画焦点环是纯噪音，它不是可交互元素。
+ *
+ * **焦点已经在模态弹窗里就不抢**：终局弹窗可能随对战页一起挂载（终局后刷新、
+ * AI 获胜后切回），子组件 `Modal` 的 effect 先跑、这里后跑，抢过来读屏就念不到
+ * 弹窗、回车也没反应。
  */
 export function useFocusOnMount<T extends HTMLElement>(): RefObject<T | null> {
   const ref = useRef<T>(null)
 
   useEffect(() => {
+    if (document.activeElement?.closest('[aria-modal="true"]')) return
     /*
      * **必须带 `preventScroll`。** 不带的话浏览器会把焦点元素滚进视口——
      * 而正文容器从顶栏**之后**才开始，于是页面当场滚过顶栏（移动端约 113px）。

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, createEvent, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -346,5 +346,25 @@ describe('Segmented 点已选中的那一项', () => {
     expect(beforeChange).toHaveBeenCalledTimes(1)
     expect(onChange).toHaveBeenCalledWith('dark')
     expect(screen.getByRole('radio', { name: '深色' })).toHaveAttribute('aria-checked', 'true')
+  })
+})
+
+describe('Segmented —— 带修饰键的按键交还浏览器', () => {
+  // Alt+← / Cmd+← 是浏览器后退；在难度组上拦下它还会顺手把难度改掉。
+  it.each(['altKey', 'ctrlKey', 'metaKey'] as const)('%s + 方向键 / Home / End 不拦、选中与焦点不变', (modifier) => {
+    const onChange = vi.fn()
+    render(<Harness onChange={onChange} />)
+    const current = radios()[1]!
+    act(() => current.focus())
+
+    for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']) {
+      const event = createEvent.keyDown(current, { key, [modifier]: true })
+      fireEvent(current, event)
+
+      expect(event.defaultPrevented, key).toBe(false)
+      expect(document.activeElement, key).toBe(current)
+      expect(current).toHaveAttribute('aria-checked', 'true')
+    }
+    expect(onChange).not.toHaveBeenCalled()
   })
 })

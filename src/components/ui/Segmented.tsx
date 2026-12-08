@@ -101,6 +101,9 @@ export function Segmented<T extends string>({
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, current: T): void {
+    // 带修饰键的按键是浏览器的（Alt+← / Cmd+← 是后退）：不拦，更不能顺手改选中
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+
     const delta = STEP[event.key]
     if (delta !== undefined) {
       event.preventDefault()

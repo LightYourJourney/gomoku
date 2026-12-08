@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applyMove, createGame, resign } from '../../core/game'
 import type { GameState } from '../../core/game'
@@ -351,5 +352,41 @@ describe('BattleScreen —— 提示经棋盘播报区念出', () => {
     expect(announcer).not.toHaveTextContent('提示：')
     act(() => useGameStore.setState({ hintThinking: false }))
     expect(announcer).toHaveTextContent('提示：首选 H8')
+  })
+})
+
+/*
+ * 终局弹窗可能随对战页一起挂载（终局后刷新；AI 思考时去别的页、它赢了之后切回来）。
+ * 子组件的 effect 先跑、父的后跑，「换页把焦点交给正文」于是把焦点从弹窗里抢走：
+ * 读屏念不到弹窗，回车也没反应。
+ */
+describe('BattleScreen —— 终局弹窗随页面一起挂载', () => {
+  it.each([
+    ['普通渲染', false],
+    ['StrictMode', true],
+  ])('%s：焦点留在弹窗里，不被正文抢走', (_name, strict) => {
+    useGameStore.setState({ game: wonByBlack(), mode: 'pve', humanColor: BLACK, aiThinking: false })
+    const screenElement = <BattleScreen sound={sound} />
+    render(strict ? <StrictMode>{screenElement}</StrictMode> : screenElement)
+
+    const dialog = screen.getByRole('dialog', { name: '本局结束' })
+    expect(dialog.contains(document.activeElement)).toBe(true)
+  })
+})
+
+describe('BattleScreen —— 终局时收起确认框', () => {
+  // 对局在别处结束（AI 应手赢下）时，挂着的确认框问的已经是一局不存在的棋。
+  it('确认框开着时对局结束：确认框收掉，只剩结果弹窗', () => {
+    const playing = applyMove(createGame(), { x: 7, y: 7 })
+    if (!playing.ok) throw new Error('构造局面失败')
+    setup(playing.state)
+
+    fireEvent.click(screen.getByRole('button', { name: '重新开始' }))
+    expect(screen.getByRole('dialog', { name: '重新开始？' })).toBeInTheDocument()
+
+    setGame(wonByBlack())
+
+    expect(screen.queryByRole('dialog', { name: '重新开始？' })).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: '本局结束' })).toBeInTheDocument()
   })
 })
