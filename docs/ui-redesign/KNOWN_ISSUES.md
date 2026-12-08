@@ -149,7 +149,7 @@ Phase 07 的只读结构审计（`FINAL_AUDIT.md` §5 有完整表）按「可�
 标了六项 Medium；终审逐条对照「用户能不能观察到」之后**统一下调为 Low**——
 它们都不改变任何可观察行为，且多数是既有设计取舍：
 超大组件（`Board.tsx` 702 行等）、三处卡片 JSX 相似、`useAnalysis`/`useReplay`
-两个单行 hook wrapper、`learnStore` 的 `view` 与 `progress.lastView` 双份、
+两个单行 hook wrapper、~~`learnStore` 的 `view` 与 `progress.lastView` 双份~~（**已消除**：`learnStore` 不再有 `view` 状态，当前页由 `navigationStore` 管）、
 ~~`components/panels` 对 `features/battle/status` 的**类型**反向依赖~~（**已消除**：`src/components` 已不 import `features`，`yarn check:layers` 机器守着）、
 测试对 DOM 结构的依赖。
 
@@ -158,7 +158,7 @@ Phase 07 的只读结构审计（`FINAL_AUDIT.md` §5 有完整表）按「可�
 - 卡片 JSX 三处的标题/摘要/徽标结构相似但内容模型不同，抽 `Card` 会让
   三个调用点各带一组可选 prop；
 - 两个 hook wrapper 删掉只省一行 `useStore(store)`；
-- `view`/`lastView` 只有测试的 `setState` 能让它们不一致，用户路径不经过；
+- ~~`view`/`lastView` 只有测试的 `setState` 能让它们不一致，用户路径不经过~~——双份已随导航重构消除；
 - ~~类型反向依赖不产生运行时循环（`madge` 通过），搬家收益是纸面整洁~~——该依赖已随阶段 E 重构成 `components/core/domain` 类型下沉而消除；
 - 测试对 `data-player` / `stone-x-y` 的断言是 SVG 棋盘唯一可断言的载体。
 

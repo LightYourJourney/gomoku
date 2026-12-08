@@ -67,8 +67,9 @@ v3 增加 `branch`（分支来源）；v1/v2 读取时补 `null`，v3 校验四�
   只留一条。旧记录没有 `contentKey`；打开局面库时按读取路径的规范化值回填，重复键只回填第一条。
 - `SCHEMA_VERSION 2 → 3`：session 增加 `branch`；旧 v1/v2 读取补 null，不写回。
 - 外部备份 `formatVersion 1 → 2`：新增 `positions` 段；v1 备份仍可导入，按「文件中没有局面」处理。
-- 回滚到 0.5.0：旧代码以 DB 3 打开 v4 会触发 `VersionError`；必须先导出完整备份，
-  且不能直接降级打开。session v3 在 0.5.0 会被当作未来版本拒绝（只丢会话，不丢棋谱/局面）。
+- 回滚到 0.5.0：旧代码以 DB 3 打开 v4 会触发 `VersionError`；不能直接降级打开，
+  **v2 完整备份在 0.5.0 里也读不回**（它只认 `formatVersion=1`）——回滚前要把想留的棋谱 / 局面
+  按单盘、单个导出成 v1 文件，做法见 [ROLLBACK_PLAN §4.0.1](../release/ROLLBACK_PLAN.md)。session v3 在 0.5.0 会被当作未来版本拒绝（只丢会话，不丢棋谱/局面）。
 
 ## 3. 旧库/旧记录的行为
 
