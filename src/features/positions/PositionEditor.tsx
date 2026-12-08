@@ -145,6 +145,13 @@ export function PositionEditor({
     point: candidate.move,
     label: String(index + 1),
   }))
+  // 失败不在这里念：下面那条错误本身是 `alert`。
+  const announcement = (() => {
+    if (analysis.status !== 'done' || analysis.response === null) return ''
+    const first = candidates[0]?.move ?? analysis.response.move
+    const head = first === null ? '没有可下的点' : `首选点 ${formatPoint(first)}`
+    return `分析完成：${head}，结论 ${CONFIDENCE_LABELS[analysis.response.confidence]}。`
+  })()
 
   function flash(message: string): void {
     setNotice(message)
@@ -187,19 +194,18 @@ export function PositionEditor({
     flash(`已载入棋谱 #${record.seq} 第 ${n} 手`)
   }
 
-  async function save(): Promise<void> {
+  /** `targetId` 为 null 是新建（首次保存与「另存为新局面」），否则覆盖那一条。 */
+  async function save(targetId: number | null): Promise<void> {
     if (saveBlocked) return
     setSaving(true)
     const epoch = selectionEpoch.current
     const typed = title
     const clean = title.trim() === '' ? '未命名局面' : title.trim()
+    const input = inputFromPosition(state.position, clean, state.provenance)
+    const stamp = now()
     let result
     try {
-      result = await positions.save(
-        inputFromPosition(state.position, clean, state.provenance),
-        savedId,
-        now,
-      )
+      result = await positions.save(input, targetId, () => stamp)
     } catch (err) {
       if (selectionEpoch.current === epoch) setConfirmDelete(false)
       fail(`保存失败：${err instanceof Error ? err.message : String(err)}`)
@@ -207,12 +213,19 @@ export function PositionEditor({
       return
     }
     const stillOpen = (): boolean => selectionEpoch.current === epoch
+    /*
+      新建时撞上同一盘面（内容键相同）：存储层什么都不写、原样还回已有的那条——
+      认法是它的名称或保存时间不是这次传进去的。这时不能说「已保存」，也不拿它的名称改写名称框。
+      覆盖时撞上别的记录走的是上面的报错，不到这里。
+    */
+    const duplicate =
+      targetId === null && (result.record.updatedAt !== stamp || result.record.title !== input.title)
     if (stillOpen()) {
       setSavedId(result.record.id)
       setPicked(null)
       setConfirmDelete(false)
       // 保存在飞时用户又改了名称：留着刚输入的，不拿保存结果冲掉。
-      setTitle((current) => (current === typed ? result.record.title : current))
+      if (!duplicate) setTitle((current) => (current === typed ? result.record.title : current))
     }
     try {
       const refreshed = await refreshSaved()
@@ -226,11 +239,16 @@ export function PositionEditor({
     } catch {
       // 保存已经成功；列表刷新失败不该把结果改写成“保存失败”。
     }
-    flash(
-      result.persisted
-        ? `已保存「${result.record.title}」`
-        : '只写进了内存兜底：本次会话可用，刷新后可能丢失',
-    )
+    if (duplicate) {
+      const kept = `同一盘面已存为「${result.record.title}」，没有重复保存`
+      flash(result.persisted ? kept : `${kept}；它只在内存兜底里，刷新后可能丢失`)
+    } else {
+      flash(
+        result.persisted
+          ? `已保存「${result.record.title}」`
+          : '只写进了内存兜底：本次会话可用，刷新后可能丢失',
+      )
+    }
     setSaving(false)
   }
 
@@ -460,15 +478,25 @@ export function PositionEditor({
               静态检查通过。它不证明存在合法历史；自由摆盘仍可保存研究。
             </p>
           ) : (
-            <ul role="alert" data-testid="position-issues" className="space-y-1 text-xs text-warn">
-              {report.issues.map((issue) => (
-                <li key={issue}>{issue}</li>
-              ))}
-            </ul>
+            // role 挂外层：写在 `ul` 上会盖掉列表语义，`li` 就没了父列表。
+            <div role="alert" data-testid="position-issues">
+              <ul className="space-y-1 text-xs text-warn">
+                {report.issues.map((issue) => (
+                  <li key={issue}>{issue}</li>
+                ))}
+              </ul>
+            </div>
           )}
         </Panel>
 
         <Panel title="AI 分析" bodyClassName="space-y-2">
+          {/*
+            常驻的播报节点，只换内容（随内容一起挂载时部分读屏不播报）。
+            放在最前面：它是绝对定位的，在末尾会让上一块多出一份 `space-y` 间距。
+          */}
+          <div role="status" data-testid="position-analysis-announcement" className="sr-only">
+            {announcement}
+          </div>
           <label className="block text-xs text-faint">
             分析档位
             <select
@@ -559,10 +587,20 @@ export function PositionEditor({
               variant="primary"
               aria-disabled={saveBlocked || undefined}
               className="aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
-              onClick={() => void save()}
+              onClick={() => void save(savedId)}
             >
               {saving ? '保存中…' : '保存局面'}
             </Button>
+            {savedId !== null && (
+              <Button
+                size="sm"
+                aria-disabled={saveBlocked || undefined}
+                className="aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+                onClick={() => void save(null)}
+              >
+                另存为新局面
+              </Button>
+            )}
             <Button size="sm" onClick={exportPosition}>
               导出局面文件
             </Button>

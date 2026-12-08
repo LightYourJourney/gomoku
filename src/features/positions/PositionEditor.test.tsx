@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AiEngine } from '../../ai/engine'
 import type { SearchResponse } from '../../ai/types'
@@ -827,5 +827,130 @@ describe('PositionEditor —— 读写在飞时换了当前局面', () => {
     fireEvent.change(screen.getByLabelText('载入手数'), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: '载入' }))
     expect(screen.getByTestId('stone-7-7')).toBeInTheDocument()
+  })
+})
+
+/*
+ * 第八次全量审查：同一盘面按内容键判重，保存「命中重复」时什么都没写，界面却报「已保存」、
+ * 还把名称框改回旧名，当前记录悄悄指向旧那条——之后清空重摆再保存，旧盘面被覆盖，且没有「另存」。
+ */
+describe('PositionEditor —— 重复盘面与另存为', () => {
+  const board = applyEdit(createPosition(), { x: 7, y: 7 }, 'black')
+  async function savedJia() {
+    const base = memoryPositions()
+    const jia = (await base.save(inputFromPosition(board, '甲', null), null, () => 1)).record
+    return { base, jia }
+  }
+  const nameInput = () => screen.getByLabelText('局面名称')
+  const open = (id: number) => {
+    fireEvent.change(screen.getByLabelText('打开已保存局面'), { target: { value: String(id) } })
+    fireEvent.click(screen.getByRole('button', { name: '打开' }))
+  }
+
+  it('摆出已存的盘面、换个名字保存：如实说没有重复保存，名称框不动，当前记录指向已存的那条', async () => {
+    const { base, jia } = await savedJia()
+    // 库写得进去时（persisted）只说这一句
+    const positions = {
+      ...base,
+      save: async (...args: Parameters<typeof base.save>) => ({ ...(await base.save(...args)), persisted: true }),
+    }
+    setup({ positions })
+    await screen.findByRole('option', { name: '甲' })
+    fireEvent.click(screen.getByTestId('intersection-7-7'))
+    fireEvent.change(nameInput(), { target: { value: '乙' } })
+    fireEvent.click(screen.getByRole('button', { name: '保存局面' }))
+
+    expect(await screen.findByTestId('position-notice')).toHaveTextContent(/^同一盘面已存为「甲」，没有重复保存$/)
+    expect(nameInput()).toHaveValue('乙')
+    expect(screen.getByLabelText('打开已保存局面')).toHaveValue(String(jia.id))
+    expect((await base.list()).records.map((record) => record.title)).toEqual(['甲'])
+  })
+
+  it('同名同盘面也不说「已保存」；只在内存兜底时照样提醒刷新后可能丢失', async () => {
+    const { base } = await savedJia()
+    setup({ positions: base })
+    await screen.findByRole('option', { name: '甲' })
+    fireEvent.click(screen.getByTestId('intersection-7-7'))
+    fireEvent.change(nameInput(), { target: { value: '甲' } })
+    fireEvent.click(screen.getByRole('button', { name: '保存局面' }))
+
+    const notice = await screen.findByTestId('position-notice')
+    expect(notice).toHaveTextContent('同一盘面已存为「甲」，没有重复保存')
+    expect(notice).toHaveTextContent('只在内存兜底里，刷新后可能丢失')
+  })
+
+  it('打开已存局面→清空重摆→另存为新局面：原局面不动，多出一条并成为当前记录', async () => {
+    const { base, jia } = await savedJia()
+    setup({ positions: base })
+    await screen.findByRole('option', { name: '甲' })
+    // 还没有当前记录时不给「另存为」
+    expect(screen.queryByRole('button', { name: '另存为新局面' })).not.toBeInTheDocument()
+
+    open(jia.id)
+    fireEvent.click(screen.getByRole('button', { name: '清空' }))
+    fireEvent.click(screen.getByTestId('intersection-3-3'))
+    fireEvent.change(nameInput(), { target: { value: '乙' } })
+    fireEvent.click(screen.getByRole('button', { name: '另存为新局面' }))
+
+    const created = await screen.findByRole('option', { name: '乙' })
+    await waitFor(() =>
+      expect(screen.getByLabelText('打开已保存局面')).toHaveValue((created as HTMLOptionElement).value),
+    )
+    expect((await base.get(jia.id))?.cells).toEqual(jia.cells)
+    expect((await base.get(jia.id))?.title).toBe('甲')
+    expect((await base.list()).records).toHaveLength(2)
+  })
+
+  it('保存在飞时「另存为」同样 aria-disabled，点它不发第二次保存', async () => {
+    const { base, jia } = await savedJia()
+    const save = vi.fn(() => new Promise<Awaited<ReturnType<typeof base.save>>>(() => {}))
+    setup({ positions: { ...base, save } })
+    await screen.findByRole('option', { name: '甲' })
+
+    open(jia.id)
+    fireEvent.click(screen.getByRole('button', { name: '另存为新局面' }))
+    const saveAs = screen.getByRole('button', { name: '另存为新局面' })
+    expect(saveAs).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(saveAs)
+    expect(save).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('PositionEditor —— 读屏', () => {
+  const analyze = () => {
+    fireEvent.click(screen.getByTestId('intersection-7-7'))
+    fireEvent.click(screen.getByRole('button', { name: '工具：白棋' }))
+    fireEvent.click(screen.getByTestId('intersection-8-8'))
+    fireEvent.click(screen.getByRole('button', { name: '分析当前局面' }))
+  }
+
+  it('分析播报区常驻且开始时为空，跑完念首选点与结论', async () => {
+    setup()
+    const announcement = screen.getByTestId('position-analysis-announcement')
+    expect(announcement).toHaveAttribute('role', 'status')
+    expect(announcement).toHaveClass('sr-only')
+    expect(announcement).toBeEmptyDOMElement()
+
+    analyze()
+    await screen.findByTestId('position-analysis')
+
+    // 同一个节点换内容，不是跑完才挂载
+    expect(screen.getByTestId('position-analysis-announcement')).toBe(announcement)
+    expect(announcement).toHaveTextContent('分析完成：首选点 H8，结论 搜满档位深度。')
+    // 播报只有一处：别的 live region 不念同一条
+    for (const region of [...screen.getAllByRole('status'), ...screen.queryAllByRole('alert')]) {
+      if (region !== announcement) expect(region).not.toHaveTextContent('H8')
+    }
+  })
+
+  it('局面问题清单：alert 挂在外层，列表语义还在', () => {
+    setup()
+    for (const x of [0, 1, 2, 3, 4]) {
+      fireEvent.click(screen.getByTestId(`intersection-${x}-0`))
+    }
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveAttribute('data-testid', 'position-issues')
+    const list = within(alert).getByRole('list')
+    expect(within(list).getAllByRole('listitem').length).toBeGreaterThan(0)
   })
 })

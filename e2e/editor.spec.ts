@@ -389,3 +389,32 @@ test('编辑器：双方五连的异常快照被明确指出', async ({ page }) 
   await expect(page.getByTestId('position-issues')).toContainText('同时五连')
   await expect(page.getByRole('button', { name: '分析当前局面' })).toBeDisabled()
 })
+
+test('编辑器：打开已存局面 → 清空重摆 → 另存为新局面，两条都在', async ({ page }) => {
+  await openEditor(page)
+  await page.getByTestId('intersection-7-7').click()
+  await page.getByLabel('局面名称').fill('甲')
+  await page.getByRole('button', { name: '保存局面', exact: true }).click()
+  await expect(page.getByTestId('position-notice')).toContainText('已保存「甲」')
+
+  const open = async (title: string): Promise<void> => {
+    await page.getByLabel('打开已保存局面').selectOption({ label: title })
+    await page.getByRole('button', { name: '打开', exact: true }).click()
+  }
+
+  await open('甲')
+  await page.getByRole('button', { name: '清空' }).click()
+  await page.getByTestId('intersection-3-3').click()
+  await page.getByLabel('局面名称').fill('乙')
+  await page.getByRole('button', { name: '另存为新局面' }).click()
+  await expect(page.getByTestId('position-notice')).toContainText('已保存「乙」')
+
+  // 重新载入页面，两条都从库里读得出来、盘面各是各的
+  await openEditor(page)
+  await open('甲')
+  await expect(page.getByTestId('stone-7-7')).toBeVisible()
+  await expect(page.getByTestId('stone-3-3')).toHaveCount(0)
+  await open('乙')
+  await expect(page.getByTestId('stone-3-3')).toBeVisible()
+  await expect(page.getByTestId('stone-7-7')).toHaveCount(0)
+})
