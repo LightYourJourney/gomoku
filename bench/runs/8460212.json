@@ -14,7 +14,7 @@
       "position": "中盘",
       "depth": 1,
       "nodes": 12,
-      "elapsedMs": 1,
+      "elapsedMs": 2,
       "reason": "search"
     },
     {
@@ -46,15 +46,15 @@
       "position": "开局",
       "depth": 2,
       "nodes": 59,
-      "elapsedMs": 4,
+      "elapsedMs": 5,
       "reason": "search"
     },
     {
       "difficulty": "easy",
       "position": "中盘",
       "depth": 2,
-      "nodes": 68,
-      "elapsedMs": 5,
+      "nodes": 74,
+      "elapsedMs": 9,
       "reason": "search"
     },
     {
@@ -70,7 +70,7 @@
       "position": "双三",
       "depth": 2,
       "nodes": 71,
-      "elapsedMs": 5,
+      "elapsedMs": 14,
       "reason": "search"
     },
     {
@@ -78,7 +78,7 @@
       "position": "接近满盘",
       "depth": 2,
       "nodes": 46,
-      "elapsedMs": 3,
+      "elapsedMs": 7,
       "reason": "search"
     },
     {
@@ -86,15 +86,15 @@
       "position": "开局",
       "depth": 4,
       "nodes": 619,
-      "elapsedMs": 48,
+      "elapsedMs": 152,
       "reason": "search"
     },
     {
       "difficulty": "medium",
       "position": "中盘",
       "depth": 4,
-      "nodes": 591,
-      "elapsedMs": 83,
+      "nodes": 680,
+      "elapsedMs": 119,
       "reason": "search"
     },
     {
@@ -109,8 +109,8 @@
       "difficulty": "medium",
       "position": "双三",
       "depth": 4,
-      "nodes": 680,
-      "elapsedMs": 85,
+      "nodes": 652,
+      "elapsedMs": 159,
       "reason": "search"
     },
     {
@@ -118,24 +118,24 @@
       "position": "接近满盘",
       "depth": 4,
       "nodes": 265,
-      "elapsedMs": 35,
+      "elapsedMs": 63,
       "reason": "search"
     },
     {
       "difficulty": "hard",
       "position": "开局",
-      "depth": 6,
-      "nodes": 9039,
-      "elapsedMs": 851,
-      "reason": "search"
+      "depth": 5,
+      "nodes": 8701,
+      "elapsedMs": 1608,
+      "reason": "timeout"
     },
     {
       "difficulty": "hard",
       "position": "中盘",
-      "depth": 6,
-      "nodes": 6891,
-      "elapsedMs": 622,
-      "reason": "search"
+      "depth": 5,
+      "nodes": 3884,
+      "elapsedMs": 1600,
+      "reason": "timeout"
     },
     {
       "difficulty": "hard",
@@ -148,32 +148,32 @@
     {
       "difficulty": "hard",
       "position": "双三",
-      "depth": 6,
-      "nodes": 11145,
-      "elapsedMs": 1527,
-      "reason": "search"
+      "depth": 5,
+      "nodes": 5050,
+      "elapsedMs": 1601,
+      "reason": "timeout"
     },
     {
       "difficulty": "hard",
       "position": "接近满盘",
       "depth": 6,
       "nodes": 808,
-      "elapsedMs": 126,
+      "elapsedMs": 593,
       "reason": "search"
     },
     {
       "difficulty": "expert",
       "position": "开局",
-      "depth": 6,
-      "nodes": 17910,
-      "elapsedMs": 2600,
+      "depth": 5,
+      "nodes": 12405,
+      "elapsedMs": 2601,
       "reason": "timeout"
     },
     {
       "difficulty": "expert",
       "position": "中盘",
-      "depth": 6,
-      "nodes": 15869,
+      "depth": 5,
+      "nodes": 6822,
       "elapsedMs": 2600,
       "reason": "timeout"
     },
@@ -189,8 +189,8 @@
       "difficulty": "expert",
       "position": "双三",
       "depth": 5,
-      "nodes": 12169,
-      "elapsedMs": 2600,
+      "nodes": 7514,
+      "elapsedMs": 2601,
       "reason": "timeout"
     },
     {
@@ -198,12 +198,12 @@
       "position": "接近满盘",
       "depth": 8,
       "nodes": 1731,
-      "elapsedMs": 570,
+      "elapsedMs": 1333,
       "reason": "search"
     }
   ],
   "evaluate": {
-    "perCallUs": 346.91796667,
+    "perCallUs": 433.219722915,
     "calls": 200000
   },
   "threat": [
@@ -249,41 +249,41 @@
       "name": "孤立活三",
       "vcfFound": true,
       "vcfPlies": 3,
-      "vcfMs": 1.1907090000167955,
+      "vcfMs": 1.5370000000111759,
       "vctFound": true,
       "vctPlies": 3,
-      "vctMs": 46.09333400000469,
-      "ratio": 38.710830269490295,
+      "vctMs": 89.4702920000127,
+      "ratio": 58.21099024031369,
       "gains": false
     },
     {
       "name": "两条活三",
       "vcfFound": true,
       "vcfPlies": 7,
-      "vcfMs": 2.826249999983702,
+      "vcfMs": 3.71520900001633,
       "vctFound": true,
       "vctPlies": 11,
-      "vctMs": 129.60204200001317,
-      "ratio": 45.85653852304663,
+      "vctMs": 160.35170900000958,
+      "ratio": 43.16088516132061,
       "gains": false
     },
     {
       "name": "活三 + 远处活二",
       "vcfFound": true,
       "vcfPlies": 3,
-      "vcfMs": 1.7565419999882579,
+      "vcfMs": 1.4568750000034925,
       "vctFound": true,
       "vctPlies": 3,
-      "vctMs": 808.1164580000041,
-      "ratio": 460.0609937054771,
+      "vctMs": 1632.9902500000026,
+      "ratio": 1120.8856284829433,
       "gains": false
     }
   ],
   "analysis": {
-    "fastUs": 3.235191272727785,
-    "pointUs": 13.645676136363445,
-    "ratio": 4.217888522201023,
-    "suggestionsMs": 1.0746216700000515,
+    "fastUs": 3.5925340909095462,
+    "pointUs": 59.025611727272256,
+    "ratio": 16.430076996799865,
+    "suggestionsMs": 2.361948124999908,
     "points": 44
   }
 }
