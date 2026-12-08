@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { BLACK } from '../../core/types'
 import { DIFFICULTY_LABELS } from '../../ai/difficulty'
 import type { GameRecord, GameRecordList, GameRecordsStorage } from '../../persist/gameRecords'
 import { PageHeader } from '../../components/ui/PageHeader'
@@ -8,8 +7,8 @@ import { Button } from '../../components/ui/Button'
 import { DataManagementPanel, type DataManagementServices } from './DataManagementPanel'
 import { exportFilename, toGameFile } from '../../persist/transfer/format'
 import { downloadJson } from './download'
+import { resultLabel, timeLabel } from './recordLabels'
 import { indexedDbPositions, type PositionStorage } from '../../persist/positions'
-import { formatLocalMinute } from '../../lib/time-format'
 
 export interface GameLibraryProps {
   readonly storage: GameRecordsStorage
@@ -23,13 +22,6 @@ export interface GameLibraryProps {
   readonly onOpenEditor?: () => void
 }
 
-/** 结果一栏的人话：谁赢了 / 认输 / 和棋。 */
-function resultLabel(record: GameRecord): string {
-  if (record.winner === null) return '和棋'
-  const winnerName = record.winner === BLACK ? '黑' : '白'
-  return record.resignedBy !== null ? `${winnerName}方胜（对手认输）` : `${winnerName}方胜`
-}
-
 /**
  * 一行说明：怎么打的、多少手。
  *
@@ -41,11 +33,6 @@ function metaLabel(record: GameRecord): string {
   const mode = record.mode === 'pve' ? '人机' : '双人'
   const difficulty = record.mode === 'pve' ? ` · ${DIFFICULTY_LABELS[record.difficulty]}` : ''
   return `${mode}${difficulty} · ${record.moves.length} 手`
-}
-
-/** 这局下完的时间。阶段 D 之前的棋谱没有时间，如实说，不编造。 */
-function timeLabel(record: GameRecord): string {
-  return (record.createdAt === null ? null : formatLocalMinute(record.createdAt)) ?? '时间未知'
 }
 
 /**

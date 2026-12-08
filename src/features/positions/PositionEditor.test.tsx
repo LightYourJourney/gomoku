@@ -294,6 +294,26 @@ describe('PositionEditor —— 保存与载入', () => {
     expect(screen.queryByRole('button', { name: '删除已保存局面' })).not.toBeInTheDocument()
   })
 
+  // 棋谱库界面不显示 seq（降级时还是 13 位的兜底号）：下拉项要用库里看得到的结果与时间认。
+  it('棋谱下拉项写「结果 · 时间 · 手数」，与棋谱库同一种写法', async () => {
+    const records = memoryGameRecords()
+    const game = {
+      moves: [{ x: 7, y: 7 }, { x: 7, y: 8 }, { x: 8, y: 8 }],
+      firstPlayer: BLACK,
+      mode: 'pvp',
+      humanColor: BLACK,
+      difficulty: 'easy',
+    } as const
+    await records.put({ ...game, resignedBy: 2, createdAt: new Date(2026, 9, 23, 9, 5).getTime() })
+    await records.put({ ...game, resignedBy: null })
+    setup({ records })
+
+    expect(
+      await screen.findByRole('option', { name: '黑方胜（对手认输） · 2026-10-23 09:05 · 3 手' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: '和棋 · 时间未知 · 3 手' })).toBeInTheDocument()
+  })
+
   it('载入合法棋谱第 N 手并标为已知手顺', async () => {
     const records = memoryGameRecords()
     await records.put({
@@ -305,7 +325,7 @@ describe('PositionEditor —— 保存与载入', () => {
       resignedBy: null,
     })
     setup({ records })
-    await waitFor(() => expect(screen.getByLabelText('棋谱')).toHaveTextContent('#1'))
+    await screen.findByRole('option', { name: /3 手$/ })
 
     fireEvent.change(screen.getByLabelText('棋谱'), { target: { value: '1' } })
     fireEvent.change(screen.getByLabelText('载入手数'), { target: { value: '2' } })
@@ -640,7 +660,7 @@ describe('PositionEditor —— 读写在飞时换了当前局面', () => {
     const held = holdFirstSave(base)
     setup({ positions: held.positions, records })
     await screen.findByRole('option', { name: 'B' })
-    await waitFor(() => expect(screen.getByLabelText('棋谱')).toHaveTextContent('#1'))
+    await screen.findByRole('option', { name: /3 手$/ })
 
     open(a.id)
     fireEvent.click(screen.getByRole('button', { name: '保存局面' }))
@@ -715,7 +735,7 @@ describe('PositionEditor —— 读写在飞时换了当前局面', () => {
     })
     setup({ positions, records })
     await screen.findByRole('option', { name: 'B' })
-    await waitFor(() => expect(screen.getByLabelText('棋谱')).toHaveTextContent('#1'))
+    await screen.findByRole('option', { name: /3 手$/ })
 
     open(a.id)
     fireEvent.click(screen.getByRole('button', { name: '删除已保存局面' }))

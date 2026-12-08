@@ -19,6 +19,7 @@ import { Button } from '../../components/ui/Button'
 import { Panel } from '../../components/ui/Panel'
 import { PageShell, SIDE_PANEL_CLASS } from '../shell/PageShell'
 import { downloadJson } from '../review/download'
+import { resultLabel, timeLabel } from '../review/recordLabels'
 import { exportFilename } from '../../persist/transfer/format'
 import { parsePositionText, toPositionFile } from '../../persist/transfer/position'
 import { MAX_IMPORT_BYTES } from '../../persist/transfer/validate'
@@ -42,8 +43,7 @@ const TOOLS: readonly { value: EditTool; label: string }[] = [
 ]
 
 function recordLabel(record: GameRecord): string {
-  const mode = record.mode === 'pve' ? '人机' : '双人'
-  return `#${record.seq} · ${mode} · ${record.moves.length} 手`
+  return `${resultLabel(record)} · ${timeLabel(record)} · ${record.moves.length} 手`
 }
 
 /** 旧 v1 局面没有时间；不要用 1970 年假装知道。 */
