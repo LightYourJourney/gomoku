@@ -100,12 +100,13 @@ const LAST_MOVE_DOT_RADIUS = 0.13
 const BADGE_PADDING = 0.12
 
 /**
- * 标记外沿的一圈暗线。深色主题的棋盘是中明度的胡桃木，强调色的徽标压上去只有约 2.7:1，
- * 这一圈把徽标从木色里勾出来；浅色主题下它几乎看不见，不碍事。
+ * 标记外沿的一圈暗线。深色主题的棋盘是中明度的胡桃木，三种色调的徽标压在木纹亮端只有
+ * 2.1–2.8:1（`danger` 最低），这一圈把徽标从木色里勾出来；浅色主题下它几乎看不见，不碍事。
+ * 徽标认不认得出不只靠这圈线：里面的字对徽标底色有 4.5:1（探针判据 7 守着）。
  */
-const MARK_OUTLINE = { stroke: 'rgb(0 0 0 / 0.3)', strokeWidth: 0.03 } as const
+const MARK_OUTLINE = { stroke: 'rgb(0 0 0 / 0.42)', strokeWidth: 0.04 } as const
 
-/** 不超过这个数的标记按次序错开点出（提示最多三个）；更多时一起出现。 */
+/** 可交互棋盘上不超过这个数的标记按次序错开点出（提示最多三个）；更多时一起出现。 */
 const STAGGERED_MARKS = 5
 
 /** 标记里的数字等宽：1 与 8 一样宽，两位数的 pill 才不会忽宽忽窄。 */
@@ -116,11 +117,13 @@ const TABULAR: CSSProperties = { fontVariantNumeric: 'tabular-nums' }
  *
  * 全角按 1 em、半角按 0.62 em 估，宁可在两侧多留一点白，
  * 也不让字出框——出框的白字会落到木纹上，直接看不见。
- * 0.62 em 原是按等宽族定的。现在标记用正文字族的等宽数字（`tabular-nums`）：
- * macOS 的系统字体在 600 字重下数字宽约 0.62–0.65 em，比估值最多宽 0.03 em——
- * 三位数的回放编号（字号 0.51）因此比估宽多出约 0.05 格，由两侧各 0.12 的内边距吸收，
- * 字不出框。所以这里**不再是「只多不少」**，是「差值小于内边距」；
- * 换字体或调字重时要重新量（`e2e/board.spec.ts`「标记的文字完全落在底色里」量的是真实渲染）。
+ * 0.62 em 原是按等宽族定的。现在标记用正文字族的等宽数字（`tabular-nums`、600 字重），
+ * 它比 0.62 em 宽：Chrome / macOS 实测三位数的回放编号（字号 0.51）比估宽多 0.118 格，
+ * 每侧伸出 0.059——由每侧 0.12 的内边距吸收，还剩 0.061，字不出框。
+ * 所以这里**不再是「只多不少」**，是「差值小于内边距」。系数没有跟着调大：pill 的宽度只取决于它，
+ * 调到 0.7 的话相邻两个三位数编号的重叠会从 0.19 格涨到 0.31 格。
+ * 换字体或调字重会改变这个余量——`e2e/review.spec.ts`「三位数的回放编号：文字完全落在 pill 里」
+ * 量的是真实渲染，把内边距改成 0 它会红（反向验证过）。
  */
 function labelWidth(label: string, fontSize: number): number {
   let em = 0
@@ -518,7 +521,7 @@ export function Board({
         <g
           aria-hidden="true"
           // 小字，按 4.5:1 单独配色（`lib/contrast.test.tsx` 守着）；别再压 opacity。
-          // 字号由 `.board-coord` 按棋盘尺寸分五档（见 `index.css`）；这里的 0.52 是没有
+          // 字号由 `.board-coord` 按棋盘尺寸分六档（见 `index.css`）；这里的 0.52 是没有
           // 样式表时的兜底，也是最小那一档的值。
           className="board-coord"
           fill="var(--c-coord)"
@@ -702,10 +705,11 @@ export function Board({
                 data-tone={tone}
                 data-shape={isPill ? 'pill' : 'circle'}
                 // 标记是按坐标挂键的：已经在盘上的不会重播，只有新出现的那几个点出来。
-                // 少量标记（提示的 1 / 2 / 3）按次序错开；回放一次挂上几十个编号时不排队，一起出现。
+                // 错开只给**能落子的棋盘**上的少量标记——那是提示的 1 / 2 / 3，三个一起来，按次序点出。
+                // 回放与讲解的棋盘是只读的：那里编号一步只多一个，按下标延时的话第五手要白等 240ms。
                 className={motionClass('markIn')}
                 style={
-                  visibleMarks.length <= STAGGERED_MARKS
+                  interactive && visibleMarks.length <= STAGGERED_MARKS
                     ? { animationDelay: `${index * 60}ms` }
                     : undefined
                 }

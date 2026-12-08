@@ -46,8 +46,8 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
         role="alert"
         style={{
           fontFamily: 'system-ui, sans-serif',
-          background: '#ffffff',
-          color: '#1c1917',
+          background: '#fbfcfa',
+          color: '#161a17',
           minHeight: '100dvh',
           padding: '4rem 1.5rem',
           lineHeight: 1.7,
@@ -62,8 +62,8 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
             style={{
               margin: '0 0 1.25rem',
               padding: '0.75rem',
-              background: '#f4f4f5',
-              color: '#1c1917',
+              background: '#e5e9e2',
+              color: '#161a17',
               borderRadius: '0.5rem',
               fontSize: '0.8125rem',
               whiteSpace: 'pre-wrap',
@@ -80,8 +80,8 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
               fontSize: '0.875rem',
               border: '1px solid #a1a1aa',
               borderRadius: '0.5rem',
-              background: '#f4f4f5',
-              color: '#1c1917',
+              background: '#e5e9e2',
+              color: '#161a17',
               cursor: 'pointer',
             }}
           >

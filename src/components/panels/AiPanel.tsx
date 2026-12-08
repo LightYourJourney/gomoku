@@ -74,8 +74,8 @@ export interface AiPanelProps {
 }
 
 /**
- * `numeric`：值是数字（深度、节点、耗时、评分）时才用等宽——§3.1「等宽只用于数字与坐标」。
- * 「判断」「结论」两格是中文，套上等宽字族中文也会被排成等宽。
+ * `numeric`：值是数字（深度、节点、耗时、评分）时才加等宽数字（`tabular-nums`）——
+ * §3.1「等宽数字只用于数字与坐标」。它对中文没有效果，「判断」「结论」两格是中文，不挂这个类。
  */
 function Stat({ label, value, numeric = false }: { label: string; value: string; numeric?: boolean }) {
   return (

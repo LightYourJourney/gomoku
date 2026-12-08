@@ -212,7 +212,7 @@ for (const width of [1024, 1280, 1440, 1920] as const) {
   })
 }
 
-test('时间轴：拖到任意一手，棋盘与两个计数一起走', async ({ page }) => {
+test('时间轴：拖到任意一手，棋盘、计数与滑块的读数一起走', async ({ page }) => {
   await openFirstRecord(page)
 
   const slider = page.getByRole('slider', { name: '回放手数' })
@@ -220,7 +220,9 @@ test('时间轴：拖到任意一手，棋盘与两个计数一起走', async ({
 
   await slider.fill('5')
   await expect(page.getByTestId('move-counter')).toHaveText('5 / 9')
-  await expect(page.getByTestId('timeline-counter')).toHaveText('5 / 9 手')
+  // 第二轮改版去掉了时间轴上方那行重复的计数（面板题目已经写着「5 / 9 手」，
+  // 读屏还会在滑块上再听一遍）。滑块自己的读数是留下来的那一份，量它。
+  await expect(slider).toHaveAttribute('aria-valuetext', '第 5 手，共 9 手')
   // **棋盘也要跟着走**——只改数字不算数
   await expect(page.getByTestId(/^board-mark-/)).toHaveCount(5)
 
@@ -394,6 +396,76 @@ test('回放编号在最小与桌面视口下都不小于 10px（F-UI-14）', as
       size!,
       `${width} 下编号字号 ${size!.toFixed(2)}px，低于 §8.2 的 10px 下限`,
     ).toBeGreaterThanOrEqual(10)
+  }
+})
+
+/*
+ * 三位数的编号是标记里最宽的：pill 的宽度是按字号**估**出来的（`Board.tsx` 的 `labelWidth`，
+ * 半角字符按 0.62 em），而第二轮改版把标记从等宽字族换成了正文字族——系统无衬线的数字
+ * 比 0.62 em 略宽，估宽不再「只多不少」，靠两侧各 0.12 格的内边距吸收差值。
+ * 换字体或调字重会改变这个余量，所以用 `getBBox()` 量真实渲染（jsdom 没有这个 API）。
+ *
+ * 这也是 KNOWN_ISSUES M-2 当年人工目视的那件事的自动化：120 手，足够出现 21 个三位数。
+ */
+test('三位数的回放编号：文字完全落在 pill 里', async ({ page }) => {
+  // `core/game.test.ts` 的 `drawOrder()` 同款填充：横、竖、两条斜线上的最长同色连续只有 2，
+  // 任意前缀都没有五连——取前 120 手就是合法手顺，最后以认输收尾。
+  const black: Array<{ x: number; y: number }> = []
+  const white: Array<{ x: number; y: number }> = []
+  for (let y = 0; y < 15; y += 1) {
+    for (let x = 0; x < 15; x += 1) ((x + 2 * y) % 4 < 2 ? black : white).push({ x, y })
+  }
+  const moves: Array<{ x: number; y: number }> = []
+  for (let i = 0; moves.length < 120; i += 1) {
+    moves.push(black[i]!)
+    if (moves.length < 120) moves.push(white[i]!)
+  }
+
+  await seedGameRecords(page, [
+    {
+      schemaVersion: 1,
+      moves,
+      firstPlayer: 1,
+      mode: 'pvp',
+      humanColor: 1,
+      difficulty: 'easy',
+      resignedBy: 1,
+    },
+  ])
+  await page.goto('/')
+  await page.getByRole('button', { name: '复盘', exact: true }).click()
+  await page.getByTestId(/^record-/).first().click()
+  await page.getByRole('button', { name: '终局' }).click()
+  await expect(page.getByTestId('move-counter')).toHaveText('120 / 120')
+
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await expect(page.getByTestId(/^board-mark-/)).toHaveCount(120)
+
+    const overflow = await page.evaluate(() => {
+      let wide = 0
+      let worst = Number.NEGATIVE_INFINITY
+      for (const group of document.querySelectorAll('[data-testid^="board-mark-"]')) {
+        const text = group.querySelector('text') as SVGGraphicsElement | null
+        const shape = group.querySelector('rect') as SVGGraphicsElement | null
+        if (text === null || shape === null || (text.textContent ?? '').length !== 3) continue
+        wide += 1
+        const t = text.getBBox()
+        const s = shape.getBBox()
+        // 文字左右各伸出底色多少（用户单位）。负数 = 还在里面
+        worst = Math.max(worst, s.x - t.x, t.x + t.width - (s.x + s.width))
+      }
+      return { wide, worst }
+    })
+
+    expect(overflow.wide, '没量到三位数的编号').toBe(21)
+    expect(
+      overflow.worst,
+      `${width} 下三位数编号的文字伸出 pill ${overflow.worst.toFixed(3)} 格`,
+    ).toBeLessThanOrEqual(0)
   }
 })
 

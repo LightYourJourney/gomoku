@@ -17,16 +17,19 @@ const VARIANT_CLASS: Record<Exclude<ButtonVariant, 'default'>, string> = {
   primary:
     'bg-accent text-accent-fg border-transparent shadow-panel hover:brightness-110 active:brightness-95',
   /**
-   * 常规操作。一枚「浮起的键」：`raised` 在两套主题里都比它所在的底（页面、面板）亮，
-   * 所以深色下不靠那条几乎看不见的描边也立得住。原先是 `surface-2`，
-   * 浅色里是米色底上的米色块，深色里则比面板还暗。
+   * 常规操作。一枚「浮起的键」。深色下 `raised` 明显比页面与面板亮，不靠那条几乎看不见的
+   * 描边也立得住（原先的 `surface-2` 在深色里只比面板亮一点点）。浅色下它是纯白：
+   * 压在页面底上有底色差，压在面板（`surface`）上则几乎同色（1.03:1），
+   * 那时靠的是描边与一道接触影——是一枚白键，不是一个色块。
    *
-   * `aria-pressed`：切换型按钮（编辑器的工具、回放的速度）按下去的那一颗用
+   * `aria-pressed`：切换型按钮（编辑器的工具与下一手颜色）按下去的那一颗用
    * 「当前选中项」的配色（强调色浅底），而不是换成 `primary`——
    * `primary` 是「下一步该做的事」，一屏只许一颗；「选中」不是动作。
+   * 选中不只靠颜色：字重加到 600、描边换成实的强调色——两种底色的亮度只差 1.2:1 上下，
+   * 色觉障碍或低对比屏幕上光凭底色分不出哪一颗按着。
    */
   secondary:
-    'bg-raised text-fg border-border shadow-panel hover:border-border-strong active:brightness-95 aria-pressed:border-accent/50 aria-pressed:bg-accent-soft aria-pressed:text-accent aria-pressed:shadow-none',
+    'bg-raised text-fg border-border shadow-panel hover:border-border-strong active:brightness-95 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-semibold aria-pressed:text-accent aria-pressed:shadow-none',
   /**
    * 低权重操作（错误条里的「重试」、提示面板的「收起」）。
    *

@@ -29,6 +29,12 @@ export interface ModalProps {
    */
   placement?: 'center' | 'bottom'
   /**
+   * 标题退成一行小字（14px、次要色）。给「正文里另有一句更大的结论」的弹窗用——
+   * 终局弹窗里要读的是「你赢了」，「本局结束」只是这句话的出处。
+   * 弹窗的可访问名仍是 `title`，与字号无关。
+   */
+  quietTitle?: boolean
+  /**
    * 贴下沿的弹窗要避开的元素（终局弹窗传棋盘）。它右边放得下弹窗时（两栏布局：棋盘在左、侧栏在右），
    * 弹窗**停靠在它右侧**、竖直居中，落在侧栏上方，一颗子都不盖；放不下（单栏）时照旧贴下沿。
    *
@@ -75,6 +81,7 @@ export function Modal({
   footer,
   focusAfterClose,
   placement = 'center',
+  quietTitle = false,
   beside,
 }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -292,8 +299,8 @@ export function Modal({
           motionClass('panelIn'),
         )}
       >
-        <h2 className="text-lg font-semibold text-fg">{title}</h2>
-        <div id={bodyId} className={cx('text-body text-muted', dock ? 'mt-2' : 'mt-3')}>
+        <h2 className={quietTitle ? 'text-sm font-medium text-muted' : 'text-lg font-semibold text-fg'}>{title}</h2>
+        <div id={bodyId} className={cx('text-body text-muted', quietTitle ? 'mt-1' : dock ? 'mt-2' : 'mt-3')}>
           {children}
         </div>
         {/*

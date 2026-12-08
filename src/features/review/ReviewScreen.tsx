@@ -537,7 +537,7 @@ function AnalysisPanel({ store, engine, replay }: AnalysisPanelProps) {
                     </span>
                     <span className="text-fg">{verdictLabel(verdict)}</span>
                   </div>
-                  {/* §3.1：等宽只给坐标，「实际」「引擎推荐」是中文，不套等宽 */}
+                  {/* §3.1：等宽数字（`tabular-nums`）只挂在坐标上，「实际」「引擎推荐」是中文，不挂 */}
                   <div className="mt-1 text-xs text-faint">
                     实际 <span className="tabular-nums">{formatPoint(verdict.move)}</span> · 引擎推荐{' '}
                     <span className="tabular-nums">{formatPoint(verdict.engineMove)}</span>

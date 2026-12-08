@@ -119,10 +119,7 @@ export function ReplayBoard({ store, onExit, extraPanel, onContinue, onShare }: 
 
       <aside className={cx('order-2 space-y-3 px-3 pb-4 wide-layout:order-2', SIDE_PANEL_CLASS)}>
         <Panel title="回放" bodyClassName="space-y-3">
-          {/*
-            第几手是这块面板的题目：16px 半粗，紧挨着的时间轴不再重复一行计数
-            （`ReplayTimeline` 里那一行留给读屏，见那边的注释）。
-          */}
+          {/* 第几手是这块面板的题目：16px 半粗。紧挨着的时间轴上原先还有一行同样的计数，已去掉 */}
           <div className="flex items-baseline justify-between">
             <span className="text-sm text-muted">
               <span data-testid="move-counter" className="text-base font-semibold tabular-nums text-fg">
@@ -282,7 +279,7 @@ export function ReplayBoard({ store, onExit, extraPanel, onContinue, onShare }: 
             「开始分析」。页面工具栏里已经有一颗「← 棋谱列表」，这里降成文字入口（`ghost`）：
             留着是因为单列堆叠时工具栏在一屏之外，看完回放的人就在这里。
           */}
-          <Button variant="ghost" size="sm" onClick={onExit}>
+          <Button variant="ghost" onClick={onExit}>
             ← 回到棋谱列表
           </Button>
         </Panel>
@@ -336,7 +333,7 @@ interface TransportButtonProps {
 
 function TransportButton({ icon, label, disabled, onClick, ref }: TransportButtonProps) {
   return (
-    <Button ref={ref} title={label} disabled={disabled} onClick={onClick} className="px-0">
+    <Button ref={ref} title={label} disabled={disabled} onClick={onClick}>
       {/* 图标是装饰：名字由下面那段文字给。别往 svg 里加 `<title>`——它会进 `textContent` */}
       <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
         <path

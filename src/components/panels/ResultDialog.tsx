@@ -82,6 +82,9 @@ export function ResultDialog({
         * 两栏布局下停靠在棋盘右侧（`beside`），一颗子都不盖。
       */
       placement="bottom"
+      // 谁赢了才是这块弹窗的题目：「本局结束」退成一行小字，结论升到 18px。
+      // 两处一增一减，弹窗反而矮了 8px——单栏布局里它离最下面那颗获胜子只有几个像素的余量。
+      quietTitle
       beside={beside}
       footer={
         <>
@@ -100,8 +103,8 @@ export function ResultDialog({
       }
     >
       <div className="flex items-center gap-3">
-        {status.player !== null && <StoneDot player={status.player} size={20} />}
-        <span className="text-base font-semibold text-fg">{status.label}</span>
+        {status.player !== null && <StoneDot player={status.player} size={22} />}
+        <span className="text-lg font-semibold text-fg">{status.label}</span>
       </div>
       <p className="mt-1 text-xs text-faint">
         共 {moves} 手。

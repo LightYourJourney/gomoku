@@ -1683,7 +1683,7 @@ try {
   /*
    * 减少动态效果下的实际行为。
    *
-   * `index.css` 的 `prefers-reduced-motion` 名单只关了四个 `.motion-*` 自定义动画，
+   * `index.css` 的 `prefers-reduced-motion` 名单关的是 `.motion-*` 自定义动画（当时四个，第二轮改版后八个），
    * 而状态药丸里的转圈是 Tailwind 的 `animate-spin`。**名单之外的东西还转不转**，
    * 只能在真浏览器里开着 reducedMotion 问一句——顺带把全场所有还在跑的动画
    * 一起列出来，免得只盯着一处。

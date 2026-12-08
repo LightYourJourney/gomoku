@@ -473,6 +473,39 @@ test.describe('顶栏', () => {
     })
   }
 
+  /*
+   * 一行排法只在顶栏「按当前字号算」够宽时才用（`AppHeader` 的容器查询，单位是 rem）。
+   * 文字放大到 200% 的手机上放不下，退回两行：品牌与主题按钮一行、导航另起一行铺满——
+   * 不是三行（导航占满第二行、主题按钮被挤到第三行），也不是四个标签叠在一起。
+   */
+  test('390 下文字放大到 200%：顶栏退回两行，导航独占一行且不压叠', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    await page.addStyleTag({ content: 'html { font-size: 32px }' })
+
+    const nav = page.getByRole('navigation', { name: '主导航' })
+    const theme = page.getByRole('button', { name: /^主题：/ })
+    const navBox = (await nav.boundingBox())!
+    const themeBox = (await theme.boundingBox())!
+
+    // 主题按钮在导航**上面**那一行，不在它下面
+    expect(themeBox.y + themeBox.height, '主题按钮被挤到了导航下面').toBeLessThanOrEqual(navBox.y + 1)
+
+    // 四个标签从左到右互不相交
+    const items = await nav.getByRole('button').evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const range = document.createRange()
+        range.selectNodeContents(button)
+        const rect = range.getBoundingClientRect()
+        return { left: rect.left, right: rect.right }
+      }),
+    )
+    expect(items).toHaveLength(4)
+    for (let i = 1; i < items.length; i += 1) {
+      expect(items[i]!.left, `第 ${i + 1} 个导航标签压在前一个上面`).toBeGreaterThanOrEqual(items[i - 1]!.right)
+    }
+  })
+
   test('390 下顶栏只有一行高（品牌、导航、主题按钮同排）', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')

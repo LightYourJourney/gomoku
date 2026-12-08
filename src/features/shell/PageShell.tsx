@@ -18,8 +18,12 @@ export const SIDE_PANEL_CLASS =
    * `rail`：这一栏是一张连续的纸（`bg-surface`），里面的 `Panel` 不再各自成卡，
    * 只用细线分节（见 `Panel` 与 `index.css` 的 `rail` 变体）。
    * 单列堆叠时它排在棋盘下面，上沿一条线与棋盘那块「桌面」分开。
+   *
+   * 那条 `sm:` 档的横向内边距：单列而屏幕又宽（平板竖屏 768）时，内容收成一条居中的 36rem 阅读列，
+   * 不把分段控件、棋谱行、「标签 —— 值」拉到 744px 宽（`DESIGN_SYSTEM` §10.2 第 3 条）。
+   * 两栏之后由 `wide-layout:px-4` 接管——自定义变体生成在断点变体之后，它会赢。
    */
-  'rail flex-1 border-t border-border bg-surface pt-3 wide-layout:overflow-y-auto wide-layout:border-t-0 wide-layout:border-l wide-layout:px-4 wide-layout:py-4'
+  'rail flex-1 border-t border-border bg-surface pt-3 sm:px-[max(0.75rem,calc(50%-18rem))] wide-layout:overflow-y-auto wide-layout:border-t-0 wide-layout:border-l wide-layout:px-4 wide-layout:py-4'
 
 export type PageVariant =
   /** 阅读型：正文是居中限宽的一列。教学 / 残局 / 复盘的列表页。 */

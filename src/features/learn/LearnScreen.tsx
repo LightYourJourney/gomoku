@@ -180,7 +180,7 @@ export function LearnScreen() {
                           焦点环往里收（`-outline-offset-2`）：外面那张卡是 `overflow-hidden`，
                           默认画在按钮外 2px 的环会被裁掉一半。
                         */
-                        'flex w-full items-center gap-3 px-3 py-3 text-left transition hover:bg-surface-2 active:brightness-95 focus-visible:-outline-offset-2',
+                        'flex w-full items-center gap-3 px-3 py-3 text-left transition active:brightness-95 focus-visible:-outline-offset-2',
                         /*
                           已完成不铺 `good-soft`、也不再描一圈绿边（任务书 §四）：勾与读屏描述
                           足够说明状态，铺色会让八行里五行都在喊；那圈 `border-good/40` 对底色
@@ -192,7 +192,8 @@ export function LearnScreen() {
                           这里也不加 `aria-*`：它没有新信息，
                           「接下来学哪节」已经由顶部那颗按钮说清楚了。
                         */
-                        recommended ? 'bg-surface-2' : 'bg-surface',
+                        // 悬停各往下走一档：推荐行已经是 `surface-2`，悬停也用它的话就没有反馈了
+                        recommended ? 'bg-surface-2 hover:bg-border' : 'bg-surface hover:bg-surface-2',
                       )}
                     >
                       <span

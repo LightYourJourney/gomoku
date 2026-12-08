@@ -791,9 +791,13 @@ describe('分析面板 —— 完成时读屏要听得到结论', () => {
   })
 })
 
-describe('分析面板 —— 等宽只给坐标', () => {
-  /* DESIGN_SYSTEM §3.1：等宽只用于数字与坐标。「实际」「引擎推荐」是中文，不能套等宽。 */
-  it('榜单里「实际 … · 引擎推荐 …」那行只有坐标是等宽', async () => {
+describe('分析面板 —— 等宽数字只给坐标', () => {
+  /*
+   * DESIGN_SYSTEM §3.1：等宽数字只用于数字与坐标。原先守的是「中文别套等宽字族」（那会把中文
+   * 排成等宽）；第二轮改版去掉了等宽字族，这条现在守两件事：数字的排法只挂在坐标上，
+   * 以及等宽字族没有回来。
+   */
+  it('榜单里「实际 … · 引擎推荐 …」那行只有坐标挂着等宽数字', async () => {
     const storage = memoryGameRecords()
     await storage.put(nineMoveRecord())
     const injectedAnalysis = createAnalysisStore()

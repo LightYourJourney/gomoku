@@ -306,7 +306,7 @@ describe.each(['light', 'dark'] as const)('用法层：%s 主题下渲染出来�
  * 无暗角 / 暗角最深。颜色、不透明度与暗角深度都从渲染出来的 `Board` 上读——
  * 只核对令牌的话，在组件上再压一层 `opacity` 守卫是看不见的。
  */
-describe.each(Object.entries(TOKENS))('棋盘坐标字：%s 主题', (_name, selector) => {
+describe.each(Object.entries(TOKENS))('棋盘上的坐标字与网格线：%s 主题', (_name, selector) => {
   /** 认 `#rrggbb` 与 `rgb(r g b / a)` 两种写法。 */
   function readColor(name: string): { rgb: number[]; alpha: number } {
     const start = cssSource.indexOf(`${selector} {`)

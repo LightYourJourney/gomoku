@@ -96,6 +96,9 @@ function LibraryGlyph() {
  * `degraded`（存储不可用，数据来自内存兜底）与 `skipped`（读到了但没通过校验）。
  * 两个都**只说事实、不猜原因**。
  */
+/** 数据管理面板的锚点。标题行的「备份与导入」滚到这里。 */
+const DATA_MANAGEMENT_ID = 'library-data-management'
+
 export function GameLibrary({
   storage,
   positions,
@@ -189,11 +192,30 @@ export function GameLibrary({
         description="保存下来的对局可以逐手回放，也可以让引擎帮你找亏损的手"
         // 页面级的另一个入口，挂在标题行右端。原先它单独占一行右对齐，上下都不挨着谁。
         action={
-          onOpenEditor === undefined ? undefined : (
-            <Button size="sm" onClick={onOpenEditor}>
-              局面研究
-            </Button>
-          )
+          <div className="flex flex-wrap justify-end gap-2">
+            {/*
+              数据管理排到了列表后面，棋谱多的时候在好几屏之外——这里留一个直达的入口，
+              不然「备份在哪」得把页面滚到底才知道。
+            */}
+            {services !== undefined && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  const target = document.getElementById(DATA_MANAGEMENT_ID)
+                  target?.scrollIntoView({ block: 'start' })
+                  target?.focus({ preventScroll: true })
+                }}
+              >
+                备份与导入
+              </Button>
+            )}
+            {onOpenEditor !== undefined && (
+              <Button size="sm" onClick={onOpenEditor}>
+                局面研究
+              </Button>
+            )}
+          </div>
         }
       />
 
@@ -279,7 +301,8 @@ export function GameLibrary({
           )}
           {/*
             一张卡、一局一行。原先每局各一张描边的卡，右边立着两颗与卡等高（66px）的竖条按钮；
-            现在「导出」「删除」是行尾两颗正常高度的小键，与行内文字的中线对齐。
+            现在「导出」「删除」是行尾两颗正常高度（36px）的键，与行内文字的中线对齐。
+            不用 `sm`（24px）：两颗相邻的小键在触屏上太容易点错，而其中一颗是删除。
           */}
           <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-panel">
             {result.records.slice(0, shown).map((record, index) => (
@@ -300,7 +323,6 @@ export function GameLibrary({
                 </button>
                 {services !== undefined && (
                   <Button
-                    size="sm"
                     aria-label={`导出棋谱${recordName(record, index)}`}
                     onClick={() => exportRecord(record)}
                   >
@@ -312,8 +334,7 @@ export function GameLibrary({
                   <>
                     <Button
                       id={focusId('confirm', record.seq)}
-                      size="sm"
-                      variant="danger"
+                        variant="danger"
                       aria-label={`确认删除棋谱${recordName(record, index)}`}
                       aria-describedby={deleteWarningId}
                       onClick={() => void deleteRecord(record.seq)}
@@ -321,8 +342,7 @@ export function GameLibrary({
                       确认删除
                     </Button>
                     <Button
-                      size="sm"
-                      onClick={() => {
+                        onClick={() => {
                         pendingFocus.current = focusId('delete', record.seq)
                         setConfirming(null)
                       }}
@@ -333,7 +353,6 @@ export function GameLibrary({
                 ) : (
                   <Button
                     id={focusId('delete', record.seq)}
-                    size="sm"
                     aria-label={`删除棋谱${recordName(record, index)}`}
                     onClick={() => {
                       pendingFocus.current = focusId('confirm', record.seq)
@@ -373,7 +392,8 @@ export function GameLibrary({
         原先它压在列表上面，一进来先看到的是一块说明文字和三颗按钮。
       */}
       {services !== undefined && (
-        <div className="mt-6">
+        // `tabIndex={-1}`：标题行的「备份与导入」把焦点送到这里，键盘与读屏用户跟着一起到
+        <div id={DATA_MANAGEMENT_ID} tabIndex={-1} className="mt-6 scroll-mt-20 outline-none">
           <DataManagementPanel
             storage={storage}
             positions={positions ?? indexedDbPositions}

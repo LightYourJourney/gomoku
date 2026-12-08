@@ -63,9 +63,14 @@ describe('ReplayTimeline', () => {
     expect(slider.className).toContain('h-7')
   })
 
-  it('下方那行计数与游标同步', () => {
+  /*
+   * 原先这里断言的是滑块上方那行「N / M 手」。那一行在第二轮改版里去掉了
+   * （面板题目与滑块的读数已经各说了一遍），于是守「读数与游标同步」的落点换成滑块自己。
+   */
+  it('滑块的读数与游标同步，时间轴自己不再另起一行计数', () => {
     setup(3, 9)
 
-    expect(screen.getByTestId('timeline-counter')).toHaveTextContent('3 / 9 手')
+    expect(screen.getByRole('slider', { name: '回放手数' })).toHaveAttribute('aria-valuetext', '第 3 手，共 9 手')
+    expect(screen.queryByTestId('timeline-counter')).toBeNull()
   })
 })

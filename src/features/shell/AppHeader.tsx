@@ -26,8 +26,9 @@ import {
  * 五颗子是黑白黑白黑的排列——「连成五个」就是这项运动的胜负判据。
  *
  * 配色**写死，不跟随主题**。它不是界面的一部分，是标识：自带底板、自定对比度，
- * 深浅两套下必须是同一个东西。用主题令牌的后果放大实测过——暗色的木纹令牌是近黑的
- * `#3b3129`，黑子 `#0b0b0d` 压上去直接消失，整个标记只剩两枚白子悬在空处。
+ * 深浅两套下必须是同一个东西。用主题令牌的后果放大实测过——那时暗色的木纹令牌是近黑的
+ * `#3b3129`，黑子 `#0b0b0d` 压上去直接消失，整个标记只剩两枚白子悬在空处
+ * （第二轮改版后暗色木纹是中明度的胡桃木，但标识不随主题翻转这一条不变）。
  * 取值就是浅色主题的木纹与棋子色：与棋盘同一套观感，只是不随主题翻转。
  * 与 `AppErrorBoundary` 写死颜色是同一种取舍——**自己画底，就不能再继承**。
  */
@@ -79,8 +80,10 @@ function BrandMark() {
       {/*
         窄屏只留标记，字标收起来（`sm` 起再出现）：字标占着第一行时，四项导航只能另起一行，
         顶栏因此有 112px 高。收起字标后品牌、导航、主题按钮排进一行，把 52px 还给内容。
+        用 `sr-only` 而不是 `hidden`：标记本身是 `aria-hidden` 的装饰，字标再整个拿掉的话，
+        读屏用户在窄屏上就听不到这是哪个应用了。
       */}
-      <div className="hidden leading-tight sm:block">
+      <div className="sr-only leading-tight sm:not-sr-only">
         <div className="text-sm font-semibold tracking-tight text-fg">Gomoku Lab</div>
         {/* 全站唯一的 11px —— 它是标识的一部分，不是要读的句子 */}
         <div className="text-micro text-faint">五子棋实验室</div>
@@ -328,19 +331,27 @@ export function AppHeader({ children, showNav = true }: AppHeaderProps) {
      * 宽屏下提示落进顶栏那一行的空闲处、不增加顶栏高度（见 `HeaderNotices`）。
      */
     <div className="sticky top-0 z-20 shrink-0">
-      <header className="flex min-h-15 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface px-4 py-3 lg:px-6">
+      {/* `@container`：导航的排法要按这条顶栏的宽度（rem）来定，见下面导航那一段 */}
+      <header className="@container flex min-h-15 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface px-4 py-3 lg:px-6">
         <BrandMark />
         {/*
-          导航紧跟在品牌后面，窄屏上与品牌标记、主题按钮**同一行**，吃掉中间剩下的宽度（`grow`）。
+          导航紧跟在品牌后面。窄屏有两种排法，由**顶栏按当前字号算有多宽**决定（容器查询，单位是 rem）：
 
-          `min-w-[min(13rem,100%)]` 管的是「放不下时怎么办」：13rem 是四个两字标签排成一行的
-          最小宽度。文字放大到 200% 时它变成 416px，这一行放不下，`flex-wrap` 把导航整块折到
-          下一行；`100%` 那一半保证折下去之后它最多与顶栏同宽，不把页面撑出横向滚动条。
-          不能只写 `grow`：四列是 `minmax(0,1fr)`，最小宽度是 0，那样永远不会折行，
-          放大后四个标签会叠在一起（独立终审指出）。
+          - 够宽（内容区 ≥ 20.5rem，即常规字号下的 360px 视口）：与品牌标记、主题按钮**同一行**，
+            吃掉中间剩下的宽度；
+          - 不够宽：`order-last w-full`，另起一行铺满——品牌与主题按钮留在第一行。
+
+          用容器查询而不是媒体查询，是因为要分辨的是「文字放大了」：媒体查询里的 rem 按浏览器
+          默认字号算，页面把根字号放大到 200% 它看不见；容器查询里的 rem 按真实的根字号算，
+          390px 的手机在 200% 文字下只有 11rem 多，自动退回两行。
+          只靠 `flex-wrap` 自己折行不行：四列是 `minmax(0,1fr)`，最小宽度是 0，要么永远不折
+          （标签叠在一起），要么折下去之后主题按钮被挤到第三行（两轮评审各指出一半）。
+
+          拉伸只给窄屏（那条带 max-sm 前缀的类）：sm 起导航贴着文字排、不拉伸。不能写成
+          「容器查询里拉伸、再用 sm 断点关掉」——生成的 CSS 里断点规则排在容器规则前面，关不掉。
         */}
         {showNav && (
-          <div className="min-w-[min(13rem,100%)] grow sm:ml-1 sm:min-w-0 sm:grow-0">
+          <div className="order-last w-full @min-[20.5rem]:order-none @min-[20.5rem]:w-auto max-sm:@min-[20.5rem]:grow sm:ml-1">
             <AppNav />
           </div>
         )}

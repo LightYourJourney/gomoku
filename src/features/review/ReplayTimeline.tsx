@@ -31,15 +31,9 @@ export function ReplayTimeline({ cursor, total, onSeek }: ReplayTimelineProps) {
   return (
     <div className="space-y-1">
       {/*
-        这一行只给读屏：滑块正上方的面板题目已经用大字写着「N / M 手」，
-        画面上再来一行同样的数字是重复。读屏在浏览模式下仍会在滑块前读到它。
+        这里原先有一行「进度 N / M 手」。面板题目已经用大字写着同一组数字，滑块自己的
+        `aria-valuetext` 也会念一遍——同一件事不说三遍（第二轮改版去掉）。
       */}
-      <div className="sr-only">
-        <span>进度</span>
-        <span data-testid="timeline-counter">
-          {cursor} / {total} 手
-        </span>
-      </div>
       <input
         type="range"
         min={0}

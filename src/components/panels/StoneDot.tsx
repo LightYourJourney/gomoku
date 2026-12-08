@@ -22,8 +22,8 @@ export function StoneDot({ player, size = 13, className }: StoneDotProps) {
             : 'radial-gradient(circle at 35% 30%, var(--c-stone-white-a), var(--c-stone-white-b))',
         boxShadow:
           player === 1
-            ? '0 1px 2px rgb(0 0 0 / 0.4)'
-            : 'inset 0 0 0 1px rgb(0 0 0 / 0.15), 0 1px 2px rgb(0 0 0 / 0.18)',
+            ? '0 1px 1.5px rgb(0 0 0 / 0.35)'
+            : 'inset 0 0 0 1px rgb(70 56 30 / 0.22), 0 1px 1.5px rgb(0 0 0 / 0.2)',
       }}
     />
   )

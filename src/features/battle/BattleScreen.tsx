@@ -379,7 +379,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
           会变成 `main` 网格里的一个额外项——棋盘当场从 729px 塌到 358px（1024 下 42px），
           探针的「棋盘 ≥320px」判据立刻红。类型检查抓不到这一类错误。
         */}
-        <aside className="rail order-2 mt-2 flex-1 space-y-2 border-t border-border bg-surface px-3 pt-3 pb-4 wide-layout:order-3 wide-layout:mt-0 wide-layout:overflow-y-auto wide-layout:border-t-0 wide-layout:border-l wide-layout:px-4 wide-layout:py-4">
+        <aside className="rail order-2 mt-2 flex-1 space-y-2 border-t border-border bg-surface px-3 pt-3 pb-4 sm:px-[max(0.75rem,calc(50%-18rem))] wide-layout:order-3 wide-layout:mt-0 wide-layout:overflow-y-auto wide-layout:border-t-0 wide-layout:border-l wide-layout:px-4 wide-layout:py-4">
           {branch !== null && (
             <div
               data-testid="branch-banner"
