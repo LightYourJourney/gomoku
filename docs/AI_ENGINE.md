@@ -572,10 +572,10 @@ Negamax + Alpha-Beta，配合迭代加深：
 
 | 概念 | 当前值 | 何时变化 |
 | --- | --- | --- |
-| 应用版本 | `0.7.7`（`package.json`） | 对外发布时 |
+| 应用版本 | `0.7.8`（`package.json`） | 对外发布时 |
 | 引擎语义版本 | `search-1`（`src/ai/version.ts`） | **搜索决策语义**变化时（同一局面给出不同着法/评分）；纯性能优化不递增 |
 | Worker 请求协议 | 无独立版本号：`requestId` + `gameVersion` 双闸门 | 消息字段或配对方语义变化时 |
-| 构建来源 | 提交 `71656d3`；生产部署 `b7bc20dc…`（见 `release/DEPLOYMENT_RECORD.md`） | 每次构建/部署 |
+| 构建来源 | 提交 `3779ba5`；生产部署 `a4cec9a6…`（见 `release/DEPLOYMENT_RECORD.md`） | 每次构建/部署 |
 
 为什么 Phase 10C 不递增 `ENGINE_VERSION`：它只改执行速度，固定深度快照、
 107 个配对手与 4 局棋谱的决策全部一致；递增会让复盘分析缓存无谓失效，
