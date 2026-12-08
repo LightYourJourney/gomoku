@@ -316,8 +316,8 @@ WCAG AA 的 4.5:1。`faint` / `good` / `warn` / `accent` 的值就是按它反�
 
 浅色与深色两套 CSS 变量分别挂在 `:root` 与 `.dark` 上，经 Tailwind v4 的 `@theme inline` 暴露成语义色（`bg-surface`、`text-muted`、`border-border`）。组件里不写 `dark:` 前缀，切主题只改 `<html>` 上的一个类。棋盘木纹、棋子渐变同样走 CSS 变量，所以两套主题共用同一份 SVG。
 
-**主题不只改类**：`applyTheme()` 同时更新 `meta[name=theme-color]`（深色 `#0f1115` /
-浅色 `#f6f4f0`，与 `--c-bg` 同源）。移动端浏览器拿这个值画地址栏——不更新它，
+**主题不只改类**：`applyTheme()` 同时更新 `meta[name=theme-color]`（深色 `#0e1211` /
+浅色 `#eef0eb`，与 `--c-bg` 同源）。移动端浏览器拿这个值画地址栏——不更新它，
 深色主题下会一直挂着一条浅色横条（F-UI-17）。
 
 **安全区内边距**：`index.html` 开了 `viewport-fit=cover`，根容器用
