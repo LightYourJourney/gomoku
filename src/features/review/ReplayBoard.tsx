@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type Ref } from 'react'
 import { useStore } from 'zustand'
 import { Board } from '../../components/board/Board'
 import { BoardStage } from '../../components/board/BoardStage'
@@ -119,9 +119,13 @@ export function ReplayBoard({ store, onExit, extraPanel, onContinue, onShare }: 
 
       <aside className={cx('order-2 space-y-3 px-3 pb-4 wide-layout:order-2', SIDE_PANEL_CLASS)}>
         <Panel title="回放" bodyClassName="space-y-3">
-          <div className="flex items-center justify-between">
+          {/*
+            第几手是这块面板的题目：16px 半粗，紧挨着的时间轴不再重复一行计数
+            （`ReplayTimeline` 里那一行留给读屏，见那边的注释）。
+          */}
+          <div className="flex items-baseline justify-between">
             <span className="text-sm text-muted">
-              <span data-testid="move-counter" className="tabular-nums">
+              <span data-testid="move-counter" className="text-base font-semibold tabular-nums text-fg">
                 {cursor} / {total}
               </span>{' '}
               手
@@ -143,105 +147,84 @@ export function ReplayBoard({ store, onExit, extraPanel, onContinue, onShare }: 
 
           <ReplayTimeline cursor={cursor} total={total} onSeek={goTo} />
 
-          {onContinue !== undefined && (
-            <Button
-              block
-              onClick={() => {
-                if (playing) pause()
-                onContinue(cursor)
-              }}
-            >
-              从这里继续对弈
-            </Button>
-          )}
+          {/*
+            传输条：开局 · 上一步 · 播放 · 下一步 · 终局，一行五颗，紧贴时间轴。
 
-          {onShare !== undefined && (
-            <Button
-              block
-              onClick={() => {
-                if (playing) pause()
-                setShareOpen(true)
-              }}
-            >
-              分享棋谱
-            </Button>
-          )}
+            原先这五颗各占半行或一整行，与「继续对弈」「分享」一起堆成七行同等权重的通栏按钮，
+            找「下一步」要在一堵墙里读字。播放控制是一组、而且是这块面板里用得最多的一组，
+            所以收成一行图标——次序就是时间的方向。
 
-          <div className="flex gap-2">
-            <Button
+            **名字一个字没变**：文字还在按钮里（`sr-only`），可访问名与 `textContent`
+            同原来一样，读屏、语音控制、`getByRole('button', { name })` 都照旧；
+            `title` 给鼠标用户一个悬停可见的说明。
+          */}
+          <div role="group" aria-label="回放控制" className="grid grid-cols-5 gap-1">
+            <TransportButton
               ref={startRef}
-              block
+              icon="start"
+              label="开局"
               disabled={!hasPrev}
               onClick={(event) => {
                 handoff(event.currentTarget, () => endRef.current)
                 goTo(0)
               }}
-            >
-              开局
-            </Button>
-            <Button
-              ref={endRef}
-              block
-              disabled={!hasNext}
-              onClick={(event) => {
-                handoff(event.currentTarget, () => startRef.current)
-                goTo(total)
-              }}
-            >
-              终局
-            </Button>
-          </div>
-
-          <div className="flex gap-2">
-            <Button
+            />
+            <TransportButton
               ref={prevRef}
-              block
+              icon="prev"
+              label="上一步"
               disabled={!hasPrev}
               onClick={(event) => {
                 handoff(event.currentTarget, () => nextRef.current)
                 stepPrev()
               }}
-            >
-              上一步
-            </Button>
-            <Button
+            />
+            {/*
+              到尾之后「自动播放」没有可播的东西，禁用掉。
+              原先它只按 `total === 0` 禁用，于是终局上按下去会先把按钮变成
+              「暂停」、等一个 tick 才发现到头——现在 store 里也拦了一道。
+            */}
+            <TransportButton
+              icon={playing ? 'pause' : 'play'}
+              label={playing ? '暂停' : '自动播放'}
+              disabled={!hasNext}
+              onClick={(event) => {
+                handoff(event.currentTarget, () => prevRef.current)
+                if (playing) pause()
+                else play()
+              }}
+            />
+            <TransportButton
               ref={nextRef}
-              block
+              icon="next"
+              label="下一步"
               disabled={!hasNext}
               onClick={(event) => {
                 handoff(event.currentTarget, () => prevRef.current)
                 stepNext()
               }}
-            >
-              下一步
-            </Button>
+            />
+            <TransportButton
+              ref={endRef}
+              icon="end"
+              label="终局"
+              disabled={!hasNext}
+              onClick={(event) => {
+                handoff(event.currentTarget, () => startRef.current)
+                goTo(total)
+              }}
+            />
           </div>
-
-          {/*
-            到尾之后「自动播放」没有可播的东西，禁用掉。
-            原先它只按 `total === 0` 禁用，于是终局上按下去会先把按钮变成
-            「暂停」、等一个 tick 才发现到头——现在 store 里也拦了一道。
-          */}
-          <Button
-            block
-            disabled={!hasNext}
-            onClick={(event) => {
-              handoff(event.currentTarget, () => prevRef.current)
-              if (playing) pause()
-              else play()
-            }}
-          >
-            {playing ? '暂停' : '自动播放'}
-          </Button>
 
           {/*
             速度是三选一，但用 `aria-pressed` 的切换按钮而不是 `role="radio"`：
             原生 radio 的方向键行为要自己实现，而这里三颗按钮本来就能逐个 Tab 到，
             语义上「按下去了哪一个」比「一组单选」更贴近事实。
+            外观与分段控件同一套（槽 + 浮起的滑块）——它们在界面上是同一种东西。
           */}
           <div className="flex items-center gap-2">
             <span className="shrink-0 text-xs text-muted">速度</span>
-            <div className="flex flex-1 gap-1" role="group" aria-label="播放速度">
+            <div className="flex flex-1 gap-1 rounded-lg bg-surface-2 p-1" role="group" aria-label="播放速度">
               {(Object.keys(REPLAY_SPEED_LABELS) as readonly ReplaySpeed[]).map(
                 (value) => (
                   <button
@@ -252,10 +235,10 @@ export function ReplayBoard({ store, onExit, extraPanel, onContinue, onShare }: 
                     onClick={() => setSpeed(value)}
                     className={cx(
                       // `h-7`：探针的命中区判据把 <24px 的可交互元素判红，留足余量
-                      'h-7 flex-1 rounded-md border text-xs transition',
+                      'h-7 flex-1 rounded-md text-xs transition',
                       speed === value
-                        ? 'border-accent bg-accent-soft font-medium text-accent'
-                        : 'border-border text-muted hover:border-border-strong',
+                        ? 'bg-raised font-medium text-fg shadow-panel'
+                        : 'text-muted hover:text-fg',
                     )}
                   >
                     {REPLAY_SPEED_LABELS[value]}
@@ -265,12 +248,41 @@ export function ReplayBoard({ store, onExit, extraPanel, onContinue, onShare }: 
             </div>
           </div>
 
+          {/* 从这一手出发的两件事。放得下就并排，放不下（窄栏、文字放大）各占一行 */}
+          {(onContinue !== undefined || onShare !== undefined) && (
+            <div className="flex flex-wrap gap-2">
+              {onContinue !== undefined && (
+                <Button
+                  className="flex-1"
+                  onClick={() => {
+                    if (playing) pause()
+                    onContinue(cursor)
+                  }}
+                >
+                  从这里继续对弈
+                </Button>
+              )}
+
+              {onShare !== undefined && (
+                <Button
+                  className="flex-1"
+                  onClick={() => {
+                    if (playing) pause()
+                    setShareOpen(true)
+                  }}
+                >
+                  分享棋谱
+                </Button>
+              )}
+            </div>
+          )}
+
           {/*
             这一颗是**导航**，不是本页的主操作——同屏的主操作是右边分析面板的
-            「开始分析」。两个实心强调色按钮并排时，用户不知道该按哪个，
-            规范里那条「一屏最多一个 primary」说的就是这件事。
+            「开始分析」。页面工具栏里已经有一颗「← 棋谱列表」，这里降成文字入口（`ghost`）：
+            留着是因为单列堆叠时工具栏在一屏之外，看完回放的人就在这里。
           */}
-          <Button block onClick={onExit}>
+          <Button variant="ghost" size="sm" onClick={onExit}>
             ← 回到棋谱列表
           </Button>
         </Panel>
@@ -300,6 +312,44 @@ export function ReplayBoard({ store, onExit, extraPanel, onContinue, onShare }: 
         />
       )}
     </>
+  )
+}
+
+/** 传输条上的五种图标。同一个 24 格画布、同一条线宽，换的只有路径。 */
+const TRANSPORT_ICONS = {
+  start: 'M7 6v12M18 6.5v11L10 12Z',
+  prev: 'M16 6.5v11L8 12Z',
+  play: 'M9 6.5v11l9-5.5Z',
+  pause: 'M9 6.5v11M15 6.5v11',
+  next: 'M8 6.5v11l8-5.5Z',
+  end: 'M17 6v12M6 6.5v11l8-5.5Z',
+} as const
+
+interface TransportButtonProps {
+  readonly icon: keyof typeof TRANSPORT_ICONS
+  /** 按钮的名字。画面上看不见（`sr-only`），读屏与测试读到的仍是它。 */
+  readonly label: string
+  readonly disabled: boolean
+  readonly onClick: (event: MouseEvent<HTMLButtonElement>) => void
+  readonly ref?: Ref<HTMLButtonElement>
+}
+
+function TransportButton({ icon, label, disabled, onClick, ref }: TransportButtonProps) {
+  return (
+    <Button ref={ref} title={label} disabled={disabled} onClick={onClick} className="px-0">
+      {/* 图标是装饰：名字由下面那段文字给。别往 svg 里加 `<title>`——它会进 `textContent` */}
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
+        <path
+          d={TRANSPORT_ICONS[icon]}
+          fill="currentColor"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span className="sr-only">{label}</span>
+    </Button>
   )
 }
 

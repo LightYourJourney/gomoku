@@ -188,7 +188,7 @@ export function PuzzleScreen() {
               </span>
             </div>
 
-            <ul className="mt-2 space-y-2">
+            <ul className="mt-2 divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-panel">
               {group.puzzles.map((entry, index) => {
                 const solved = isPuzzleDone(entry.id)
                 const recommended = nextUp?.id === entry.id
@@ -214,9 +214,9 @@ export function PuzzleScreen() {
                       data-done={solved}
                       data-recommended={recommended}
                       className={cx(
-                        'flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition active:brightness-95',
-                        solved ? 'border-good/40' : 'border-border hover:border-border-strong',
-                        // 推荐那一张只用**底色上一档**加权重，不铺 accent：
+                        // 一类题是一张卡、每道题是卡里的一行；焦点环往里收——理由同 `LearnScreen` 的同一处
+                        'flex w-full items-center gap-3 px-3 py-3 text-left transition hover:bg-surface-2 active:brightness-95 focus-visible:-outline-offset-2',
+                        // 推荐那一行只用**底色上一档**加权重，不铺 accent：
                         // 顶部那颗「继续挑战」才是本页唯一的主操作（§6.1）
                         recommended ? 'bg-surface-2' : 'bg-surface',
                       )}
@@ -224,8 +224,8 @@ export function PuzzleScreen() {
                       <span
                         aria-hidden="true"
                         className={cx(
-                          'grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold',
-                          solved ? 'bg-good text-accent-fg' : 'bg-surface-2 text-muted',
+                          'grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold tabular-nums',
+                          solved ? 'bg-good text-accent-fg' : 'border border-border-strong text-muted',
                         )}
                       >
                         {solved ? '✓' : index + 1}

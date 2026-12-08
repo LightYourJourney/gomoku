@@ -114,10 +114,13 @@ const TABULAR: CSSProperties = { fontVariantNumeric: 'tabular-nums' }
 /**
  * 按标签估算文字宽度，用来决定底色徽标要多大。
  *
- * **只多不少**：全角按 1 em、半角按 0.62 em 估，宁可在两侧多留一点白，
+ * 全角按 1 em、半角按 0.62 em 估，宁可在两侧多留一点白，
  * 也不让字出框——出框的白字会落到木纹上，直接看不见。
- * 0.62 em 原是按等宽族定的；现在标记用正文字族的粗体等宽数字（`tabular-nums`），
- * 系统无衬线的数字宽 0.55–0.61 em，这个估法仍然只多不少。
+ * 0.62 em 原是按等宽族定的。现在标记用正文字族的等宽数字（`tabular-nums`）：
+ * macOS 的系统字体在 600 字重下数字宽约 0.62–0.65 em，比估值最多宽 0.03 em——
+ * 三位数的回放编号（字号 0.51）因此比估宽多出约 0.05 格，由两侧各 0.12 的内边距吸收，
+ * 字不出框。所以这里**不再是「只多不少」**，是「差值小于内边距」；
+ * 换字体或调字重时要重新量（`e2e/board.spec.ts`「标记的文字完全落在底色里」量的是真实渲染）。
  */
 function labelWidth(label: string, fontSize: number): number {
   let em = 0
@@ -515,7 +518,7 @@ export function Board({
         <g
           aria-hidden="true"
           // 小字，按 4.5:1 单独配色（`lib/contrast.test.tsx` 守着）；别再压 opacity。
-          // 字号由 `.board-coord` 按棋盘尺寸分三档（见 `index.css`）；这里的 0.52 是没有
+          // 字号由 `.board-coord` 按棋盘尺寸分五档（见 `index.css`）；这里的 0.52 是没有
           // 样式表时的兜底，也是最小那一档的值。
           className="board-coord"
           fill="var(--c-coord)"
@@ -561,9 +564,16 @@ export function Board({
           strokeLinecap="round"
           opacity={0.5}
           pointerEvents="none"
-          // 从第一子画到第五子。`pathLength` 把线长归一成 1，动效的虚线偏移才与线的实际长度无关
-          pathLength={1}
+          // 从第一子画到第五子。动效要一段与线等长的虚线，线长在这里算好交给 CSS
           className={motionClass('winLine')}
+          style={
+            {
+              '--win-length': Math.hypot(
+                winLine[winLine.length - 1].x - winLine[0].x,
+                winLine[winLine.length - 1].y - winLine[0].y,
+              ),
+            } as CSSProperties
+          }
         />
       )}
 
@@ -726,7 +736,8 @@ export function Board({
                   y={mark.point.y}
                   fontSize={fontSize}
                   fontFamily="var(--font-sans)"
-                  fontWeight="700"
+                  // 600 而不是 700：粗一档数字更宽，三位数的编号会顶到 pill 的边
+                  fontWeight="600"
                   style={TABULAR}
                   textAnchor="middle"
                   dominantBaseline="central"

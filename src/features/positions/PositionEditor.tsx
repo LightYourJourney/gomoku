@@ -383,12 +383,16 @@ export function PositionEditor({
 
       <aside className={cx('order-2 space-y-3 px-3 pb-4 wide-layout:order-2', SIDE_PANEL_CLASS)}>
         <Panel title="编辑工具" bodyClassName="space-y-3">
+          {/*
+            选中的工具与颜色用 `aria-pressed` 的选中态（次级按钮自带：强调色浅底），不换成 `primary`。
+            原先三组里各有一颗实心主色按钮同屏——`primary` 是「下一步该做的事」，一屏只许一颗
+            （`DESIGN_SYSTEM` §6.1），而「现在选的是哪个工具」不是动作。
+          */}
           <div role="group" aria-label="编辑工具" className="flex flex-wrap gap-2">
             {TOOLS.map((tool) => (
               <Button
                 key={tool.value}
                 size="sm"
-                variant={state.tool === tool.value ? 'primary' : 'secondary'}
                 aria-pressed={state.tool === tool.value}
                 aria-label={`工具：${tool.label}`}
                 onClick={() => editor.getState().setTool(tool.value)}
@@ -403,7 +407,6 @@ export function PositionEditor({
             <div role="group" aria-label="下一手颜色" className="flex gap-2">
               <Button
                 size="sm"
-                variant={state.position.nextPlayer === 1 ? 'primary' : 'secondary'}
                 aria-pressed={state.position.nextPlayer === 1}
                 aria-label="下一手：黑棋"
                 onClick={() => editor.getState().setNextPlayer(1)}
@@ -412,7 +415,6 @@ export function PositionEditor({
               </Button>
               <Button
                 size="sm"
-                variant={state.position.nextPlayer === 2 ? 'primary' : 'secondary'}
                 aria-pressed={state.position.nextPlayer === 2}
                 aria-label="下一手：白棋"
                 onClick={() => editor.getState().setNextPlayer(2)}

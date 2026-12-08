@@ -445,16 +445,40 @@ test.describe('顶栏', () => {
     })
   }
 
-  test('390 下导航铺满整行，右侧不留一大片空白', async ({ page }) => {
+  /*
+   * 第二轮改版把窄屏顶栏并成了一行：品牌标记 · 导航 · 主题按钮。这条原先量的是
+   * 「导航右缘到顶栏右缘」（那时导航独占第二行）；现在它右边还有主题按钮，
+   * 所以量「导航右缘到主题按钮左缘」。守的是同一件事：四个按钮不许挤在左边、右边空出一大片。
+   */
+  for (const width of [360, 390] as const) {
+    test(`${width} 下导航吃满品牌与主题按钮之间的宽度，不留一大片空白`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('/')
+
+      const nav = (await page.getByRole('navigation', { name: '主导航' }).boundingBox())!
+      const theme = (await page.getByRole('button', { name: /^主题：/ }).boundingBox())!
+
+      // 同一行：导航没有被挤到第二行去
+      expect(Math.abs(nav.y + nav.height / 2 - (theme.y + theme.height / 2)), '导航与主题按钮不在同一行').toBeLessThan(4)
+      const gap = theme.x - (nav.x + nav.width)
+      expect(gap, `导航与主题按钮之间空了 ${Math.round(gap)}px`).toBeLessThan(24)
+      expect(gap, '导航压到主题按钮上了').toBeGreaterThanOrEqual(0)
+
+      // 四个标签各自完整：没有哪个被相邻的压住或挤出自己的格子
+      const items = await page.getByRole('navigation', { name: '主导航' }).getByRole('button').evaluateAll((buttons) =>
+        buttons.map((button) => ({ scroll: button.scrollWidth, client: button.clientWidth })),
+      )
+      expect(items).toHaveLength(4)
+      for (const item of items) expect(item.scroll, '导航标签放不下自己那一格').toBeLessThanOrEqual(item.client)
+    })
+  }
+
+  test('390 下顶栏只有一行高（品牌、导航、主题按钮同排）', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
-
     const header = (await page.getByRole('banner').boundingBox())!
-    const nav = (await page.getByRole('navigation', { name: '主导航' }).boundingBox())!
-
-    // 导航右边缘应该顶到 header 的右内边距附近（原来的空档约 180px）
-    const gap = header.x + header.width - (nav.x + nav.width)
-    expect(gap, `导航右侧空了 ${Math.round(gap)}px`).toBeLessThan(24)
+    // 一行是 60px 上下（`min-h-15` + 下边框）；并排之前是 112px
+    expect(header.height).toBeLessThan(72)
   })
 
   test('顶栏高度在页面之间不跳', async ({ page }) => {

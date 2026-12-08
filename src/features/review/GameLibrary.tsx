@@ -187,27 +187,15 @@ export function GameLibrary({
       <PageHeader
         title="复盘"
         description="保存下来的对局可以逐手回放，也可以让引擎帮你找亏损的手"
+        // 页面级的另一个入口，挂在标题行右端。原先它单独占一行右对齐，上下都不挨着谁。
+        action={
+          onOpenEditor === undefined ? undefined : (
+            <Button size="sm" onClick={onOpenEditor}>
+              局面研究
+            </Button>
+          )
+        }
       />
-
-      {onOpenEditor !== undefined && (
-        <div className="mb-3 flex justify-end">
-          <Button size="sm" onClick={onOpenEditor}>
-            局面研究
-          </Button>
-        </div>
-      )}
-
-      {services !== undefined && (
-        <div className="mb-3">
-          <DataManagementPanel
-            storage={storage}
-            positions={positions ?? indexedDbPositions}
-            services={services}
-            degraded={result?.degraded ?? false}
-            onImported={() => setReloadKey((key) => key + 1)}
-          />
-        </div>
-      )}
 
       {/*
         成功的提示进**常驻**播报区、只换内容：`role="status"` 随内容一起挂载时
@@ -289,15 +277,20 @@ export function GameLibrary({
               )}
             </p>
           )}
-          <ul className="space-y-2">
+          {/*
+            一张卡、一局一行。原先每局各一张描边的卡，右边立着两颗与卡等高（66px）的竖条按钮；
+            现在「导出」「删除」是行尾两颗正常高度的小键，与行内文字的中线对齐。
+          */}
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-panel">
             {result.records.slice(0, shown).map((record, index) => (
-              <li key={record.seq} className="flex flex-wrap items-stretch gap-2">
+              <li key={record.seq} className="flex flex-wrap items-center gap-2 pr-3">
                 <button
                   type="button"
                   id={focusId('record', record.seq)}
                   data-testid={`record-${record.seq}`}
                   onClick={() => onOpen(record)}
-                  className="min-w-0 flex-1 rounded-xl border border-border bg-surface px-4 py-3 text-left transition hover:border-border-strong"
+                  // 焦点环往里收：外面那张卡是 `overflow-hidden`，画在按钮外面的环会被裁掉
+                  className="min-w-0 flex-1 px-4 py-3 text-left transition hover:bg-surface-2 active:brightness-95 focus-visible:-outline-offset-2"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-medium text-fg">{resultLabel(record)}</span>
@@ -358,7 +351,7 @@ export function GameLibrary({
                   把这句挂到按钮上，读屏照样念得到。
                 */}
                 {confirming === record.seq && (
-                  <p id={deleteWarningId} className="basis-full text-xs text-warn">
+                  <p id={deleteWarningId} className="basis-full px-4 pb-3 text-xs text-warn">
                     删除的是本机保存的这一局，删除后不能撤销。
                   </p>
                 )}
@@ -373,6 +366,22 @@ export function GameLibrary({
             </div>
           )}
         </>
+      )}
+
+      {/*
+        数据管理排在棋谱**后面**（第二轮改版）。这一页是来看棋谱的，备份与导入是偶尔才用的事；
+        原先它压在列表上面，一进来先看到的是一块说明文字和三颗按钮。
+      */}
+      {services !== undefined && (
+        <div className="mt-6">
+          <DataManagementPanel
+            storage={storage}
+            positions={positions ?? indexedDbPositions}
+            services={services}
+            degraded={result?.degraded ?? false}
+            onImported={() => setReloadKey((key) => key + 1)}
+          />
+        </div>
       )}
     </>
   )

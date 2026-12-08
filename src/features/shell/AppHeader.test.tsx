@@ -62,7 +62,7 @@ describe('AppHeader 的导航', () => {
     }
   })
 
-  it('窄屏下导航铺满整行 —— 只给 w-full 而不铺满时右边会空出一大片', () => {
+  it('窄屏下导航是等宽四列 —— 贴着文字排的话四个按钮挤在左边、右边空出一大片', () => {
     render(<AppHeader />)
     const nav = screen.getByRole('navigation', { name: '主导航' })
     expect(nav.className).toContain('grid-cols-4')

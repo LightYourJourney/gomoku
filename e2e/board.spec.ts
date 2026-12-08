@@ -301,3 +301,53 @@ test('关掉终局弹窗后，五颗获胜子全部可见且连线端点正确',
   await expect(line).toHaveAttribute('x2', '7')
   await expect(line).toHaveAttribute('y2', '11')
 })
+
+/*
+ * 坐标字号按棋盘尺寸分五档（第二轮改版，`index.css` 的 `.board-coord`）。
+ *
+ * SVG 里的字号是用户单位，会跟着棋盘一起放大：分档之前桌面档的坐标有 24px，
+ * 是盘面上最响的东西。分档靠的是 `@container` 查询——**jsdom 不算容器查询**，
+ * 组件测试里看到的永远是属性上的 0.52，所以只能在真浏览器里量。
+ *
+ * 两头都要守：不小于 10px（`DESIGN_SYSTEM` §8.2 的下限），也不大于 18px（再大就又压过棋子了）。
+ */
+test.describe('坐标字号随棋盘分档', () => {
+  for (const [width, height] of [
+    [360, 800],
+    [390, 844],
+    [768, 1024],
+    [1024, 768],
+    [1280, 800],
+    [1440, 900],
+    [1920, 1080],
+  ] as const) {
+    test(`@${width}×${height}：坐标字在 10–18px 之间`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await page.goto('/')
+      const board = page.locator('[data-testid="board"]')
+      await expect(board).toBeVisible()
+
+      const measured = await board.evaluate((svg) => {
+        const label = svg.querySelector('[data-testid="coord"]')!
+        const units = Number.parseFloat(getComputedStyle(label).fontSize)
+        const boardPx = svg.getBoundingClientRect().width
+        return { units, boardPx, px: units * (boardPx / 16) }
+      })
+
+      expect(measured.px, `棋盘 ${Math.round(measured.boardPx)}px、字号 ${measured.units} 格`).toBeGreaterThanOrEqual(10)
+      expect(measured.px, `棋盘 ${Math.round(measured.boardPx)}px、字号 ${measured.units} 格`).toBeLessThanOrEqual(18)
+    })
+  }
+
+  test('最小一档就是属性上的兜底值 0.52 格，桌面档比它小', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    const units = () =>
+      page.locator('[data-testid="coord"]').first().evaluate((label) => Number.parseFloat(getComputedStyle(label).fontSize))
+    await expect(page.locator('[data-testid="board"]')).toBeVisible()
+    expect(await units()).toBeCloseTo(0.52, 2)
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expect.poll(units).toBeLessThan(0.45)
+  })
+})

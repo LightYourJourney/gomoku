@@ -76,7 +76,11 @@ function BrandMark() {
           ))}
         </svg>
       </div>
-      <div className="leading-tight">
+      {/*
+        窄屏只留标记，字标收起来（`sm` 起再出现）：字标占着第一行时，四项导航只能另起一行，
+        顶栏因此有 112px 高。收起字标后品牌、导航、主题按钮排进一行，把 52px 还给内容。
+      */}
+      <div className="hidden leading-tight sm:block">
         <div className="text-sm font-semibold tracking-tight text-fg">Gomoku Lab</div>
         {/* 全站唯一的 11px —— 它是标识的一部分，不是要读的句子 */}
         <div className="text-micro text-faint">五子棋实验室</div>
@@ -157,7 +161,7 @@ function AppNav() {
   return (
     <nav
       aria-label="主导航"
-      // 窄屏铺成等宽四列、占满整行；sm 以上收成贴着文字的横排。
+      // 窄屏铺成等宽四列、占满这一行剩下的宽度；sm 以上收成贴着文字的横排。
       // 没有底槽：带槽的一排是「分段控件」的长相（一组互斥的设置），导航不是设置。
       className="grid grid-cols-4 gap-1 sm:flex sm:items-center"
     >
@@ -168,7 +172,8 @@ function AppNav() {
           onClick={() => enterPage(entry)}
           aria-current={view === entry ? 'page' : undefined}
           className={cx(
-            'min-h-8 rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap transition',
+            // 窄屏左右内边距收到 8px：360 宽时每列只有 55px，两个字加 12px 的内边距放不下
+            'min-h-8 rounded-md px-2 py-2 text-sm font-medium whitespace-nowrap transition sm:px-3',
             /*
              * 选中项用**强调色的浅底**，不是「浮起的白底」。
              *
@@ -326,12 +331,16 @@ export function AppHeader({ children, showNav = true }: AppHeaderProps) {
       <header className="flex min-h-15 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface px-4 py-3 lg:px-6">
         <BrandMark />
         {/*
-          导航紧跟在品牌后面；窄屏上靠 `order-last w-full` 换行到第二行，**铺满整行**。
-          只给 `w-full` 而不铺满时，四个按钮挤在左边、右边空出一大片，
-          看起来像没排完版。
+          导航紧跟在品牌后面，窄屏上与品牌标记、主题按钮**同一行**，吃掉中间剩下的宽度（`grow`）。
+
+          `min-w-[min(13rem,100%)]` 管的是「放不下时怎么办」：13rem 是四个两字标签排成一行的
+          最小宽度。文字放大到 200% 时它变成 416px，这一行放不下，`flex-wrap` 把导航整块折到
+          下一行；`100%` 那一半保证折下去之后它最多与顶栏同宽，不把页面撑出横向滚动条。
+          不能只写 `grow`：四列是 `minmax(0,1fr)`，最小宽度是 0，那样永远不会折行，
+          放大后四个标签会叠在一起（独立终审指出）。
         */}
         {showNav && (
-          <div className="order-last w-full sm:order-none sm:ml-1 sm:w-auto">
+          <div className="min-w-[min(13rem,100%)] grow sm:ml-1 sm:min-w-0 sm:grow-0">
             <AppNav />
           </div>
         )}

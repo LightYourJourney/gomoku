@@ -362,6 +362,27 @@ describe.each(Object.entries(TOKENS))('棋盘坐标字：%s 主题', (_name, sel
       ratios.filter(({ ratio }) => ratio < MIN_RATIO).map(({ at, ratio }) => `${at}：${ratio.toFixed(3)}:1`),
     ).toEqual([])
   })
+
+  /*
+   * 网格线（非文字，阈值 3:1）。第二轮改版之前它没有守卫——`DESIGN_SYSTEM` §2.3 写着
+   * 「棋盘线条 ≥ 3:1」，实际浅色主题只有 2.9 上下、深色 2.3 上下，谁也没量过。
+   * 换木色时独立终审算出深色线压在胡桃木暗端只剩约 1.7:1，才补上这一条。
+   * 按木纹渐变两端算；暗角主要落在坐标那一圈，网格范围内很浅，不计。
+   */
+  it('网格线压在木纹两端都不低于 3:1', () => {
+    const line = readColor('--c-grid')
+    const ratios = ['--c-board-a', '--c-board-b'].map((wood) => {
+      const background = readColor(wood).rgb
+      const painted = blend(line.rgb, line.alpha, background)
+      return { at: wood, ratio: contrast(toHex(painted), toHex(background)) }
+    })
+
+    expect(
+      ratios
+        .filter(({ ratio }) => ratio < MIN_NON_TEXT_RATIO)
+        .map(({ at, ratio }) => `${at}：${ratio.toFixed(3)}:1`),
+    ).toEqual([])
+  })
 })
 
 /**

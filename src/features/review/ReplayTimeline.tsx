@@ -30,9 +30,13 @@ export function ReplayTimeline({ cursor, total, onSeek }: ReplayTimelineProps) {
 
   return (
     <div className="space-y-1">
-      <div className="flex items-baseline justify-between text-xs">
-        <span className="text-muted">进度</span>
-        <span data-testid="timeline-counter" className="tabular-nums text-faint">
+      {/*
+        这一行只给读屏：滑块正上方的面板题目已经用大字写着「N / M 手」，
+        画面上再来一行同样的数字是重复。读屏在浏览模式下仍会在滑块前读到它。
+      */}
+      <div className="sr-only">
+        <span>进度</span>
+        <span data-testid="timeline-counter">
           {cursor} / {total} 手
         </span>
       </div>

@@ -130,7 +130,7 @@ export function LearnScreen() {
               {stage.title}
             </h2>
 
-            <ol className="mt-2 space-y-2">
+            <ol className="mt-2 divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-panel">
               {stage.lessonIds.map((id) => {
                 const entry = LESSONS.find((candidate) => candidate.id === id)
                 if (entry === undefined) return null
@@ -171,22 +171,24 @@ export function LearnScreen() {
                       data-recommended={recommended}
                       className={cx(
                         /*
+                          一组课是**一张**卡，每节课是卡里的一行（第二轮改版）。原先每节课各一张
+                          带描边的卡，八张等权重的卡纵向叠着，分组全靠小标题撑。
+
                           点击反馈：`active:` 那档原先没有（只有 hover）——
                           触屏上根本没有 hover，按下时屏幕上什么都不会变。
+
+                          焦点环往里收（`-outline-offset-2`）：外面那张卡是 `overflow-hidden`，
+                          默认画在按钮外 2px 的环会被裁掉一半。
                         */
-                        'flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition active:brightness-95',
+                        'flex w-full items-center gap-3 px-3 py-3 text-left transition hover:bg-surface-2 active:brightness-95 focus-visible:-outline-offset-2',
                         /*
-                          已完成不再整片铺 `good-soft`（任务书 §四）：勾与字的颜色
-                          足够说明状态，铺色反而让八张卡里五张都在喊。
-                          底回到 `surface`——`surface-2` 按 §2.1 不用于大面积背景。
-                        */
-                        finished ? 'border-good/40' : 'border-border hover:border-border-strong',
-                        /*
-                          推荐那一张用**底色上一档**加权重：`surface-2` 按 §2.1 正是
+                          已完成不铺 `good-soft`、也不再描一圈绿边（任务书 §四）：勾与读屏描述
+                          足够说明状态，铺色会让八行里五行都在喊；那圈 `border-good/40` 对底色
+                          只有 1.77:1（KNOWN_ISSUES 的 L-6），行不再各自带边之后它也就没有了。
+
+                          推荐那一行用**底色上一档**加权重：`surface-2` 按 §2.1 正是
                           「面板内的次级块、悬停底色」那一档，读起来就是「当前这条」。
-                          **不用 accent**（留给顶部那颗「继续学习」），
-                          **也不用 `border-strong`**——按 §2.2 它只属于 hover 描边与开关关闭态，
-                          常态用它是越档（初稿就是这么写的，两轴评审指出后改掉）。
+                          **不用 accent**（留给顶部那颗「继续学习」）。
                           这里也不加 `aria-*`：它没有新信息，
                           「接下来学哪节」已经由顶部那颗按钮说清楚了。
                         */
@@ -196,8 +198,9 @@ export function LearnScreen() {
                       <span
                         aria-hidden="true"
                         className={cx(
-                          'grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold',
-                          finished ? 'bg-good text-accent-fg' : 'bg-surface-2 text-muted',
+                          'grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold tabular-nums',
+                          // 未完成的序号是一个空心圈：实心的 `surface-2` 压在推荐行（也是 `surface-2`）上会消失
+                          finished ? 'bg-good text-accent-fg' : 'border border-border-strong text-muted',
                         )}
                       >
                         {finished ? '✓' : index + 1}
