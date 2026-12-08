@@ -207,7 +207,7 @@ test.describe('移动端触控（任务书 §四）', () => {
    * 这里补的是**另一半**：锁死棋盘**不能**牺牲整页的可滚动性。
    * 棋盘在 390 下最多占半屏高，下面的面板仍然要能滚。
    */
-  test('锁死棋盘之后，棋盘下方的面板照常能滚', async ({ page }) => {
+  test('锁死棋盘之后，棋盘下方的面板照常能滚', async ({ page, browserName }) => {
     await gotoPvp(page)
 
     const scrollable = await page.evaluate(
@@ -225,17 +225,24 @@ test.describe('移动端触控（任务书 §四）', () => {
     expect(board, '找不到棋盘').not.toBeNull()
     expect(board!.y + board!.height, '起手点必须在棋盘下方').toBeLessThan(startY)
 
-    // 必须是真实的触摸序列（同 `mobile.spec.ts`）：滚轮不受 touch-action 约束，整页误锁也照样滚。
-    const cdp = await page.context().newCDPSession(page)
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: startX, y: startY }] })
-    for (let dy = 10; dy <= 200; dy += 10) {
-      await cdp.send('Input.dispatchTouchEvent', {
-        type: 'touchMove',
-        touchPoints: [{ x: startX, y: startY - dy }],
-      })
+    if (browserName === 'chromium') {
+      // 必须是真实的触摸序列（同 `mobile.spec.ts`）：滚轮不受 touch-action 约束，整页误锁也照样滚。
+      const cdp = await page.context().newCDPSession(page)
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: startX, y: startY }] })
+      for (let dy = 10; dy <= 200; dy += 10) {
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: [{ x: startX, y: startY - dy }],
+        })
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await cdp.detach()
+    } else {
+      // Firefox / WebKit 没有 CDP，发不出真实触摸序列；退回滚轮，只能证明页面滚得动
+      // （滚轮不受 touch-action 约束，「整页误锁」这一条由 Chromium 那一支守）。
+      await page.mouse.move(startX, startY)
+      await page.mouse.wheel(0, 400)
     }
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-    await cdp.detach()
 
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
   })

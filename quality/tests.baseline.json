@@ -8,6 +8,6 @@
   "measuredAt": "2026-12-08",
   "measuredFrom": "yarn test 的 vitest-report.json 与 yarn playwright test --list",
   "e2eProdTotal": 9,
-  "e2eBrowsersTotal": 22,
-  "e2eBrowsersFullTotal": 395
+  "e2eBrowsersTotal": 24,
+  "e2eBrowsersFullTotal": 399
 }
