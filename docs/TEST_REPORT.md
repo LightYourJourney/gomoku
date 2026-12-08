@@ -1198,6 +1198,8 @@ Phase 1 提交后做了一轮**两轴代码审查**：标准轴（对照 `AGENTS
 
 ## 四、已知问题
 
+> **历史快照**：这一节写于首个版本发布之前，保留原文不改。现行已知问题清单在 [`ui-redesign/KNOWN_ISSUES.md`](ui-redesign/KNOWN_ISSUES.md)；下面关于存档格式（现为 `SCHEMA_VERSION = 3`，有迁移）与 `evaluateBoard` 瓶颈（增量评估已接入搜索）的说法都已过时。
+
 **存档格式升级会丢弃旧存档。** `SCHEMA_VERSION` 已从 1 升到 2（新增 `resignedBy`）。升级瞬间，旧格式的存档会被 `decodeSession` 判为不合法而丢弃，进行中的对局会凭空消失、回到空盘——**这是静默的**，界面上不会提示。App 尚未发布，实际影响为零；但正式发布之后若再改格式，必须写迁移函数，不能继续用「不匹配就丢弃」这一招。
 
 **首次音效可能被浏览器拦下。** 页面加载后如果第一手音效由 AI 应手触发（而非用户点击），`AudioContext` 会在没有用户手势的情况下创建，Chrome 会挂起它并打印 `The AudioContext was not allowed to start`。影响是这一手没有声音；下一次由点击触发的播放会调用 `resume()` 自愈。
