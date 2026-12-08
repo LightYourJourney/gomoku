@@ -47,6 +47,8 @@ export interface PositionList {
 export interface SavePositionResult {
   readonly record: SavedPosition
   readonly persisted: boolean
+  /** 新建时撞上同一盘面：什么都没写，`record` 是库里已有的那条。 */
+  readonly duplicate: boolean
 }
 
 export interface DeletePositionResult {
@@ -238,7 +240,7 @@ export function memoryPositions(degraded = false): MemoryPositions {
       const key = positionContentKey(input)
       const duplicate = [...byId.values()].find((record) => record.contentKey === key)
       if (duplicate !== undefined) {
-        if (id === null) return { record: duplicate, persisted: false }
+        if (id === null) return { record: duplicate, persisted: false, duplicate: true }
         if (duplicate.id !== id) throw new Error('同一盘面已存在，未覆盖原记录')
       }
       const target = id === null ? nextId++ : id
@@ -248,7 +250,7 @@ export function memoryPositions(degraded = false): MemoryPositions {
         id: target,
       }
       byId.set(target, record)
-      return { record, persisted: false }
+      return { record, persisted: false, duplicate: false }
     },
     async delete(id) {
       return { deleted: byId.delete(id), persisted: false }
@@ -602,7 +604,7 @@ export const indexedDbPositions: PositionStorage = {
     try {
       const duplicate = await findByContentKey()
       if (duplicate !== null) {
-        if (id === null) return { record: duplicate, persisted: true }
+        if (id === null) return { record: duplicate, persisted: true, duplicate: true }
         if (duplicate.id !== id) throw new Error('同一盘面已存在，未覆盖原记录')
       }
       const existing = id === null ? null : await readPosition(db, (store) => store.get(id))
@@ -614,13 +616,13 @@ export const indexedDbPositions: PositionStorage = {
         tx.onerror = () => reject(request.error ?? new Error('局面库写入失败'))
         tx.onabort = () => reject(request.error ?? new Error('局面库写入被中止'))
       })
-      return { record: { ...payload, id: id ?? Number(newId) }, persisted: true }
+      return { record: { ...payload, id: id ?? Number(newId) }, persisted: true, duplicate: false }
     } catch (error) {
       if (error instanceof Error && error.message === '同一盘面已存在，未覆盖原记录') throw error
       // 唯一索引/并发下 ADD 失败时，查一次同内容记录：新增返回它，更新明确失败。
       const duplicate = await findByContentKey().catch(() => null)
       if (duplicate !== null) {
-        if (id === null) return { record: duplicate, persisted: true }
+        if (id === null) return { record: duplicate, persisted: true, duplicate: true }
         if (duplicate.id !== id) throw new Error('同一盘面已存在，未覆盖原记录')
       }
       // 打开成功但事务失败（典型是配额）：不要退回内存。list() 仍读 IndexedDB，

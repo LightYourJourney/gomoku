@@ -202,10 +202,9 @@ export function PositionEditor({
     const typed = title
     const clean = title.trim() === '' ? '未命名局面' : title.trim()
     const input = inputFromPosition(state.position, clean, state.provenance)
-    const stamp = now()
     let result
     try {
-      result = await positions.save(input, targetId, () => stamp)
+      result = await positions.save(input, targetId, now)
     } catch (err) {
       if (selectionEpoch.current === epoch) setConfirmDelete(false)
       fail(`保存失败：${err instanceof Error ? err.message : String(err)}`)
@@ -214,12 +213,11 @@ export function PositionEditor({
     }
     const stillOpen = (): boolean => selectionEpoch.current === epoch
     /*
-      新建时撞上同一盘面（内容键相同）：存储层什么都不写、原样还回已有的那条——
-      认法是它的名称或保存时间不是这次传进去的。这时不能说「已保存」，也不拿它的名称改写名称框。
+      新建时撞上同一盘面（内容键相同）：存储层什么都不写、原样还回已有的那条。
+      这时不能说「已保存」，也不拿它的名称改写名称框。
       覆盖时撞上别的记录走的是上面的报错，不到这里。
     */
-    const duplicate =
-      targetId === null && (result.record.updatedAt !== stamp || result.record.title !== input.title)
+    const { duplicate } = result
     if (stillOpen()) {
       setSavedId(result.record.id)
       setPicked(null)

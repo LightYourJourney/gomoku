@@ -475,6 +475,24 @@ describe('局面库 —— 校验与迁移', () => {
     expect(updated.record.createdAt).toBe(1_000)
     expect(updated.record.updatedAt).toBe(2_000)
   })
+
+  // 界面要据此说「没有重复保存」而不是「已保存」；同名、同一时刻再存一次也得认得出来。
+  it.each([
+    ['IndexedDB', () => indexedDbPositions],
+    ['内存', () => memoryPositions()],
+  ] as const)('%s：新建撞上同一盘面报 duplicate，新建成功与覆盖不报', async (_name, make) => {
+    const storage = make()
+    const input = inputFromPosition(createPosition(), '同名', null)
+
+    const created = await storage.save(input, null, at(1_000))
+    const again = await storage.save(input, null, at(1_000))
+    const renamed = await storage.save({ ...input, title: '改名' }, created.record.id, at(2_000))
+
+    expect(created.duplicate).toBe(false)
+    expect(again.duplicate).toBe(true)
+    expect(again.record.id).toBe(created.record.id)
+    expect(renamed.duplicate).toBe(false)
+  })
 })
 
 /*

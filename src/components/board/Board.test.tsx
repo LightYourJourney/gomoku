@@ -991,4 +991,18 @@ describe('Board —— 带修饰键的按键交还浏览器', () => {
       expect(center).toHaveAttribute('tabindex', '0')
     }
   })
+
+  it.each(['altKey', 'ctrlKey', 'metaKey'] as const)('%s + 回车 / 空格不落子', (modifier) => {
+    const { onPlay } = setup()
+    const center = screen.getByTestId('intersection-7-7')
+    act(() => center.focus())
+
+    for (const key of ['Enter', ' ']) {
+      const event = createEvent.keyDown(center, { key, [modifier]: true })
+      fireEvent(center, event)
+
+      expect(event.defaultPrevented, key).toBe(false)
+    }
+    expect(onPlay).not.toHaveBeenCalled()
+  })
 })
