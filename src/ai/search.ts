@@ -421,8 +421,8 @@ function bestGreedy(
 /**
  * Negamax + alpha-beta + 置换表。
  *
- * 返回值从 `player` 的视角度量。叶子用纯局面评估；每个节点先看「轮到的一方能不能
- * 立刻成五」，这比让评估函数去近似先手优势更准。
+ * 返回值从 `player` 的视角度量。每个节点（含叶子）先看「轮到的一方能不能
+ * 立刻成五」，不能才继续展开或取纯局面评估——这比让评估函数去近似先手优势更准。
  */
 function negamax(
   board: Board,
@@ -439,8 +439,11 @@ function negamax(
   if (hasExpired(ctx)) return ctx.evaluator.score(player)
 
   // depth <= 0 的叶子在本搜索内数学上不可能命中写表（每层必落 1 子且只写 depth >= 1 的节点），
-  // 提前返回静态分免去占搜索树绝大多数的必未命中查表。
-  if (depth <= 0) return ctx.evaluator.score(player)
+  // 提前返回免去占搜索树绝大多数的必未命中查表。
+  // 静态分不含「轮到谁走」：轮走方的冲四下一手就成五，光看分值可能还是负的，必须先判。
+  if (depth <= 0) {
+    return ctx.evaluator.hasFivePoint(player) ? WIN_SCORE - ply : ctx.evaluator.score(player)
+  }
 
   const cached = ctx.table?.probe(key, depth) ?? null
 
@@ -463,7 +466,8 @@ function negamax(
     ctx.options.width,
     ctx,
     ply,
-    cached?.move ?? null,
+    // 深度不足的条目也交出着法（上一轮迭代的最佳着法）——只用于排序，分数与界仍只认 `probe`。
+    ctx.table?.moveFor(key) ?? null,
   )
 
   if (candidates.winNow !== null) return WIN_SCORE - ply
@@ -530,9 +534,8 @@ interface RootResult {
  *
  * `hintMove` 是上一层迭代搜出来的最佳着法，由调用方显式传进来。
  *
- * 这里**不能**靠查置换表拿它：`probe(key, depth)` 的语义是「条目深度不足即未命中」，
- * 而上一层存下的条目深度正好是 `depth - 1`，于是每次都在这里落空——根节点的
- * 「置换表着法优先」曾经是一段永远拿不到值的死代码。
+ * 这里**不能**靠查置换表拿它：根节点不写表（见本函数末尾），表里没有根局面的条目——
+ * 根节点的「置换表着法优先」曾经是一段永远拿不到值的死代码。
  *
  * 顺手修好它带来的收益**不大**：实测高级档开局 10,559 → 10,076 节点（约 5%），
  * 完成深度没有变化。这条留着是因为它本来就是这段注释承诺的行为，不代表它是

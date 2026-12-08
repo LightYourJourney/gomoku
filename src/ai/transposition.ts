@@ -122,6 +122,8 @@ export interface TtEntry {
 export interface TranspositionTable {
   /** 深度不足视为未命中。 */
   probe(key: ZobristKey, depth: number): TtEntry | null
+  /** 只取最佳着法给排序用，不看深度；分数与界不从这里出去。 */
+  moveFor(key: ZobristKey): Point | null
   store(key: ZobristKey, entry: TtEntry): void
   readonly size: number
   clear(): void
@@ -148,6 +150,11 @@ export function createTranspositionTable(): TranspositionTable {
       if (found.lo !== key.lo) return null
       if (found.depth < depth) return null
       return found
+    },
+
+    moveFor(key) {
+      const found = slots.get(key.hi)
+      return found !== undefined && found.lo === key.lo ? found.move : null
     },
 
     store(key, entry) {

@@ -29,6 +29,7 @@ vi.mock('./transposition', async (importOriginal) => {
           }
           return table.probe(key, depth)
         },
+        moveFor: (key: ZobristKey) => table.moveFor(key),
         store(key: ZobristKey, entry: TtEntry) {
           stores.push({ key, entry })
           table.store(key, entry)

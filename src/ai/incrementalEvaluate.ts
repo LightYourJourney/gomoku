@@ -1,5 +1,5 @@
-import { BLACK, CELL_COUNT, WHITE, type Board, type Player } from '../core/types'
-import { EVALUATION_LINES, scoreLine } from './evaluate'
+import { BLACK, CELL_COUNT, WHITE, WIN_LENGTH, type Board, type Player } from '../core/types'
+import { EVALUATION_LINES, scoreLine, SHAPE_VALUES } from './evaluate'
 
 /**
  * 增量局面评估（Phase 10B 原型，Phase 10C 起接入生产搜索）。
@@ -58,14 +58,57 @@ const LINES_BY_CELL: readonly (readonly number[])[] = (() => {
 /** 一个交叉点最多被 4 条评估线段经过（横 / 竖 / 两条斜向）。 */
 const MAX_LINES_PER_CELL = 4
 
+/**
+ * 这条线上有没有「4 颗己方子 + 1 个空位」的五格窗口——那个空位下一手就成五。
+ *
+ * `score` 是这条线的现成分值：含四的线至少有一个冲四的分，达不到就不必扫窗口。
+ * 反过来不成立（一条线上两个活三也超过冲四），所以超过之后仍要扫。
+ */
+function lineHasFivePoint(
+  board: Board,
+  line: readonly number[],
+  player: Player,
+  score: number,
+): boolean {
+  if (score < SHAPE_VALUES.four) return false
+
+  for (let from = 0; from + WIN_LENGTH <= line.length; from++) {
+    let own = 0
+    let empty = 0
+    for (let k = from; k < from + WIN_LENGTH; k++) {
+      const cell = board[line[k]!]
+      if (cell === player) own++
+      else if (cell === 0) empty++
+    }
+    if (own === WIN_LENGTH - 1 && empty === 1) return true
+  }
+  return false
+}
+
+/** 一条线的成五点标记，按位：1 = 黑有，2 = 白有。 */
+function fivePointFlags(
+  board: Board,
+  line: readonly number[],
+  blackScore: number,
+  whiteScore: number,
+): number {
+  return (
+    (lineHasFivePoint(board, line, BLACK, blackScore) ? 1 : 0) |
+    (lineHasFivePoint(board, line, WHITE, whiteScore) ? 2 : 0)
+  )
+}
+
 interface Frame {
   cell: number
   count: number
   readonly lineIds: Int32Array
   readonly oldBlack: Float64Array
   readonly oldWhite: Float64Array
+  readonly oldFlags: Uint8Array
   totalBlack: number
   totalWhite: number
+  fiveBlack: number
+  fiveWhite: number
 }
 
 export interface IncrementalEvaluator {
@@ -79,6 +122,8 @@ export interface IncrementalEvaluator {
   readonly depth: number
   /** `player` 视角的总分，与 `evaluateBoard(board, player)` 相等。 */
   score(player: Player): number
+  /** `player` 有没有成五点（轮到该方走时下一手就赢）。读计数器，不扫盘。 */
+  hasFivePoint(player: Player): boolean
   /** 落一子并更新受影响的线段。只接受空点。 */
   place(index: number, player: Player): void
   /** 撤销最近一次 `place()`，恢复它之前的全部分数。 */
@@ -95,9 +140,13 @@ export function createIncrementalEvaluator(source: Board): IncrementalEvaluator 
   const lineCount = EVALUATION_LINES.length
   const lineBlack = new Float64Array(lineCount)
   const lineWhite = new Float64Array(lineCount)
+  const lineFlags = new Uint8Array(lineCount)
 
   let totalBlack = 0
   let totalWhite = 0
+  // 有成五点的线段条数
+  let fiveBlack = 0
+  let fiveWhite = 0
 
   for (let lineId = 0; lineId < lineCount; lineId++) {
     const line = EVALUATION_LINES[lineId]!
@@ -107,6 +156,10 @@ export function createIncrementalEvaluator(source: Board): IncrementalEvaluator 
     lineWhite[lineId] = white
     totalBlack += black
     totalWhite += white
+    const flags = fivePointFlags(board, line, black, white)
+    lineFlags[lineId] = flags
+    fiveBlack += flags & 1
+    fiveWhite += flags >> 1
   }
 
   const frames: Frame[] = []
@@ -122,8 +175,11 @@ export function createIncrementalEvaluator(source: Board): IncrementalEvaluator 
       lineIds: new Int32Array(MAX_LINES_PER_CELL),
       oldBlack: new Float64Array(MAX_LINES_PER_CELL),
       oldWhite: new Float64Array(MAX_LINES_PER_CELL),
+      oldFlags: new Uint8Array(MAX_LINES_PER_CELL),
       totalBlack: 0,
       totalWhite: 0,
+      fiveBlack: 0,
+      fiveWhite: 0,
     }
     frames[level] = frame
     return frame
@@ -144,6 +200,10 @@ export function createIncrementalEvaluator(source: Board): IncrementalEvaluator 
       return player === BLACK ? totalBlack - totalWhite : totalWhite - totalBlack
     },
 
+    hasFivePoint(player: Player): boolean {
+      return (player === BLACK ? fiveBlack : fiveWhite) > 0
+    },
+
     place(index: number, player: Player): void {
       if (!Number.isInteger(index) || index < 0 || index >= CELL_COUNT) {
         throw new Error(`落子下标越界：${index}`)
@@ -158,6 +218,8 @@ export function createIncrementalEvaluator(source: Board): IncrementalEvaluator 
       frame.count = lineIds.length
       frame.totalBlack = totalBlack
       frame.totalWhite = totalWhite
+      frame.fiveBlack = fiveBlack
+      frame.fiveWhite = fiveWhite
 
       board[index] = player
 
@@ -178,6 +240,13 @@ export function createIncrementalEvaluator(source: Board): IncrementalEvaluator 
         totalWhite += nextW - oldW
         lineBlack[lineId] = nextB
         lineWhite[lineId] = nextW
+
+        const oldFlags = lineFlags[lineId]!
+        const nextFlags = fivePointFlags(board, line, nextB, nextW)
+        frame.oldFlags[i] = oldFlags
+        lineFlags[lineId] = nextFlags
+        fiveBlack += (nextFlags & 1) - (oldFlags & 1)
+        fiveWhite += (nextFlags >> 1) - (oldFlags >> 1)
       }
 
       depth++
@@ -194,10 +263,13 @@ export function createIncrementalEvaluator(source: Board): IncrementalEvaluator 
         const lineId = frame.lineIds[i]!
         lineBlack[lineId] = frame.oldBlack[i]!
         lineWhite[lineId] = frame.oldWhite[i]!
+        lineFlags[lineId] = frame.oldFlags[i]!
       }
 
       totalBlack = frame.totalBlack
       totalWhite = frame.totalWhite
+      fiveBlack = frame.fiveBlack
+      fiveWhite = frame.fiveWhite
     },
   }
 }

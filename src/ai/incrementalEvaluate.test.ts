@@ -5,6 +5,7 @@ import { BLACK, BOARD_SIZE, CELL_COUNT, WHITE, type Board, type Player } from '.
 import { boardFromLines, nearlyFullBoard } from '../test/board-fixtures'
 import { evaluateBoard, SHAPE_VALUES, WIN_SCORE } from './evaluate'
 import { createIncrementalEvaluator } from './incrementalEvaluate'
+import { completesFive } from './patterns'
 
 /**
  * 增量评估的一致性测试。
@@ -475,5 +476,68 @@ describe('随机差分', () => {
       expectMatchesFull(board, evaluator)
     }
     expect(checked, '随机序列里没有出现任何成五终局，这条用例实际上没测到东西').toBeGreaterThan(0)
+  })
+})
+
+/** 判据：逐个空点问「落这里成不成五」。 */
+function bruteFivePoint(board: Board, player: Player): boolean {
+  // 下面的棋子都挤在 7×7 的角上，成五点最远只在角外一格——只问 8×8
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
+      if (board[idx(x, y)] === 0 && completesFive(board, { x, y }, player)) return true
+    }
+  }
+  return false
+}
+
+describe('hasFivePoint —— 某方有没有成五点', () => {
+  it('同一条线上两个活三分数很高，但没有成五点', () => {
+    const evaluator = createIncrementalEvaluator(boardFromLines(['.BBB..W.BBB....']))
+
+    expect(evaluator.score(BLACK)).toBeGreaterThanOrEqual(SHAPE_VALUES.four)
+    expect(evaluator.hasFivePoint(BLACK)).toBe(false)
+  })
+
+  it('隔子的冲四也算', () => {
+    const evaluator = createIncrementalEvaluator(boardFromLines(['BB.BB..........']))
+
+    expect(evaluator.hasFivePoint(BLACK)).toBe(true)
+    expect(evaluator.hasFivePoint(WHITE)).toBe(false)
+  })
+
+  it('随机落子与撤销全程与逐点判定一致', () => {
+    // 落子挤在 7×7 的角上，四才会经常出现
+    let positives = 0
+    for (let seed = 1; seed <= 60; seed++) {
+      const random = mulberry32(seed)
+      const board = createBoard()
+      const evaluator = createIncrementalEvaluator(board)
+      const stack: number[] = []
+
+      for (let step = 0; step < 60; step++) {
+        if (stack.length > 0 && random() < 0.25) {
+          board[stack.pop()!] = 0
+          evaluator.undo()
+        } else {
+          const index = idx(Math.floor(random() * 7), Math.floor(random() * 7))
+          if (board[index] !== 0) continue
+          const player = stack.length % 2 === 0 ? BLACK : WHITE
+          // 成五的手不下：搜索树里也永远不会越过成五
+          if (completesFive(board, { x: index % BOARD_SIZE, y: Math.floor(index / BOARD_SIZE) }, player)) continue
+          board[index] = player
+          evaluator.place(index, player)
+          stack.push(index)
+        }
+
+        for (const player of [BLACK, WHITE] as const) {
+          const expected = bruteFivePoint(board, player)
+          if (expected) positives++
+          if (evaluator.hasFivePoint(player) !== expected) {
+            throw new Error(`种子 ${seed} 第 ${step} 步，${player} 方：应为 ${expected}`)
+          }
+        }
+      }
+    }
+    expect(positives, '随机序列里几乎没有出现成五点，这条用例没测到东西').toBeGreaterThan(100)
   })
 })

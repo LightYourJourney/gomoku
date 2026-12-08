@@ -13,6 +13,9 @@ import { searchBoard, searchOptionsFor } from './search'
  *
  * 这些数字是优化前（`6e16ed0`）用同一段代码跑出来的。它们不是「正确答案」，
  * 而是「行为没变的证据」。真要改搜索策略，就应该先改这里——那是一次显式决定。
+ *
+ * `search-2`（2026-12-08：叶子判成五点、深度不足的置换表条目交出着法排序）是这样一次决定：
+ * 四个局面的着法与分值没变，`opening` / `quiet-midgame` / `endgame` 的节点数或命中数按新值更新。
  */
 
 interface Golden {
@@ -47,7 +50,7 @@ const GOLDENS: readonly Golden[] = [
     move: { x: 6, y: 4 },
     score: 800,
     reached: 3,
-    nodes: 362,
+    nodes: 363,
     ttHits: 0,
     reason: 'search',
   },
@@ -58,8 +61,8 @@ const GOLDENS: readonly Golden[] = [
     move: { x: 6, y: 5 },
     score: 1600,
     reached: 4,
-    nodes: 1142,
-    ttHits: 28,
+    nodes: 866,
+    ttHits: 13,
     reason: 'search',
   },
   {
@@ -89,8 +92,8 @@ const GOLDENS: readonly Golden[] = [
     move: { x: 5, y: 5 },
     score: 0,
     reached: 4,
-    nodes: 286,
-    ttHits: 16,
+    nodes: 281,
+    ttHits: 21,
     reason: 'search',
   },
 ]

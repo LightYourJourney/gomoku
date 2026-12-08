@@ -5,7 +5,14 @@ import { boardFromLines, nearlyFullBoard } from '../test/board-fixtures'
 import { startAiCounters, stopAiCounters } from './metrics'
 import { isWinningPoint } from './patterns'
 import { DIFFICULTY_PARAMS } from './difficulty'
-import { chooseMove, fromTableScore, prescreenCandidates, searchBoard, toTableScore } from './search'
+import {
+  chooseMove,
+  fromTableScore,
+  prescreenCandidates,
+  searchBoard,
+  searchOptionsFor,
+  toTableScore,
+} from './search'
 import { WIN_SCORE, type Difficulty, type SearchRequest, type SearchResponse } from './types'
 
 /** `purpose` 不在可覆盖之列：会被展开成 `RequestPurpose | undefined`，破坏必填性。 */
@@ -308,7 +315,7 @@ describe('searchBoard —— 置换表与注入时钟', () => {
       defense: 1,
     }
 
-    // 叶子（剩余深度 0）不判成五，所以 ply 2 的成五要 maxDepth ≥ 3 才看得见
+    // maxDepth 3 起 ply 2 是内部节点，5 层则多出两层余量——两边必须是同一个分
     const shallow = searchBoard(mustWin, BLACK, { ...base, maxDepth: 3 }, clock)
     const deep = searchBoard(mustWin, BLACK, { ...base, maxDepth: 5 }, clock)
 
@@ -907,5 +914,72 @@ describe('局面评分的视角', () => {
 
     expect(blocking.reason).toBe('block')
     expect(blocking.score).toBeGreaterThan(0)
+  })
+})
+
+/*
+ * 2026-12-08 第八次全量审查：叶子直接返回静态分，轮走方手里有冲四（下一手就成五）时照样可能
+ * 被评成负分，搜索于是以为对方可以不理这个冲四、抢做自己的活四 / 活三。
+ */
+describe('searchBoard —— 叶子上轮走方能立刻成五', () => {
+  const clock = (): number => 0
+  const easy = searchOptionsFor(DIFFICULTY_PARAMS.easy)
+
+  it('分值口径与内部节点一致：WIN_SCORE - ply', () => {
+    // 黑做活四（ply 0）→ 白只堵得住一头（ply 1）→ ply 2 是叶子、轮到黑、黑能成五
+    const board = boardFromLines(['...............', '...............', '....BBB........'])
+
+    const result = searchBoard(board, BLACK, easy, clock)
+
+    expect(result.reason).toBe('search')
+    expect(result.score).toBe(WIN_SCORE - 2)
+  })
+
+  // 黑走 (7,3) 是四三（VCF 5 手必胜）；改前的初级走去堵白的三
+  const FOUR_THREE = boardFromLines([
+    '...............',
+    '...............',
+    '...............',
+    '...WBBB........',
+    '.......B.......',
+    '.......B.......',
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '....WWW........',
+    '...............',
+    '...............',
+    '..............W',
+  ])
+
+  const LAST = 14
+  const TRANSFORMS: readonly (readonly [string, (x: number, y: number) => { x: number; y: number }])[] = [
+    ['原样', (x, y) => ({ x, y })],
+    ['左右镜像', (x, y) => ({ x: LAST - x, y })],
+    ['上下镜像', (x, y) => ({ x, y: LAST - y })],
+    ['沿主对角线翻转', (x, y) => ({ x: y, y: x })],
+  ]
+
+  it.each(
+    TRANSFORMS.flatMap(([name, map]) => [
+      [name, '黑', map, BLACK] as const,
+      [name, '白', map, WHITE] as const,
+    ]),
+  )('出厂初级走出四三（%s，%s方走）', (_name, _side, map, player) => {
+    const board = createBoard()
+    FOUR_THREE.forEach((cell, index) => {
+      if (cell === 0) return
+      const { x, y } = pointFromIdx(index)
+      const to = map(x, y)
+      // 白方走时黑白互换：FOUR_THREE 里的黑子永远是轮走方
+      board[idx(to.x, to.y)] = player === BLACK ? cell : 3 - cell
+    })
+
+    const result = searchBoard(board, player, easy, clock)
+
+    expect(result.reason).toBe('search')
+    expect(result.move).toEqual(map(7, 3))
   })
 })

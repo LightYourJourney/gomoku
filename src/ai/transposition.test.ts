@@ -124,6 +124,26 @@ describe('置换表', () => {
     expect(table.probe(key, 3)).toBeNull()
   })
 
+  it('深度不足时仍能单独拿到着法（只用于排序，probe 照样不返回分数与界）', () => {
+    const table = createTranspositionTable()
+    const key = computeKey(createBoard(), BLACK)
+
+    table.store(key, entry({ lo: key.lo, depth: 2, move: { x: 3, y: 4 } }))
+
+    expect(table.probe(key, 3)).toBeNull()
+    expect(table.moveFor(key)).toEqual({ x: 3, y: 4 })
+  })
+
+  it('取着法同样要过 lo 校验', () => {
+    const table = createTranspositionTable()
+    const key = computeKey(createBoard(), BLACK)
+
+    table.store(key, entry({ lo: key.lo, move: { x: 3, y: 4 } }))
+
+    expect(table.moveFor({ hi: key.hi, lo: key.lo ^ 0xffff })).toBeNull()
+    expect(table.moveFor(computeKey(createBoard(), WHITE))).toBeNull()
+  })
+
   it('返回的条目带着查表时用的那份 lo，调用方可据此判断真命中', () => {
     const table = createTranspositionTable()
     const key = computeKey(createBoard(), BLACK)

@@ -3,4 +3,4 @@
  * 实质变化（影响同一局面给出的着法或评分）时递增。分析结论的缓存键也
  * 掺它——换版本必须重算，不能拿旧版本的结论冒充新引擎的判断。
  */
-export const ENGINE_VERSION = 'search-1'
+export const ENGINE_VERSION = 'search-2'
