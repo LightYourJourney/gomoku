@@ -101,12 +101,16 @@ describe('自动存档的写入频率', () => {
    * 存档里只有 game / mode / humanColor / difficulty 四项，所以这四项没变时
    * 不该落盘。`game` 是不可变的，引用比较就够。
    */
-  it('启动后的第一次无关状态变化也不写 localStorage', () => {
-    bootstrapStore()
+  it('启动后的第一次无关状态变化也不写 localStorage', async () => {
+    // 要一份全新的模块：「上次落盘的快照」与订阅都是模块级的，沿用前面用例启动过的
+    // 那一份，这条用例看到的就不是「启动后的第一次」。
+    vi.resetModules()
+    const fresh = await import('./useGameStore')
+    fresh.bootstrapStore()
 
     const spy = vi.spyOn(Storage.prototype, 'setItem')
     try {
-      useGameStore.getState().suspendAi()
+      fresh.useGameStore.getState().suspendAi()
       expect(spy).not.toHaveBeenCalled()
     } finally {
       spy.mockRestore()

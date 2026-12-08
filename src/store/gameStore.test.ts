@@ -1769,6 +1769,31 @@ describe('棋谱探索分支', () => {
     expect(state().branch).toBeNull()
   })
 
+  it('上一局已入库后开分支：分支下到终局是新的一条，不带上一局的号', async () => {
+    const onGameEnd = vi.fn(async () => 11)
+    const local = createGameStore(new FakeEngine(), { onGameEnd })
+    local.getState().newGame({ mode: 'pvp' })
+    local.getState().resign()
+    await flush()
+    expect(local.getState().recordedSeq).toBe(11)
+
+    local.getState().startBranch({
+      source: sourceRecord(),
+      cursor: 2,
+      mode: 'pvp',
+      humanColor: BLACK,
+      difficulty: 'easy',
+    })
+    local.getState().resign()
+    await flush()
+
+    // 带着上一局的号的话，存储层会按号把上一局那条棋谱删掉
+    expect(onGameEnd).toHaveBeenCalledTimes(2)
+    expect(onGameEnd).toHaveBeenLastCalledWith(
+      expect.objectContaining({ branchSourceSeq: 4, replacesSeq: null }),
+    )
+  })
+
   it('分支接管会作废旧 AI 响应与旧提示', async () => {
     // 旧落子请求：玩家执白 → AI 执黑，newGame 会立刻发请求。
     state().newGame({ mode: 'pve', humanColor: WHITE })
