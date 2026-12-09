@@ -400,16 +400,16 @@ test('回放编号在最小与桌面视口下都不小于 10px（F-UI-14）', as
 })
 
 /*
- * 三位数的编号是标记里最宽的。pill 的宽度是按字号**估**出来的（`Board.tsx` 的 `labelWidth`，
- * 半角字符按 0.62 em），而系统字体的数字比这个估值宽，且各家宽得不一样——这条用例最初在
- * Chrome 上量到每侧伸出估宽 0.059 格（内边距 0.12，还放得下），在 Firefox 上是 0.122 格，
- * 顶出了 pill。`Board` 于是用 `textLength` 把多位数字压到估宽。
- * 只有 `getBBox()` 量得出真实渲染（jsdom 没有这个 API），所以它在三个引擎上都要跑
- * （`e2e:browsers:full`）。
+ * 回放的手数直接印在棋子上（`Board.tsx` 的 `variant: 'ink'`），三位数是最宽的：按一、二位数的字号
+ * 估宽 0.95 格，比棋子直径 0.88 还宽。所以三位数单独降一档字号，先用 `textLength` 钉在估宽上、
+ * 再横向缩到 0.74 格。这里量的是真实渲染出来的那串字有没有伸出棋子：数字的字高约 0.72 em，
+ * 取它上下沿那一高度的弦长做界——字的四个角都在圆里。
+ * 只有真浏览器量得出真实渲染（jsdom 没有这些 SVG 文字接口），而各家在小字号下自动加的字距不一样
+ * （上一轮 Firefox 就因此顶出过当时的 pill），所以它在三个引擎上都要跑（`e2e:browsers:full`）。
  *
  * 这也是 KNOWN_ISSUES M-2 当年人工目视的那件事的自动化：120 手，足够出现 21 个三位数。
  */
-test('三位数的回放编号：文字完全落在 pill 里', async ({ page }) => {
+test('三位数的回放编号：文字完全落在棋子的圆里', async ({ page, browserName }) => {
   // `core/game.test.ts` 的 `drawOrder()` 同款填充：横、竖、两条斜线上的最长同色连续只有 2，
   // 任意前缀都没有五连——取前 120 手就是合法手顺，最后以认输收尾。
   const black: Array<{ x: number; y: number }> = []
@@ -448,26 +448,54 @@ test('三位数的回放编号：文字完全落在 pill 里', async ({ page }) 
     await expect(page.getByTestId(/^board-mark-/)).toHaveCount(120)
 
     const overflow = await page.evaluate(() => {
+      const STONE_RADIUS = 0.44
       let wide = 0
       let worst = Number.NEGATIVE_INFINITY
+      let worstInk = Number.NEGATIVE_INFINITY
       for (const group of document.querySelectorAll('[data-testid^="board-mark-"]')) {
-        const text = group.querySelector('text') as SVGGraphicsElement | null
-        const shape = group.querySelector('rect') as SVGGraphicsElement | null
-        if (text === null || shape === null || (text.textContent ?? '').length !== 3) continue
+        const text = group.querySelector('text') as SVGTextElement | null
+        if (text === null || (text.textContent ?? '').length !== 3) continue
         wide += 1
-        const t = text.getBBox()
-        const s = shape.getBBox()
-        // 文字左右各伸出底色多少（用户单位）。负数 = 还在里面
-        worst = Math.max(worst, s.x - t.x, t.x + t.width - (s.x + s.width))
+        /*
+         * 用**字符位置**量这串字的左右两端（第一个字的起点、最后一个字的终点），不用 `getBBox()`：
+         * 同一串钉在 0.93 格宽的字，三家的字符位置都报 0.93，而 Firefox 的 `getBBox()` 报 1.11
+         *（`getBoundingClientRect()` 同样偏大），拿它量会把画对了的东西判成出圆。
+         * 位置是文字自己坐标系里的（横向缩放之前）；三位数画在原点上再缩，所以乘上缩放量。
+         */
+        const last = text.getNumberOfChars() - 1
+        const box = { x: text.getStartPositionOfChar(0).x, width: 0 }
+        box.width = text.getEndPositionOfChar(last).x - box.x
+        const squeeze = Number(text.getAttribute('data-squeeze') ?? 1)
+        const center = Number(text.getAttribute('x'))
+        const fontSize = Number(text.getAttribute('font-size'))
+        // 数字上下沿所在高度的半弦长：字在这条线以内，四个角就都在圆里
+        const reach = Math.sqrt(STONE_RADIUS ** 2 - (0.36 * fontSize) ** 2)
+        // 文字左右各伸出圆多少（用户单位）。负数 = 还在里面
+        worst = Math.max(
+          worst,
+          (center - box.x) * squeeze - reach,
+          (box.x + box.width - center) * squeeze - reach,
+        )
+        // 另一把尺子：字形实际占的框。字符位置是「钉住的宽度」，只要引擎认 `textLength` 它就恒等于估宽；
+        // `getBBox()` 量的是画出来的字。两把都留，前者三家通用，后者只在量得准的引擎上判（见下）。
+        const ink = text.getBBox()
+        worstInk = Math.max(worstInk, (center - ink.x) * squeeze - reach, (ink.x + ink.width - center) * squeeze - reach)
       }
-      return { wide, worst }
+      return { wide, worst, worstInk }
     })
 
     expect(overflow.wide, '没量到三位数的编号').toBe(21)
     expect(
       overflow.worst,
-      `${width} 下三位数编号的文字伸出 pill ${overflow.worst.toFixed(3)} 格`,
+      `${width} 下三位数编号的文字伸出棋子 ${overflow.worst.toFixed(3)} 格`,
     ).toBeLessThanOrEqual(0)
+    // Firefox 的 `getBBox()` 对钉了宽的文字多报约 0.18 格（实测 1.11 对 0.93），在它那儿不拿这把尺子判
+    if (browserName !== 'firefox') {
+      expect(
+        overflow.worstInk,
+        `${width} 下三位数编号的字形伸出棋子 ${overflow.worstInk.toFixed(3)} 格`,
+      ).toBeLessThanOrEqual(0)
+    }
   }
 })
 

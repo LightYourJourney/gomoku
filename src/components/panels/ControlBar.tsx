@@ -22,6 +22,11 @@ export interface ControlBarProps {
   restartButtonRef?: Ref<HTMLButtonElement>
   /** 「求提示」按钮的 ref。提示面板的「收起」把焦点交还到这里（见 `HintPanel` 的 `focusAfterClear`）。 */
   hintButtonRef?: Ref<HTMLButtonElement>
+  /**
+   * 跳到「对局设置」。**只在设置不在棋盘旁边的布局里传**（窄屏与两栏：设置排在右栏最底下，
+   * 手机上改一次难度要滑过整页）。传了就在「认输」左边多一颗齿轮键；宽桌面设置就在左栏，不传。
+   */
+  onOpenSettings?: () => void
 }
 
 /**
@@ -46,6 +51,7 @@ export function ControlBar({
   onResign,
   restartButtonRef,
   hintButtonRef,
+  onOpenSettings,
 }: ControlBarProps) {
   const handoff = useFocusHandoff()
   return (
@@ -86,7 +92,40 @@ export function ControlBar({
       <Button ref={restartButtonRef} onClick={onRestart}>
         重新开始
       </Button>
-      <Button variant="danger" className="ml-auto" onClick={onResign} disabled={!canResign}>
+      {/*
+        只有图标：这一排在 360 宽下已经排了四颗带字的键，再加两个字就要换行，而换行压的是棋盘。
+        与同排按钮等高（36px）、用按钮自己的左右内边距，宽 46px；名字给读屏与悬停提示。
+      */}
+      {onOpenSettings !== undefined && (
+        <Button
+          aria-label="跳到对局设置"
+          title="对局设置"
+          className="ml-auto"
+          onClick={onOpenSettings}
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 20 20"
+            className="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          >
+            {/* 三条滑杆：比齿轮更像「调一调」，也不与系统设置的图标混淆 */}
+            <path d="M3 5.5h8M15 5.5h2M3 10h2M9 10h8M3 14.5h9M16 14.5h1" />
+            <circle cx="13" cy="5.5" r="1.8" />
+            <circle cx="7" cy="10" r="1.8" />
+            <circle cx="14" cy="14.5" r="1.8" />
+          </svg>
+        </Button>
+      )}
+      <Button
+        variant="danger"
+        className={onOpenSettings === undefined ? 'ml-auto' : undefined}
+        onClick={onResign}
+        disabled={!canResign}
+      >
         认输
       </Button>
     </div>

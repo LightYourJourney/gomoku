@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useSettingsStore, useThemeEffect } from './settingsStore'
+import { useBoardMaterialEffect, useSettingsStore, useThemeEffect } from './settingsStore'
 
 // jsdom 没有 matchMedia，本文件用一个桩顶上。**用完必须还回去**——
 // 不还原的话，同文件里将来新增的用例会以为 matchMedia 一定存在。
@@ -39,7 +39,13 @@ function stubMatchMedia(initialMatches: boolean) {
 
 beforeEach(() => {
   document.documentElement.className = ''
-  useSettingsStore.setState({ theme: 'system', showCoords: true, soundEnabled: true })
+  useSettingsStore.setState({
+    theme: 'system',
+    showCoords: true,
+    soundEnabled: true,
+    boardMaterial: 'auto',
+    confirmMove: false,
+  })
 })
 
 describe('useThemeEffect', () => {
@@ -214,7 +220,7 @@ describe('偏好 —— 多个标签页', () => {
     useSettingsStore.getState().setTheme('light')
 
     const stored = JSON.parse(localStorage.getItem(KEY)!).state
-    expect(stored).toEqual({ theme: 'light', showCoords: false, soundEnabled: true })
+    expect(stored).toEqual({ theme: 'light', showCoords: false, soundEnabled: true, boardMaterial: 'auto', confirmMove: false })
     // 本页内存也跟上了另一页的那一项，界面与存储一致。
     expect(useSettingsStore.getState().showCoords).toBe(false)
   })
@@ -224,11 +230,11 @@ describe('偏好 —— 多个标签页', () => {
     useSettingsStore.getState().setTheme('system')
     otherTabWrites({ theme: 'dark', showCoords: true, soundEnabled: true })
     useSettingsStore.getState().setShowCoords(false)
-    expect(JSON.parse(localStorage.getItem(KEY)!).state).toEqual({ theme: 'dark', showCoords: false, soundEnabled: true })
+    expect(JSON.parse(localStorage.getItem(KEY)!).state).toEqual({ theme: 'dark', showCoords: false, soundEnabled: true, boardMaterial: 'auto', confirmMove: false })
 
     otherTabWrites({ theme: 'light', showCoords: false, soundEnabled: true })
     useSettingsStore.getState().setSoundEnabled(false)
-    expect(JSON.parse(localStorage.getItem(KEY)!).state).toEqual({ theme: 'light', showCoords: false, soundEnabled: false })
+    expect(JSON.parse(localStorage.getItem(KEY)!).state).toEqual({ theme: 'light', showCoords: false, soundEnabled: false, boardMaterial: 'auto', confirmMove: false })
   })
 
   it('另一页写进来的坏值不采纳：只取校验过得去的字段', () => {
@@ -324,7 +330,7 @@ describe('偏好 —— 多个标签页', () => {
 
     useSettingsStore.getState().setSoundEnabled(false)
 
-    expect(JSON.parse(localStorage.getItem(KEY)!).state).toEqual({ theme: 'dark', showCoords: false, soundEnabled: false })
+    expect(JSON.parse(localStorage.getItem(KEY)!).state).toEqual({ theme: 'dark', showCoords: false, soundEnabled: false, boardMaterial: 'auto', confirmMove: false })
     expect(useSettingsStore.getState().theme).toBe('dark')
     expect(useSettingsStore.getState().persistFailed).toBe(false)
   })
@@ -406,5 +412,103 @@ describe('偏好 —— 多个标签页', () => {
     window.dispatchEvent(new StorageEvent('storage', { key: 'gomoku-lab:session', storageArea: localStorage }))
     await Promise.resolve()
     expect(useSettingsStore.getState().theme).toBe('light')
+  })
+})
+
+/*
+ * 棋盘材质与落子前确认：只存这台设备（`LocalPreferences`）。它们与另外三项同住一份 localStorage，
+ * 所以写失败提示、跨标签页垫底这些既有行为对它们同样成立；但不属于备份格式，恢复备份时不被触碰。
+ */
+describe('只存本机的偏好 —— 棋盘材质、落子前确认', () => {
+  const KEY = 'gomoku-lab:settings'
+  const stored = (): Record<string, unknown> => JSON.parse(localStorage.getItem(KEY)!).state
+
+  it('默认是「跟随主题」与「不确认」；改了就写进存储', () => {
+    expect(useSettingsStore.getState().boardMaterial).toBe('auto')
+    expect(useSettingsStore.getState().confirmMove).toBe(false)
+
+    useSettingsStore.getState().setBoardMaterial('slate')
+    useSettingsStore.getState().setConfirmMove(true)
+
+    expect(stored()).toMatchObject({ boardMaterial: 'slate', confirmMove: true })
+  })
+
+  it('存储里的坏值不采纳，回落到当前值', async () => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ state: { theme: 'dark', boardMaterial: 'marble', confirmMove: 'yes' } }),
+    )
+    await useSettingsStore.persist.rehydrate()
+
+    expect(useSettingsStore.getState().theme).toBe('dark')
+    expect(useSettingsStore.getState().boardMaterial).toBe('auto')
+    expect(useSettingsStore.getState().confirmMove).toBe(false)
+  })
+
+  it('恢复备份只写那三项：本机的两项原样留着，存储里也还在', () => {
+    useSettingsStore.getState().setBoardMaterial('walnut')
+    useSettingsStore.getState().setConfirmMove(true)
+
+    useSettingsStore.getState().restorePreferences({ theme: 'dark', showCoords: false, soundEnabled: false })
+
+    expect(useSettingsStore.getState()).toMatchObject({ theme: 'dark', boardMaterial: 'walnut', confirmMove: true })
+    expect(stored()).toEqual({
+      theme: 'dark',
+      showCoords: false,
+      soundEnabled: false,
+      boardMaterial: 'walnut',
+      confirmMove: true,
+    })
+  })
+
+  it('另一页改了材质之后，本页改主题不把它盖回去；反过来也一样', () => {
+    useSettingsStore.getState().setTheme('system')
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        state: { theme: 'system', showCoords: true, soundEnabled: true, boardMaterial: 'slate', confirmMove: false },
+      }),
+    )
+    useSettingsStore.getState().setTheme('dark')
+    expect(stored()).toMatchObject({ theme: 'dark', boardMaterial: 'slate' })
+    expect(useSettingsStore.getState().boardMaterial).toBe('slate')
+
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        state: { theme: 'light', showCoords: true, soundEnabled: true, boardMaterial: 'slate', confirmMove: false },
+      }),
+    )
+    useSettingsStore.getState().setConfirmMove(true)
+    expect(stored()).toMatchObject({ theme: 'light', confirmMove: true })
+  })
+
+  it('写不进存储时照样置 persistFailed（顶栏的提示条靠它）', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    try {
+      useSettingsStore.getState().setBoardMaterial('kaya')
+      expect(useSettingsStore.getState().boardMaterial).toBe('kaya')
+      expect(useSettingsStore.getState().persistFailed).toBe(true)
+    } finally {
+      setItem.mockRestore()
+    }
+    // 下一次写成功就清掉
+    useSettingsStore.getState().setBoardMaterial('auto')
+    expect(useSettingsStore.getState().persistFailed).toBe(false)
+  })
+})
+
+describe('useBoardMaterialEffect', () => {
+  it('材质落在根元素的 data-board 上；「跟随主题」时不带这个属性', () => {
+    renderHook(() => useBoardMaterialEffect())
+    expect(document.documentElement.dataset.board).toBeUndefined()
+
+    act(() => useSettingsStore.getState().setBoardMaterial('slate'))
+    expect(document.documentElement.dataset.board).toBe('slate')
+
+    act(() => useSettingsStore.getState().setBoardMaterial('auto'))
+    expect(document.documentElement.dataset.board).toBeUndefined()
   })
 })

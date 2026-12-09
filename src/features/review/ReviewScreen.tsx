@@ -33,6 +33,8 @@ import { GameLibrary } from './GameLibrary'
 import { PositionEditor } from '../positions/PositionEditor'
 import { ReplayBoard } from './ReplayBoard'
 import { BranchDialog } from './BranchDialog'
+import { LossPips, LossStrip } from './LossStrip'
+import { lossLevel } from './lossLevel'
 import type { ShareLinkResult } from '../../sharing/link'
 import { createGameShare, createReplayPositionShare, shareLink } from '../../sharing/link'
 
@@ -282,7 +284,7 @@ export function ReviewScreen({
               叫「棋谱回放」而不是「回放」——右栏已经有一个 `Panel title="回放"`
               会渲染成 `h2`，一模一样的两级标题谁也说不清哪个是哪个。
             */}
-            <h1 className="truncate text-xl font-semibold text-fg">棋谱回放</h1>
+            <h1 className="truncate font-title text-xl font-semibold text-fg">棋谱回放</h1>
           </div>
         }
       >
@@ -476,6 +478,8 @@ function AnalysisPanel({ store, engine, replay }: AnalysisPanelProps) {
               已完成 {verdicts.length} / {total} 手
             </p>
 
+            <LossStrip verdicts={verdicts} total={record.moves.length} cursor={cursor} />
+
             {cursor > 0 && (
               <p data-testid="analysis-current" className="text-xs text-muted">
                 当前第 {cursor} 手：
@@ -504,6 +508,8 @@ function AnalysisPanel({ store, engine, replay }: AnalysisPanelProps) {
 
             {topLosses.map((verdict) => {
               const selected = verdict.moveIndex === selectedMoveIndex
+              // 榜单里的手都有亏损，档位一定取得到；取不到就不画，不编一个
+              const level = lossLevel(verdict)
               return (
                 <button
                   key={verdict.moveIndex}
@@ -535,7 +541,10 @@ function AnalysisPanel({ store, engine, replay }: AnalysisPanelProps) {
                     <span className={selected ? 'text-accent' : 'text-muted'}>
                       第 {verdict.moveIndex + 1} 手
                     </span>
-                    <span className="text-fg">{verdictLabel(verdict)}</span>
+                    <span className="inline-flex items-baseline gap-2 text-fg">
+                      {level !== null && <LossPips level={level} />}
+                      {verdictLabel(verdict)}
+                    </span>
                   </div>
                   {/* §3.1：等宽数字（`tabular-nums`）只挂在坐标上，「实际」「引擎推荐」是中文，不挂 */}
                   <div className="mt-1 text-xs text-faint">

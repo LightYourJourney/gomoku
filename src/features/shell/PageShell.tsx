@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
+import { cx } from '../../lib/cx'
 import { useFocusOnMount } from '../../lib/useFocusOnMount'
+import { usePageEnter } from '../../lib/usePageEnter'
 import { AppHeader } from './AppHeader'
 
 /**
@@ -40,6 +42,8 @@ export interface PageShellProps {
   variant?: PageVariant
   /** 分享预览等独立页面隐藏四个模块导航。 */
   showNav?: boolean
+  /** 这是分块载入期间的占位，不是真正的一页：不播换页淡入，也不占「首屏」的名额（见 `usePageEnter`）。 */
+  placeholder?: boolean
 }
 
 /**
@@ -55,13 +59,21 @@ export interface PageShellProps {
  * **对战页不用它**——它是棋盘优先布局，三栏的宽度与高度自成一套，
  * 硬套一个「阅读列」的壳只会两边都不像。
  */
-export function PageShell({ children, toolbar, footer, variant = 'reading', showNav = true }: PageShellProps) {
+export function PageShell({
+  children,
+  toolbar,
+  footer,
+  variant = 'reading',
+  showNav = true,
+  placeholder = false,
+}: PageShellProps) {
   /*
    * 换页时把焦点交给正文。不这么做的话，用户点的那个按钮连同整棵树一起
    * 卸载，焦点掉回 `<body>`——读屏不播报新页面，键盘用户得从头 Tab 一遍。
    * 两个分支共用同一个 ref：条件渲染只会挂上其中一个。
    */
   const mainRef = useFocusOnMount<HTMLElement>()
+  const enter = usePageEnter(placeholder)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -71,7 +83,7 @@ export function PageShell({ children, toolbar, footer, variant = 'reading', show
         <main
           ref={mainRef}
           tabIndex={-1}
-          className="min-h-0 flex-1 overflow-y-auto outline-none"
+          className={cx('min-h-0 flex-1 overflow-y-auto outline-none', enter)}
         >
           {/* 阅读列：768px 是中文长文舒服的行宽上限，再宽视线会来回折返 */}
           <div className="mx-auto w-full max-w-3xl px-3 py-5 sm:px-4 lg:px-6">{children}</div>
@@ -96,7 +108,10 @@ export function PageShell({ children, toolbar, footer, variant = 'reading', show
         <main
           ref={mainRef}
           tabIndex={-1}
-          className="flex min-h-0 flex-1 flex-col outline-none wide-layout:grid wide-layout:grid-cols-[minmax(0,1fr)_clamp(300px,24vw,380px)] ultra-wide:grid-cols-[minmax(0,1fr)_clamp(380px,26vw,520px)]"
+          className={cx(
+            'flex min-h-0 flex-1 flex-col outline-none wide-layout:grid wide-layout:grid-cols-[minmax(0,1fr)_clamp(300px,24vw,380px)] ultra-wide:grid-cols-[minmax(0,1fr)_clamp(380px,26vw,520px)]',
+            enter,
+          )}
         >
           {children}
         </main>

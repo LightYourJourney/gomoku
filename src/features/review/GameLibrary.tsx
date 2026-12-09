@@ -1,5 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { DIFFICULTY_LABELS } from '../../ai/difficulty'
+import { MiniBoard } from '../../components/board/MiniBoard'
+import { replay } from '../../core/game'
 import type { GameRecord, GameRecordList, GameRecordsStorage } from '../../persist/gameRecords'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Panel } from '../../components/ui/Panel'
@@ -43,6 +45,15 @@ function metaLabel(record: GameRecord): string {
  */
 function recordName(record: GameRecord, index: number): string {
   return `：${resultLabel(record)}，${timeLabel(record)}（第 ${index + 1} 条）`
+}
+
+/**
+ * 这一局的终局缩略图。一行一张，手顺只在记录变了的时候重放一次
+ * （225 手以内，连胜负判定在内是微秒级的事）。
+ */
+function RecordThumb({ record }: { readonly record: GameRecord }) {
+  const final = useMemo(() => replay(record.moves, record.firstPlayer), [record.moves, record.firstPlayer])
+  return <MiniBoard board={final.board} winLine={final.winLine} className="h-12 w-12 sm:h-14 sm:w-14" />
 }
 
 /** 一批显示多少局。5,000 局全量渲染是 3 万个元素、首屏 433 ms（评估报告 §4.6）；分批够用，不上虚拟列表。 */
@@ -313,13 +324,21 @@ export function GameLibrary({
                   data-testid={`record-${record.seq}`}
                   onClick={() => onOpen(record)}
                   // 焦点环往里收：外面那张卡是 `overflow-hidden`，画在按钮外面的环会被裁掉
-                  className="min-w-0 flex-1 px-4 py-3 text-left transition hover:bg-surface-2 active:brightness-95 focus-visible:-outline-offset-2"
+                  className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left transition hover:bg-surface-2 active:brightness-95 focus-visible:-outline-offset-2 sm:px-4"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-fg">{resultLabel(record)}</span>
-                    <span className="shrink-0 text-xs text-faint">{metaLabel(record)}</span>
-                  </div>
-                  <div className="mt-1 text-xs text-faint">{timeLabel(record)}</div>
+                  <RecordThumb record={record} />
+                  <span className="min-w-0 flex-1">
+                    {/*
+                      结果与「怎么打的」各自不折行；一行放不下时后者整块落到下一行。
+                      加了缩略盘以后窄屏上留给文字的只有 140px 上下，原先的排法（后者不让缩）
+                      会把「白方胜」三个字挤成两行。
+                    */}
+                    <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+                      <span className="text-sm font-medium whitespace-nowrap text-fg">{resultLabel(record)}</span>
+                      <span className="text-xs whitespace-nowrap text-faint">{metaLabel(record)}</span>
+                    </span>
+                    <span className="mt-1 block text-xs text-faint">{timeLabel(record)}</span>
+                  </span>
                 </button>
                 {services !== undefined && (
                   <Button

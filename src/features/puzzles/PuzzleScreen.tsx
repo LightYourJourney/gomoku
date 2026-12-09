@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
+import { MiniBoard } from '../../components/board/MiniBoard'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { createBoard } from '../../core/board'
+import { parseBoardLines } from '../../lib/board-lines'
 import { cx } from '../../lib/cx'
 import { CATEGORY_LABELS, CATEGORY_ORDER, PUZZLES } from '../../learn/puzzles'
 import type { PuzzleCategory } from '../../learn/types'
@@ -29,6 +32,10 @@ const PROGRESS_TEXTS = {
   action: '继续挑战',
   allDone: allDoneText(PUZZLES.length),
 } as const
+
+/** 每道题的题面盘。题库是写死的内容，模块载入时解析一次，列表重渲染不再碰字符画。 */
+const PUZZLE_BOARDS = new Map(PUZZLES.map((entry) => [entry.id, parseBoardLines(entry.board.lines)]))
+const EMPTY_BOARD = createBoard()
 
 /** 残局挑战：按战术分类列题，进去之后用与课程同一套练习交互。 */
 export function PuzzleScreen() {
@@ -231,6 +238,8 @@ export function PuzzleScreen() {
                       >
                         {solved ? '✓' : index + 1}
                       </span>
+                      {/* 题面。题名说的是战术，这张图说的是「长什么样」——回头找一道做过的题靠它 */}
+                      <MiniBoard board={PUZZLE_BOARDS.get(entry.id) ?? EMPTY_BOARD} className="h-12 w-12" />
                       <span className="min-w-0">
                         <span className="block text-sm font-medium text-fg">{entry.title}</span>
                         {/*

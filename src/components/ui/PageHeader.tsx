@@ -22,7 +22,7 @@ export function PageHeader({ title, meta, description, action }: PageHeaderProps
     <header className="mb-5">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         {/* 列表页的标题比详情页工具栏里的（20px）大一档：这里它是整页的题目，那边它挤在一行工具里 */}
-        <h1 className="text-2xl font-semibold tracking-tight text-fg">{title}</h1>
+        <h1 className="font-title text-2xl font-semibold tracking-tight text-fg">{title}</h1>
         {meta !== undefined && <span className="text-xs text-faint">{meta}</span>}
         {action !== undefined && <div className="ml-auto self-center">{action}</div>}
       </div>

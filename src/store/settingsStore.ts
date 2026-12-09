@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { create } from 'zustand'
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware'
+import { applyBoardMaterial, isBoardMaterial, type BoardMaterial } from '../lib/board-material'
 import { applyTheme, isThemePreference, resolveTheme, type ThemePreference } from '../lib/theme'
 
 const SETTINGS_STORAGE_KEY = 'gomoku-lab:settings'
@@ -11,10 +12,27 @@ export interface PreferencesSnapshot {
   readonly soundEnabled: boolean
 }
 
+/**
+ * 只存在这台设备上的偏好：棋盘材质、落子前确认。
+ *
+ * 与上面三项存在同一份 localStorage 里，写失败的提示、跨标签页的合并都沿用同一套；
+ * 但**不进 `PreferencesSnapshot`**——那个类型是完整备份格式的一部分（`persist/transfer`），
+ * 往里加字段就是改备份格式。所以备份导出不带它们，`restorePreferences` 也不碰它们。
+ */
+export interface LocalPreferences {
+  readonly boardMaterial: BoardMaterial
+  readonly confirmMove: boolean
+}
+
+type StoredPreferences = PreferencesSnapshot & LocalPreferences
+
 export interface SettingsStore {
   theme: ThemePreference
   showCoords: boolean
   soundEnabled: boolean
+  boardMaterial: BoardMaterial
+  /** 落子前确认：开了以后第一下只点出预览子，再点同一点才落（`Board` 的 `confirmMove`）。 */
+  confirmMove: boolean
   /**
    * 最近一次写 localStorage 失败了（配额满、浏览器禁用存储）。**只是运行时信号**，
    * 不落盘：内存里的设置照常生效，只是刷新后会回到上次存下的值，界面要能说出来。
@@ -23,6 +41,8 @@ export interface SettingsStore {
   setTheme(theme: ThemePreference): void
   setShowCoords(showCoords: boolean): void
   setSoundEnabled(soundEnabled: boolean): void
+  setBoardMaterial(boardMaterial: BoardMaterial): void
+  setConfirmMove(confirmMove: boolean): void
   /** 导入备份用：三项一起写；落盘校验失败时回滚并抛错。 */
   restorePreferences(next: PreferencesSnapshot): void
 }
@@ -36,7 +56,7 @@ export interface SettingsStore {
  * 把整份旧内存写回去，另一页这期间改的那一项被盖掉（2026-12-01 第六次审查）。
  * 任何一次写成功都清空它：那一刻存储与本页内存一致。
  */
-const unsaved = new Set<keyof PreferencesSnapshot>()
+const unsaved = new Set<keyof StoredPreferences>()
 let restoring = false
 
 /**
@@ -70,13 +90,15 @@ const guardedLocalStorage: StateStorage = {
 }
 
 /** 逐字段校验一份读回来的偏好，只留合格的字段。水合（`merge`）与跨页同步共用。 */
-function validPreferences(persisted: unknown): Partial<PreferencesSnapshot> {
+function validPreferences(persisted: unknown): Partial<StoredPreferences> {
   if (typeof persisted !== 'object' || persisted === null) return {}
   const raw = persisted as Record<string, unknown>
   return {
     ...(isThemePreference(raw.theme) ? { theme: raw.theme } : {}),
     ...(typeof raw.showCoords === 'boolean' ? { showCoords: raw.showCoords } : {}),
     ...(typeof raw.soundEnabled === 'boolean' ? { soundEnabled: raw.soundEnabled } : {}),
+    ...(isBoardMaterial(raw.boardMaterial) ? { boardMaterial: raw.boardMaterial } : {}),
+    ...(typeof raw.confirmMove === 'boolean' ? { confirmMove: raw.confirmMove } : {}),
   }
 }
 
@@ -88,8 +110,8 @@ function validPreferences(persisted: unknown): Partial<PreferencesSnapshot> {
  * 「显示坐标」，B 页切主题，A 刷新后坐标又开了）。所以单项的 setter 先取存储里的
  * 最新值垫底，再盖上自己这一项：写出去的是「对方的最新值 + 我这次的改动」。
  */
-function storedPreferences(): Partial<PreferencesSnapshot> {
-  let stored: Partial<PreferencesSnapshot>
+function storedPreferences(): Partial<StoredPreferences> {
+  let stored: Partial<StoredPreferences>
   try {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY)
     if (raw === null) return {}
@@ -98,15 +120,15 @@ function storedPreferences(): Partial<PreferencesSnapshot> {
     return {}
   }
   return Object.fromEntries(
-    Object.entries(stored).filter(([key]) => !unsaved.has(key as keyof PreferencesSnapshot)),
+    Object.entries(stored).filter(([key]) => !unsaved.has(key as keyof StoredPreferences)),
   )
 }
 
 /** 改一项：先记成「本页的」，再拿存储里其余各项垫底写出去；写成功就清掉记号。 */
-function changeOne<K extends keyof PreferencesSnapshot>(
+function changeOne<K extends keyof StoredPreferences>(
   set: (partial: Partial<SettingsStore>) => void,
   key: K,
-  value: PreferencesSnapshot[K],
+  value: StoredPreferences[K],
 ): void {
   unsaved.add(key)
   set({ ...storedPreferences(), [key]: value })
@@ -118,11 +140,15 @@ export const useSettingsStore = create<SettingsStore>()(
       theme: 'system',
       showCoords: true,
       soundEnabled: true,
+      boardMaterial: 'auto',
+      confirmMove: false,
       persistFailed: false,
       // 写入失败期间没存上的那几项不拿存储垫底（`unsaved`）：存储在那几项上落后于本页。
       setTheme: (theme) => changeOne(set, 'theme', theme),
       setShowCoords: (showCoords) => changeOne(set, 'showCoords', showCoords),
       setSoundEnabled: (soundEnabled) => changeOne(set, 'soundEnabled', soundEnabled),
+      setBoardMaterial: (boardMaterial) => changeOne(set, 'boardMaterial', boardMaterial),
+      setConfirmMove: (confirmMove) => changeOne(set, 'confirmMove', confirmMove),
       restorePreferences(next) {
         const previous = {
           theme: get().theme,
@@ -157,8 +183,14 @@ export const useSettingsStore = create<SettingsStore>()(
     {
       name: SETTINGS_STORAGE_KEY,
       storage: createJSONStorage(() => guardedLocalStorage),
-      // 只存三项偏好；`persistFailed` 是运行时信号，存进去就成了下次启动的假警报。
-      partialize: ({ theme, showCoords, soundEnabled }) => ({ theme, showCoords, soundEnabled }),
+      // 只存偏好（进备份的三项 + 只存本机的两项）；`persistFailed` 是运行时信号，存进去就成了下次启动的假警报。
+      partialize: ({ theme, showCoords, soundEnabled, boardMaterial, confirmMove }) => ({
+        theme,
+        showCoords,
+        soundEnabled,
+        boardMaterial,
+        confirmMove,
+      }),
       /**
        * 逐字段校验读回来的设置，不合格的回落到当前值（水合时就是默认值）。
        *
@@ -192,7 +224,7 @@ if (typeof window !== 'undefined') {
     const current = useSettingsStore.getState()
     // 只跟随本页没动过的那几项：本页写入失败期间没存上的改动（`unsaved`）不被撤回。
     const next = storedPreferences()
-    const changed = (Object.keys(next) as Array<keyof PreferencesSnapshot>).some(
+    const changed = (Object.keys(next) as Array<keyof StoredPreferences>).some(
       (key) => next[key] !== current[key],
     )
     if (!changed) return
@@ -228,4 +260,13 @@ export function useThemeEffect(): void {
     media.addEventListener('change', update)
     return () => media.removeEventListener('change', update)
   }, [theme])
+}
+
+/** 把棋盘材质落到 <html> 上（`data-board`）。 */
+export function useBoardMaterialEffect(): void {
+  const material = useSettingsStore((state) => state.boardMaterial)
+
+  useEffect(() => {
+    applyBoardMaterial(material)
+  }, [material])
 }

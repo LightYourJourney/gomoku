@@ -1006,3 +1006,280 @@ describe('Board —— 带修饰键的按键交还浏览器', () => {
     expect(onPlay).not.toHaveBeenCalled()
   })
 })
+
+describe('Board —— 印在棋子上的编号（variant: ink）', () => {
+  const board = boardFromLines([
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '.....BW........',
+  ])
+
+  it('没有底牌；数字取所在棋子的反色，空点上用坐标字的颜色', () => {
+    setup({
+      board,
+      marks: [
+        { point: { x: 5, y: 7 }, variant: 'ink' },
+        { point: { x: 6, y: 7 }, variant: 'ink' },
+        { point: { x: 9, y: 9 }, variant: 'ink', label: 'A' },
+      ],
+    })
+
+    const fill = (x: number, y: number) =>
+      screen.getByTestId(`board-mark-${x}-${y}`).querySelector('text')?.getAttribute('fill')
+    expect(fill(5, 7)).toBe('var(--c-stone-white-a)')
+    expect(fill(6, 7)).toBe('var(--c-stone-black-b)')
+    expect(fill(9, 9)).toBe('var(--c-coord)')
+    for (const mark of screen.getAllByTestId(/^board-mark-/)) {
+      expect(mark).toHaveAttribute('data-shape', 'ink')
+      expect(mark.querySelector('rect')).toBeNull()
+      expect(mark.querySelector('circle')).toBeNull()
+    }
+  })
+
+  it('当前手那颗加一圈环；成五的子已经有胜利环，不叠第二圈', () => {
+    const { rerender } = setup({
+      board,
+      marks: [
+        { point: { x: 5, y: 7 }, variant: 'ink' },
+        { point: { x: 6, y: 7 }, variant: 'ink', current: true },
+      ],
+    })
+    expect(screen.getAllByTestId('current-move-ring')).toHaveLength(1)
+    expect(screen.getByTestId('board-mark-6-7').querySelector('[data-testid="current-move-ring"]')).not.toBeNull()
+
+    rerender(
+      <Board
+        board={board}
+        lastMove={{ x: 6, y: 7 }}
+        winLine={[{ x: 6, y: 7 }]}
+        nextPlayer={BLACK}
+        showCoords={false}
+        interactive={false}
+        onPlay={vi.fn()}
+        marks={[{ point: { x: 6, y: 7 }, variant: 'ink', current: true }]}
+      />,
+    )
+    expect(screen.queryByTestId('current-move-ring')).toBeNull()
+    expect(screen.getAllByTestId('win-ring')).toHaveLength(1)
+  })
+
+  it('印了数字的那颗子不再画「最后一手」的点——两样东西不能挤在同一个圆心', () => {
+    setup({ board, lastMove: { x: 6, y: 7 }, marks: [{ point: { x: 6, y: 7 }, variant: 'ink' }] })
+    expect(screen.queryByTestId('last-move-dot')).toBeNull()
+  })
+
+  it('三位数降一档字号并整串压窄，落在棋子的圆里；一、二位数不压字形', () => {
+    setup({
+      board,
+      marks: [
+        { point: { x: 5, y: 7 }, variant: 'ink', label: '7' },
+        { point: { x: 6, y: 7 }, variant: 'ink', label: '42' },
+        { point: { x: 9, y: 9 }, variant: 'ink', label: '120' },
+      ],
+    })
+    const text = (x: number, y: number) => screen.getByTestId(`board-mark-${x}-${y}`).querySelector('text')!
+    expect(text(5, 7)).not.toHaveAttribute('textLength')
+    expect(text(6, 7)).toHaveAttribute('lengthAdjust', 'spacing')
+    expect(text(6, 7)).not.toHaveAttribute('transform')
+    const three = text(9, 9)
+    // 先钉在估宽上（只收字距），再整串横向缩：不用 spacingAndGlyphs，Firefox 量不出它压过之后的宽度
+    expect(three).toHaveAttribute('lengthAdjust', 'spacing')
+    expect(three.getAttribute('transform')).toMatch(/^translate\(9 9\) scale\(0\.\d+ 1\)$/)
+    const fontSize = Number(three.getAttribute('font-size'))
+    const width = Number(three.getAttribute('textLength')) * Number(three.getAttribute('data-squeeze'))
+    expect(width).toBeCloseTo(0.74, 5)
+    // 数字上下沿（约 0.36 em）那一高度的弦长要装得下整串字；棋子半径 0.44
+    expect(width / 2).toBeLessThanOrEqual(Math.sqrt(0.44 ** 2 - (0.36 * fontSize) ** 2))
+    // 最小支持的 360 视口下一格约 20.4px：不小于 10px
+    expect(fontSize * 20.4).toBeGreaterThanOrEqual(10)
+  })
+})
+
+describe('Board —— 被拿掉的子有离场的影子', () => {
+  const full = boardFromLines([
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '.....BWB.......',
+  ])
+  const afterUndo = boardFromLines([
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '.....BW........',
+  ])
+  const props = (board: BoardProps['board']): BoardProps => ({
+    board,
+    lastMove: null,
+    winLine: null,
+    nextPlayer: BLACK,
+    showCoords: false,
+    interactive: true,
+    onPlay: vi.fn(),
+  })
+
+  it('悔掉一手：棋子数立刻是对的，影子在自己的一层里、不带棋子标识', () => {
+    const { rerender } = render(<Board {...props(full)} />)
+    expect(screen.queryByTestId('board-ghosts')).toBeNull()
+
+    rerender(<Board {...props(afterUndo)} />)
+
+    expect(screen.getAllByTestId(/^stone-/)).toHaveLength(2)
+    const layer = screen.getByTestId('board-ghosts')
+    expect(layer).toHaveAttribute('aria-hidden', 'true')
+    expect(layer).toHaveAttribute('pointer-events', 'none')
+    const ghosts = layer.querySelectorAll('circle')
+    expect(ghosts).toHaveLength(1)
+    expect(ghosts[0]).toHaveClass('motion-stone-lift')
+    expect(ghosts[0]).toHaveAttribute('cx', '7')
+    expect(layer.querySelector('[data-testid^="stone-"]')).toBeNull()
+  })
+
+  it('动画播完影子就清掉；下一手落下时也清掉，不攒着', () => {
+    const { rerender } = render(<Board {...props(full)} />)
+    rerender(<Board {...props(afterUndo)} />)
+    // jsdom 没有 `AnimationEvent`，React 在这种环境里只认带前缀的事件名（`getVendorPrefixedEventName`）；
+    // 真浏览器里是标准的 `animationend`，由 e2e「悔棋后影子自己消失」那条守着。
+    fireEvent(
+      screen.getByTestId('board-ghosts').querySelector('circle')!,
+      new Event('webkitAnimationEnd', { bubbles: true }),
+    )
+    expect(screen.queryByTestId('board-ghosts')).toBeNull()
+
+    rerender(<Board {...props(full)} />)
+    rerender(<Board {...props(afterUndo)} />)
+    expect(screen.getByTestId('board-ghosts')).toBeInTheDocument()
+    rerender(<Board {...props(full)} />)
+    expect(screen.queryByTestId('board-ghosts')).toBeNull()
+  })
+
+  it('盘面内容没变、只是换了个数组：影子不动（父组件重渲染不该掐掉动画）', () => {
+    const { rerender } = render(<Board {...props(full)} />)
+    rerender(<Board {...props(afterUndo)} />)
+    rerender(<Board {...props(afterUndo.slice())} />)
+    expect(screen.getByTestId('board-ghosts').querySelectorAll('circle')).toHaveLength(1)
+  })
+
+  it('被换成另一种颜色的点不留影子（那里现在有子）', () => {
+    const recolored = full.slice()
+    recolored[idx(7, 7)] = WHITE
+    const { rerender } = render(<Board {...props(full)} />)
+    rerender(<Board {...props(recolored)} />)
+    expect(screen.queryByTestId('board-ghosts')).toBeNull()
+  })
+})
+
+describe('Board —— 落子前确认（confirmMove）', () => {
+  it('默认关：点一下就落子，没有预览也没有播报区', () => {
+    const { onPlay } = setup()
+    fireEvent.click(screen.getByTestId('intersection-7-7'))
+    expect(onPlay).toHaveBeenCalledWith({ x: 7, y: 7 })
+    expect(screen.queryByTestId('pending-stone')).toBeNull()
+    expect(screen.queryByTestId('pending-announcer')).toBeNull()
+  })
+
+  it('开了以后：第一下只放预览，再点同一点才落子', () => {
+    const { onPlay } = setup({ confirmMove: true })
+
+    fireEvent.click(screen.getByTestId('intersection-7-7'))
+    expect(onPlay).not.toHaveBeenCalled()
+    expect(screen.getByTestId('pending-stone')).toHaveAttribute('data-player', '1')
+    expect(screen.getByTestId('intersection-7-7')).toHaveAttribute('aria-label', 'H8 空位，已选，再按一次落子')
+    expect(screen.getByTestId('pending-announcer')).toHaveTextContent('已选 H8，再按一次落子')
+
+    fireEvent.click(screen.getByTestId('intersection-7-7'))
+    expect(onPlay).toHaveBeenCalledTimes(1)
+    expect(onPlay).toHaveBeenCalledWith({ x: 7, y: 7 })
+    expect(screen.queryByTestId('pending-stone')).toBeNull()
+    expect(screen.getByTestId('pending-announcer')).toBeEmptyDOMElement()
+  })
+
+  it('点别的空点是把预览挪过去，不落子；点已有的子不动预览', () => {
+    const board = createBoard()
+    board[idx(3, 3)] = WHITE
+    const { onPlay } = setup({ board, confirmMove: true })
+
+    fireEvent.click(screen.getByTestId('intersection-7-7'))
+    fireEvent.click(screen.getByTestId('intersection-8-8'))
+    expect(onPlay).not.toHaveBeenCalled()
+    expect(screen.getByTestId('pending-announcer')).toHaveTextContent('已选 I7，再按一次落子')
+
+    fireEvent.click(screen.getByTestId('intersection-3-3'))
+    expect(onPlay).not.toHaveBeenCalled()
+    expect(screen.getByTestId('pending-announcer')).toHaveTextContent('已选 I7，再按一次落子')
+  })
+
+  it('键盘同理：回车放预览、再回车落子，Esc 取消；没有预览时 Esc 不被拦下', () => {
+    const { onPlay } = setup({ confirmMove: true })
+    const cell = screen.getByTestId('intersection-7-7')
+
+    const idle = createEvent.keyDown(cell, { key: 'Escape' })
+    fireEvent(cell, idle)
+    expect(idle.defaultPrevented).toBe(false)
+
+    fireEvent.keyDown(cell, { key: 'Enter' })
+    expect(screen.getByTestId('pending-stone')).toBeInTheDocument()
+    const cancel = createEvent.keyDown(cell, { key: 'Escape' })
+    fireEvent(cell, cancel)
+    expect(cancel.defaultPrevented).toBe(true)
+    expect(screen.queryByTestId('pending-stone')).toBeNull()
+
+    fireEvent.keyDown(cell, { key: 'Enter' })
+    fireEvent.keyDown(cell, { key: ' ' })
+    expect(onPlay).toHaveBeenCalledTimes(1)
+  })
+
+  it('盘面变了（对方落子、悔棋）预览作废；轮不到自己时不显示', () => {
+    const { rerender, onPlay } = setup({ confirmMove: true })
+    fireEvent.click(screen.getByTestId('intersection-7-7'))
+    expect(screen.getByTestId('pending-stone')).toBeInTheDocument()
+
+    const next = createBoard()
+    next[idx(0, 0)] = BLACK
+    const base: BoardProps = {
+      board: next,
+      lastMove: null,
+      winLine: null,
+      nextPlayer: WHITE,
+      showCoords: false,
+      interactive: true,
+      confirmMove: true,
+      onPlay,
+    }
+    rerender(<Board {...base} />)
+    expect(screen.queryByTestId('pending-stone')).toBeNull()
+    // 作废之后再点原来那一点，是重新放预览，不是直接落子
+    fireEvent.click(screen.getByTestId('intersection-7-7'))
+    expect(onPlay).not.toHaveBeenCalled()
+
+    rerender(<Board {...base} interactive={false} />)
+    expect(screen.queryByTestId('pending-stone')).toBeNull()
+
+    // 重新轮到自己（盘面没变）：刚才那颗预览不能原地复活——否则下一次点在那里就是没看过预览的直接落子
+    rerender(<Board {...base} />)
+    expect(screen.queryByTestId('pending-stone')).toBeNull()
+    fireEvent.click(screen.getByTestId('intersection-7-7'))
+    expect(onPlay).not.toHaveBeenCalled()
+    expect(screen.getByTestId('pending-stone')).toBeInTheDocument()
+  })
+
+  it('编辑模式不受影响：点一下就是一次编辑', () => {
+    const { onEdit } = setup({ confirmMove: true, editMode: true })
+    fireEvent.click(screen.getByTestId('intersection-7-7'))
+    expect(onEdit).toHaveBeenCalledWith({ x: 7, y: 7 })
+    expect(screen.queryByTestId('pending-stone')).toBeNull()
+  })
+})

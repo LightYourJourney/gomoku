@@ -149,7 +149,7 @@ export function SharePreview({ token, games, positions, now, onExit }: SharePrev
         toolbar={
           <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
             <Button onClick={onExit}>← 返回应用</Button>
-            <h1 className="truncate text-xl font-semibold text-fg">分享预览</h1>
+            <h1 className="truncate font-title text-xl font-semibold text-fg">分享预览</h1>
           </div>
         }
       >
@@ -181,7 +181,7 @@ export function SharePreview({ token, games, positions, now, onExit }: SharePrev
       toolbar={
         <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
           <Button onClick={onExit}>← 返回应用</Button>
-          <h1 className="truncate text-xl font-semibold text-fg">分享预览</h1>
+          <h1 className="truncate font-title text-xl font-semibold text-fg">分享预览</h1>
         </div>
       }
     >

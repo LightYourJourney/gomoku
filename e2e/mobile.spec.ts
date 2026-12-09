@@ -92,6 +92,30 @@ test('触摸点按交叉点可以落子', async ({ page }) => {
   await expect(page.getByTestId(/^stone-/)).toHaveCount(2)
 })
 
+/*
+ * 落子前确认（设置里的开关，默认关）是给这块屏幕准备的：390 宽的棋盘一格只有二十来像素。
+ * 开了以后手指点一下只放预览子，再点同一处才落；点偏了就是预览放错了地方，再点对的那一格就行。
+ */
+test('落子前确认：点一下只放预览，点偏了能挪，再点同一处才落子', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem('gomoku-lab:settings', JSON.stringify({ state: { confirmMove: true } }))
+  })
+  await page.goto('/')
+
+  await page.getByTestId('intersection-7-7').tap()
+  await expect(page.getByTestId('pending-stone')).toBeVisible()
+  await expect(page.getByTestId(/^stone-/)).toHaveCount(0)
+
+  // 「点偏了」：其实想下隔壁那一格
+  await page.getByTestId('intersection-8-7').tap()
+  await expect(page.getByTestId(/^stone-/)).toHaveCount(0)
+
+  await page.getByTestId('intersection-8-7').tap()
+  await expect(page.getByTestId('stone-8-7')).toHaveAttribute('data-player', '1')
+  // 第一下点的那一格没有落下玩家的子（AI 的应手可能正好下在那里，所以只排除黑子）
+  await expect(page.locator('[data-testid="stone-7-7"][data-player="1"]')).toHaveCount(0)
+})
+
 test('触摸点按的落子位置与交叉点一致', async ({ page }) => {
   await page.goto('/')
 

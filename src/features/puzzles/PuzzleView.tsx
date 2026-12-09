@@ -83,7 +83,7 @@ export function PuzzleView({ puzzle, exit, onExit }: PuzzleViewProps) {
             它原先只是个 `span`，于是整页没有一级标题——`learn-practice`
             在 Phase 04 修过一模一样的毛病，这里是同一个。
           */}
-          <h1 className="truncate text-xl font-semibold text-fg">{puzzle.title}</h1>
+          <h1 className="truncate font-title text-xl font-semibold text-fg">{puzzle.title}</h1>
           <span className="ml-auto shrink-0 text-xs text-faint">
             {CATEGORY_LABELS[puzzle.category]}
           </span>

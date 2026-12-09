@@ -87,17 +87,6 @@
   --c-warn: #855a0f;
   --c-warn-soft: #f5ead0;
 
-  --c-board-a: #eccd98;
-  --c-board-b: #dcb67c;
-  --c-board-edge: #b08a4c;
-  /* 棋盘的侧面：木板有厚度，朝下的那一面背光 */
-  --c-board-side: #a17a40;
-  --c-grid: rgb(66 42 14 / 0.66);
-  --c-star: rgb(58 36 12 / 0.9);
-  /* 顺纹：几条极淡的深色线。它会从坐标字底下穿过，所以不透明度压得很低 */
-  --c-grain: rgb(120 78 30 / 0.09);
-  /* 坐标字：对木纹两端与暗角最深处都 ≥4.5:1 */
-  --c-coord: #3f2b10;
 
   /*
    * 焦点环（棋盘上自绘的那枚）。它可能压在木纹两端或黑白棋子上，单色做不到
@@ -136,6 +125,9 @@
    */
   --dur-banner: 140ms;
   --dur-mark: 140ms;
+  --dur-lift: 140ms;
+  --dur-expand: 160ms;
+  --dur-page: 120ms;
   --dur-panel: 160ms;
   --dur-stone: 180ms;
   --dur-pulse: 260ms;
@@ -167,21 +159,6 @@
   --c-warn: #dba843;
   --c-warn-soft: #342a19;
 
-  /*
-   * 深色主题的棋盘是**灯下的胡桃木**，不是近黑的木头。原先是 #3b3129 → #2a231d：
-   * 黑子边缘对盘面只有约 1.0:1，全靠高光认子。中明度的木色下黑子对木纹亮端 3.25:1、
-   * 暗端 2.23:1，白子 6.27 / 9.13:1——黑子在暗端仍不到 3:1，但比原先好认得多；
-   * 「木色是唯一的暖色」在深色里也成立。
-   */
-  --c-board-a: #7a5a3a;
-  --c-board-b: #5d4329;
-  --c-board-edge: #8a6842;
-  --c-board-side: #3b2a18;
-  /* 浅色的线压在胡桃木上，像嵌进去的铜丝；深色线在这块木头的暗端只有约 1.7:1 */
-  --c-grid: rgb(255 234 200 / 0.66);
-  --c-star: rgb(255 234 200 / 0.85);
-  --c-grain: rgb(20 10 2 / 0.12);
-  --c-coord: #f6e8cf;
 
   --c-focus-ring: #7fe0c6;
   --c-focus-halo: #0b0b0d;
@@ -199,6 +176,78 @@
   --shadow-board:
     inset 0 1px 0 rgb(255 236 200 / 0.16), 0 3px 0 var(--c-board-side), 0 4px 0 rgb(0 0 0 / 0.5),
     0 18px 28px -12px rgb(0 0 0 / 0.75);
+}
+
+/*
+ * 标题字体的子集文件。`swap`：字到之前先用后备字体显示，标题不留白；
+ * 只声明 600 一个字重——用它的地方都是 `font-semibold`，不让浏览器去合成别的粗细。
+ * 怎么重裁、为什么改了名，见 `assets/fonts/subset.py`。
+ */
+@font-face {
+  font-family: 'Gomoku Lab Title';
+  src: url('./assets/fonts/title-serif.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/*
+ * 棋盘的颜色。单独成段，不放进上面的 :root / .dark：它们同时也是设置里「棋盘」能点选的材质
+ *（`lib/board-material.ts`，落在 <html> 的 `data-board` 上），同一组值只写一遍——
+ * 浅色主题的棋盘就是榧木，深色主题的棋盘就是胡桃，点选出来的不该和「跟随主题」的差一个色号。
+ *
+ * 谁压过谁：`:root[data-board=…]` 是 (0,2,0)，压得过 `:root` 与 `.dark` 的 (0,1,0)——
+ * 深色页面上也能摆一张榧木盘；没有 `data-board`（「跟随主题」）时，`.dark` 那条排在后面，深色用胡桃。
+ * `lib/contrast.test.tsx` 按每一种来源核网格线（≥3:1）、坐标字（≥4.5:1）与焦点环。
+ */
+:root,
+:root[data-board='kaya'] {
+  --c-board-a: #eccd98;
+  --c-board-b: #dcb67c;
+  --c-board-edge: #b08a4c;
+  /* 棋盘的侧面：木板有厚度，朝下的那一面背光 */
+  --c-board-side: #a17a40;
+  --c-grid: rgb(66 42 14 / 0.66);
+  --c-star: rgb(58 36 12 / 0.9);
+  /* 顺纹：几条极淡的深色线。它会从坐标字底下穿过，所以不透明度压得很低 */
+  --c-grain: rgb(120 78 30 / 0.09);
+  /* 坐标字：对木纹两端与暗角最深处都 ≥4.5:1 */
+  --c-coord: #3f2b10;
+}
+
+.dark,
+:root[data-board='walnut'] {
+  /*
+   * 深色主题的棋盘是**灯下的胡桃木**，不是近黑的木头。原先是 #3b3129 → #2a231d：
+   * 黑子边缘对盘面只有约 1.0:1，全靠高光认子。中明度的木色下黑子对木纹亮端 3.25:1、
+   * 暗端 2.23:1，白子 6.27 / 9.13:1——黑子在暗端仍不到 3:1，但比原先好认得多；
+   * 「木色是唯一的暖色」在深色里也成立。
+   */
+  --c-board-a: #7a5a3a;
+  --c-board-b: #5d4329;
+  --c-board-edge: #8a6842;
+  --c-board-side: #3b2a18;
+  /* 浅色的线压在胡桃木上，像嵌进去的铜丝；深色线在这块木头的暗端只有约 1.7:1 */
+  --c-grid: rgb(255 234 200 / 0.66);
+  --c-star: rgb(255 234 200 / 0.85);
+  --c-grain: rgb(20 10 2 / 0.12);
+  --c-coord: #f6e8cf;
+}
+
+/*
+ * 青石：一块磨平的石板，偏青的浅灰。它是三种里唯一的冷色——选它就是不要木头。
+ * 明度取在黑白子之间偏亮的一侧：黑子对它 8–10:1，白子 2.2–2.8:1（比榧木上的 1.5:1 还好认），
+ * 深色的线与坐标字都压得住。「顺纹」在这里是几道浅色的石纹。
+ */
+:root[data-board='slate'] {
+  --c-board-a: #a9bab6;
+  --c-board-b: #90a49f;
+  --c-board-edge: #7b8f8a;
+  --c-board-side: #647772;
+  --c-grid: rgb(16 30 27 / 0.72);
+  --c-star: rgb(16 30 27 / 0.88);
+  --c-grain: rgb(255 255 255 / 0.1);
+  --c-coord: #101c19;
 }
 
 @theme inline {
@@ -225,6 +274,16 @@
   --font-sans:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  /*
+   * 标题字体：思源宋体 SemiBold 的自托管子集（`assets/fonts/`，只含标题实际用到的字）。
+   * 只给字标、页面一级标题、终局结论用（`font-title`）；正文、面板标题、棋盘上的字仍是无衬线。
+   * 子集里没有的字按顺序找：本机装的思源宋体 / Noto 宋体、macOS 的宋体，再不行回到无衬线栈——
+   * 不列 SimSun：Windows 的中易宋体在这个字号下靠合成加粗，比回到雅黑更难看。
+   */
+  --font-title:
+    'Gomoku Lab Title', 'Source Han Serif SC', 'Noto Serif CJK SC', 'Noto Serif SC', 'Songti SC',
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    'Noto Sans SC', sans-serif;
 
   --color-bg: var(--c-bg);
   --color-surface: var(--c-surface);
@@ -430,6 +489,18 @@
   }
 }
 
+/* 被拿掉的子：略微放大（离盘面近了）同时淡出 */
+@keyframes motion-stone-lift {
+  from {
+    transform: none;
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.14);
+    opacity: 0;
+  }
+}
+
 /* SVG 元素上的 transform 以自身为中心，scale 才是「从中心长出来」 */
 .motion-stone-drop {
   animation: motion-stone-drop var(--dur-stone) var(--ease-settle);
@@ -464,6 +535,30 @@
   animation: motion-fade-in var(--dur-panel) var(--ease-entrance);
 }
 
+/*
+ * 离场的子**本身是看不见的**（`opacity: 0`），只在动画期间显形。
+ * 这样减少动态时（动画被关掉）它直接不出现，而不是一颗已经不在盘上的子原地多停一拍。
+ */
+.motion-stone-lift {
+  opacity: 0;
+  animation: motion-stone-lift var(--dur-lift) ease-out;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/*
+ * 面板被点开：内容从上面落下 4px 同时显出来。不做高度动画——那要给内容套一层 `overflow: hidden`，
+ * 而面板里的分段选项、开关的焦点环就画在内容区的边上，会被裁掉。
+ */
+.motion-panel-expand {
+  animation: motion-banner-in var(--dur-expand) var(--ease-entrance);
+}
+
+/* 站内换页：新页面的正文淡入。只动 opacity——正文里有按容器尺寸算的棋盘，不能碰它的几何 */
+.motion-page-in {
+  animation: motion-fade-in var(--dur-page) var(--ease-entrance);
+}
+
 .motion-last-move-pulse {
   animation: motion-last-move-pulse var(--dur-pulse) var(--ease-entrance);
 }
@@ -490,6 +585,9 @@
   .motion-win-ring,
   .motion-mark-in,
   .motion-scrim-in,
+  .motion-stone-lift,
+  .motion-panel-expand,
+  .motion-page-in,
   /*
    * Tailwind 的 `animate-spin` 不在这份自定义名单里，而「AI 思考中」那颗
    * 转圈正是它（`StatusPill`）——一个无限循环、用户关不掉的动画。

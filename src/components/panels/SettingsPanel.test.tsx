@@ -12,12 +12,16 @@ const base: SettingsPanelProps = {
   theme: 'system',
   showCoords: true,
   soundEnabled: true,
+  boardMaterial: 'auto',
+  confirmMove: false,
   onModeChange: noop,
   onHumanColorChange: noop,
   onDifficultyChange: noop,
   onThemeChange: noop,
   onShowCoordsChange: noop,
   onSoundEnabledChange: noop,
+  onBoardMaterialChange: noop,
+  onConfirmMoveChange: noop,
 }
 
 /*
@@ -32,5 +36,35 @@ describe('SettingsPanel —— 偏好写入失败不在面板里重复', () => {
 
     expect(screen.queryByText(/刷新后会恢复原样/)).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
+  })
+})
+
+describe('SettingsPanel —— 棋盘材质与落子前确认', () => {
+  it('「显示与声音」里有四种棋盘可选，选中的是当前值，点了就把值交出去', async () => {
+    const picked: string[] = []
+    render(
+      <SettingsPanel {...base} boardMaterial="walnut" onBoardMaterialChange={(value) => picked.push(value)} />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: /显示与声音/ }))
+
+    const group = screen.getByRole('radiogroup', { name: '棋盘材质' })
+    const names = [...group.querySelectorAll('[role="radio"]')].map((radio) => radio.textContent)
+    expect(names).toEqual(['跟随主题', '榧木', '胡桃', '青石'])
+    expect(screen.getByRole('radio', { name: '胡桃' })).toBeChecked()
+
+    await userEvent.click(screen.getByRole('radio', { name: '青石' }))
+    expect(picked).toEqual(['slate'])
+  })
+
+  it('「落子前确认」是一个开关，默认关；并写明这两项不随备份带走', async () => {
+    const changes: boolean[] = []
+    render(<SettingsPanel {...base} onConfirmMoveChange={(value) => changes.push(value)} />)
+    await userEvent.click(screen.getByRole('button', { name: /显示与声音/ }))
+
+    const toggle = screen.getByRole('switch', { name: /落子前确认/ })
+    expect(toggle).not.toBeChecked()
+    await userEvent.click(toggle)
+    expect(changes).toEqual([true])
+    expect(screen.getByText(/只存在这台设备上，不随备份带走/)).toBeInTheDocument()
   })
 })

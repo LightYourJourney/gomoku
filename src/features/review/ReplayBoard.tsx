@@ -25,35 +25,6 @@ export interface ReplayBoardProps {
 }
 
 /**
- * 回放编号的半径与字号（用户单位）。
- *
- * **半径**受两条约束：`Board.tsx` 的注释解释了编号为什么要小（大半径会把棋子
- * 整个盖住，就看不出那一手是黑是白），而棋子半径是 `STONE_RADIUS = 0.44`。
- * 取 0.30、当前手略大到 0.34——390 视口（棋盘约 340px，1 单位 ≈ 21.25px）下
- * 棋子外露 2.98px / 2.13px，都还看得出黑白，当前手则是个更实的块。
- *
- * **字号与半径解绑了**（`BoardMark.fontSize`）。原先字号恒等于 `radius × 1.25`，
- * 于是半径被「棋子要露在外面」卡住的同时字号也被连带卡在 6.91px，
- * 够不着 `DESIGN_SYSTEM` §8.2 的 10px 下限（F-UI-14）。徽标的高度是 `2r`，
- * 装得下更大的字，所以按 10px 反推：`10 / 21.25 = 0.4706`，取 **0.51**
- * （≈ 10.84px）留 8% 余量。
- *
- * **代价，如实记**：pill 的宽度只取决于字号，所以三位数手数（≥100 手）的徽标
- * 会宽到 1.189 单位，相邻两个各伸 0.594、**重叠 0.1886 单位**
- * （@390 约 4px；棋盘越大绝对值越大——778 的棋盘上是 9.2px，相对比例不变）。
- *
- * 这比「底色相叠」更麻烦一点：0.1886 **超过了每侧 0.12 的内边距**，
- * 后画的 pill（`Board.tsx` 按 marks 顺序绘制）会盖住前一格**文字的右缘**
- * 约 0.069 单位，@390 约 1.5px。「半宽 < 1 格」的硬约束仍满足（0.594 < 1），
- * 手顺**总数也没减少**；但「三位数密排时数字仍读得出」这句
- * **我没有实测**（手上没有 ≥100 手的真实棋谱），只能说大概率，不是结论。
- */
-/** 导出给测试：断言「渲染出来的半径就是这两个值」，而不只是「一大一小」。 */
-export const CURRENT_STEP_RADIUS = 0.34
-export const PLAIN_STEP_RADIUS = 0.3
-const STEP_FONT_SIZE = 0.51
-
-/**
  * 回放视图：棋盘 + 游标控制。
  *
  * 自动播放的定时器由 store 自己持有（**单一入口**，见 `replayStore` 的
@@ -89,14 +60,17 @@ export function ReplayBoard({ store, onExit, extraPanel, onContinue, onShare }: 
   const total = record.moves.length
 
   /*
-   * 落子编号：已走的每一手按顺序编号（label 省略时 Board 按下标显示 1/2/3…）。
-   * 当前手（`cursor - 1`）那一枚半径略大——cursor 为 0 时没有当前手，
-   * `-1` 不会命中任何下标，自然全是常规半径。
+   * 落子编号：已走的每一手按顺序编号（label 省略时 Board 按下标显示 1/2/3…），
+   * 像印刷的棋谱那样**直接印在棋子上**（`variant: 'ink'`，字号与三位数的窄排都在 `Board` 里）。
+   * 当前手（`cursor - 1`）那颗子外面加一圈环——cursor 为 0 时没有当前手，`-1` 不会命中任何下标。
+   *
+   * 这里原先是一块压在棋子上的绿色圆牌：半径被「棋子得露出来才分得清黑白」压到 0.30，
+   * 三位数的牌又宽到与邻格相叠。数字印在子上，这两件事都不存在了。
    */
   const marks = position.moves.map((point, index) => ({
     point,
-    radius: index === cursor - 1 ? CURRENT_STEP_RADIUS : PLAIN_STEP_RADIUS,
-    fontSize: STEP_FONT_SIZE,
+    variant: 'ink' as const,
+    current: index === cursor - 1,
   }))
 
   return (

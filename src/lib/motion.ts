@@ -23,6 +23,12 @@ export const MOTION = {
   markIn: 'motion-mark-in',
   /** 弹窗遮罩淡入。 */
   scrimIn: 'motion-scrim-in',
+  /** 被拿掉的子（悔棋、回放后退、重开）提起、淡出。 */
+  stoneLift: 'motion-stone-lift',
+  /** 折叠面板被点开时，内容落下来（只在用户点开的那一下，默认展开的不播）。 */
+  panelExpand: 'motion-panel-expand',
+  /** 站内换页：新页面的正文淡入（首屏不播）。 */
+  pageIn: 'motion-page-in',
 } as const
 
 export type MotionKey = keyof typeof MOTION

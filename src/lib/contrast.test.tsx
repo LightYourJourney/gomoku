@@ -72,18 +72,36 @@ const PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['--c-warn', '--c-surface'],
 ]
 
-/** 从 CSS 里取某个选择器块内的变量表。 */
+/**
+ * 某个选择器名下的全部变量声明（值原样，不挑写法）。
+ *
+ * 一个选择器的变量可以分在几条规则里，规则也可以是选择器列表——棋盘那一组颜色就写在
+ * `:root, :root[data-board='kaya'] { … }` 里（主题与同名材质共用一份值），不在 `:root { … }` 那一大块里。
+ * 所以按规则扫：凡是选择器列表里**逐字包含**这个选择器的规则，声明都算它的；后写的盖先写的。
+ * 一条都没找到就抛错——守卫不能在选择器写错时空转。
+ */
+function declarations(selector: string): Map<string, string> {
+  const found = new Map<string, string>()
+  let matched = false
+  // 去掉注释再扫：注释里有花括号与分号。`[^{}]` 让它只认最内层的规则，at 规则的外壳自然被跳过
+  for (const rule of cssSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    // 选择器前面可能还粘着一句不带花括号的 at 规则（`@custom-variant …;`），只取最后一个分号之后的部分
+    const selectors = rule[1]!.split(';').pop()!.split(',').map((part) => part.trim())
+    if (!selectors.includes(selector)) continue
+    matched = true
+    for (const declaration of rule[2]!.matchAll(/(--[\w-]+):\s*([^;]+);/g)) {
+      found.set(declaration[1]!, declaration[2]!.trim().replace(/\s+/g, ' '))
+    }
+  }
+  if (!matched) throw new Error(`index.css 里找不到 ${selector} 的规则`)
+  return found
+}
+
+/** 某个选择器名下写成十六进制的颜色变量。 */
 function readTokens(selector: string): Map<string, string> {
-  const start = cssSource.indexOf(`${selector} {`)
-  if (start === -1) throw new Error(`index.css 里找不到 ${selector} 块`)
-
-  const end = cssSource.indexOf('}', start)
-  const block = cssSource.slice(start, end)
   const tokens = new Map<string, string>()
-
-  for (const line of block.split('\n')) {
-    const match = /^\s*(--[\w-]+):\s*(#[0-9a-fA-F]{3,8})\s*;/.exec(line)
-    if (match !== null) tokens.set(match[1]!, match[2]!)
+  for (const [name, value] of declarations(selector)) {
+    if (/^#[0-9a-fA-F]{3,8}$/.test(value)) tokens.set(name, value)
   }
   return tokens
 }
@@ -306,12 +324,22 @@ describe.each(['light', 'dark'] as const)('用法层：%s 主题下渲染出来�
  * 无暗角 / 暗角最深。颜色、不透明度与暗角深度都从渲染出来的 `Board` 上读——
  * 只核对令牌的话，在组件上再压一层 `opacity` 守卫是看不见的。
  */
-describe.each(Object.entries(TOKENS))('棋盘上的坐标字与网格线：%s 主题', (_name, selector) => {
+/**
+ * 棋盘的颜色有五处来源：两套主题（「跟随主题」时用的就是它们），加上设置里能点选的三种材质
+ *（`:root[data-board=…]`，见 `lib/board-material.ts`）。坐标字与网格线对每一处都要成立——
+ * 材质块自己带齐这几项变量，所以下面的守卫对它们照跑不误。
+ */
+const BOARD_SOURCES: ReadonlyArray<readonly [string, string]> = [
+  ...Object.entries(TOKENS).map(([name, selector]) => [`${name} 主题`, selector] as const),
+  ['榧木', ":root[data-board='kaya']"],
+  ['胡桃', ":root[data-board='walnut']"],
+  ['青石', ":root[data-board='slate']"],
+]
+
+describe.each(BOARD_SOURCES)('棋盘上的坐标字与网格线：%s', (_name, selector) => {
   /** 认 `#rrggbb` 与 `rgb(r g b / a)` 两种写法。 */
   function readColor(name: string): { rgb: number[]; alpha: number } {
-    const start = cssSource.indexOf(`${selector} {`)
-    const block = cssSource.slice(start, cssSource.indexOf('}', start))
-    const value = new RegExp(`^\\s*${name}:\\s*([^;]+);`, 'm').exec(block)?.[1]
+    const value = declarations(selector).get(name)
     if (value === undefined) throw new Error(`${selector} 里没有 ${name}`)
     if (value.startsWith('#')) {
       return { rgb: [1, 3, 5].map((i) => Number.parseInt(value.slice(i, i + 2), 16)), alpha: 1 }
@@ -382,6 +410,79 @@ describe.each(Object.entries(TOKENS))('棋盘上的坐标字与网格线：%s �
         .filter(({ ratio }) => ratio < MIN_NON_TEXT_RATIO)
         .map(({ at, ratio }) => `${at}：${ratio.toFixed(3)}:1`),
     ).toEqual([])
+  })
+})
+
+describe('棋盘材质', () => {
+  const BOARD_VARS = [
+    '--c-board-a',
+    '--c-board-b',
+    '--c-board-edge',
+    '--c-board-side',
+    '--c-grid',
+    '--c-star',
+    '--c-grain',
+    '--c-coord',
+  ] as const
+
+  const readBlock = declarations
+
+  it.each([
+    ['榧木', ":root[data-board='kaya']", ':root'],
+    ['胡桃', ":root[data-board='walnut']", '.dark'],
+  ])('%s 点选出来的与「跟随主题」的是同一组颜色', (_name, material, theme) => {
+    const picked = readBlock(material)
+    const followed = readBlock(theme)
+    for (const name of BOARD_VARS) expect(picked.get(name), name).toBe(followed.get(name))
+  })
+
+  it.each(['kaya', 'walnut', 'slate'])('%s 带齐了棋盘用到的每一个变量，也只有这些', (material) => {
+    const block = readBlock(`:root[data-board='${material}']`)
+    expect([...block.keys()].sort()).toEqual([...BOARD_VARS].sort())
+  })
+
+  it('榧木、胡桃各与一套主题写在同一条规则里：同一组值只有一份', () => {
+    const source = cssSource.replace(/\s+/g, ' ')
+    expect(source).toContain(":root, :root[data-board='kaya'] {")
+    expect(source).toContain(".dark, :root[data-board='walnut'] {")
+  })
+
+  /*
+   * 材质与页面主题是两回事，会交叉：浅色页面上的胡桃盘、深色页面上的榧木盘与青石盘。
+   * 焦点环与它的晕是**主题**的颜色，棋盘是**材质**的颜色——每一种搭配都得有一个 ≥3:1。
+   * 胜利环、当前手的环、待确认的环是同一套「反色晕 + 强调色」，压在棋子上，与材质无关。
+   */
+  describe.each(Object.entries(TOKENS))('%s 主题下的焦点环压在各材质的盘面上', (_name, theme) => {
+    const tokens = readTokens(theme)
+    it.each(['kaya', 'walnut', 'slate'])('%s：环或它的晕至少有 3:1', (material) => {
+      const board = readBlock(`:root[data-board='${material}']`)
+      for (const wood of ['--c-board-a', '--c-board-b']) {
+        const background = board.get(wood)!
+        const best = Math.max(
+          contrast(tokens.get('--c-focus-ring')!, background),
+          contrast(tokens.get('--c-focus-halo')!, background),
+        )
+        expect(best, `${wood} 实测 ${best.toFixed(3)}:1`).toBeGreaterThanOrEqual(MIN_NON_TEXT_RATIO)
+      }
+    })
+  })
+})
+
+/**
+ * 印在棋子上的数字（回放的手数，`Board` 的 `variant: 'ink'`）：黑子上用 `stone-white-a`，
+ * 白子上用 `stone-black-b`。棋子是径向渐变，按两端里最不利的一端算。约 10px 的字，阈值 4.5:1。
+ */
+describe.each(Object.entries(TOKENS))('印在棋子上的数字：%s 主题', (_name, selector) => {
+  const tokens = readTokens(selector)
+
+  it.each([
+    ['黑子上的白字', '--c-stone-white-a', ['--c-stone-black-a', '--c-stone-black-b']],
+    ['白子上的黑字', '--c-stone-black-b', ['--c-stone-white-a', '--c-stone-white-b']],
+  ] as const)('%s 对棋子最亮、最暗处都不低于 4.5:1', (_label, ink, stone) => {
+    for (const end of stone) {
+      const ratio = contrast(tokens.get(ink)!, tokens.get(end)!)
+      expect(ratio, `${end} 实测 ${ratio.toFixed(3)}:1`).toBeGreaterThanOrEqual(MIN_RATIO)
+    }
   })
 })
 

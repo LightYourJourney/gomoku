@@ -362,7 +362,7 @@ export function PositionEditor({
       toolbar={
         <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
           <Button onClick={onExit}>← 棋谱列表</Button>
-          <h1 className="truncate text-xl font-semibold text-fg">局面研究</h1>
+          <h1 className="truncate font-title text-xl font-semibold text-fg">局面研究</h1>
         </div>
       }
     >

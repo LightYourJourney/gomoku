@@ -68,6 +68,9 @@ export function StepView({ step, index, total, focusOnMount = false }: StepViewP
           </div>
         ) : (
           <Board
+            // 每一步是另一张图：换步时重挂棋盘，上一步的棋子不该被当成「拿走」而播离场。
+            // 同一步里的手顺演示（一手一手摆出来）不换 key，往回退一手仍然有离场。
+            key={index}
             board={board}
             lastMove={lastMove}
             winLine={game?.winLine ?? null}

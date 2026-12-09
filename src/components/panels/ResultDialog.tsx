@@ -104,7 +104,7 @@ export function ResultDialog({
     >
       <div className="flex items-center gap-3">
         {status.player !== null && <StoneDot player={status.player} size={22} />}
-        <span className="text-lg font-semibold text-fg">{status.label}</span>
+        <span className="font-title text-lg font-semibold text-fg">{status.label}</span>
       </div>
       <p className="mt-1 text-xs text-faint">
         共 {moves} 手。

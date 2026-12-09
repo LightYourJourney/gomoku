@@ -6,7 +6,7 @@ import { PageShell } from './PageShell'
 /** 分块还在路上：与页面同一个外壳（顶栏、`main`），只放一行状态。 */
 export function PageLoading({ showNav = true }: { readonly showNav?: boolean }) {
   return (
-    <PageShell showNav={showNav}>
+    <PageShell showNav={showNav} placeholder>
       <p role="status" className="text-sm text-muted">
         正在载入…
       </p>
@@ -47,7 +47,7 @@ export class PageBoundary extends Component<
     return (
       <PageShell showNav={this.props.showNav ?? true}>
         <div role="alert" className="space-y-3">
-          <h1 className="text-xl font-semibold text-fg">页面没能载入</h1>
+          <h1 className="font-title text-xl font-semibold text-fg">页面没能载入</h1>
           <p className="text-sm text-muted">
             可能是网络断了，或者应用刚刚更新过。对局与进度都还在本机，刷新一下就好。
           </p>

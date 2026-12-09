@@ -8,7 +8,7 @@ import { memoryGameRecords, type GameRecord, type GameRecordsStorage } from '../
 import type { AiEngine } from '../../ai/engine'
 import type { SearchRequest } from '../../ai/types'
 import { GameLibrary } from './GameLibrary'
-import { CURRENT_STEP_RADIUS, PLAIN_STEP_RADIUS, ReplayBoard } from './ReplayBoard'
+import { ReplayBoard } from './ReplayBoard'
 import { ReviewScreen } from './ReviewScreen'
 import { useNavigationStore } from '../../store/navigationStore'
 import { bootstrapStore, useGameStore } from '../../store/useGameStore'
@@ -933,7 +933,7 @@ describe('ReviewScreen —— 本阶段新增的几处（Phase 06）', () => {
     expect(onStartBattle).toHaveBeenCalledTimes(1)
   })
 
-  it('回放棋盘上当前手那一枚编号半径更大，其余保持原样', async () => {
+  it('回放编号印在棋子上：没有底牌，只有当前手那颗带一圈环', async () => {
     const storage = memoryGameRecords()
     await storage.put(nineMoveRecord())
     render(<ReviewScreen storage={storage} engine={idleEngine()} />)
@@ -943,35 +943,37 @@ describe('ReviewScreen —— 本阶段新增的几处（Phase 06）', () => {
     // 点击前必须先停在 0——否则下面分不清是「走多了」还是「一开就没归零」
     expect(screen.getByTestId('move-counter')).toHaveTextContent('0 / 9')
 
-    // `data-testid` 挂在标记的 `<g>` 上，半径在它里面那个 `<circle>` 上
-    const radii = () =>
-      screen
-        .getAllByTestId(/^board-mark-/)
-        .map((mark) => Number(mark.querySelector('circle')?.getAttribute('r')))
+    const marks = () => screen.getAllByTestId(/^board-mark-/)
+    const currentFlags = () => marks().map((mark) => mark.getAttribute('data-current'))
 
     fireEvent.click(screen.getByRole('button', { name: '下一步' }))
 
-    // 先把游标钉死，再谈半径——否则半径不对时分不清是"标错了"还是"没走到"
+    // 先把游标钉死，再谈标记——否则标记不对时分不清是"标错了"还是"没走到"
     expect(screen.getByTestId('move-counter')).toHaveTextContent('1 / 9')
-    // 走到第 1 手：只有它，且是「当前手」那一档
-    expect(radii()).toHaveLength(1)
-    const current = radii()[0]!
+    // 走到第 1 手：只有它，是「当前手」
+    expect(currentFlags()).toEqual(['true'])
 
     fireEvent.click(screen.getByRole('button', { name: '下一步' }))
 
     /*
-     * 走到第 2 手：新那枚「当前手」与刚才同档，上一枚退回常规档。
+     * 走到第 2 手：环跟到新的一手，上一手退回只有数字。
      *
-     * **数值和关系都要断。** 只断「一大一小」的话，谁把两档都改成默认的 0.4
-     * 也不会红——而那等于把「当前手更突出」这件事弄没了。
-     * （半径是设计参数，F-UI-14 那轮从 0.26/0.32 调到 0.30/0.34；
-     * 所以断言从常量取，而不是把字面量再抄一遍。）
+     * 原先这里断的是两档圆牌半径（0.30 / 0.34）。圆牌没有了——数字直接印在子上
+     * （`BoardMark.variant: 'ink'`），「当前手更突出」改由一圈环表达，所以断环在谁身上。
      */
-    const [plain, now] = radii()
-    expect(now).toBe(current)
-    expect(now).toBe(CURRENT_STEP_RADIUS)
-    expect(plain).toBe(PLAIN_STEP_RADIUS)
-    expect(CURRENT_STEP_RADIUS).toBeGreaterThan(PLAIN_STEP_RADIUS)
+    expect(currentFlags()).toEqual([null, 'true'])
+    expect(screen.getAllByTestId('current-move-ring')).toHaveLength(1)
+    for (const mark of marks()) {
+      expect(mark).toHaveAttribute('data-shape', 'ink')
+      // 没有底：不是 pill（rect），也没有实心的圆
+      expect(mark.querySelector('rect')).toBeNull()
+      expect(mark.querySelector('circle:not([fill="none"])')).toBeNull()
+    }
+    // 数字用所在棋子的反色：第 1 手是黑子、白字，第 2 手是白子、黑字
+    const fills = marks().map((mark) => mark.querySelector('text')?.getAttribute('fill'))
+    expect(fills).toEqual(['var(--c-stone-white-a)', 'var(--c-stone-black-b)'])
+    // 数字压在子的正中，「最后一手」那颗点让位
+    expect(screen.queryByTestId('last-move-dot')).toBeNull()
   })
 })
 

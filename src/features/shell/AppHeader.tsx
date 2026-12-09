@@ -83,8 +83,14 @@ function BrandMark() {
         用 `sr-only` 而不是 `hidden`：标记本身是 `aria-hidden` 的装饰，字标再整个拿掉的话，
         读屏用户在窄屏上就听不到这是哪个应用了。
       */}
-      <div className="sr-only leading-tight sm:not-sr-only">
-        <div className="text-sm font-semibold tracking-tight text-fg">Gomoku Lab</div>
+      {/*
+        `sm:w-24`：字标定宽（宋体下这行字 90px 上下，系统字体下略窄）。标题字体是后到的（`font-display: swap`），它到之前这行字用的是系统字体，
+        宽度差几个像素——不定宽的话，字体一到，右边的四项导航会跟着挪一下。
+      */}
+      <div className="sr-only leading-tight sm:not-sr-only sm:w-24">
+        <div data-title-font className="font-title text-[0.9375rem] font-semibold whitespace-nowrap text-fg">
+          Gomoku Lab
+        </div>
         {/* 全站唯一的 11px —— 它是标识的一部分，不是要读的句子 */}
         <div className="text-micro text-faint">五子棋实验室</div>
       </div>

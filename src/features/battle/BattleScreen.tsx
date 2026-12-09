@@ -15,6 +15,7 @@ import type { GameMode, Player } from '../../core/types'
 import { cx } from '../../lib/cx'
 import { createStoneSound, type StoneSound } from '../../lib/sound'
 import { useFocusOnMount } from '../../lib/useFocusOnMount'
+import { usePageEnter } from '../../lib/usePageEnter'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { canHumanPlay, canUndo, isResultDismissed, resignerFor, shouldAiMove } from '../../store/gameStore'
 import { useSettingsStore } from '../../store/settingsStore'
@@ -64,6 +65,15 @@ export interface BattleScreenProps {
   readonly sound?: StoneSound
 }
 
+/** 「对局设置」的锚点。窄屏与两栏布局里操作栏的那颗键滚到这里（见 `ControlBar` 的 `onOpenSettings`）。 */
+const SETTINGS_ANCHOR_ID = 'battle-settings'
+
+function openSettings(): void {
+  const target = document.getElementById(SETTINGS_ANCHOR_ID)
+  target?.scrollIntoView({ block: 'start' })
+  target?.focus({ preventScroll: true })
+}
+
 function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     // 限宽：768 下通栏有 744px，两个短词被 justify-between 顶到两端，
@@ -108,6 +118,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
   const wide = useMediaQuery(WIDE_QUERY)
   // 换页时把焦点交给正文——对战页不用 `PageShell`，那层处理得在这儿自己来
   const mainRef = useFocusOnMount<HTMLElement>()
+  const enter = usePageEnter()
 
   /**
    * 「重新开始」按钮。终局弹窗关闭时把焦点送到它——对局结束后它是唯一还有意义的
@@ -256,14 +267,19 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
       theme={settings.theme}
       showCoords={settings.showCoords}
       soundEnabled={settings.soundEnabled}
+      boardMaterial={settings.boardMaterial}
+      confirmMove={settings.confirmMove}
       onModeChange={setMode}
       onHumanColorChange={setHumanColor}
       onDifficultyChange={setDifficulty}
       onThemeChange={settings.setTheme}
       onShowCoordsChange={settings.setShowCoords}
       onSoundEnabledChange={settings.setSoundEnabled}
+      onBoardMaterialChange={settings.setBoardMaterial}
+      onConfirmMoveChange={settings.setConfirmMove}
       beforeModeChange={beforeModeChange}
       beforeHumanColorChange={beforeHumanColorChange}
+      anchorId={SETTINGS_ANCHOR_ID}
     />
   )
 
@@ -284,6 +300,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
         className={cx(
           'flex min-h-0 flex-1 flex-col outline-none wide-layout:grid',
           wide ? THREE_COLUMNS : TWO_COLUMNS,
+          enter,
         )}
       >
         {/*
@@ -341,6 +358,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
               showCoords={settings.showCoords}
               interactive={interactive}
               marks={hint?.map((suggestion) => ({ point: suggestion.move }))}
+              confirmMove={settings.confirmMove}
               onPlay={playHuman}
             />
           </BoardStage>
@@ -356,6 +374,8 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
             onResign={() => setConfirm({ kind: 'resign' })}
             restartButtonRef={restartRef}
             hintButtonRef={hintButtonRef}
+            // 宽桌面的设置就在左栏，用不着跳；其余布局里它排在右栏最底下
+            onOpenSettings={wide ? undefined : openSettings}
           />
         </div>
 

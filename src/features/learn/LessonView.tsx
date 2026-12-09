@@ -87,7 +87,7 @@ export function LessonView({ lesson, solved, onExit, onSolved, exit }: LessonVie
         探针量出来的是 h1 高 **20**、而它下面的讲解小标题高 **24**——
         **语义层级修对了，视觉层级反而更倒** ✗（两轴评审指出后改）。
       */}
-      <h1 className="truncate text-xl font-semibold text-fg">{lesson.title}</h1>
+      <h1 className="truncate font-title text-xl font-semibold text-fg">{lesson.title}</h1>
           <span className="ml-auto text-xs tabular-nums text-faint">
             {onPractice ? '练习' : `${step + 1} / ${stepCount}`}
           </span>

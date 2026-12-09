@@ -12,6 +12,7 @@ import { goalHint, HINT_LEVELS } from '../../learn/hints'
 import type { Practice } from '../../learn/types'
 import { applyToBoard, judgeMove, type Verdict } from '../../learn/verify'
 import type { Point } from '../../core/types'
+import { useSettingsStore } from '../../store/settingsStore'
 import { SIDE_PANEL_CLASS } from '../shell/PageShell'
 import { solvePractice } from './solutionCache'
 
@@ -61,6 +62,8 @@ export function PracticeBoard({
 }: PracticeBoardProps) {
   const base = useMemo(() => parseBoardLines(practice.board.lines), [practice])
   const [attempt, setAttempt] = useState<{ move: Point; verdict: Verdict } | null>(null)
+  // 「落子前确认」对练习与残局题同样生效：点偏了一样是错一手
+  const confirmMove = useSettingsStore((state) => state.confirmMove)
   const [hintLevel, setHintLevel] = useState(0)
 
   /*
@@ -225,6 +228,7 @@ export function PracticeBoard({
           showCoords={false}
           interactive={attempt === null && !solved}
           marks={marks}
+          confirmMove={confirmMove}
           onPlay={handlePlay}
         />
       </BoardStage>

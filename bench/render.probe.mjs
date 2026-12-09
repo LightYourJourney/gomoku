@@ -57,16 +57,18 @@ const LONG_MOVES = (() => {
  * 库名与 store 结构跟 `bench/ui.probe.mjs` 的 `seedIndexedDb` 同源，
  * 这里只写 `records`（渲染性能不关心学习进度），所以没有把那 30 行抽出来共享。
  */
-async function seedRecord(page, record) {
-  await page.evaluate(async (value) => {
+async function seedRecords(page, records) {
+  await page.evaluate(async (values) => {
+    /*
+     * **不带版本号打开**：库由应用自己建、自己升级（调用方先进一次复盘页，让应用把库打开），
+     * 这里只往现成的 `records` 表里写。原先写死 `open('gomoku-lab', 2)`，库升到 3、4 之后
+     * 这一段直接抛 `VersionError`，长棋谱那一项很久没跑得起来。
+     */
     const db = await new Promise((resolvePromise, rejectPromise) => {
-      const request = indexedDB.open('gomoku-lab', 2)
+      const request = indexedDB.open('gomoku-lab')
       request.onupgradeneeded = () => {
-        const database = request.result
-        if (!database.objectStoreNames.contains('progress')) database.createObjectStore('progress')
-        if (!database.objectStoreNames.contains('records')) {
-          database.createObjectStore('records', { keyPath: 'seq', autoIncrement: true })
-        }
+        request.transaction.abort()
+        rejectPromise(new Error('库还没建：先让应用打开一次复盘页'))
       }
       request.onsuccess = () => resolvePromise(request.result)
       request.onerror = () => rejectPromise(request.error)
@@ -76,13 +78,13 @@ async function seedRecord(page, record) {
       const tx = db.transaction('records', 'readwrite')
       const store = tx.objectStore('records')
       store.clear()
-      store.put(value)
+      for (const value of values) store.put(value)
       tx.oncomplete = () => resolvePromise()
       tx.onerror = () => rejectPromise(tx.error)
     })
 
     db.close()
-  }, record)
+  }, records)
 }
 
 function startPreview() {
@@ -178,17 +180,50 @@ try {
    * 棋盘还要为落过的每一手渲染一个编号徽标。9 手局的成本量不出来，
    * 所以这里造一条 200 手的（任务书 §十 点名的「长棋谱播放」）。
    */
-  await page.goto(BASE_URL)
-  await seedRecord(page, {
-    seq: 1,
+  const recordOf = (seq, moves) => ({
+    seq,
     schemaVersion: 1,
     firstPlayer: 1,
     mode: 'pvp',
     humanColor: 1,
     difficulty: 'easy',
-    resignedBy: null,
-    moves: LONG_MOVES,
+    resignedBy: 1,
+    winner: 2,
+    createdAt: null,
+    moves,
   })
+  await page.goto(BASE_URL)
+  // 进一次复盘页，让应用把库建好（见 `seedRecords`）
+  await page.getByRole('button', { name: '复盘', exact: true }).click()
+  await page.getByRole('heading', { level: 1, name: '复盘' }).waitFor()
+
+  /*
+   * 棋谱库一批 50 局的渲染成本。每一行带一张终局缩略盘（`MiniBoard`）：一行多一个 SVG，
+   * 里面是取景窗内的网格线与棋子。50 局的手数从 20 到 69 各不相同（同一手顺是同一局，会被去重）。
+   */
+  await seedRecords(
+    page,
+    Array.from({ length: 50 }, (_, i) => recordOf(i + 1, LONG_MOVES.slice(0, 20 + i))),
+  )
+  await page.reload()
+  const listStart = Date.now()
+  await page.getByRole('button', { name: '复盘', exact: true }).click()
+  await page.getByTestId('record-50').waitFor()
+  const listMs = Date.now() - listStart
+  const listStats = await page.evaluate(() => ({
+    rows: document.querySelectorAll('[data-testid^="record-"]').length,
+    thumbs: document.querySelectorAll('[data-testid="mini-board"]').length,
+    thumbElements: [...document.querySelectorAll('[data-testid="mini-board"]')].reduce(
+      (sum, svg) => sum + svg.getElementsByTagName('*').length,
+      0,
+    ),
+    elements: document.getElementsByTagName('*').length,
+  }))
+  console.log(`\n棋谱库列表（${listStats.rows} 局，${listStats.thumbs} 张缩略盘）`)
+  console.log(`  点「复盘」到最后一行出现  ${listMs} ms（含读库）`)
+  console.log(`  DOM 元素总数 ${listStats.elements}，其中缩略盘 ${listStats.thumbElements}`)
+
+  await seedRecords(page, [{ ...recordOf(1, LONG_MOVES), resignedBy: null, winner: null }])
   await page.reload()
   await page.getByRole('button', { name: '复盘', exact: true }).click()
   await page.getByTestId('record-1').click()

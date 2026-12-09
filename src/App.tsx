@@ -8,7 +8,7 @@ import { indexedDbPositions } from './persist/positions'
 import { appEngine, useGameStore } from './store/useGameStore'
 import { useLearnStore } from './store/learnStore'
 import { useNavigationStore } from './store/navigationStore'
-import { useThemeEffect } from './store/settingsStore'
+import { useBoardMaterialEffect, useThemeEffect } from './store/settingsStore'
 import { useFlushOnHide } from './lib/useFlushOnHide'
 import { shouldResumeAiAfterHashChange } from './features/sharing/hash'
 import { shareTokenFromHash } from './sharing/token'
@@ -23,6 +23,7 @@ const ROOT_CLASS =
 
 export default function App() {
   useThemeEffect()
+  useBoardMaterialEffect()
   const [shareToken, setShareToken] = useState<string | null>(currentShareToken)
 
   useEffect(() => {

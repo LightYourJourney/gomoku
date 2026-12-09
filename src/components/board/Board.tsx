@@ -33,6 +33,16 @@ export interface BoardMark {
    * 因为 pill 的宽度只取决于字号。
    */
   readonly fontSize?: number
+  /**
+   * 画法。默认 `badge`：一块带底色的圆牌（提示的 1 / 2 / 3、判题的对错——它们多半落在空点上，要有底）。
+   *
+   * `ink`：**没有底牌，数字直接印在棋子上**，颜色取所在棋子的反色——印刷棋谱的画法，回放的手数用它。
+   * 圆牌压在棋子上会把黑白盖掉大半（原先为此把半径压到 0.30，仍然是一块绿）；印上去的数字不占棋子的颜色。
+   * 落在空点上时用坐标字的颜色。`tone` / `radius` 对它不起作用。
+   */
+  readonly variant?: 'badge' | 'ink'
+  /** 只对 `ink` 有意义：这是当前这一手，给它那颗子加一圈环（与胜利环同一套「反色晕 + 强调色」）。 */
+  readonly current?: boolean
 }
 
 /** 三种色调对应的填充色。避开棋盘木色，也互相分得开。 */
@@ -70,6 +80,14 @@ export interface BoardProps {
   editMode?: boolean
   /** 编辑模式下的点击/回车回调；未传时 editMode 无实际动作。 */
   onEdit?: (point: Point) => void
+  /**
+   * 落子前确认（设置里的同名开关，默认关）。
+   *
+   * 开了以后，点一个空点（或在它上面按回车）只把预览子**放**在那里；再点同一点才真的落子。
+   * 点别的空点是把预览挪过去，Esc 取消。手机上一格只有二十来像素，点偏是常事，
+   * 这一步把「点偏」从「下错一手」降成「预览放错了地方」。编辑模式不受影响。
+   */
+  confirmMove?: boolean
   onPlay: (point: Point) => void
 }
 
@@ -114,6 +132,27 @@ const TABULAR: CSSProperties = { fontVariantNumeric: 'tabular-nums' }
 
 /** 两位以上的纯数字标签（回放编号的 10 起）。它们的宽度要压到估宽，理由见 `labelWidth`。 */
 const MULTI_DIGIT = /^\d{2,}$/
+
+/**
+ * 印在棋子上的数字（`variant: 'ink'`）的字号与宽度，用户单位。
+ *
+ * 约束是「整串字落在棋子的圆里」（半径 `STONE_RADIUS = 0.44`）和「390 宽的棋盘上不小于 10px」
+ * （一格约 21.25px，`DESIGN_SYSTEM` §8.2）：
+ * - 一、二位：字号 0.51（10.8px）。两位数压到估宽 0.632，字高一半约 0.18 处的弦长 0.80，装得下。
+ * - 三位：按 0.51 估宽 0.95，比棋子直径还宽。字号取 0.5（最小支持的 360 视口下一格约 20.4px，
+ *   正好 10.2px），整串横向压到 0.74——印刷棋谱里的三位数也是窄体。
+ *   数字上下沿那一高度的弦长 0.80，两侧各余 0.03。
+ *
+ * **怎么压窄**：先用 `textLength` + `lengthAdjust="spacing"` 把这串字钉在估宽上（各家在小字号下自动加的
+ * 字距不一样，这一步把它们拉齐，第二轮就是这么做的），再用 `transform` 横向缩到目标宽度。
+ * 不用 `lengthAdjust="spacingAndGlyphs"` 一步到位：Firefox 画出来是对的，但它的 `getBBox()` 与
+ * `getBoundingClientRect()` 报的仍是没压之前的宽度（实测 0.92 格对 Chrome 的 0.74），
+ * 「字有没有出圆」在它那儿量不出来——守卫量不了的东西等于没守。
+ */
+const INK_FONT_SIZE = 0.51
+const INK_FONT_SIZE_3 = 0.5
+const INK_WIDTH_3 = 0.74
+const THREE_DIGITS = /^\d{3,}$/
 
 /**
  * 按标签估算文字宽度，用来决定底色徽标要多大。
@@ -227,6 +266,51 @@ function pointKey(point: Point): string {
  */
 const SVG_STYLE: CSSProperties = { display: 'block', touchAction: 'none' }
 
+/**
+ * 标记里那串字共用的排版属性：正文字族、半粗、等宽数字、以所在点为中心。
+ * 多位数字压到估宽——`spacing` 只收字距、不压字形（理由见 `labelWidth`）；一位数与中文不加这层约束。
+ * 圆牌上的字与印在棋子上的字是同一套，差别只在颜色与位置。
+ */
+function markTextProps(label: string, fontSize: number) {
+  return {
+    fontSize,
+    fontFamily: 'var(--font-sans)',
+    fontWeight: '600',
+    style: TABULAR,
+    textAnchor: 'middle' as const,
+    dominantBaseline: 'central' as const,
+    ...(MULTI_DIGIT.test(label)
+      ? { textLength: labelWidth(label, fontSize), lengthAdjust: 'spacing' as const }
+      : null),
+  }
+}
+
+/** 刚被拿掉的一颗子：只为播一段离场动画而多画一帧的影子。 */
+interface Ghost {
+  readonly x: number
+  readonly y: number
+  readonly player: Player
+}
+
+/**
+ * 两个盘面之间被拿掉的子（前一盘有、这一盘空）。`null` = 两盘一模一样（只是换了个数组）。
+ * 被换成另一种颜色的点不算：那里现在有子，影子会和它叠在一起。
+ */
+function removedStones(previous: BoardModel, next: BoardModel): Ghost[] | null {
+  let same = true
+  const removed: Ghost[] = []
+  for (let y = 0; y < BOARD_SIZE; y++) {
+    for (let x = 0; x < BOARD_SIZE; x++) {
+      const before = previous[idx(x, y)]
+      const after = next[idx(x, y)]
+      if (before === after) continue
+      same = false
+      if (before !== 0 && after === 0) removed.push({ x, y, player: before as Player })
+    }
+  }
+  return same ? null : removed
+}
+
 export function Board({
   board,
   lastMove,
@@ -237,6 +321,7 @@ export function Board({
   marks,
   editMode = false,
   onEdit,
+  confirmMove = false,
   onPlay,
 }: BoardProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
@@ -255,6 +340,33 @@ export function Board({
    * 焦点变化都重建整盘，实测把用例耗时翻了一倍（14s → 24s）。
    */
   const [hasFocus, setHasFocus] = useState(false)
+
+  /*
+   * 离场的影子。悔棋、回放后退、重开时，被拿掉的子提起、淡出（`motion-stone-lift`），
+   * 而不是凭空消失——「这颗子是被拿走的」与「它落下」是一对。
+   *
+   * 「记住上一盘、渲染时比对」是 React 文档里「随 props 调整 state」的写法：不用 effect，
+   * 所以没有「先画出没有影子的一帧、再补一帧」的闪动。盘面一有别的变化（比如下一手落下），
+   * 影子就清掉，不攒着；动画播完也自己清（`onAnimationEnd`）。
+   * 影子在自己的一层里：不带 `stone-*` 标识、不接点击、读屏不可见——它已经不在盘上了。
+   */
+  const [seenBoard, setSeenBoard] = useState(board)
+  const [ghosts, setGhosts] = useState<readonly Ghost[]>([])
+  // 等待确认的那一点（`confirmMove`）。盘面一变就作废：它是对着上一个局面选的。
+  const [pendingPoint, setPendingPoint] = useState<Point | null>(null)
+  if (seenBoard !== board) {
+    setSeenBoard(board)
+    const removed = removedStones(seenBoard, board)
+    if (removed !== null) {
+      setGhosts(removed)
+      setPendingPoint(null)
+    }
+  }
+  // 开关被关掉、轮到对方、进了编辑模式：预览作废，连状态一起清掉。只是不显示的话，
+  // 等棋盘重新可落子时它会原地「复活」，下一次点在那里就成了没看过预览的直接落子。
+  const confirming = confirmMove && interactive && !editMode
+  if (!confirming && pendingPoint !== null) setPendingPoint(null)
+  const pending = confirming ? pendingPoint : null
 
   /**
    * 把 DOM 焦点搬到某一格上。
@@ -330,6 +442,13 @@ export function Board({
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
       handleClick(point)
+      return
+    }
+
+    // 只在真有一颗待确认的预览时才接 Esc——否则它是弹窗、浏览器的
+    if (event.key === 'Escape' && pending !== null) {
+      event.preventDefault()
+      setPendingPoint(null)
     }
   }
 
@@ -374,7 +493,10 @@ export function Board({
       const who = cell === 0 ? '空位' : cell === 1 ? '黑棋' : '白棋'
       return `${base} ${who}，可编辑`
     }
-    if (cell === 0) return `${base} 空位`
+    if (cell === 0) {
+      const chosen = pending !== null && pending.x === point.x && pending.y === point.y
+      return chosen ? `${base} 空位，已选，再按一次落子` : `${base} 空位`
+    }
     const who = cell === 1 ? '黑棋' : '白棋'
     const isLast = lastMove !== null && lastMove.x === point.x && lastMove.y === point.y
     return isLast ? `${base} ${who}（最后一手）` : `${base} ${who}`
@@ -405,10 +527,18 @@ export function Board({
     setFocused(point)
     if (board[idx(point.x, point.y)] !== 0) return
     setHovered(null)
+    if (confirmMove && !(pending !== null && pending.x === point.x && pending.y === point.y)) {
+      // 第一下（或换了一处）：只放预览
+      setPendingPoint(point)
+      return
+    }
+    setPendingPoint(null)
     onPlay(point)
   }
 
   const visibleMarks = marks ?? []
+  // 印了数字的子：数字压在正中，「最后一手」那颗反色点得让位（当前手改由一圈环标出）
+  const inkKeys = new Set(visibleMarks.filter((mark) => mark.variant === 'ink').map((mark) => pointKey(mark.point)))
 
   const stones: Point[] = []
   for (let y = 0; y < BOARD_SIZE; y++) {
@@ -418,6 +548,7 @@ export function Board({
   }
 
   return (
+    <>
     <svg
       data-testid="board"
       viewBox={VIEW_BOX}
@@ -632,7 +763,7 @@ export function Board({
                 所以两种棋子上都看得见（任务书 §四：「标记应当适用于黑棋和白棋」）。
                 脉冲动效动的是 opacity，与形状无关，点照样能用。
               */}
-              {key === lastKey && (
+              {key === lastKey && !inkKeys.has(key) && (
                 <circle
                   data-testid="last-move-dot"
                   className={motionClass('lastMovePulse')}
@@ -646,6 +777,23 @@ export function Board({
           )
         })}
       </g>
+
+      {ghosts.length > 0 && (
+        <g aria-hidden="true" pointerEvents="none" data-testid="board-ghosts">
+          {ghosts.map((ghost, index) => (
+            <circle
+              key={`${ghost.x}-${ghost.y}`}
+              className={motionClass('stoneLift')}
+              cx={ghost.x}
+              cy={ghost.y}
+              r={STONE_RADIUS}
+              fill={`url(#${uid}-${ghost.player === 1 ? 'black' : 'white'})`}
+              // 一批影子同时播完，清一次就够
+              onAnimationEnd={index === 0 ? () => setGhosts([]) : undefined}
+            />
+          ))}
+        </g>
+      )}
 
       {/*
         胜利环是**双色**的：反色晕（宽）+ 强调色环（窄）盖在上面。
@@ -697,6 +845,68 @@ export function Board({
       {visibleMarks.length > 0 && (
         <g aria-hidden="true" data-testid="board-marks" pointerEvents="none">
           {visibleMarks.map((mark, index) => {
+            if (mark.variant === 'ink') {
+              const label = mark.label ?? String(index + 1)
+              const cell = board[idx(mark.point.x, mark.point.y)]
+              const narrow = THREE_DIGITS.test(label)
+              const fontSize = mark.fontSize ?? (narrow ? INK_FONT_SIZE_3 : INK_FONT_SIZE)
+              const key = pointKey(mark.point)
+              // 三位数横向缩到 `INK_WIDTH_3`；其余不缩。缩放以棋子中心为原点，所以文字自己画在原点上
+              const squeeze = narrow ? INK_WIDTH_3 / labelWidth(label, fontSize) : 1
+
+              return (
+                <g
+                  key={key}
+                  data-testid={`board-mark-${mark.point.x}-${mark.point.y}`}
+                  data-shape="ink"
+                  data-current={mark.current || undefined}
+                  className={motionClass('markIn')}
+                >
+                  {/* 成五的那几颗已经各有一圈胜利环，画法相同，不叠第二圈 */}
+                  {mark.current && cell !== 0 && !winKeys.has(key) && (
+                    <>
+                      <circle
+                        cx={mark.point.x}
+                        cy={mark.point.y}
+                        r={0.49}
+                        fill="none"
+                        stroke={cell === 1 ? 'var(--c-stone-white-a)' : 'var(--c-stone-black-b)'}
+                        strokeWidth={0.15}
+                      />
+                      <circle
+                        data-testid="current-move-ring"
+                        cx={mark.point.x}
+                        cy={mark.point.y}
+                        r={0.49}
+                        fill="none"
+                        stroke="var(--c-accent)"
+                        strokeWidth={0.075}
+                      />
+                    </>
+                  )}
+                  <text
+                    x={narrow ? 0 : mark.point.x}
+                    y={narrow ? 0 : mark.point.y}
+                    transform={
+                      narrow ? `translate(${mark.point.x} ${mark.point.y}) scale(${squeeze} 1)` : undefined
+                    }
+                    // 给用例的把手：量文字宽度时要乘上它（`getBBox()` 报的是缩放之前的）
+                    data-squeeze={narrow ? squeeze : undefined}
+                    {...markTextProps(label, fontSize)}
+                    fill={
+                      cell === 1
+                        ? 'var(--c-stone-white-a)'
+                        : cell === 2
+                          ? 'var(--c-stone-black-b)'
+                          : 'var(--c-coord)'
+                    }
+                  >
+                    {label}
+                  </text>
+                </g>
+              )
+            }
+
             const tone = mark.tone ?? 'accent'
             const radius = mark.radius ?? 0.4
             // 字号默认跟着半径走（历史行为）；回放编号单独指定——理由见 `BoardMark.fontSize`
@@ -745,16 +955,7 @@ export function Board({
                 <text
                   x={mark.point.x}
                   y={mark.point.y}
-                  fontSize={fontSize}
-                  fontFamily="var(--font-sans)"
-                  fontWeight="600"
-                  style={TABULAR}
-                  // 多位数字压到估宽：`spacing` 只收字距、不压字形。一位数与中文不加这层约束
-                  {...(MULTI_DIGIT.test(label)
-                    ? { textLength: labelWidth(label, fontSize), lengthAdjust: 'spacing' as const }
-                    : null)}
-                  textAnchor="middle"
-                  dominantBaseline="central"
+                  {...markTextProps(label, fontSize)}
                   fill="var(--c-accent-fg)"
                 >
                   {label}
@@ -765,7 +966,37 @@ export function Board({
         </g>
       )}
 
-      {interactive && !editMode && hovered !== null && board[idx(hovered.x, hovered.y)] === 0 && (
+      {/*
+        待确认的预览子：比悬停预览实（0.72 对 0.45），外面一圈强调色的环——
+        它是「已经选好、等你再点一次」，不是鼠标路过。读屏的说法在那一格的名字里（`cellLabel`），
+        并由下面的播报区念出来。
+      */}
+      {pending !== null && board[idx(pending.x, pending.y)] === 0 && (
+        <g data-testid="pending-stone" data-player={nextPlayer} pointerEvents="none">
+          <circle
+            cx={pending.x}
+            cy={pending.y}
+            r={STONE_RADIUS * 0.92}
+            fill={`url(#${uid}-${nextPlayer === 1 ? 'black' : 'white'})`}
+            opacity={0.72}
+          />
+          <circle
+            cx={pending.x}
+            cy={pending.y}
+            r={0.49}
+            fill="none"
+            stroke={nextPlayer === 1 ? 'var(--c-stone-white-a)' : 'var(--c-stone-black-b)'}
+            strokeWidth={0.15}
+          />
+          <circle cx={pending.x} cy={pending.y} r={0.49} fill="none" stroke="var(--c-accent)" strokeWidth={0.075} />
+        </g>
+      )}
+
+      {interactive &&
+        !editMode &&
+        hovered !== null &&
+        board[idx(hovered.x, hovered.y)] === 0 &&
+        !(pending !== null && pending.x === hovered.x && pending.y === hovered.y) && (
         <circle
           data-testid="hover-stone"
           data-player={nextPlayer}
@@ -821,5 +1052,15 @@ export function Board({
         ))}
       </g>
     </svg>
+    {/*
+      「已选，等你再按一次」得念出来：焦点没动，光改那一格的名字，读屏多半不会重念。
+      播报区在开关打开时常驻（内容变了才会念），关着就不渲染。绝对定位，不占棋盘容器的版面。
+    */}
+    {confirmMove && (
+      <span role="status" data-testid="pending-announcer" className="sr-only">
+        {pending === null ? '' : `已选 ${formatPoint(pending)}，再按一次落子`}
+      </span>
+    )}
+    </>
   )
 }

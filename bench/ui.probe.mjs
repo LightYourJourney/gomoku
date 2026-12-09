@@ -1162,15 +1162,39 @@ const MEASURE = () => {
     const markGroup = document.querySelector('[data-testid^="board-mark-"]')
     if (markGroup !== null) {
       const text = markGroup.querySelector('text')
-      const shape = markGroup.querySelector('circle, rect')
       const fill = paint(text, 'fill')
-      const background = paint(shape, 'fill')
-      if (fill !== null && background !== null) {
-        out.markText = {
-          tone: markGroup.getAttribute('data-tone'),
-          shape: markGroup.getAttribute('data-shape'),
-          ratio: round2(contrast(fill, background)),
-          threshold: 4.5,
+      if (markGroup.getAttribute('data-shape') === 'ink') {
+        /*
+         * 印在棋子上的数字（回放的手数）：没有底牌，底就是**所在的那颗棋子**。
+         * 棋子是径向渐变，取两端里最不利的一端——与上面「最后一手」同一个量法。
+         * 逐个看全盘的数字、报最差的那个：第一手是黑子白字，白子黑字得走到第二手才出现。
+         */
+        let worst = null
+        for (const group of document.querySelectorAll('[data-testid^="board-mark-"][data-shape="ink"]')) {
+          const label = group.querySelector('text')
+          const ink = paint(label, 'fill')
+          const raw = label?.getAttribute('fill')
+          const bg =
+            raw === 'var(--c-stone-white-a)'
+              ? [stone.blackA, stone.blackB]
+              : raw === 'var(--c-stone-black-b)'
+                ? [stone.whiteA, stone.whiteB]
+                : [boardA, boardB]
+          if (ink === null || bg[0] === null || bg[1] === null) continue
+          const ratio = round2(Math.min(contrast(ink, bg[0]), contrast(ink, bg[1])))
+          if (worst === null || ratio < worst) worst = ratio
+        }
+        if (worst !== null) out.markText = { tone: 'ink', shape: 'ink', ratio: worst, threshold: 4.5 }
+      } else {
+        const shape = markGroup.querySelector('circle, rect')
+        const background = paint(shape, 'fill')
+        if (fill !== null && background !== null) {
+          out.markText = {
+            tone: markGroup.getAttribute('data-tone'),
+            shape: markGroup.getAttribute('data-shape'),
+            ratio: round2(contrast(fill, background)),
+            threshold: 4.5,
+          }
         }
       }
     }

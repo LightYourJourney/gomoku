@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { cx } from '../../lib/cx'
+import { motionClass } from '../../lib/motion'
 
 /** 内容区留白。三档够用：常规、紧凑（列表）、宽松（空状态）。 */
 export type PanelPadding = 'normal' | 'tight' | 'roomy'
@@ -59,6 +60,8 @@ export function Panel({
   actions,
 }: PanelProps) {
   const [open, setOpen] = useState(defaultOpen)
+  // 是不是用户刚点开的：只有这种展开才播动效，默认展开的面板随页面一起出现，不该自己再动一下
+  const [toggled, setToggled] = useState(false)
   const bodyId = useId()
 
   const expanded = !collapsible || open
@@ -106,7 +109,10 @@ export function Panel({
                 // 留着一个指向不存在元素的 IDREF 是无效 ARIA
                 // （`aria-controls` 必须解析到文档中的元素）。
                 aria-controls={open ? bodyId : undefined}
-                onClick={() => setOpen((value) => !value)}
+                onClick={() => {
+                  setToggled(true)
+                  setOpen((value) => !value)
+                }}
                 // `min-h-7`（28px）：探针的 `smallTargets` 量到过 20px——
                 // 标题文字本身只有 20px 高，**低于 WCAG 2.5.8 的 24px 下限**。
                 // 判据是「under24 里只允许剩下棋盘交叉点」，由 `yarn ui:probe` 守。
@@ -131,6 +137,7 @@ export function Panel({
             // 侧栏里左右不再缩进——侧栏自己有内边距，再缩一层内容就比标题窄一截。
             title !== undefined && 'pt-2',
             'rail:px-0 rail:pb-1',
+            collapsible && toggled && motionClass('panelExpand'),
             bodyClassName,
           )}
         >
