@@ -3463,7 +3463,7 @@ N = 库里预先灌入的棋谱数；入库 = 空盘认输到出现「已存入�
 
 ## 〇之四十一、UI/UX 第三轮（手谈与棋谱）：验证与出过的问题（2026-12-09）
 
-分支 `ui-refresh-3`，基于 `835edce`（0.8.0）。方案、所有者的四项定夺、与方案的出入、测试改动登记在
+分支 `ui-refresh-3`，基于 `835edce`（0.8.0）；同日合并并随 `0.9.0` 发布（发布读数见本节末尾）。方案、所有者的四项定夺、与方案的出入、测试改动登记在
 [V3_HAND_AND_KIFU.md](ui-redesign/V3_HAND_AND_KIFU.md)，这里只留结果与出过的问题。
 
 ### 实跑结果（最终代码）
@@ -3526,4 +3526,18 @@ N = 库里预先灌入的棋谱数；入库 = 空盘认输到出现「已存入�
   - 条数基线还停在 0.8.0 的 259 / 423，CI 的「跑的是不是整套」检查按基线比，判成不符。随发布提交把基线抬到实际条数。
   - **全部 JS gzip 162,186 B，超出 162,000 B 的预算 186 B**。本机同一份代码量到 161,127 B，所以本机闸门一直是绿的。
     所有者裁定把总量预算上调到 166,000 B（`KNOWN_ISSUES` L-9）。
+
+### 0.9.0 发布读数（2026-12-09，发布提交 `a43bd65`）
+
+| 项 | 结果 |
+| --- | --- |
+| 推送前本机全档（`lint` / `typecheck` / `test` / `build` / `e2e` / `e2e:prod` / `gates` / `bench:check`） | 在 `39a3bfc` 上八条一次全绿：单测 2099、`e2e` 282、`e2e:prod` 9、基准断言行 19/19 + 不变量 29 项 |
+| CI `48317072430`（`a43bd65`） | 六个 job 全绿：`e2e` 282、`e2e:prod` 9、`browsers` 24、`browsers-full` **465 / 465**、探针 308 条七条判据与覆盖棘轮、基准 |
+| CI `48313558095`（`39a3bfc`） | 五个 job 绿，`browsers-full` 464 过 1 红：WebKit 上三位数回放编号的字号在改到 360 宽之后紧跟着量，读到 6.1px（排完是 10.2px）。断言改成等布局落定再量，判据没变（`a43bd65`） |
+| 预览 `e2e:remote`（`--workers=2`） | 282 / 282，一次跑完（`39a3bfc` 与 `a43bd65` 的预览各跑了一次，都是 282） |
+| 生产 `e2e:remote`（`--workers=2`） | 282 / 282，一次跑完 |
+| 生产 meta | `app-version=0.9.0`、`engine-version=search-2`、`build-commit=a43bd65…` |
+| 生产路由与响应头 | `/`、`/learn/rules`、`/review` 200；`/foo`、`/assets/nope.js` 404；字体 200 `font/woff2`；CSP（`font-src 'self'`）、HSTS、`nosniff`、`no-referrer`、`X-Frame-Options: DENY` 在；入口 `must-revalidate`、`/assets/*` `immutable` |
+
+那条偶发红灯（`KNOWN_ISSUES` L-11）在三次 CI 与三次线上全量里都没有出现。
 

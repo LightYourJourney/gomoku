@@ -4,7 +4,33 @@
 > 以及线上验收的原始读数。与方案/清单分开，避免「计划」和「事实」混写。
 > 最新一次在最上面。
 
-## 0.8.0 · 2026-12-09 UI/UX 第二轮视觉改版（当前生产）
+## 0.9.0 · 2026-12-09 UI/UX 第三轮「手谈与棋谱」（当前生产）
+
+| 项 | 值 |
+| --- | --- |
+| 应用版本 | `0.9.0` |
+| 引擎版本 | `search-2`（未变；Worker 产物与 0.8.0 是同一个文件） |
+| 提交 / 标签 | `a43bd65`（第三轮在 `c4e4dfb…b479110`，版本号在 `39a3bfc`）/ `v0.9.0`（在写本记录之前推送） |
+| 生产部署 | `667874ff`（https://667874ff.gomoku-lab.pages.dev） |
+| 生产地址 | **https://gomoku-lab.pages.dev** |
+| 预览部署 | `0e480fac`（https://0e480fac.gomoku-lab-preview.pages.dev）；此前 `39a3bfc` 的预览是 `6fd2b065` |
+| 部署时间 | 2026-12-09（UTC+8） |
+| 部署方式 | 同 0.7.0：在 `a43bd65` 的独立工作区里构建，`npx wrangler pages deploy dist …`（wrangler 4.172.0） |
+| 回滚目标 | `b607f180…`（`c032d7e` / 0.8.0）→ `65c20a90…`（`a291973` / 0.7.10）→ … |
+| 产物 | `index-dNfjPlzY.js`（本机 gzip **105,475 B**，CI 量到 105,714 B）、`index-2BcKwxw1.css`（gzip 9,211 B）、`title-serif-BX9Drqij.woff2`（44,192 B，新增）、`worker-BQcX0XVj.js`；无 `.map` |
+| 验收 | 发布提交 CI `48317072430` 六个 job 全绿（`e2e` 282、`e2e:prod` 9、`browsers` 24、`browsers-full` 465、探针 308 条七条判据与覆盖棘轮、基准 19/19 + 29 项）；推送前本机全档八条在 `39a3bfc` 上一次全绿（单测 2099、`e2e` 282、`e2e:prod` 9/9、八道闸门、`bench:check`）；预览与生产 `e2e:remote`（`--workers=2`）均一次跑完 **282 / 282**；生产 meta `app-version=0.9.0`、`engine-version=search-2`、`build-commit=a43bd65…`；`/`、`/learn/rules`、`/review` 200，`/foo`、`/assets/nope.js` 404；字体文件 200 `font/woff2`；CSP（含 `font-src 'self'`）、HSTS、`nosniff`、`no-referrer`、`X-Frame-Options: DENY` 在；入口 `must-revalidate`、`/assets/*` `immutable` |
+
+- **授权**：2026-12-09 所有者指示「合并部署发版」；全部 JS 体积预算上调到 166,000 B 是同日所有者在选择题里定的。
+- **内容**：见 `RELEASE_NOTES_0.9.0.md` 与 `docs/ui-redesign/V3_HAND_AND_KIFU.md`。规则、引擎不变；新增两项只存本机的偏好。
+- **数据格式**：IndexedDB 与文件格式无变化；`localStorage` 的偏好多两个字段，不进备份。
+- **回滚**：回 `b607f180…`（0.8.0）没有数据代价；两项新偏好在旧版本里不存在。
+- **发布路上红过三次，都在上线之前**：
+  1. 分支 CI `48291490444`：全部 JS gzip 162,186 B，超出 162,000 B 的预算 186 B（本机量到 161,127 B，所以本机一直是绿的）。所有者裁定上调预算（`b479110`，带 `[baseline-down]`）。
+  2. 同一次 CI：条数基线还停在 0.8.0，「跑的是不是整套」检查判成不符。随 `39a3bfc` 抬到实际条数。
+  3. `39a3bfc` 的 CI `48313558095`：`browsers-full` 在 WebKit 上红一条——三位数回放编号的字号断言在改视口之后紧跟着量，读到没排完的 6.1px。改成等布局落定再量（`a43bd65`，只改用例）。所以标签打在 `a43bd65` 上，不在写着版本号的 `39a3bfc` 上；两个提交的产物只差 `build-commit` 这一个标记（十二个资源文件名逐个相同）。
+- **没验的**：真机 Safari / iOS（发布清单 E 的那一项仍未勾）；「落子前确认」的键盘路径在 Firefox / WebKit 上没有自动化用例。
+
+## 0.8.0 · 2026-12-09 UI/UX 第二轮视觉改版（历史）
 
 | 项 | 值 |
 | --- | --- |
@@ -605,7 +631,7 @@ REMOTE_BASE=https://gomoku-lab.pages.dev yarn e2e:remote
 
 - 部署前跑全档：`yarn lint && yarn typecheck && yarn test && yarn build && yarn e2e && yarn e2e:prod && yarn gates && yarn bench:check`；
   界面结构有改动的，还要等 CI 的 `probe`（`yarn ui:probe --out ci` + 覆盖棘轮）与 `browsers` / `browsers-full` 全绿。
-- `e2e:remote` 的当前期望是 **259/259**（0.8.0 起；预览与生产各跑一次）。本机网络不稳时默认并发会让一批 `page.goto` 撞上 `ERR_TIMED_OUT`（0.7.6 预览实测），用 `--workers=2` 跑。
+- `e2e:remote` 的当前期望是 **282/282**（0.9.0 起；预览与生产各跑一次）。本机网络不稳时默认并发会让一批 `page.goto` 撞上 `ERR_TIMED_OUT`（0.7.6 预览实测），用 `--workers=2` 跑。
 - 部署前在发布提交的独立工作区里构建（`git worktree add --detach <dir> <提交>`），保证 `build-commit` 与发布提交一致，不被之后的本地文档提交带偏。
 - **标签在写上线记录之前推**（0.7.5 起）：生产验收通过后，趁发布提交还是当前检出的提交，`git tag vX.Y.Z && git push origin vX.Y.Z`，然后才写上线记录提交。顺序反过来的话，标签指向的发布提交已不是 HEAD，`.githooks/pre-push` 会拒绝（它只能测当前检出的提交），只剩 `--no-verify` 一条路——0.7.4 就是这样推的标签。
 
