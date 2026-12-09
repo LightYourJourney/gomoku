@@ -448,49 +448,57 @@ test('三位数的回放编号：文字完全落在棋子的圆里', async ({ pa
     await page.setViewportSize({ width, height })
     await expect(page.getByTestId(/^board-mark-/)).toHaveCount(120)
 
-    const overflow = await page.evaluate(() => {
-      const STONE_RADIUS = 0.44
-      let wide = 0
-      let worst = Number.NEGATIVE_INFINITY
-      let worstInk = Number.NEGATIVE_INFINITY
-      let smallestPx = Number.POSITIVE_INFINITY
-      for (const group of document.querySelectorAll('[data-testid^="board-mark-"]')) {
-        const text = group.querySelector('text') as SVGTextElement | null
-        if (text === null || (text.textContent ?? '').length !== 3) continue
-        wide += 1
-        /*
-         * 用**字符位置**量这串字的左右两端（第一个字的起点、最后一个字的终点），不用 `getBBox()`：
-         * 同一串钉在 0.93 格宽的字，三家的字符位置都报 0.93，而 Firefox 的 `getBBox()` 报 1.11
-         *（`getBoundingClientRect()` 同样偏大），拿它量会把画对了的东西判成出圆。
-         * 位置是文字自己坐标系里的（横向缩放之前）；三位数画在原点上再缩，所以乘上缩放量。
-         */
-        const last = text.getNumberOfChars() - 1
-        const box = { x: text.getStartPositionOfChar(0).x, width: 0 }
-        box.width = text.getEndPositionOfChar(last).x - box.x
-        const squeeze = Number(text.getAttribute('data-squeeze') ?? 1)
-        const center = Number(text.getAttribute('x'))
-        const fontSize = Number(text.getAttribute('font-size'))
-        // 屏幕上的字号：用户单位 × 这张 SVG 当前一格的像素数（纵向没有缩放）
-        smallestPx = Math.min(smallestPx, fontSize * text.getScreenCTM()!.d)
-        // 数字上下沿所在高度的半弦长：字在这条线以内，四个角就都在圆里
-        const reach = Math.sqrt(STONE_RADIUS ** 2 - (0.36 * fontSize) ** 2)
-        // 文字左右各伸出圆多少（用户单位）。负数 = 还在里面
-        worst = Math.max(
-          worst,
-          (center - box.x) * squeeze - reach,
-          (box.x + box.width - center) * squeeze - reach,
-        )
-        // 另一把尺子：字形实际占的框。字符位置是「钉住的宽度」，只要引擎认 `textLength` 它就恒等于估宽；
-        // `getBBox()` 量的是画出来的字。两把都留，前者三家通用，后者只在量得准的引擎上判（见下）。
-        const ink = text.getBBox()
-        worstInk = Math.max(worstInk, (center - ink.x) * squeeze - reach, (ink.x + ink.width - center) * squeeze - reach)
-      }
-      return { wide, worst, worstInk, smallestPx }
-    })
+    const measure = () =>
+      page.evaluate(() => {
+        const STONE_RADIUS = 0.44
+        let wide = 0
+        let worst = Number.NEGATIVE_INFINITY
+        let worstInk = Number.NEGATIVE_INFINITY
+        let smallestPx = Number.POSITIVE_INFINITY
+        for (const group of document.querySelectorAll('[data-testid^="board-mark-"]')) {
+          const text = group.querySelector('text') as SVGTextElement | null
+          if (text === null || (text.textContent ?? '').length !== 3) continue
+          wide += 1
+          /*
+           * 用**字符位置**量这串字的左右两端（第一个字的起点、最后一个字的终点），不用 `getBBox()`：
+           * 同一串钉在 0.93 格宽的字，三家的字符位置都报 0.93，而 Firefox 的 `getBBox()` 报 1.11
+           *（`getBoundingClientRect()` 同样偏大），拿它量会把画对了的东西判成出圆。
+           * 位置是文字自己坐标系里的（横向缩放之前）；三位数画在原点上再缩，所以乘上缩放量。
+           */
+          const last = text.getNumberOfChars() - 1
+          const box = { x: text.getStartPositionOfChar(0).x, width: 0 }
+          box.width = text.getEndPositionOfChar(last).x - box.x
+          const squeeze = Number(text.getAttribute('data-squeeze') ?? 1)
+          const center = Number(text.getAttribute('x'))
+          const fontSize = Number(text.getAttribute('font-size'))
+          // 屏幕上的字号：用户单位 × 这张 SVG 当前一格的像素数（纵向没有缩放）
+          smallestPx = Math.min(smallestPx, fontSize * text.getScreenCTM()!.d)
+          // 数字上下沿所在高度的半弦长：字在这条线以内，四个角就都在圆里
+          const reach = Math.sqrt(STONE_RADIUS ** 2 - (0.36 * fontSize) ** 2)
+          // 文字左右各伸出圆多少（用户单位）。负数 = 还在里面
+          worst = Math.max(
+            worst,
+            (center - box.x) * squeeze - reach,
+            (box.x + box.width - center) * squeeze - reach,
+          )
+          // 另一把尺子：字形实际占的框。字符位置是「钉住的宽度」，只要引擎认 `textLength` 它就恒等于估宽；
+          // `getBBox()` 量的是画出来的字。两把都留，前者三家通用，后者只在量得准的引擎上判（见下）。
+          const ink = text.getBBox()
+          worstInk = Math.max(worstInk, (center - ink.x) * squeeze - reach, (ink.x + ink.width - center) * squeeze - reach)
+        }
+        return { wide, worst, worstInk, smallestPx }
+      })
 
+    /*
+     * 压窄是为了放进棋子，不能压到看不清：最小的手机宽度上也不低于 10px。
+     * 用轮询：改视口之后棋盘要过几帧才按新尺寸排好，CI 的 WebKit 上紧跟着量到过还没排完的 6.1px
+     *（0.9.0 发布提交的那次 `browsers-full`）。一直到不了 10px 才是真的太小。
+     */
+    await expect
+      .poll(async () => (await measure()).smallestPx, { message: `${width} 下三位数编号在屏幕上的字号（px）` })
+      .toBeGreaterThanOrEqual(10)
+    const overflow = await measure()
     expect(overflow.wide, '没量到三位数的编号').toBe(21)
-    // 压窄是为了放进棋子，不能压到看不清：最小的手机宽度上也不低于 10px
-    expect(overflow.smallestPx, `${width} 下三位数编号只有 ${overflow.smallestPx.toFixed(1)}px`).toBeGreaterThanOrEqual(10)
     expect(
       overflow.worst,
       `${width} 下三位数编号的文字伸出棋子 ${overflow.worst.toFixed(3)} 格`,
