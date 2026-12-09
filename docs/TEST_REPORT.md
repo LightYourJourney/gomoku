@@ -3405,7 +3405,7 @@ N = 库里预先灌入的棋谱数；入库 = 空盘认输到出现「已存入�
 
 ## 〇之四十、UI/UX 第二轮视觉改版：验证与评审处置（2026-12-09）
 
-分支 `ui-refresh-2`，基于 `9b41df0`。方案、自审、逐条处置的完整表格在
+分支 `ui-refresh-2`，基于 `9b41df0`；同日合并并随 `0.8.0` 发布（发布读数见本节末尾）。方案、自审、逐条处置的完整表格在
 [V2_VISUAL_REFRESH.md](ui-redesign/V2_VISUAL_REFRESH.md)，这里只留结果与出过的问题。
 
 ### 实跑结果（最终提交）
@@ -3447,4 +3447,17 @@ N = 库里预先灌入的棋谱数；入库 = 空盘认输到出现「已存入�
 - 本机原先没有装 Firefox / WebKit，这一轮按 `AGENTS.md` 的首次步骤装了（Playwright 的缓存目录，不进仓库）。
 - 胜利连线、标记点出这几个动效**没有专门的用例**断言「播了」；守住的是降级那一头
   （探针在减少动态下问全场还有没有在播的动画，答案是 0）。
+
+### 0.8.0 发布读数（2026-12-09，发布提交 `c032d7e`）
+
+| 项 | 结果 |
+| --- | --- |
+| 推送前本机全档（`lint` / `typecheck` / `test` / `build` / `e2e` / `e2e:prod` / `gates` / `bench:check`） | 八条一次全绿：单测 2036、`e2e` 259、`e2e:prod` 9、基准断言行 19/19 + 不变量 29 项 |
+| CI `48236095224` | 六个 job（`fast` / `e2e` / `browsers` / `browsers-full` / `probe` / `bench`）一次全绿，没有重跑 |
+| 预览 `e2e:remote`（`--workers=2`） | 259 / 259，一次跑完 |
+| 生产 `e2e:remote`（`--workers=2`） | 259 / 259，一次跑完 |
+| 生产 meta | `app-version=0.8.0`、`engine-version=search-2`、`build-commit=c032d7e…` |
+| 生产路由与响应头 | `/`、`/learn/rules`、`/review` 200；`/foo`、`/assets/nope.js` 404；CSP、HSTS、`nosniff`、`no-referrer`、`X-Frame-Options: DENY` 在；入口 `must-revalidate`、`/assets/*` `immutable` |
+
+上面「如实记录」里那条没复现的红灯，在 CI 与两次线上全量里也都没有出现。
 

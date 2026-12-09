@@ -4,7 +4,29 @@
 > 以及线上验收的原始读数。与方案/清单分开，避免「计划」和「事实」混写。
 > 最新一次在最上面。
 
-## 0.7.10 · 2026-12-08 两轴复核的处置（当前生产）
+## 0.8.0 · 2026-12-09 UI/UX 第二轮视觉改版（当前生产）
+
+| 项 | 值 |
+| --- | --- |
+| 应用版本 | `0.8.0` |
+| 引擎版本 | `search-2`（未变；Worker 产物与 0.7.10 是同一个文件） |
+| 提交 / 标签 | `c032d7e`（改版在 `c33eb77…5d1dd04`）/ `v0.8.0`（在写本记录之前推送） |
+| 生产部署 | `b607f180`（https://b607f180.gomoku-lab.pages.dev） |
+| 生产地址 | **https://gomoku-lab.pages.dev** |
+| 预览部署 | `202d152e`（https://202d152e.gomoku-lab-preview.pages.dev） |
+| 部署时间 | 2026-12-09（UTC+8） |
+| 部署方式 | 同 0.7.0：在 `c032d7e` 的独立工作区里构建，`npx wrangler pages deploy dist …`（wrangler 4.172.0） |
+| 回滚目标 | `65c20a90…`（`a291973` / 0.7.10）→ `eecf66ab…`（`234734e` / 0.7.9）→ … |
+| 产物 | `index-D6WnaLk3.js`（gzip **103,885 B**）、`index-DcD0oA7k.css`（gzip 8,614 B）、`worker-BQcX0XVj.js`；无 `.map` |
+| 验收 | 发布提交 CI `48236095224` 六个 job 一次全绿；推送前本机全档八条（单测 2036、`e2e` 259、`e2e:prod` 9/9、八道闸门、`bench:check` 19/19 + 29 项）；改版提交上另跑过 `e2e:browsers` 24/24、`e2e:browsers:full` 423/423、`ui:probe` 308 条七条判据与覆盖棘轮；预览与生产 `e2e:remote`（`--workers=2`）均一次跑完 **259 / 259**；生产 meta `app-version=0.8.0`、`engine-version=search-2`、`build-commit=c032d7e…`；`/`、`/learn/rules`、`/review` 200，`/foo`、`/assets/nope.js` 404；CSP、HSTS、`nosniff`、`no-referrer`、`X-Frame-Options` 在；入口 `must-revalidate`、`/assets/*` `immutable` |
+
+- **授权**：2026-12-09 所有者指示「合并推送部署发版」。
+- **内容**：见 `RELEASE_NOTES_0.8.0.md` 与 `docs/ui-redesign/V2_VISUAL_REFRESH.md`。只改外观与动效；规则、引擎、功能不变。
+- **数据格式**：无变化。
+- **回滚**：回 `65c20a90…`（0.7.10）没有任何代价。
+- **没验的**：真机 Safari / iOS（发布清单 E 的那一项仍未勾）。
+
+## 0.7.10 · 2026-12-08 两轴复核的处置（历史）
 
 | 项 | 值 |
 | --- | --- |
@@ -583,7 +605,7 @@ REMOTE_BASE=https://gomoku-lab.pages.dev yarn e2e:remote
 
 - 部署前跑全档：`yarn lint && yarn typecheck && yarn test && yarn build && yarn e2e && yarn e2e:prod && yarn gates && yarn bench:check`；
   界面结构有改动的，还要等 CI 的 `probe`（`yarn ui:probe --out ci` + 覆盖棘轮）与 `browsers` / `browsers-full` 全绿。
-- `e2e:remote` 的当前期望是 **247/247**（0.7.9 起；预览与生产各跑一次）。本机网络不稳时默认并发会让一批 `page.goto` 撞上 `ERR_TIMED_OUT`（0.7.6 预览实测），用 `--workers=2` 跑。
+- `e2e:remote` 的当前期望是 **259/259**（0.8.0 起；预览与生产各跑一次）。本机网络不稳时默认并发会让一批 `page.goto` 撞上 `ERR_TIMED_OUT`（0.7.6 预览实测），用 `--workers=2` 跑。
 - 部署前在发布提交的独立工作区里构建（`git worktree add --detach <dir> <提交>`），保证 `build-commit` 与发布提交一致，不被之后的本地文档提交带偏。
 - **标签在写上线记录之前推**（0.7.5 起）：生产验收通过后，趁发布提交还是当前检出的提交，`git tag vX.Y.Z && git push origin vX.Y.Z`，然后才写上线记录提交。顺序反过来的话，标签指向的发布提交已不是 HEAD，`.githooks/pre-push` 会拒绝（它只能测当前检出的提交），只剩 `--no-verify` 一条路——0.7.4 就是这样推的标签。
 
