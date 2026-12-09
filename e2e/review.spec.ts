@@ -441,6 +441,7 @@ test('三位数的回放编号：文字完全落在棋子的圆里', async ({ pa
   await expect(page.getByTestId('move-counter')).toHaveText('120 / 120')
 
   for (const [width, height] of [
+    [360, 800],
     [390, 844],
     [1440, 900],
   ] as const) {
@@ -452,6 +453,7 @@ test('三位数的回放编号：文字完全落在棋子的圆里', async ({ pa
       let wide = 0
       let worst = Number.NEGATIVE_INFINITY
       let worstInk = Number.NEGATIVE_INFINITY
+      let smallestPx = Number.POSITIVE_INFINITY
       for (const group of document.querySelectorAll('[data-testid^="board-mark-"]')) {
         const text = group.querySelector('text') as SVGTextElement | null
         if (text === null || (text.textContent ?? '').length !== 3) continue
@@ -468,6 +470,8 @@ test('三位数的回放编号：文字完全落在棋子的圆里', async ({ pa
         const squeeze = Number(text.getAttribute('data-squeeze') ?? 1)
         const center = Number(text.getAttribute('x'))
         const fontSize = Number(text.getAttribute('font-size'))
+        // 屏幕上的字号：用户单位 × 这张 SVG 当前一格的像素数（纵向没有缩放）
+        smallestPx = Math.min(smallestPx, fontSize * text.getScreenCTM()!.d)
         // 数字上下沿所在高度的半弦长：字在这条线以内，四个角就都在圆里
         const reach = Math.sqrt(STONE_RADIUS ** 2 - (0.36 * fontSize) ** 2)
         // 文字左右各伸出圆多少（用户单位）。负数 = 还在里面
@@ -481,10 +485,12 @@ test('三位数的回放编号：文字完全落在棋子的圆里', async ({ pa
         const ink = text.getBBox()
         worstInk = Math.max(worstInk, (center - ink.x) * squeeze - reach, (ink.x + ink.width - center) * squeeze - reach)
       }
-      return { wide, worst, worstInk }
+      return { wide, worst, worstInk, smallestPx }
     })
 
     expect(overflow.wide, '没量到三位数的编号').toBe(21)
+    // 压窄是为了放进棋子，不能压到看不清：最小的手机宽度上也不低于 10px
+    expect(overflow.smallestPx, `${width} 下三位数编号只有 ${overflow.smallestPx.toFixed(1)}px`).toBeGreaterThanOrEqual(10)
     expect(
       overflow.worst,
       `${width} 下三位数编号的文字伸出棋子 ${overflow.worst.toFixed(3)} 格`,

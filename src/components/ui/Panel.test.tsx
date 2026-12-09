@@ -125,6 +125,21 @@ describe('Panel 的折叠', () => {
     expect(screen.getByText('内容')).toBeInTheDocument()
   })
 
+  it('展开动效只在用户点开时播：一上来就开着的内容不带动效类，收起再点开才带', () => {
+    const { container } = render(
+      <Panel title="对局设置" collapsible defaultOpen>
+        <p>内容</p>
+      </Panel>,
+    )
+    expect(bodyOf(container)).not.toHaveClass('motion-panel-expand')
+
+    const toggle = screen.getByRole('button', { name: /对局设置/ })
+    fireEvent.click(toggle)
+    fireEvent.click(toggle)
+
+    expect(bodyOf(container)).toHaveClass('motion-panel-expand')
+  })
+
   /**
    * `aria-controls` 必须解析到文档里的元素。内容区在折叠时会被卸载，
    * 那个 IDREF 就会悬空（无效 ARIA，axe 的 `aria-valid-attr-value` 会报）——

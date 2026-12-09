@@ -397,6 +397,16 @@ test.describe('手机上跳到对局设置', () => {
     })
   }
 
+  test('1024 两栏：设置排在右栏最底下，这颗键照样在，点了设置进视口并接住焦点', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 })
+    await page.goto('/')
+    const jump = page.getByRole('group', { name: '对局操作' }).getByRole('button', { name: '跳到对局设置' })
+    await expect(jump).toBeVisible()
+    await jump.click()
+    await expect(page.locator('#battle-settings')).toBeFocused()
+    await expect(page.getByRole('radiogroup', { name: '对战模式' })).toBeInViewport()
+  })
+
   test('宽桌面的设置就在左栏，不出这颗键', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')

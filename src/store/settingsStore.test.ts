@@ -461,6 +461,43 @@ describe('只存本机的偏好 —— 棋盘材质、落子前确认', () => {
     })
   })
 
+  it('恢复备份写不进去而回滚时，本机的两项也原样留着', () => {
+    useSettingsStore.getState().setTheme('light')
+    useSettingsStore.getState().setBoardMaterial('slate')
+    useSettingsStore.getState().setConfirmMove(true)
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota')
+    })
+    try {
+      expect(() =>
+        useSettingsStore.getState().restorePreferences({ theme: 'dark', showCoords: false, soundEnabled: false }),
+      ).toThrow('显示偏好写入失败')
+    } finally {
+      setItem.mockRestore()
+    }
+    expect(useSettingsStore.getState()).toMatchObject({ theme: 'light', boardMaterial: 'slate', confirmMove: true })
+    expect(stored()).toMatchObject({ theme: 'light', boardMaterial: 'slate', confirmMove: true })
+  })
+
+  it('收到 storage 事件：另一页改了材质与落子前确认，本页跟上，且不回写', async () => {
+    useSettingsStore.getState().setTheme('light')
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        state: { theme: 'light', showCoords: true, soundEnabled: true, boardMaterial: 'walnut', confirmMove: true },
+      }),
+    )
+    const setItem = vi.spyOn(Storage.prototype, 'setItem')
+    try {
+      window.dispatchEvent(new StorageEvent('storage', { key: KEY, storageArea: localStorage }))
+      await vi.waitFor(() => expect(useSettingsStore.getState().boardMaterial).toBe('walnut'))
+      expect(useSettingsStore.getState().confirmMove).toBe(true)
+      expect(setItem).not.toHaveBeenCalled()
+    } finally {
+      setItem.mockRestore()
+    }
+  })
+
   it('另一页改了材质之后，本页改主题不把它盖回去；反过来也一样', () => {
     useSettingsStore.getState().setTheme('system')
     localStorage.setItem(
