@@ -81,7 +81,7 @@ export function MiniBoard({ board, winLine = null, className }: MiniBoardProps) 
       aria-hidden="true"
       data-testid="mini-board"
       viewBox={`-0.75 -0.75 ${frame.span + 1.5} ${frame.span + 1.5}`}
-      className={cx('block shrink-0 rounded-md border border-board-edge/50 bg-board-a', className)}
+      className={cx('board-ink block shrink-0 rounded-md border border-board-edge/50 bg-board-a', className)}
     >
       <g stroke="var(--c-grid)" strokeWidth={0.06} opacity={0.7}>
         {lines.map((i) => (

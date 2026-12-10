@@ -553,7 +553,8 @@ export function Board({
       data-testid="board"
       viewBox={VIEW_BOX}
       style={SVG_STYLE}
-      className="h-full w-full select-none"
+      // `board-ink`：盘上标记的颜色跟盘面走，不跟页面主题走（见 `index.css`）
+      className="board-ink h-full w-full select-none"
       role={interactive ? 'grid' : 'img'}
       aria-label={
         interactive

@@ -8,7 +8,10 @@
  *      同一进程里量第二次是量不到的。按下与抬起之间留 100ms，这是人手的节奏；
  *      脚本默认的「同时按下抬起」会把问题量没。
  *   2. **首访时的标题字体**：字体到达时刻比首次绘制晚多少（晚到期间标题是系统字），
- *      以及字体资源请求了几次（预载写错了会下两遍）。在模拟的快 / 慢 4G 下各量一次。
+ *      以及字体资源请求了几次。在模拟的快 / 慢 4G 下各量一次。
+ *      这一项**量了但没有修**：预载能让字体先到，代价是 44 kB 的字体与主包抢带宽，
+ *      首次绘制晚 40 ms（快 4G）/ 200 ms（慢 4G）；`fetchpriority="low"` 在本地的 HTTP/1.1
+ *      预览服务上量不出任何区别。留着这一项，是为了将来在真实的 HTTP/2 上重量。
  *
  * 数字受机器负载影响，只用来看量级和方向；没有阈值，不进闸门。
  * 要对比两个提交，请各自构建后交替多跑几轮（见 AGENTS.md 的 A/B 约定）。
@@ -119,7 +122,15 @@ async function titleFont(browser, network, path) {
     await page.waitForSelector('[data-title-font]')
     return await page.evaluate(async () => {
       await document.fonts.ready
-      const fcp = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0
+      // 首次绘制的条目是异步登记的：页面已经画出来了，条目可能还没到。读早了会得到一个假的 0
+      const fcp = await new Promise((done) => {
+        new PerformanceObserver((list, observer) => {
+          const entry = list.getEntriesByName('first-contentful-paint')[0]
+          if (entry === undefined) return
+          observer.disconnect()
+          done(entry.startTime)
+        }).observe({ type: 'paint', buffered: true })
+      })
       const fonts = performance.getEntriesByType('resource').filter((entry) => /\.woff2(\?|$)/.test(entry.name))
       const arrived = Math.max(0, ...fonts.map((entry) => entry.responseEnd))
       return {

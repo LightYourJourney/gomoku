@@ -166,13 +166,49 @@ test.describe('换主题', () => {
     await page.getByRole('radiogroup', { name: '棋盘材质' }).getByRole('radio', { name: '胡桃' }).click()
     await expect.poll(boardFace).toBe('#7a5a3a')
   })
+
+  test('盘上的标记跟盘面走：深色页面上，亮盘面用深色的强调色，暗盘面（胡桃）用亮的', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.goto('/')
+    const read = (target: Locator) =>
+      target.evaluate((el) => getComputedStyle(el).getPropertyValue('--c-accent').trim())
+    const board = page.getByTestId('board')
+
+    // 页面自己（按钮、导航）仍是深色主题的亮强调色
+    expect(await read(page.locator('body'))).toBe('#58b9a1')
+    // 灯下榧木是亮底：盘上换成浅色主题那一套
+    expect(await read(board)).toBe('#1f6a5b')
+
+    await page.getByRole('button', { name: '显示与声音' }).click()
+    const material = page.getByRole('radiogroup', { name: '棋盘材质' })
+    await material.getByRole('radio', { name: '胡桃' }).click()
+    await expect.poll(() => read(board)).toBe('#58b9a1')
+    await material.getByRole('radio', { name: '青石' }).click()
+    await expect.poll(() => read(board)).toBe('#1f6a5b')
+  })
+
+  test('浅色页面上点选胡桃：盘上的标记换成亮的那一套', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.goto('/')
+    const board = page.getByTestId('board')
+    const read = () => board.evaluate((el) => getComputedStyle(el).getPropertyValue('--c-accent').trim())
+    expect(await read()).toBe('#1f6a5b')
+
+    await page.getByRole('button', { name: '显示与声音' }).click()
+    await page.getByRole('radiogroup', { name: '棋盘材质' }).getByRole('radio', { name: '胡桃' }).click()
+
+    await expect.poll(read).toBe('#58b9a1')
+  })
 })
 
 test.describe('弹窗的退场', () => {
   test('关掉确认框：弹窗立刻不在了；影子出现过，播完自己消失', async ({ page }) => {
     await startLocalGame(page)
     await at(page, 7, 7).click()
-    await page.getByRole('button', { name: '重新开始' }).click()
+    // 用回车打开，不用鼠标点：Safari 点按钮不给它焦点，那样「关掉后焦点还给谁」在各引擎里就不是同一件事了
+    const restart = page.getByRole('button', { name: '重新开始' })
+    await restart.focus()
+    await page.keyboard.press('Enter')
     await expect(page.getByRole('dialog')).toBeVisible()
 
     // 影子只活 120ms，事后去查多半已经没了——先架好观察，再关
@@ -197,7 +233,7 @@ test.describe('弹窗的退场', () => {
     expect(await page.evaluate(() => (window as unknown as { __ghost: { interactive: boolean } }).__ghost.interactive)).toBe(false)
     await expect(page.locator('.motion-leave')).toHaveCount(0)
     // 焦点照旧还给打开它的按钮，不被影子拖住
-    await expect(page.getByRole('button', { name: '重新开始' })).toBeFocused()
+    await expect(restart).toBeFocused()
   })
 
   test('减少动态：影子不显形', async ({ page }) => {

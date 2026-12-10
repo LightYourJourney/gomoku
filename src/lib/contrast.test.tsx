@@ -458,6 +458,24 @@ describe('棋盘材质', () => {
     expect([...block.keys()].sort()).toEqual([...BOARD_VARS].sort())
   })
 
+  /*
+   * 盘上的标记跟盘面走：盘面与页面主题不同边时，`.board-ink` 把强调色与对错色换成另一边的那一套。
+   * 换过去的必须正好是另一套主题的值——抄错一个色号，标记就成了第三种颜色。
+   */
+  it.each([
+    ['亮盘面压在深色页面上', ".dark:not([data-board]) .board-ink, .dark[data-board='kaya'] .board-ink, .dark[data-board='slate'] .board-ink", ':root'],
+    ['暗盘面压在浅色页面上', ":root:not(.dark)[data-board='walnut'] .board-ink", '.dark'],
+  ])('%s：盘上标记用的是另一套主题的颜色', (_name, selector, theme) => {
+    const source = cssSource.replace(/\s+/g, ' ')
+    const start = source.indexOf(`${selector} {`)
+    expect(start, `没找到规则：${selector}`).toBeGreaterThan(-1)
+    const body = source.slice(start, source.indexOf('}', start))
+    const tokens = readTokens(theme)
+    for (const name of ['--c-accent', '--c-accent-fg', '--c-danger', '--c-good']) {
+      expect(body, name).toContain(`${name}: ${tokens.get(name)};`)
+    }
+  })
+
   it('榧木与浅色主题写在同一条规则里：同一组值只有一份', () => {
     const source = cssSource.replace(/\s+/g, ' ')
     expect(source).toContain(":root, :root[data-board='kaya'] {")

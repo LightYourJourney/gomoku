@@ -187,6 +187,31 @@
  * 只声明 600 一个字重——用它的地方都是 `font-semibold`，不让浏览器去合成别的粗细。
  * 怎么重裁、为什么改了名，见 `assets/fonts/subset.py`。
  */
+/*
+ * 盘上的标记（提示编号、对错、胜利连线与环、待确认的环）跟**盘面**走，不跟页面主题走。
+ *
+ * 强调色与对错色各有两套：浅色主题那套是「深色压在亮底上」，深色主题那套是「亮色压在暗底上」。
+ * 盘面的亮暗却不总与页面一致——深色页面上「跟随主题」的灯下榧木是亮底，点选的榧木、青石也是；
+ * 浅色页面上点选的胡桃是暗底。亮色的徽标压在亮木头上只有 1.1–1.5:1，所以按盘面换一套。
+ * 只在盘面与页面「不同边」的组合里才需要覆盖；同边时直接继承主题的值。
+ * 数值与上面 :root / .dark 的同名令牌逐字相同（`lib/contrast.test.tsx` 守着）。
+ */
+.dark:not([data-board]) .board-ink,
+.dark[data-board='kaya'] .board-ink,
+.dark[data-board='slate'] .board-ink {
+  --c-accent: #1f6a5b;
+  --c-accent-fg: #ffffff;
+  --c-danger: #ad3a26;
+  --c-good: #25743a;
+}
+
+:root:not(.dark)[data-board='walnut'] .board-ink {
+  --c-accent: #58b9a1;
+  --c-accent-fg: #06211b;
+  --c-danger: #e5775f;
+  --c-good: #63c27a;
+}
+
 @font-face {
   font-family: 'Gomoku Lab Title';
   src: url('./assets/fonts/title-serif.woff2') format('woff2');

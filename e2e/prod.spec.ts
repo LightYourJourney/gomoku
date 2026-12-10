@@ -91,28 +91,6 @@ test('构建版本标识可核对：应用版本、引擎版本与提交号', as
   expect(info.commit).toMatch(process.env.CI ? new RegExp(`^${head}$`) : new RegExp(`^${head}(-dirty)?$`))
 })
 
-test('标题字体被预载：地址取得到真的字体，而且只下一遍', async ({ page, request }) => {
-  await page.goto('/')
-
-  const link = page.locator('link[rel="preload"][as="font"]')
-  await expect(link).toHaveCount(1)
-  // 同源也必须带 crossorigin：字体请求走匿名 CORS，不带就对不上预载，会再下一遍
-  await expect(link).toHaveAttribute('crossorigin', '')
-  await expect(link).toHaveAttribute('fetchpriority', 'low')
-  const href = await link.getAttribute('href')
-  expect(href).toMatch(/\/assets\/title-serif-[\w-]+\.woff2$/)
-
-  // 预览服务器对不存在的地址也回 200（回的是入口页），所以要看内容类型
-  const response = await request.get(href!)
-  expect(response.headers()['content-type']).toBe('font/woff2')
-
-  await page.evaluate(() => document.fonts.ready)
-  const fonts = await page.evaluate(() =>
-    performance.getEntriesByType('resource').filter((entry) => /\.woff2(\?|$)/.test(entry.name)).length,
-  )
-  expect(fonts, '字体资源的请求数').toBe(1)
-})
-
 test('分享预览：标题、描述与图片都在，图片取得到', async ({ page, request }) => {
   await page.goto('/')
 
