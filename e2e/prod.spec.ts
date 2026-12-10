@@ -181,6 +181,8 @@ test('页面分块没能载入：给出刷新提示，顶栏还在，换一页�
 
   await expect(page.getByRole('alert')).toContainText('页面没能载入')
   await expect(page.getByRole('button', { name: '刷新重试' })).toBeVisible()
+  // 第五轮起顶栏住在 App 里、兜底页不再自带一份：分块失败时也只有一条顶栏
+  await expect(page.locator('header')).toHaveCount(1)
   await page.getByRole('button', { name: '对战', exact: true }).click()
   await expect(page.getByTestId('board')).toBeVisible()
 })

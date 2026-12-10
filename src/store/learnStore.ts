@@ -15,7 +15,8 @@ export interface LearnStore {
   readonly loaded: boolean
   /**
    * 写入状态。失败之后、写成功之前的那次写是 `retrying`（不是 `saving`）：失败提示要一直留到写成功，
-   * 而提示条随页面重建，「之前失败过」不能只记在组件里（2026-12-01 第六次审查：换页时提示闪掉）。
+   * 而提示条曾随页面重建（第五轮起顶栏只建一份，但仍不该依赖组件的生命周期），「之前失败过」不能只记在组件里
+   * （2026-12-01 第六次审查：换页时提示闪掉）。
    */
   readonly persistState: 'idle' | 'saving' | 'retrying' | 'failed'
 

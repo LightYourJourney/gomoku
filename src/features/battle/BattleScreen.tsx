@@ -352,13 +352,15 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
           />
 
           {/*
-            手机横屏下棋盘容器是正方形，边长 = 视口高减 66px（顶栏 61 + 中列上沿 4，余 1px 余量）：
-            844×390 → 容器 324、棋盘 300；915×412 → 棋盘 322。容器的 `py-3` 照旧，所以棋盘 = 边长 − 24。
-            变体规则生成在无变体的工具类之后，这里的 `h-` 能盖过 `BoardStage` 自己那一档固定高。
+            手机横屏下棋盘容器是正方形，边长 = 视口高减 66px（顶栏 61 + 中列上沿 4 + 1px 余量）；
+            容器上下内边距在这一档收到 8px（平时 12px），棋盘 = 边长 − 16 − 2（边框）：
+            844×390 → 306、863×360 → 276、915×412 → 328。
+            变体规则生成在无变体的工具类之后，这里的 `h-` / `py-` 能盖过 `BoardStage` 自己那一档
+            （它注释里说「调用方传没用」指的是同一变体下的同名工具类，不是这里）。
           */}
           <BoardStage
             ref={stageRef}
-            className="wide-layout:flex-1 phone-landscape:col-start-1 phone-landscape:row-span-2 phone-landscape:row-start-1 phone-landscape:h-[calc(100dvh-4.125rem)] phone-landscape:w-[calc(100dvh-4.125rem)]"
+            className="wide-layout:flex-1 phone-landscape:col-start-1 phone-landscape:row-span-2 phone-landscape:row-start-1 phone-landscape:h-[calc(100dvh-4.125rem)] phone-landscape:w-[calc(100dvh-4.125rem)] phone-landscape:py-2"
           >
             <Board
               board={game.board}

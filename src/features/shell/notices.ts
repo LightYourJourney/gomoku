@@ -10,7 +10,8 @@ export const sessionRestoreFailedText = (reason: string): string => `上次对�
  * 失败之后的那次写（点「重试」或下一次进度变更）进行中是 `retrying`：提示要留着，
  * 写成功（`idle`）才收。按状态直接卸载的话，点「重试」的那一刻焦点掉到 body，
  * 再失败时 alert 重新插入、同一句再念一遍（2026-12-01 审查）。
- * 「之前失败过」由 store 记（`retrying`），不记在组件里：提示条随页面重建，新页挂载时
+ * 「之前失败过」由 store 记（`retrying`），不记在组件里：提示条当时随页面重建（第五轮起顶栏只建一份，这条仍然成立——
+ * 组件的生命周期不归它管），新页挂载时
  * 状态若已是写入中，组件自己的记忆是空的，提示条就闪掉了（2026-12-01 第六次审查）。
  */
 export function useProgressFailedNotice(): boolean {

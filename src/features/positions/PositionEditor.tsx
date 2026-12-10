@@ -393,7 +393,6 @@ export function PositionEditor({
             {TOOLS.map((tool) => (
               <Button
                 key={tool.value}
-               
                 aria-pressed={state.tool === tool.value}
                 aria-label={`工具：${tool.label}`}
                 onClick={() => editor.getState().setTool(tool.value)}
@@ -407,7 +406,6 @@ export function PositionEditor({
             <span className="text-xs text-faint">下一手</span>
             <div role="group" aria-label="下一手颜色" className="flex gap-2">
               <Button
-               
                 aria-pressed={state.position.nextPlayer === 1}
                 aria-label="下一手：黑棋"
                 onClick={() => editor.getState().setNextPlayer(1)}
@@ -415,7 +413,6 @@ export function PositionEditor({
                 黑棋
               </Button>
               <Button
-               
                 aria-pressed={state.position.nextPlayer === 2}
                 aria-label="下一手：白棋"
                 onClick={() => editor.getState().setNextPlayer(2)}
@@ -428,7 +425,6 @@ export function PositionEditor({
           <div className="flex flex-wrap gap-2">
             <Button
               ref={undoRef}
-             
               disabled={state.history.length === 0}
               onClick={(event) => {
                 handoff(event.currentTarget, () => redoRef.current)
@@ -439,7 +435,6 @@ export function PositionEditor({
             </Button>
             <Button
               ref={redoRef}
-             
               disabled={state.future.length === 0}
               onClick={(event) => {
                 handoff(event.currentTarget, () => undoRef.current)
@@ -584,7 +579,6 @@ export function PositionEditor({
               焦点留在按钮上；连点由 `save()` 开头的 `saving` 判断挡掉。
             */}
             <Button
-             
               variant="primary"
               aria-disabled={saveBlocked || undefined}
               className="aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
@@ -594,7 +588,6 @@ export function PositionEditor({
             </Button>
             {savedId !== null && (
               <Button
-               
                 aria-disabled={saveBlocked || undefined}
                 className="aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
                 onClick={() => void save(null)}
@@ -644,7 +637,6 @@ export function PositionEditor({
               </select>
             </label>
             <Button
-             
               disabled={pickedRecord === undefined}
               onClick={() => {
                 if (pickedRecord !== undefined) loadSaved(pickedRecord)
@@ -663,7 +655,6 @@ export function PositionEditor({
               <div className="flex flex-wrap gap-2">
                 <Button
                   ref={deleteButtonRef}
-                 
                   variant={confirmDelete ? 'danger' : 'secondary'}
                   aria-disabled={deleteBlocked || undefined}
                   className="aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
@@ -673,7 +664,6 @@ export function PositionEditor({
                 </Button>
                 {confirmDelete && (
                   <Button
-                   
                     onClick={() => {
                       setConfirmDelete(false)
                       deleteButtonRef.current?.focus()

@@ -736,7 +736,8 @@
 .slide-option:is([aria-checked='true'], [aria-current='page']) {
   transition:
     color 150ms,
-    background-color 0s var(--dur-slide);
+    background-color 0s var(--dur-slide),
+    box-shadow 0s var(--dur-slide);
 }
 
 /*

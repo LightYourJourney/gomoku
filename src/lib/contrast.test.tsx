@@ -414,12 +414,6 @@ describe.each(BOARD_SOURCES)('棋盘上的坐标字与网格线：%s', (_name, s
 })
 
 /*
- * 盘上标记的徽标（第五轮补）。第四轮只核了「换过去的色值等于另一套主题的值」，
- * 没有核徽标压在盘面上到底有多少对比度——补测时一量：浅色默认的榧木上对错两色 2.8–3.0:1，
- * 深色默认的灯下榧木上 1.7–2.3:1。现在每种盘面一套徽标色，这里按「页面主题 × 材质」逐个核：
- * 徽标（按 0.92 的不透明度混过木色）对木纹两端 ≥ 3:1，徽标里的字对混色后的徽标 ≥ 4.5:1。
- */
-/*
  * 深色下选中的导航项（第五轮补完第四轮的 D2）。底块（accent-soft）对顶栏（surface）只有 1.29:1，
  * 所以深色下给底块加一道 60% 强调色的内描边；描边按 0.6 混过底块之后，对顶栏要有 3:1。
  */
@@ -436,14 +430,23 @@ describe('深色下选中的导航项', () => {
     expect(contrast(edge, dark.get('--c-surface')!)).toBeGreaterThanOrEqual(MIN_NON_TEXT_RATIO)
   })
 
-  it('底块上真的写着这道描边（深色才有）', async () => {
+  it('描边写在底块与选中的按钮上（停稳之后盖在最上面的是按钮）', async () => {
     const { AppHeader } = await import('../features/shell/AppHeader')
     render(<AppHeader />)
-    const thumb = rtl.getByTestId('nav-thumb')
-    expect(thumb).toHaveClass('dark:ring-1', 'dark:ring-accent/60', 'dark:ring-inset')
+    const ring = ['dark:ring-1', 'dark:ring-accent/60', 'dark:ring-inset']
+    expect(rtl.getByTestId('nav-thumb')).toHaveClass(...ring)
+    const current = rtl.getAllByRole('button').find((button) => button.getAttribute('aria-current') === 'page')
+    expect(current).toBeDefined()
+    expect(current).toHaveClass(...ring)
   })
 })
 
+/*
+ * 盘上标记的徽标（第五轮补）。第四轮只核了「换过去的色值等于另一套主题的值」，
+ * 没有核徽标压在盘面上到底有多少对比度——补测时一量：浅色默认的榧木上对错两色 2.8–3.0:1，
+ * 深色默认的灯下榧木上 1.7–2.3:1。现在每种盘面一套徽标色，这里按「页面主题 × 材质」逐个核：
+ * 徽标（按 0.92 的不透明度混过木色）对木纹两端 ≥ 3:1，徽标里的字对混色后的徽标 ≥ 4.5:1。
+ */
 describe('盘上标记的徽标', () => {
   const blendHex = (fg: string, alpha: number, bg: string): string => {
     const rgb = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16))

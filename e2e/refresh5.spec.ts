@@ -141,6 +141,7 @@ test.describe('手机横屏的对战页', () => {
   for (const [width, height, minBoard] of [
     [863, 360, 260],
     [814, 380, 280],
+    [844, 390, 300],
     [915, 412, 300],
   ] as const) {
     test(`${width}×${height}：棋盘在左、状态与操作在右，都在首屏`, async ({ page }) => {
@@ -209,6 +210,10 @@ test.describe('第四轮补测', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
     await page.addStyleTag({ content: 'html { font-size: 32px }' })
+    // 先确认顶栏真的退成了两行（导航落在主题键下面），否则这条量的是一行的情形
+    const navBox = (await page.getByRole('navigation', { name: '主导航' }).boundingBox())!
+    const themeBox = (await page.getByRole('button', { name: /^主题/ }).boundingBox())!
+    expect(navBox.y).toBeGreaterThanOrEqual(themeBox.y + themeBox.height - 1)
     for (const name of ['对战', '残局']) {
       const nav = page.getByRole('navigation', { name: '主导航' })
       await nav.getByRole('button', { name, exact: true }).click()
@@ -224,3 +229,38 @@ test.describe('第四轮补测', () => {
     }
   })
 })
+
+test.describe('二级页面拉齐之后', () => {
+  // V5 方案第六节 B：按钮从 24px 变 36px，侧栏变长；主操作仍要在首屏
+  for (const [width, height] of [
+    [1440, 900],
+    [1280, 680],
+  ] as const) {
+    test(`${width}×${height}：编辑器的「分析当前局面」仍在首屏`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await page.goto('/review/editor')
+      await expect(page.getByRole('button', { name: '分析当前局面' })).toBeInViewport({ ratio: 1 })
+    })
+  }
+
+  test('深色下选中的导航项：停稳之后描边仍看得见（画在最上面的按钮上）', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const current = page.getByRole('navigation', { name: '主导航' }).locator('[aria-current="page"]')
+    await expect.poll(() => current.evaluate((node) => getComputedStyle(node).boxShadow)).toMatch(/inset/)
+  })
+
+  test('「认输」有一道看得见的细边', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const style = await page.getByRole('button', { name: '认输' }).evaluate((node) => {
+      const s = getComputedStyle(node)
+      return { width: s.borderTopWidth, color: s.borderTopColor, bg: s.backgroundColor }
+    })
+    expect(style.width).toBe('1px')
+    expect(style.color).not.toBe(style.bg)
+    expect(style.color).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/)
+  })
+})
+

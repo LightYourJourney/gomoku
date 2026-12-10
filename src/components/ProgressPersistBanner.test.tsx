@@ -7,7 +7,7 @@ describe('ProgressPersistBanner', () => {
     const retry = vi.fn()
     render(<ProgressPersistBanner failed onRetry={retry} />)
     expect(screen.getByTestId('progress-persist-error')).toHaveTextContent('学习进度未能保存')
-    // 播报不在这里：它随顶栏换页重建，自带 alert 会每换一页念一遍（由 `NoticeAnnouncer` 念）。
+    // 播报不在这里：提示条挂载、卸载都会触发 alert，原先随顶栏换页重建、每换一页念一遍；播报统一由 `NoticeAnnouncer` 念。
     expect(screen.queryByRole('alert')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '重试' }))
     expect(retry).toHaveBeenCalledOnce()

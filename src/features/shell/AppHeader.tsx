@@ -181,6 +181,8 @@ function AppNav() {
         当前页的底块，换页时滑过去。当前页由 `aria-current` 表达，底块与文字变色是给眼睛看的。样式见 `index.css` 的「选中块」。
         深色下加一道 60% 强调色的内描边（第五轮，补完第四轮的 D2）：深色的浅底对顶栏只有 1.29:1，
         选中靠的只剩文字颜色；描边对顶栏 3.9:1（`lib/contrast.test.tsx`「深色下选中的导航项」守着）。
+        **描边两处都要有**：底块上那道只在滑动途中看得见——停下来之后选中的按钮自己带不透明的底色，
+        整块盖在底块上面（见 `index.css`「选中块」）；所以选中的按钮自己也带一道，跟底色一样晚一个滑动时长才显。
       */}
       {NAV_ORDER.includes(view) && (
         <span
@@ -210,7 +212,7 @@ function AppNav() {
              * 两套主题的对比度都是守着的。
              */
             view === entry
-              ? 'bg-accent-soft text-accent'
+              ? 'bg-accent-soft text-accent dark:ring-1 dark:ring-accent/60 dark:ring-inset'
               : 'text-muted hover:bg-surface-2 hover:text-fg active:brightness-95',
           )}
         >

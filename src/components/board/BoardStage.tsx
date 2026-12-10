@@ -47,8 +47,9 @@ export function BoardStage({ children, className, ref }: BoardStageProps) {
 
           `wide-layout:py-2` 而不是 `py-3`：对战页中列的纵向开销直接压棋盘，
           而棋盘在 ≥1440 是被高度卡住的（见 `BattleScreen` 的注释）。
-          **这个值只能改在这里**——调用方用 `className` 传是没用的，
+          **这个值只能改在这里**——调用方用 `className` 传同一变体下的同名工具类是没用的，
           Tailwind 的同名工具类之间没有优先级，谁在生成的 CSS 里靠后谁赢。
+          （另一个变体下的可以：对战页的 `phone-landscape:py-2` 生成在无变体的 `py-3` 之后，见 `BattleScreen`。）
         */
         'flex h-[min(calc(100vw-0.5rem),56dvh)] items-center justify-center px-1 py-3 wide-layout:h-auto wide-layout:min-h-0 wide-layout:px-6 wide-layout:py-2',
         className,

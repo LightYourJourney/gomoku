@@ -101,9 +101,9 @@ analysis   learn        ← 分析结论与教学内容（两条互不依赖的�
 **`components/`** —— 展示。
 `ui/` 是与业务无关的原子组件；`board/` 是棋盘（`Board` + `BoardStage` 容器；`Board` 的 `editMode` 只改变编辑回调，ARIA/键盘/命中区与正式对局共用）；`panels/` 是业务面板；`AppErrorBoundary` 是顶层错误边界。面板全部通过 props 接收数据与回调，不直接读 store。
 
-**`features/`** —— 容器。`shell/` 是六个页面位置共用的外壳：`AppHeader`（品牌 + 导航 + 主题）与 `PageShell`（外壳、滚动策略、两种正文模式）；`battle/` 是对战页，并承载 `status.ts` 这类纯推导逻辑；`learn/` 是课程列表与课程运行器；`puzzles/` 是残局挑战；`review/` 是棋谱库、回放与引擎分析。
+**`features/`** —— 容器。`shell/` 是六个页面位置共用的外壳：`AppHeader`（品牌 + 导航 + 主题；第五轮起由 `App.tsx` 在页面切换之上渲染**唯一一份**，换页不重建）与 `PageShell`（页面外壳、滚动策略、两种正文模式；不再自带顶栏）；`battle/` 是对战页，并承载 `status.ts` 这类纯推导逻辑；`learn/` 是课程列表与课程运行器；`puzzles/` 是残局挑战；`review/` 是棋谱库、回放与引擎分析。
 
-**`PageShell` 为什么住在 `features/shell/` 而不是 `components/ui/`**：它要渲染 `AppHeader`，而 `AppHeader` 读 store。放进 `components/` 就成了 `components` 依赖 `features`，违反上面的依赖方向（`yarn check:layers` 会红）。同层之间互相引用没有这个问题。
+**`PageShell` 为什么住在 `features/shell/` 而不是 `components/ui/`**：它原先要渲染 `AppHeader`（读 store）；第五轮顶栏挪到 `App` 之后，它仍与 `AppHeader`、`PageBoundary` 同属页面外壳这一组，留在原处。放进 `components/` 就成了 `components` 依赖 `features`，违反上面的依赖方向（`yarn check:layers` 会红）。同层之间互相引用没有这个问题。
 
 **`PageShell` 的两个模式**（`reading` / `flush`）与**滚动策略**：
 
@@ -112,7 +112,7 @@ analysis   learn        ← 分析结论与教学内容（两条互不依赖的�
 | `reading` | 居中限宽列 `max-w-3xl` | `<main>`（顶栏在它**外面**） | 教学 / 残局 / 复盘的列表页 |
 | `flush` | 自己管栅格（`wide-layout` 起两栏：棋盘 + `clamp(300px,24vw,380px)` 侧栏） | 页面自己 | 课程讲解、练习、残局详情、复盘回放 |
 
-**顶栏不放进任何内层滚动容器**（与正文 `main` 平级），并且自己 `sticky top-0`（`AppHeader`），两件事缺一不可：命中 `wide-layout` 时根容器定高（`h-dvh overflow-hidden`），滚的是内层容器（阅读型的 `main`、棋盘型的侧栏），顶栏本来就停在上面；其余情况滚的是整个文档，顶栏靠吸顶停在视口顶部，不吸顶会跟着滚走。放进内层滚动容器的话，两种情况下它的行为就不一样了。
+**顶栏不放进任何内层滚动容器**（第五轮起它是根容器的直接子节点，与页面区域平级），并且自己 `sticky top-0`（`AppHeader`），两件事缺一不可：命中 `wide-layout` 时根容器定高（`h-dvh overflow-hidden`），滚的是内层容器（阅读型的 `main`、棋盘型的侧栏），顶栏本来就停在上面；其余情况滚的是整个文档，顶栏靠吸顶停在视口顶部，不吸顶会跟着滚走。放进内层滚动容器的话，两种情况下它的行为就不一样了。
 
 **对战页不用 `PageShell`**：它是棋盘优先布局（≥1440 多一档三栏、中列棋盘吃剩余高度），硬套一个「阅读列」的壳只会两边都不像。
 
