@@ -219,7 +219,8 @@ export function LearnScreen() {
                       <span
                         aria-hidden="true"
                         // 悬停时往前探 2px：这一行是能点进去的。触屏没有悬停；减少动态下不动
-                        className="ml-auto text-xs text-muted transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none"
+                        // （Tailwind 4 的位移走 `translate` 属性，`transform-none` 关不掉它，得把位移本身归零）
+                        className="ml-auto text-xs text-muted transition-transform group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0"
                       >
                         ›
                       </span>

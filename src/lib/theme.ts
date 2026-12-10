@@ -46,10 +46,24 @@ function paintTheme(theme: ResolvedTheme, root: HTMLElement): void {
  *
  * 减少动态由 CSS 负责（把过渡的动画关掉），这里不判 `matchMedia`。
  */
+/** 已经交给 View Transitions、回调还没跑的那一次要换成什么。每个根元素各记各的 */
+const queued = new WeakMap<HTMLElement, ResolvedTheme>()
+
 export function applyTheme(
   theme: ResolvedTheme,
   root: HTMLElement = document.documentElement,
 ): void {
+  /*
+   * 过渡的回调晚一两帧才跑。这期间再换主题，页面上还是旧的样子——
+   * 所以「现在是什么」要先看排着的那一次，没有才看页面；
+   * 排着的时候不再起一次过渡，只把目标改掉，回调画的永远是最后要的那个。
+   */
+  const pending = queued.get(root)
+  if (pending !== undefined) {
+    queued.set(root, theme)
+    return
+  }
+
   const doc = root.ownerDocument
   const first = root.style.colorScheme === ''
   const unchanged = root.classList.contains('dark') === (theme === 'dark')
@@ -59,5 +73,10 @@ export function applyTheme(
     return
   }
 
-  doc.startViewTransition(() => paintTheme(theme, root))
+  queued.set(root, theme)
+  doc.startViewTransition(() => {
+    const latest = queued.get(root) ?? theme
+    queued.delete(root)
+    paintTheme(latest, root)
+  })
 }

@@ -120,4 +120,30 @@ describe('applyTheme —— 换主题时的交叉淡化', () => {
       expect(root.classList.contains('dark')).toBe(true)
     })
   })
+
+  it('过渡还没开始画就又换了一次：最后画出来的是最后要的那个，不是先排上的那个', () => {
+    // View Transitions 的回调晚一两帧才跑。期间再换主题时，页面上还是旧的样子——
+    // 拿页面当前的样子去比，会把「换回去」误判成「没变」，然后被先排上的那次回调盖掉。
+    const queued: Array<() => void> = []
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      value: vi.fn((update: () => void) => {
+        queued.push(update)
+        return {}
+      }),
+    })
+    try {
+      const root = document.createElement('div')
+      applyTheme('dark', root)
+
+      applyTheme('light', root)
+      applyTheme('dark', root)
+      for (const update of queued) update()
+
+      expect(root.classList.contains('dark')).toBe(true)
+      expect(root.style.colorScheme).toBe('dark')
+    } finally {
+      Reflect.deleteProperty(document, 'startViewTransition')
+    }
+  })
 })

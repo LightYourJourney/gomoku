@@ -714,11 +714,23 @@
     animation: none;
   }
 
-  /* 换主题的交叉淡化：伪元素不吃上面那份类名名单 */
+  /*
+   * 换主题的交叉淡化：伪元素不吃上面那份类名名单。
+   * 只关动画不够——新旧两张快照默认用 `plus-lighter` 叠在一起，靠一淡出一淡入让亮度之和为 1；
+   * 动画一关，两张都是全不透明，叠出来是一帧过曝。所以旧的那张直接不画，新的按普通方式画。
+   */
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+
+  ::view-transition-old(*) {
+    display: none;
+  }
+
+  ::view-transition-new(*) {
+    mix-blend-mode: normal;
   }
 
   /* 选中块用的是 transition，不在上面那份 animation 名单里，得单独关 */

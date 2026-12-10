@@ -131,6 +131,11 @@ test.describe('选中块滑过去', () => {
     const level = page.getByRole('radiogroup', { name: 'AI 难度' })
 
     expect(await level.locator('.slide-thumb').evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0.2s')
+    // 选中项的底色晚一个滑动时长才显
+    const delays = await level
+      .getByRole('radio', { checked: true })
+      .evaluate((el) => getComputedStyle(el).transitionDelay)
+    expect(delays.split(',').map((value) => value.trim())).toContain('0.2s')
   })
 })
 
@@ -148,6 +153,47 @@ test.describe('换主题', () => {
     await expect(html).toHaveClass(/dark/)
 
     // 过渡期间页面不接点击；它结束之后必须恢复——落一颗子证明
+    await page.getByRole('radio', { name: '本地双人' }).click()
+    await at(page, 7, 7).click()
+    await expect(page.getByTestId(/^stone-/)).toHaveCount(1)
+  })
+
+  test('减少动态：主题照样换得过去，换完页面照常能点；过渡的两张快照不叠在一起', async ({ page, browserName }) => {
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+    await page.goto('/')
+    const html = page.locator('html')
+
+    // 过渡期间才有这两个伪元素。先把读数的钩子挂上：过渡一就绪就读一次它们的样式
+    await page.evaluate(() => {
+      const seen: string[] = []
+      ;(window as unknown as { __vt: string[] }).__vt = seen
+      const start = document.startViewTransition?.bind(document)
+      if (start === undefined) return
+      document.startViewTransition = ((update: () => void) => {
+        const transition = start(update)
+        void transition.ready
+          .then(() => {
+            const root = document.documentElement
+            const older = getComputedStyle(root, '::view-transition-old(root)')
+            const newer = getComputedStyle(root, '::view-transition-new(root)')
+            seen.push(`${older.display}|${newer.mixBlendMode}|${newer.animationName}`)
+          })
+          .catch(() => {})
+        return transition
+      }) as typeof document.startViewTransition
+    })
+
+    const toggle = page.getByRole('banner').getByRole('button', { name: /^主题/ })
+    await toggle.click()
+    await toggle.click()
+    await expect(html).toHaveClass(/dark/)
+
+    // 不支持 View Transitions 的引擎里没有东西可读，是空的；支持的引擎里必须是「旧的不画、新的正常叠、没有动画」
+    const seen = await page.evaluate(() => (window as unknown as { __vt: string[] }).__vt)
+    for (const entry of seen) expect(entry).toBe('none|normal|none')
+    // Chrome 一定支持：读不到东西说明上面的钩子没挂上，这条断言就在空转
+    if (browserName === 'chromium') expect(seen).toHaveLength(1)
+
     await page.getByRole('radio', { name: '本地双人' }).click()
     await at(page, 7, 7).click()
     await expect(page.getByTestId(/^stone-/)).toHaveCount(1)
@@ -294,7 +340,16 @@ test.describe('终局时棋盘不压暗', () => {
       await page.setViewportSize({ width: width - 40, height: height - 60 })
       await expect.poll(() => holeOffset(page), { message: '缩放窗口之后' }).toBeLessThanOrEqual(1)
 
+      const before = await page.getByTestId('board').boundingBox()
       await page.mouse.wheel(0, 160)
+      // 单栏布局（768 / 390）里页面比视口长，棋盘必须真的被滚走了一段——否则下面量的还是初始位置
+      if (width < 1024) {
+        await expect
+          .poll(async () => (before?.y ?? 0) - ((await page.getByTestId('board').boundingBox())?.y ?? 0), {
+            message: '页面没有滚动，这一步没在量「滚动之后」',
+          })
+          .toBeGreaterThan(40)
+      }
       await expect.poll(() => holeOffset(page), { message: '滚动之后' }).toBeLessThanOrEqual(1)
     })
   }
@@ -307,8 +362,18 @@ test.describe('终局时棋盘不压暗', () => {
     const board = await page.getByTestId('board').boundingBox()
     expect(board).not.toBeNull()
     if (board === null) return
-    // 棋盘左上角一带的空位
-    await page.mouse.click(board.x + board.width * 0.2, board.y + board.height * 0.2)
+    // 棋盘左上角一带的空位。先问浏览器「这个点归谁」：必须是遮罩，不是棋盘——
+    // 终局后的棋盘本来就不接落子，光看「没落下子」分辨不出洞有没有把点击漏过去
+    const point = { x: board.x + board.width * 0.2, y: board.y + board.height * 0.2 }
+    const owner = await page.evaluate(({ x, y }) => {
+      const hit = document.elementFromPoint(x, y)
+      return {
+        inBoard: hit?.closest('[data-testid="board"]') != null,
+        isOverlay: hit === document.querySelector('[role="dialog"]')?.parentElement,
+      }
+    }, point)
+    expect(owner).toEqual({ inBoard: false, isOverlay: true })
+    await page.mouse.click(point.x, point.y)
 
     await expect(page.getByRole('dialog')).toBeVisible()
     await expect(page.getByTestId(/^stone-/)).toHaveCount(stones)
@@ -417,5 +482,20 @@ test.describe('列表行', () => {
 
     await expect.poll(async () => (await rect(arrow)).x - restX).toBeCloseTo(2, 0)
     expect((await rect(row)).height).toBe(before.height)
+  })
+
+  test('减少动态：悬停时箭头不动', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/learn')
+    const row = page.getByRole('button', { name: /^基本规则/ })
+    const arrow = row.locator('span[aria-hidden="true"]').last()
+    const restX = (await rect(arrow)).x
+
+    await row.hover()
+    // 行的悬停底色先变了，说明悬停已经生效；这时箭头仍在原处
+    await expect.poll(() => row.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
+    await page.waitForTimeout(250)
+
+    expect((await rect(arrow)).x).toBe(restX)
   })
 })

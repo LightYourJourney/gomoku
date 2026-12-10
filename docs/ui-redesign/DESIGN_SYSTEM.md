@@ -290,7 +290,7 @@
 | `primary` | `bg-accent text-accent-fg` 无边框 | 当前唯一的下一步（求提示、下一节、再来一局、开始分析） | **≤ 1** |
 | `secondary` | `bg-raised` + `border-border` + `shadow-panel`（第二轮，原 `bg-surface-2`） | 常规操作（悔棋、重新开始、上一步、看看棋盘） | 不限 |
 | `ghost` | 透明 + `text-muted underline` → hover `bg-surface-2 text-fg` | 轻量内联操作（重试、知道了、收起） | 不限 |
-| `danger` | `bg-danger-soft text-danger` | 破坏性操作（认输） | ≤ 1 |
+| `danger` | `bg-danger-soft text-danger border-danger/30` | 破坏性操作（认输）。第四轮起带一道同色细边：浅底对周围只有 1.25:1（深色），没有边读起来像背景 | ≤ 1 |
 
 **切换型按钮的「选中」不借 `primary`（第二轮）。** 带 `aria-pressed` 的 `secondary` 按下去的那一颗
 自动换成「当前选中项」的配色（`accent-soft` 底 + `accent` 字），**外加两个不靠颜色的信号**：
@@ -339,7 +339,7 @@
 
 | 控件 | 做法 |
 | --- | --- |
-| `md` 按钮、顶栏导航项、主题键 | 外观不变（36px），上下各用一条透明的 `::after` 多接 4px（`Button.tsx` 的 `TOUCH_EXTEND_Y`）。它们与棋盘共用一屏的高度，真的加高会压棋盘 |
+| `md` 按钮、顶栏导航项、主题键 | 外观不变（36px），用一条透明的 `::after` 多接 4px：`md` 按钮走 `Button.tsx` 的 `TOUCH_EXTEND_Y`（只扩上下），导航项与主题键在 `AppHeader.tsx` 里各写各的（导航项只扩上下；主题键是 36×36 的方键，四边都扩）。它们与棋盘共用一屏的高度，真的加高会压棋盘 |
 | 分段选项、折叠面板的标题 | 真的加高到 44px（`pointer-coarse:min-h-11`）。前者上下相邻只隔 4px，后者被 `overflow-hidden` 的面板包着，透明扩展会互相盖住或被裁掉 |
 | `sm` 按钮 | 不扩。它用在成排成列的密集处；24px 满足 WCAG 2.5.8 |
 
