@@ -1,0 +1,226 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/**
+ * UI/UX 第五轮（收边）在真实浏览器里才验得了的部分。
+ * 方案与每一步的验收口径见 `docs/ui-redesign/V5_FINISHING_EDGES.md`。
+ */
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (window.sessionStorage.getItem('e2e-fresh') === null) {
+      window.localStorage.clear()
+      window.sessionStorage.setItem('e2e-fresh', '1')
+    }
+  })
+})
+
+const THUMB = 'nav[aria-label="主导航"] .slide-thumb'
+
+/** 开始逐帧记录顶栏底块的 x，并把当前那个节点存下来，换页后拿它与新的比。 */
+async function startSampling(page: Page): Promise<void> {
+  await page.evaluate((selector) => {
+    const w = window as unknown as {
+      __thumbNode: Element | null
+      __thumbXs: Set<number>
+      __sampling: boolean
+    }
+    w.__thumbNode = document.querySelector(selector)
+    w.__thumbXs = new Set()
+    w.__sampling = true
+    const tick = () => {
+      const node = document.querySelector(selector)
+      if (node) w.__thumbXs.add(Math.round(node.getBoundingClientRect().x))
+      if (w.__sampling) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }, THUMB)
+}
+
+/** 等底块停稳（过渡 200ms，留足余量）后停止记录，返回「还是不是同一个节点」与途经的不同位置数。 */
+async function stopSampling(page: Page): Promise<{ same: boolean; positions: number }> {
+  await page.waitForTimeout(600)
+  return page.evaluate((selector) => {
+    const w = window as unknown as {
+      __thumbNode: Element | null
+      __thumbXs: Set<number>
+      __sampling: boolean
+    }
+    w.__sampling = false
+    return {
+      same: w.__thumbNode !== null && w.__thumbNode === document.querySelector(selector) && w.__thumbNode.isConnected,
+      positions: w.__thumbXs.size,
+    }
+  }, THUMB)
+}
+
+async function walkNav(page: Page): Promise<Array<{ name: string; same: boolean; positions: number }>> {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  const nav = page.getByRole('navigation', { name: '主导航' })
+  await expect(nav.getByRole('button', { name: '对战', exact: true })).toHaveAttribute('aria-current', 'page')
+  const out: Array<{ name: string; same: boolean; positions: number }> = []
+  for (const name of ['教学', '残局', '复盘', '对战']) {
+    await startSampling(page)
+    await nav.getByRole('button', { name, exact: true }).click()
+    await expect(nav.getByRole('button', { name, exact: true })).toHaveAttribute('aria-current', 'page')
+    out.push({ name, ...(await stopSampling(page)) })
+  }
+  return out
+}
+
+test.describe('顶栏只建一次', () => {
+  test('换页时底块是同一个节点，并且真的滑过去（途经 ≥ 3 个位置）', async ({ page }) => {
+    for (const step of await walkNav(page)) {
+      expect(step.same, `换到「${step.name}」后底块不是原来那个节点（顶栏被重建了）`).toBe(true)
+      expect(step.positions, `换到「${step.name}」时底块途经的位置数`).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  test('减少动态：仍是同一个节点，但不滑（途经 ≤ 2 个位置）', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    for (const step of await walkNav(page)) {
+      expect(step.same, `换到「${step.name}」后底块不是原来那个节点（顶栏被重建了）`).toBe(true)
+      expect(step.positions, `换到「${step.name}」时底块途经的位置数`).toBeLessThanOrEqual(2)
+    }
+  })
+})
+
+/*
+ * 纯文字的课程步骤（V5 方案 D，所有者定「不画棋盘框」）。「基本规则」第 3 步没有棋盘。
+ * 原先那一步占着一块棋盘大小的空框，手机上正文被推到 400px 以下。
+ */
+test.describe('纯文字的课程步骤', () => {
+  async function openTextOnlyStep(page: Page): Promise<void> {
+    await page.goto('/learn/rules')
+    const next = page.getByRole('button', { name: '下一步' })
+    await next.click()
+    await next.click()
+    await expect(page.getByRole('heading', { level: 2, name: '下满没人赢就是和棋' })).toBeVisible()
+  }
+
+  test('手机上不画棋盘框，讲解紧跟在工具栏下面', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openTextOnlyStep(page)
+    await expect(page.getByTestId('board')).toHaveCount(0)
+    await expect(page.getByText('这一页没有棋盘')).toHaveCount(0)
+    const title = (await page.getByRole('heading', { level: 2, name: '下满没人赢就是和棋' }).boundingBox())!
+    // 顶栏 + 工具栏约 115px；原先空框占到 470 左右，标题落在 520 以下
+    expect(title.y).toBeLessThan(260)
+  })
+
+  test('宽屏铺满两栏，收成居中的阅读列（不留一块空桌面）', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await openTextOnlyStep(page)
+    await expect(page.getByTestId('board')).toHaveCount(0)
+    const step = (await page.getByTestId('lesson-step').boundingBox())!
+    expect(step.width).toBeGreaterThan(1400)
+    const body = (await page.getByText(/225 个点全部下满/).boundingBox())!
+    // 阅读列 36rem，居中：左右空白相差不过 1 个字
+    expect(body.width).toBeLessThanOrEqual(576 + 1)
+    expect(Math.abs(body.x - (1440 - body.x - body.width))).toBeLessThan(20)
+  })
+
+  test('翻回有棋盘的一步，棋盘与右栏照常回来', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await openTextOnlyStep(page)
+    await page.getByRole('button', { name: '上一步' }).click()
+    await expect(page.getByTestId('board')).toBeVisible()
+    const board = (await page.getByTestId('board').boundingBox())!
+    const step = (await page.getByTestId('lesson-step').boundingBox())!
+    expect(step.x).toBeGreaterThan(board.x + board.width)
+    expect(board.width).toBeGreaterThanOrEqual(320)
+  })
+})
+
+/*
+ * 手机横屏（V5 方案 E，所有者定「加并排布局」）。
+ * 视口取真机横屏去掉浏览器栏之后的可视区（Playwright 的 Pixel 7 / iPhone 15 Pro Max landscape）。
+ * 改之前 863×360 下棋盘只有 177px。
+ */
+test.describe('手机横屏的对战页', () => {
+  for (const [width, height, minBoard] of [
+    [863, 360, 260],
+    [814, 380, 280],
+    [915, 412, 300],
+  ] as const) {
+    test(`${width}×${height}：棋盘在左、状态与操作在右，都在首屏`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await page.goto('/')
+      const board = page.getByTestId('board')
+      await expect(board).toBeVisible()
+      const b = (await board.boundingBox())!
+      const status = (await page.getByTestId('battle-center-column').locator('> *').first().boundingBox())!
+      const controls = (await page.getByRole('group', { name: '对局操作' }).boundingBox())!
+
+      expect(b.width).toBeGreaterThanOrEqual(minBoard)
+      expect(Math.abs(b.width - b.height)).toBeLessThanOrEqual(1)
+      // 并排：状态与操作都在棋盘右边
+      expect(status.x).toBeGreaterThanOrEqual(b.x + b.width)
+      expect(controls.x).toBeGreaterThanOrEqual(b.x + b.width)
+      // 状态贴顶、操作贴底，两者与棋盘都在首屏里
+      expect(status.y).toBeLessThan(b.y)
+      expect(controls.y).toBeGreaterThan(b.y + b.height / 2)
+      expect(b.y + b.height).toBeLessThanOrEqual(height)
+      expect(controls.y + controls.height).toBeLessThanOrEqual(height)
+      // 不横向滚动
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    })
+  }
+
+  test('竖屏与矮的桌面窗口不进这一档', async ({ page }) => {
+    // 1280×450：宽 1024 以上的矮窗口归两栏布局，不归手机横屏
+    await page.setViewportSize({ width: 1280, height: 450 })
+    await page.goto('/')
+    await expect(page.getByTestId('board')).toBeVisible()
+    const layout = await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="battle-center-column"]')!).display)
+    expect(layout).toBe('flex')
+    await page.setViewportSize({ width: 390, height: 844 })
+    const portrait = await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="battle-center-column"]')!).display)
+    expect(portrait).toBe('flex')
+  })
+})
+
+/*
+ * 第四轮留下的、没有测试守着的验收（V4 §9.5，V5 方案 G）。
+ */
+test.describe('第四轮补测', () => {
+  test('触屏下棋盘尺寸与位置不变：点击区扩出去的只是透明层，不挤棋盘', async ({ browser }) => {
+    const measure = async (hasTouch: boolean) => {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch, isMobile: hasTouch })
+      const page = await context.newPage()
+      await page.goto('/')
+      await expect(page.getByTestId('board')).toBeVisible()
+      const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches)
+      const box = (await page.getByTestId('board').boundingBox())!
+      await context.close()
+      return { coarse, box }
+    }
+    const mouse = await measure(false)
+    const touch = await measure(true)
+    // 先确认两边真的分别命中了「细指针 / 粗指针」，否则这条比较没有意义
+    expect(mouse.coarse).toBe(false)
+    expect(touch.coarse).toBe(true)
+    for (const key of ['x', 'y', 'width', 'height'] as const) {
+      expect(Math.abs(touch.box[key] - mouse.box[key]), key).toBeLessThanOrEqual(1)
+    }
+  })
+
+  test('文字放大到 200%：顶栏退成两行之后，底块仍压在当前页上', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    await page.addStyleTag({ content: 'html { font-size: 32px }' })
+    for (const name of ['对战', '残局']) {
+      const nav = page.getByRole('navigation', { name: '主导航' })
+      await nav.getByRole('button', { name, exact: true }).click()
+      const item = nav.getByRole('button', { name, exact: true })
+      await expect(item).toHaveAttribute('aria-current', 'page')
+      // 等底块的 200ms 过渡走完
+      await expect
+        .poll(async () => {
+          const [t, i] = await Promise.all([page.getByTestId('nav-thumb').boundingBox(), item.boundingBox()])
+          return Math.abs(t!.x - i!.x) + Math.abs(t!.y - i!.y) + Math.abs(t!.width - i!.width)
+        })
+        .toBeLessThanOrEqual(3)
+    }
+  })
+})

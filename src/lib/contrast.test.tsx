@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { render, screen as rtl } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { Board } from '../components/board/Board'
 import { createBoard } from '../core/board'
@@ -410,6 +410,98 @@ describe.each(BOARD_SOURCES)('棋盘上的坐标字与网格线：%s', (_name, s
         .filter(({ ratio }) => ratio < MIN_NON_TEXT_RATIO)
         .map(({ at, ratio }) => `${at}：${ratio.toFixed(3)}:1`),
     ).toEqual([])
+  })
+})
+
+/*
+ * 盘上标记的徽标（第五轮补）。第四轮只核了「换过去的色值等于另一套主题的值」，
+ * 没有核徽标压在盘面上到底有多少对比度——补测时一量：浅色默认的榧木上对错两色 2.8–3.0:1，
+ * 深色默认的灯下榧木上 1.7–2.3:1。现在每种盘面一套徽标色，这里按「页面主题 × 材质」逐个核：
+ * 徽标（按 0.92 的不透明度混过木色）对木纹两端 ≥ 3:1，徽标里的字对混色后的徽标 ≥ 4.5:1。
+ */
+/*
+ * 深色下选中的导航项（第五轮补完第四轮的 D2）。底块（accent-soft）对顶栏（surface）只有 1.29:1，
+ * 所以深色下给底块加一道 60% 强调色的内描边；描边按 0.6 混过底块之后，对顶栏要有 3:1。
+ */
+describe('深色下选中的导航项', () => {
+  const dark = readTokens('.dark')
+  const mix = (fg: string, alpha: number, bg: string): string => {
+    const rgb = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16))
+    const [f, b] = [rgb(fg), rgb(bg)]
+    return `#${f.map((v, i) => Math.round(v * alpha + b[i]! * (1 - alpha)).toString(16).padStart(2, '0')).join('')}`
+  }
+
+  it('描边对顶栏 ≥ 3:1', () => {
+    const edge = mix(dark.get('--c-accent')!, 0.6, dark.get('--c-accent-soft')!)
+    expect(contrast(edge, dark.get('--c-surface')!)).toBeGreaterThanOrEqual(MIN_NON_TEXT_RATIO)
+  })
+
+  it('底块上真的写着这道描边（深色才有）', async () => {
+    const { AppHeader } = await import('../features/shell/AppHeader')
+    render(<AppHeader />)
+    const thumb = rtl.getByTestId('nav-thumb')
+    expect(thumb).toHaveClass('dark:ring-1', 'dark:ring-accent/60', 'dark:ring-inset')
+  })
+})
+
+describe('盘上标记的徽标', () => {
+  const blendHex = (fg: string, alpha: number, bg: string): string => {
+    const rgb = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16))
+    const [f, b] = [rgb(fg), rgb(bg)]
+    return `#${f.map((v, i) => Math.round(v * alpha + b[i]! * (1 - alpha)).toString(16).padStart(2, '0')).join('')}`
+  }
+  /** 盘面从哪一块读木色、徽标从哪一块读 —— 与 index.css 里选择器的命中关系一一对应 */
+  const CASES: ReadonlyArray<readonly [string, string, string]> = [
+    ['浅色页面 · 跟随主题（榧木）', ':root', '.board-ink'],
+    ['浅色或深色页面 · 点选榧木', ":root[data-board='kaya']", '.board-ink'],
+    ['深色页面 · 跟随主题（灯下榧木）', '.dark', '.dark:not([data-board]) .board-ink'],
+    ['任一页面 · 青石', ":root[data-board='slate']", ":root[data-board='slate'] .board-ink"],
+    ['任一页面 · 胡桃', ":root[data-board='walnut']", ":root[data-board='walnut'] .board-ink"],
+  ]
+
+  it.each(CASES)('%s', (_name, boardSelector, markSelector) => {
+    const board = declarations(boardSelector)
+    const marks = declarations(markSelector)
+    const text = marks.get('--c-mark-fg')!
+    const failures: string[] = []
+    for (const tone of ['--c-mark-accent', '--c-mark-good', '--c-mark-bad']) {
+      const fill = marks.get(tone)
+      expect(fill, `${markSelector} 里没有 ${tone}`).toMatch(/^#[0-9a-f]{6}$/i)
+      for (const wood of ['--c-board-a', '--c-board-b']) {
+        const ground = board.get(wood)!
+        const painted = blendHex(fill!, 0.92, ground)
+        const edge = contrast(painted, ground)
+        const label = contrast(text, painted)
+        if (edge < MIN_NON_TEXT_RATIO) failures.push(`${tone} 对 ${wood}：${edge.toFixed(2)}:1`)
+        if (label < MIN_RATIO) failures.push(`字对 ${tone}（压在 ${wood} 上）：${label.toFixed(2)}:1`)
+      }
+    }
+    expect(failures).toEqual([])
+  })
+
+  it('棋盘真的用了这一套：徽标的底与字都取 --c-mark-*', () => {
+    const { container } = render(
+      <Board
+        board={createBoard()}
+        lastMove={null}
+        winLine={null}
+        nextPlayer={BLACK}
+        showCoords={false}
+        interactive={false}
+        marks={[
+          { point: { x: 3, y: 3 }, label: '1' },
+          { point: { x: 5, y: 5 }, label: '对', tone: 'good' },
+          { point: { x: 7, y: 7 }, label: '错', tone: 'bad' },
+        ]}
+        onPlay={() => {}}
+      />,
+    )
+    const fills = [...container.querySelectorAll('[data-testid^="board-mark"] circle, [data-testid^="board-mark"] rect')].map(
+      (node) => node.getAttribute('fill'),
+    )
+    expect(fills.length).toBeGreaterThan(0)
+    for (const fill of fills) expect(fill).toMatch(/^var\(--c-mark-(accent|good|bad)\)$/)
+    expect(container.querySelector('svg')).toHaveClass('board-ink')
   })
 })
 

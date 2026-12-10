@@ -177,8 +177,18 @@ function AppNav() {
       className="relative grid grid-cols-4 gap-1 sm:w-max"
       style={{ '--thumb-cols': NAV_ORDER.length, '--thumb-col': NAV_ORDER.indexOf(view) } as CSSProperties}
     >
-      {/* 当前页的底块，换页时滑过去。纯装饰：当前页由 `aria-current` 表达。样式见 `index.css` 的「选中块」 */}
-      {NAV_ORDER.includes(view) && <span aria-hidden="true" className="slide-thumb rounded-md bg-accent-soft" />}
+      {/*
+        当前页的底块，换页时滑过去。当前页由 `aria-current` 表达，底块与文字变色是给眼睛看的。样式见 `index.css` 的「选中块」。
+        深色下加一道 60% 强调色的内描边（第五轮，补完第四轮的 D2）：深色的浅底对顶栏只有 1.29:1，
+        选中靠的只剩文字颜色；描边对顶栏 3.9:1（`lib/contrast.test.tsx`「深色下选中的导航项」守着）。
+      */}
+      {NAV_ORDER.includes(view) && (
+        <span
+          aria-hidden="true"
+          data-testid="nav-thumb"
+          className="slide-thumb rounded-md bg-accent-soft dark:ring-1 dark:ring-accent/60 dark:ring-inset"
+        />
+      )}
       {NAV_ORDER.map((entry) => (
         <button
           key={entry}
@@ -249,7 +259,8 @@ function SessionNoticeBar({ testId, text, clamp }: { readonly testId: string; re
  * 哪一页点的主题按钮都看得见；写入恢复（`persistFailed` 变回 false）就消失。
  *
  * 它只管**看得见**：读屏播报由 `App` 里的 `NoticeAnnouncer` 负责（只在失败时渲染 `role="status"`）。
- * 这一条随每页的顶栏重建，若自带 live region，换一页就把同一句再念一遍（2026-12-01 审查）。
+ * 顶栏原先随每页重建，这一条若自带 live region，换一页就把同一句再念一遍（2026-12-01 审查）；
+ * 现在顶栏只建一份，但播报仍统一交给 `NoticeAnnouncer`，这里不自带。
  * 部分读屏可能不播报 live region 第一次出现；所以主题按钮的可访问名里**保留**同一句失败说明，
  * 按下按钮的键盘 / 读屏用户在原地就能听到。
  */
@@ -323,8 +334,8 @@ function HeaderNotices() {
 }
 
 /**
- * 应用顶栏。对战页原本自带一份，课程页与残局页进来之后抽出来共用——
- * 三个页面各写一份「品牌 + 导航 + 主题」迟早会长歪。
+ * 应用顶栏。由 `App` 渲染一份，放在页面切换之上、换页不重建
+ * （导航里当前页的底块因此是同一个节点，才滑得动；曾经每个页面各带一份，整条被换掉）。
  *
  * `sticky` 是为了**统一的滚动策略**：此前教学 / 残局的列表页把顶栏放在滚动容器
  * **里面**，一滚导航就没了；复盘页放在外面，永远都在。同一件事两种行为，

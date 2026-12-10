@@ -20,7 +20,6 @@ import { useMediaQuery } from '../../lib/useMediaQuery'
 import { canHumanPlay, canUndo, isResultDismissed, resignerFor, shouldAiMove } from '../../store/gameStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useGameStore } from '../../store/useGameStore'
-import { AppHeader } from '../shell/AppHeader'
 import { BoardAnnouncer } from './BoardAnnouncer'
 import { MatchBar } from './MatchBar'
 import { describeStatus, playerName } from './status'
@@ -290,11 +289,9 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/*
-        药丸**不在顶栏里**：任务书要求「状态紧邻」棋盘，而顶栏是全站共用的导航。
-        挪下来之后顶栏在四个页面之间长得一样，状态也不跟导航抢位置。
+        顶栏（`App` 里那一份）与药丸**不在一起**：任务书要求「状态紧邻」棋盘，而顶栏是全站共用的导航。
+        状态挪下来之后顶栏在四个页面之间长得一样，状态也不跟导航抢位置。
       */}
-      <AppHeader />
-
       <main
         ref={mainRef}
         tabIndex={-1}
@@ -340,7 +337,11 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
         */}
         <div
           data-testid="battle-center-column"
-          className="flex min-h-0 flex-col gap-1 px-3 py-1 wide-layout:px-4"
+          /*
+            手机横屏（`phone-landscape`）改成两列的网格：棋盘占左列、跨两行；状态条自动落在右列第一行、
+            贴顶，操作栏落在右列第二行、贴底。DOM 次序不变（状态 → 棋盘 → 操作），读屏与 Tab 次序照旧。
+          */
+          className="flex min-h-0 flex-col gap-1 px-3 py-1 wide-layout:px-4 phone-landscape:grid phone-landscape:grid-cols-[auto_minmax(0,1fr)] phone-landscape:grid-rows-[minmax(0,1fr)_auto] phone-landscape:items-start phone-landscape:gap-x-4 phone-landscape:gap-y-2"
         >
           <MatchBar
             game={game}
@@ -350,7 +351,15 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
             aiThinking={aiThinking}
           />
 
-          <BoardStage ref={stageRef} className="wide-layout:flex-1">
+          {/*
+            手机横屏下棋盘容器是正方形，边长 = 视口高减 66px（顶栏 61 + 中列上沿 4，余 1px 余量）：
+            844×390 → 容器 324、棋盘 300；915×412 → 棋盘 322。容器的 `py-3` 照旧，所以棋盘 = 边长 − 24。
+            变体规则生成在无变体的工具类之后，这里的 `h-` 能盖过 `BoardStage` 自己那一档固定高。
+          */}
+          <BoardStage
+            ref={stageRef}
+            className="wide-layout:flex-1 phone-landscape:col-start-1 phone-landscape:row-span-2 phone-landscape:row-start-1 phone-landscape:h-[calc(100dvh-4.125rem)] phone-landscape:w-[calc(100dvh-4.125rem)]"
+          >
             <Board
               board={game.board}
               lastMove={game.lastMove}

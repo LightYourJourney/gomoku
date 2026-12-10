@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import { BattleScreen } from './features/battle/BattleScreen'
 import { LearnScreen, PuzzleScreen, ReviewScreen, SharePreview } from './features/shell/pages'
 import { PageBoundary, PageLoading } from './features/shell/PageBoundary'
+import { AppHeader } from './features/shell/AppHeader'
 import { NoticeAnnouncer } from './features/shell/NoticeAnnouncer'
 import { indexedDbGameRecords } from './persist/gameRecords'
 import { indexedDbPositions } from './persist/positions'
@@ -69,8 +70,9 @@ export default function App() {
       >
         <NoticeAnnouncer />
         {/* 分享预览里不给主导航：点了只改地址，预览还在，等于一颗点了没反应的按钮。 */}
-        <PageBoundary showNav={false}>
-          <Suspense fallback={<PageLoading showNav={false} />}>
+        <AppHeader showNav={false} />
+        <PageBoundary>
+          <Suspense fallback={<PageLoading />}>
             <SharePreview
               key={shareToken}
               token={shareToken}
@@ -110,8 +112,17 @@ export default function App() {
        */
       className={ROOT_CLASS}
     >
-      {/* 全站失败提示的读屏播报住在页面之外：顶栏随页面重建，播报若跟着重建，每换一页就再念一遍。 */}
+      {/* 全站失败提示的读屏播报住在页面之外：播报区若跟着页面重建，每换一页就再念一遍。 */}
       <NoticeAnnouncer />
+      {/*
+        顶栏只在这里建一份，住在页面切换之上，换页不重建。两个后果都是要的：
+        导航里当前页的底块是同一个 DOM 节点，换页时才滑得过去（过去每页各带一份，
+        底块直接出现在新位置）；冷启动恢复「上次那一页」时按钮也不会在手指按下与抬起之间被换掉，
+        点击不再丢（KNOWN_ISSUES L-11）。
+        它与页面区域是根容器的两个兄弟：宽屏下根容器是 `h-dvh` 的列，顶栏 `shrink-0`，
+        页面区域 `flex-1 min-h-0`，高度就是「视口减去顶栏」；窄屏整页滚、顶栏 `sticky` 吸顶，都与从前一样。
+      */}
+      <AppHeader />
       {/* 以页面为 key：一页的分块没下来，换一页就重置，不连累别的页面。 */}
       <PageBoundary key={view}>
         <Suspense fallback={<PageLoading />}>

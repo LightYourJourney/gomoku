@@ -11,6 +11,15 @@ import { BLACK } from '../../core/types'
 import type { LessonStep } from '../../learn/types'
 import { SIDE_PANEL_CLASS } from '../shell/PageShell'
 
+/**
+ * 没有棋盘的那一步：讲解不进右栏，而是铺满两栏、收成一条居中的阅读列（36rem）。
+ * 宽屏时若仍留在右栏，左边是一块 1000px 宽的空桌面，看着像没载出来。
+ * 单列时与侧栏同一套（上沿一条线、`sm:` 起居中）；`rail` 保留，里面的面板仍不各自成卡。
+ * 不在 `SIDE_PANEL_CLASS` 上追加覆盖类：同一属性的两个工具类谁赢看生成顺序，不可靠。
+ */
+const TEXT_ONLY_CLASS =
+  'rail flex-1 border-t border-border bg-surface pt-3 sm:px-[max(0.75rem,calc(50%-18rem))] wide-layout:col-span-2 wide-layout:overflow-y-auto wide-layout:border-t-0 wide-layout:px-[max(1rem,calc(50%-18rem))] wide-layout:py-8'
+
 export interface StepViewProps {
   readonly step: LessonStep
   readonly index: number
@@ -61,12 +70,13 @@ export function StepView({ step, index, total, focusOnMount = false }: StepViewP
 
   return (
     <>
-      <BoardStage>
-        {board === null ? (
-          <div className="grid h-full w-full place-items-center bg-surface-2 text-sm text-faint">
-            这一页没有棋盘
-          </div>
-        ) : (
+      {/*
+        纯文字的一步不画棋盘框（所有者定，V5 方案第四节）。原先这里是一块棋盘大小的空框，
+        写着「这一页没有棋盘」——30 步里 13 步是这样，手机上它占着 340px，正文被推到下半屏。
+        宽屏也不留一块空桌面：讲解铺满两栏、收成居中的阅读列（`TEXT_ONLY_CLASS`）。
+      */}
+      {board !== null && (
+        <BoardStage>
           <Board
             // 每一步是另一张图：换步时重挂棋盘，上一步的棋子不该被当成「拿走」而播离场。
             // 同一步里的手顺演示（一手一手摆出来）不换 key，往回退一手仍然有离场。
@@ -80,10 +90,16 @@ export function StepView({ step, index, total, focusOnMount = false }: StepViewP
             marks={marks}
             onPlay={() => {}}
           />
-        )}
-      </BoardStage>
+        </BoardStage>
+      )}
 
-      <aside className={cx('order-2 space-y-3 px-3 pb-4 wide-layout:order-3', SIDE_PANEL_CLASS)}>
+      <aside
+        data-testid="lesson-step"
+        className={cx(
+          'order-2 space-y-3 px-3 pb-4 wide-layout:order-3',
+          board === null ? TEXT_ONLY_CLASS : SIDE_PANEL_CLASS,
+        )}
+      >
         <Panel title={`讲解 ${index + 1} / ${total}`}>
           {/*
         这一页的 h1 在工具栏上（课名），所以这里只能是 h2——

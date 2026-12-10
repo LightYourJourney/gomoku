@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { cx } from '../../lib/cx'
 import { useFocusOnMount } from '../../lib/useFocusOnMount'
 import { usePageEnter } from '../../lib/usePageEnter'
-import { AppHeader } from './AppHeader'
 
 /**
  * 棋盘型页面右侧那一栏。
@@ -35,13 +34,11 @@ export type PageVariant =
 
 export interface PageShellProps {
   children: ReactNode
-  /** 顶栏下方的页面级工具栏（返回按钮、课名、翻页）。 */
+  /** 页面顶部的页面级工具栏（返回按钮、课名、翻页）；全站顶栏由 `App` 渲染，在它之上。 */
   toolbar?: ReactNode
   /** 正文之后、页面底部的说明。 */
   footer?: ReactNode
   variant?: PageVariant
-  /** 分享预览等独立页面隐藏四个模块导航。 */
-  showNav?: boolean
   /** 这是分块载入期间的占位，不是真正的一页：不播换页淡入，也不占「首屏」的名额（见 `usePageEnter`）。 */
   placeholder?: boolean
 }
@@ -54,7 +51,7 @@ export interface PageShellProps {
  * 滚动容器**里面**，一滚导航就没了；复盘页放在外面，永远都在。
  * 同一件事两种行为，用户在页面之间切换时会以为界面坏了。
  *
- * 现在统一成：外壳 → 顶栏 → 可选工具栏 → 正文（自己滚，或者自己管栅格）。
+ * 现在顶栏提到了页面切换之上（`App` 里只建一份，换页不重建），外壳只管：可选工具栏 → 正文（自己滚，或者自己管栅格）。
  *
  * **对战页不用它**——它是棋盘优先布局，三栏的宽度与高度自成一套，
  * 硬套一个「阅读列」的壳只会两边都不像。
@@ -64,7 +61,6 @@ export function PageShell({
   toolbar,
   footer,
   variant = 'reading',
-  showNav = true,
   placeholder = false,
 }: PageShellProps) {
   /*
@@ -77,7 +73,6 @@ export function PageShell({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <AppHeader showNav={showNav} />
       {toolbar}
       {variant === 'reading' ? (
         <main

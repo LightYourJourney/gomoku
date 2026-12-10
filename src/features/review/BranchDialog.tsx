@@ -5,11 +5,12 @@ import { buildBranchGame } from '../../core/branch'
 import type { GameMode, Player } from '../../core/types'
 import type { GameRecord } from '../../persist/gameRecords'
 import type { BranchConfig } from '../../store/gameStore'
+import { cx } from '../../lib/cx'
 import { Button } from '../../components/ui/Button'
+import { FIELD_CLASS } from '../../components/ui/field'
 import { Modal } from '../../components/ui/Modal'
 
-const SELECT_CLASS =
-  'mt-1 w-full rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm text-fg'
+const SELECT_CLASS = cx(FIELD_CLASS, 'mt-1')
 
 export interface BranchDialogProps {
   readonly record: GameRecord

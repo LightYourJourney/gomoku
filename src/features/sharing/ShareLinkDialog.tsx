@@ -1,6 +1,8 @@
 import { useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { cx } from '../../lib/cx'
 import { Button } from '../../components/ui/Button'
+import { FIELD_CLASS } from '../../components/ui/field'
 import { Modal } from '../../components/ui/Modal'
 
 import type { ShareLinkResult } from '../../sharing/link'
@@ -131,7 +133,7 @@ export function ShareLinkDialog({ open, title, options, onClose }: ShareLinkDial
                 readOnly
                 value={result.link}
                 onFocus={(event) => event.currentTarget.select()}
-                className="mt-1 w-full rounded-lg border border-border bg-surface-2 px-3 py-2 text-xs text-fg"
+                className={cx(FIELD_CLASS, 'mt-1')}
               />
             </label>
             <div className="flex gap-2">

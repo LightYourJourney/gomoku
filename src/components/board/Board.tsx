@@ -45,11 +45,14 @@ export interface BoardMark {
   readonly current?: boolean
 }
 
-/** 三种色调对应的填充色。避开棋盘木色，也互相分得开。 */
+/**
+ * 三种色调对应的填充色。按盘面配色（`index.css` 的 `--c-mark-*`，挂在 `.board-ink` 上）：
+ * 徽标对木纹要有 3:1，页面的强调色与对错色做不到（见那里的注释）。
+ */
 const MARK_FILL: Record<MarkTone, string> = {
-  accent: 'var(--c-accent)',
-  good: 'var(--c-good)',
-  bad: 'var(--c-danger)',
+  accent: 'var(--c-mark-accent)',
+  good: 'var(--c-mark-good)',
+  bad: 'var(--c-mark-bad)',
 }
 
 export interface BoardProps {
@@ -957,7 +960,7 @@ export function Board({
                   x={mark.point.x}
                   y={mark.point.y}
                   {...markTextProps(label, fontSize)}
-                  fill="var(--c-accent-fg)"
+                  fill="var(--c-mark-fg)"
                 >
                   {label}
                 </text>

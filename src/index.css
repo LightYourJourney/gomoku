@@ -30,6 +30,20 @@
 }
 
 /*
+ * 手机横屏（第五轮，所有者定）。高度不到 480 的横屏手机：顶栏、状态行、操作栏原先横着摞在棋盘上下，
+ * 棋盘只剩 230px（844×390），左右各空出 300 多像素（KNOWN_ISSUES M-3）。这一档对战页改成并排：
+ * 棋盘在左、吃满顶栏以下的高度，状态与操作在右边一列。
+ *
+ * **与 `wide-layout` 互斥**：它要求 `max-width: 1023px`，而 `wide-layout` 在 1023 以下要求
+ * 高度 ≥ 500——两边不会同时命中。宽 1024 以上的矮窗口（桌面浏览器拉扁）仍归 `wide-layout`，不进这一档。
+ */
+@custom-variant phone-landscape {
+  @media (orientation: landscape) and (max-height: 480px) and (max-width: 1023px) {
+    @slot;
+  }
+}
+
+/*
  * 超宽屏（1920 起）。宽屏布局在 1920 下两侧留白明显：棋盘被高度卡在 729px，
  * 中列却分到 1200px+，省下来的宽度全变成了棋盘两侧的空地（P3-4）。
  * 这一档把中列收窄、把宽度让给侧栏——同样的信息，更高的密度。
@@ -210,6 +224,45 @@
   --c-accent-fg: #06211b;
   --c-danger: #e5775f;
   --c-good: #63c27a;
+}
+
+/*
+ * 盘上标记的徽标（提示的 1 / 2 / 3、判题的对错）**按盘面配色**，不借强调色。
+ *
+ * 徽标压在木纹上，它和盘面之间要有 3:1（非文字），里面的字对徽标要有 4.5:1。
+ * 强调色是为页面配的：浅色主题那一套压在榧木上，对错两色只有 2.8–3.0:1；第四轮让深色页面上的
+ * 亮盘面借用浅色主题那一套，在灯下榧木上也只有 1.7–2.3:1（第五轮补测时量出来的）。
+ * 所以每种盘面一套：亮的盘面配深色徽标、白字；胡桃配浅色徽标、深字。色相跟着强调色、对、错走，只调深浅。
+ * 数值按徽标 0.92 的不透明度混过木色之后算，`lib/contrast.test.tsx`「盘上标记」逐个盘面守着。
+ *
+ * 棋子上的环（胜利、当前手、待确认）仍然用 `--c-accent`：它们压在棋子上，靠的是反色晕，不在这里。
+ */
+.board-ink {
+  --c-mark-accent: #1f6a5b;
+  --c-mark-good: #236c36;
+  --c-mark-bad: #a83825;
+  --c-mark-fg: #ffffff;
+}
+
+.dark:not([data-board]) .board-ink {
+  --c-mark-accent: #14433a;
+  --c-mark-good: #164522;
+  --c-mark-bad: #6b2417;
+  --c-mark-fg: #ffffff;
+}
+
+:root[data-board='slate'] .board-ink {
+  --c-mark-accent: #185347;
+  --c-mark-good: #1b552b;
+  --c-mark-bad: #862d1d;
+  --c-mark-fg: #ffffff;
+}
+
+:root[data-board='walnut'] .board-ink {
+  --c-mark-accent: #5dd0b9;
+  --c-mark-good: #71d28b;
+  --c-mark-bad: #ebaea3;
+  --c-mark-fg: #06211b;
 }
 
 @font-face {

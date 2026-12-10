@@ -3,10 +3,10 @@ import { Button } from '../../components/ui/Button'
 import { PageLoadError } from './lazyPage'
 import { PageShell } from './PageShell'
 
-/** 分块还在路上：与页面同一个外壳（顶栏、`main`），只放一行状态。 */
-export function PageLoading({ showNav = true }: { readonly showNav?: boolean }) {
+/** 分块还在路上：与页面同一个外壳（`main`），只放一行状态；顶栏在页面之外，不用它管。 */
+export function PageLoading() {
   return (
-    <PageShell showNav={showNav} placeholder>
+    <PageShell placeholder>
       <p role="status" className="text-sm text-muted">
         正在载入…
       </p>
@@ -20,12 +20,12 @@ interface PageBoundaryState {
 
 /**
  * 页面一级的错误边界，只接分块载入失败。放在页面这一层、并由调用方以页面为 `key`：
- * 顶栏还在，换一页就重置，不会像根部的边界那样整屏失效。
+ * 顶栏在边界之外、本来就还在，换一页就重置，不会像根部的边界那样整屏失效。
  * 启动时后台预载失败不算数，第一次进这一页会重新下载；但进页时那次下载也失败了，
  * `React.lazy` 会缓存这次失败，应用里没有别处再调 `preload`，刷新才是可靠的恢复。
  */
 export class PageBoundary extends Component<
-  { readonly children: ReactNode; readonly showNav?: boolean },
+  { readonly children: ReactNode },
   PageBoundaryState
 > {
   override state: PageBoundaryState = { error: null }
@@ -45,7 +45,7 @@ export class PageBoundary extends Component<
     if (!(error instanceof PageLoadError)) throw error
 
     return (
-      <PageShell showNav={this.props.showNav ?? true}>
+      <PageShell>
         <div role="alert" className="space-y-3">
           <h1 className="font-title text-xl font-semibold text-fg">页面没能载入</h1>
           <p className="text-sm text-muted">

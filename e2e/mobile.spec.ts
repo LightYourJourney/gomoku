@@ -576,3 +576,79 @@ test.describe('触控目标', () => {
       .toBeLessThanOrEqual(1)
   })
 })
+
+/**
+ * ── 二级页面的触控目标（UI 第五轮 B） ─────────────────────────
+ *
+ * 局面编辑器与数据管理原先用 24px 的 `sm` 按钮、三种高度的表单控件，第四轮的 44px 点击区没覆盖到它们。
+ * 量法照「触控目标」那组：`md` 按钮外观 36px，上下各用透明的 `::after` 多接 4px，
+ * 所以问浏览器「上沿之上、下沿之下 3px 处这个点归谁」，仍归它自己才算接上了。
+ *
+ * 面板里的按钮上下相邻时中间隔 `gap-2`（8px），两边各扩 4px 刚好相接、不重叠，
+ * 所以 3px 处的点不会落进邻居的扩展区，可以用同一把严格的尺子，不必放宽成「归自己或归不可点击的元素」。
+ * 若以后相邻间距缩到 8px 以下，这里会红，那时该改的是间距而不是这把尺子。
+ */
+test.describe('二级页面的触控目标', () => {
+  /** 滚到视口中央再量：`elementFromPoint` 对视口外的点返回 null，会把「在屏幕外」误判成「不归它」 */
+  async function reach(target: import('@playwright/test').Locator) {
+    return target.evaluate((el) => {
+      el.scrollIntoView({ block: 'center' })
+      const r = el.getBoundingClientRect()
+      const x = r.left + r.width / 2
+      const owns = (y: number) => {
+        const hit = document.elementFromPoint(x, y)
+        return hit !== null && (hit === el || el.contains(hit))
+      }
+      return {
+        name: el.getAttribute('aria-label') ?? el.textContent?.trim() ?? '',
+        height: r.height,
+        above: owns(r.top - 3),
+        below: owns(r.bottom + 3),
+      }
+    })
+  }
+
+  async function expectTouchTarget(target: import('@playwright/test').Locator) {
+    const measured = await reach(target)
+    expect(measured.height, `${measured.name}：按钮高度不足 36px`).toBeGreaterThanOrEqual(36)
+    expect(measured.above && measured.below, `${measured.name}：上下 3px 之外已经不归它`).toBe(true)
+    expect(measured.height + 8, `${measured.name}：点击区不足 44px`).toBeGreaterThanOrEqual(44)
+  }
+
+  test('局面编辑器侧栏：每颗按钮高度 ≥ 36 且点击区 ≥ 44', async ({ page }) => {
+    await page.goto('/review/editor')
+    await expect(page.getByRole('heading', { level: 1, name: '局面研究' })).toBeVisible()
+
+    const buttons = page.locator('aside button:visible')
+    // 工具 6 左右 + 下一手 2 + 撤销/重做/清空 + 分析 + 保存/导出/导入/分享 + 打开 + 载入：
+    // 数量下限防止选择器哪天悄悄选不到东西、循环空转还显示绿
+    const count = await buttons.count()
+    expect(count).toBeGreaterThanOrEqual(15)
+    for (let i = 0; i < count; i += 1) {
+      await expectTouchTarget(buttons.nth(i))
+    }
+  })
+
+  test('局面编辑器侧栏：下拉与输入框一样高，且 ≥ 44（触屏）', async ({ page }) => {
+    await page.goto('/review/editor')
+    await expect(page.getByRole('heading', { level: 1, name: '局面研究' })).toBeVisible()
+
+    const fields = page.locator(
+      'aside select:visible, aside input:not([type=hidden]):not([type=file]):not(.hidden):visible',
+    )
+    // 分析档位、局面名称、已保存局面、棋谱、载入手数
+    expect(await fields.count()).toBeGreaterThanOrEqual(5)
+    const heights = await fields.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))
+    const min = Math.min(...heights)
+    const max = Math.max(...heights)
+    expect(max - min, `控件高度不一致：${heights.join(', ')}`).toBeLessThanOrEqual(1)
+    expect(min, `控件高度不足 44px：${heights.join(', ')}`).toBeGreaterThanOrEqual(44)
+  })
+
+  test('数据管理：三颗按钮的点击区 ≥ 44', async ({ page }) => {
+    await page.goto('/review')
+    for (const name of ['导出全部棋谱', '完整备份', '导入文件']) {
+      await expectTouchTarget(page.getByRole('button', { name, exact: true }))
+    }
+  })
+})

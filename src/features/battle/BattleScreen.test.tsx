@@ -7,6 +7,7 @@ import { BLACK } from '../../core/types'
 import type { StoneSound } from '../../lib/sound'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useGameStore } from '../../store/useGameStore'
+import { AppHeader } from '../shell/AppHeader'
 import { BattleScreen } from './BattleScreen'
 
 function fakeSound(): StoneSound {
@@ -46,6 +47,22 @@ function setup(game: GameState = createGame()) {
   return render(<BattleScreen sound={sound} />)
 }
 
+/**
+ * 与 `App` 一样把顶栏和对战页并排渲染。对局存档的两条提示住在顶栏的提示区里，
+ * 第五轮起顶栏不再由对战页自带（全站只建一份，见 V5 方案 A），单独渲染对战页就看不到它们。
+ */
+function setupWithHeader(game: GameState = createGame()) {
+  useSettingsStore.setState({ soundEnabled: true })
+  useGameStore.setState({ game, mode: 'pve', humanColor: BLACK, aiThinking: false })
+
+  return render(
+    <>
+      <AppHeader />
+      <BattleScreen sound={sound} />
+    </>,
+  )
+}
+
 /** 直接落一局新棋局进 store，模拟落子/悔棋/重开造成的状态变化。 */
 function setGame(game: GameState): void {
   act(() => {
@@ -61,7 +78,7 @@ beforeEach(() => {
 describe('BattleScreen —— 旧存档提示', () => {
   it('迁移失败时把具体原因说在页面上，而不是静默重开', () => {
     useGameStore.setState({ sessionError: 'v1 存档字段不完整或类型错误' })
-    setup()
+    setupWithHeader()
 
     expect(screen.getByTestId('session-restore-error')).toHaveTextContent(
       'v1 存档字段不完整或类型错误',
@@ -77,7 +94,7 @@ describe('BattleScreen —— 旧存档提示', () => {
 describe('BattleScreen —— 对局存档提示住在顶栏里', () => {
   it('两条提示都在顶栏的提示区里，不在棋盘列里，也不自带 live region', () => {
     useGameStore.setState({ sessionError: '存档损坏', sessionSaveFailed: true })
-    setup()
+    setupWithHeader()
 
     const notices = screen.getByTestId('header-notices')
     const column = screen.getByTestId('battle-center-column')
@@ -116,7 +133,7 @@ describe('BattleScreen —— 切换模式后的焦点', () => {
 describe('BattleScreen —— 存档写入失败', () => {
   it('存储写不进时明确提示刷新会丢失', () => {
     useGameStore.setState({ sessionSaveFailed: true })
-    setup()
+    setupWithHeader()
 
     expect(screen.getByTestId('session-save-error')).toHaveTextContent('刷新后会丢失')
   })

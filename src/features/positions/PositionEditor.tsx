@@ -16,6 +16,7 @@ import { useFocusHandoff } from '../../components/ui/useFocusHandoff'
 import { Board } from '../../components/board/Board'
 import { BoardStage } from '../../components/board/BoardStage'
 import { Button } from '../../components/ui/Button'
+import { FIELD_CLASS } from '../../components/ui/field'
 import { Panel } from '../../components/ui/Panel'
 import { PageShell, SIDE_PANEL_CLASS } from '../shell/PageShell'
 import { downloadJson } from '../review/download'
@@ -392,7 +393,7 @@ export function PositionEditor({
             {TOOLS.map((tool) => (
               <Button
                 key={tool.value}
-                size="sm"
+               
                 aria-pressed={state.tool === tool.value}
                 aria-label={`工具：${tool.label}`}
                 onClick={() => editor.getState().setTool(tool.value)}
@@ -406,7 +407,7 @@ export function PositionEditor({
             <span className="text-xs text-faint">下一手</span>
             <div role="group" aria-label="下一手颜色" className="flex gap-2">
               <Button
-                size="sm"
+               
                 aria-pressed={state.position.nextPlayer === 1}
                 aria-label="下一手：黑棋"
                 onClick={() => editor.getState().setNextPlayer(1)}
@@ -414,7 +415,7 @@ export function PositionEditor({
                 黑棋
               </Button>
               <Button
-                size="sm"
+               
                 aria-pressed={state.position.nextPlayer === 2}
                 aria-label="下一手：白棋"
                 onClick={() => editor.getState().setNextPlayer(2)}
@@ -427,7 +428,7 @@ export function PositionEditor({
           <div className="flex flex-wrap gap-2">
             <Button
               ref={undoRef}
-              size="sm"
+             
               disabled={state.history.length === 0}
               onClick={(event) => {
                 handoff(event.currentTarget, () => redoRef.current)
@@ -438,7 +439,7 @@ export function PositionEditor({
             </Button>
             <Button
               ref={redoRef}
-              size="sm"
+             
               disabled={state.future.length === 0}
               onClick={(event) => {
                 handoff(event.currentTarget, () => undoRef.current)
@@ -448,7 +449,7 @@ export function PositionEditor({
               重做
             </Button>
             {/* 清空可撤销；danger 留给不可撤销的“删除已保存局面”。 */}
-            <Button size="sm" variant="secondary" onClick={() => editor.getState().clear()}>
+            <Button variant="secondary" onClick={() => editor.getState().clear()}>
               清空
             </Button>
           </div>
@@ -508,7 +509,7 @@ export function PositionEditor({
                   editor.getState().setDifficulty(event.target.value)
                 }
               }}
-              className="mt-1 w-full rounded-lg border border-border bg-surface-2 px-2 py-1 text-xs text-fg disabled:opacity-40 disabled:cursor-not-allowed"
+              className={cx(FIELD_CLASS, 'mt-1')}
             >
               {AVAILABLE_DIFFICULTIES.map((difficulty) => (
                 <option key={difficulty} value={difficulty}>
@@ -572,7 +573,7 @@ export function PositionEditor({
               value={title}
               maxLength={80}
               onChange={(event) => setTitle(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm text-fg"
+              className={cx(FIELD_CLASS, 'mt-1')}
             />
           </label>
           <div className="flex flex-wrap gap-2">
@@ -583,7 +584,7 @@ export function PositionEditor({
               焦点留在按钮上；连点由 `save()` 开头的 `saving` 判断挡掉。
             */}
             <Button
-              size="sm"
+             
               variant="primary"
               aria-disabled={saveBlocked || undefined}
               className="aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
@@ -593,7 +594,7 @@ export function PositionEditor({
             </Button>
             {savedId !== null && (
               <Button
-                size="sm"
+               
                 aria-disabled={saveBlocked || undefined}
                 className="aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
                 onClick={() => void save(null)}
@@ -601,13 +602,13 @@ export function PositionEditor({
                 另存为新局面
               </Button>
             )}
-            <Button size="sm" onClick={exportPosition}>
+            <Button onClick={exportPosition}>
               导出局面文件
             </Button>
-            <Button size="sm" onClick={() => fileRef.current?.click()}>
+            <Button onClick={() => fileRef.current?.click()}>
               导入局面文件
             </Button>
-            <Button size="sm" onClick={() => setShareOpen(true)}>
+            <Button onClick={() => setShareOpen(true)}>
               分享局面
             </Button>
             <input
@@ -632,7 +633,7 @@ export function PositionEditor({
                 ref={savedSelectRef}
                 value={pickedValue}
                 onChange={(event) => setPicked(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm text-fg"
+                className={cx(FIELD_CLASS, 'mt-1')}
               >
                 <option value="">选择…</option>
                 {saved.map((record) => (
@@ -643,7 +644,7 @@ export function PositionEditor({
               </select>
             </label>
             <Button
-              size="sm"
+             
               disabled={pickedRecord === undefined}
               onClick={() => {
                 if (pickedRecord !== undefined) loadSaved(pickedRecord)
@@ -662,7 +663,7 @@ export function PositionEditor({
               <div className="flex flex-wrap gap-2">
                 <Button
                   ref={deleteButtonRef}
-                  size="sm"
+                 
                   variant={confirmDelete ? 'danger' : 'secondary'}
                   aria-disabled={deleteBlocked || undefined}
                   className="aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
@@ -672,7 +673,7 @@ export function PositionEditor({
                 </Button>
                 {confirmDelete && (
                   <Button
-                    size="sm"
+                   
                     onClick={() => {
                       setConfirmDelete(false)
                       deleteButtonRef.current?.focus()
@@ -703,7 +704,7 @@ export function PositionEditor({
                   )
                   setPly(record === undefined ? '0' : String(record.moves.length))
                 }}
-                className="min-w-0 flex-1 rounded-lg border border-border bg-surface-2 px-2 py-1 text-xs text-fg"
+                className={cx(FIELD_CLASS, 'min-w-0 flex-1')}
               >
                 <option value="">选择棋谱…</option>
                 {recordsList.map((record) => (
@@ -719,9 +720,9 @@ export function PositionEditor({
                 max={999}
                 value={ply}
                 onChange={(event) => setPly(event.target.value)}
-                className="w-20 rounded-lg border border-border bg-surface-2 px-2 py-1 text-xs text-fg"
+                className={cx(FIELD_CLASS, 'w-20!')}
               />
-              <Button size="sm" onClick={loadRecordPly}>
+              <Button onClick={loadRecordPly}>
                 载入
               </Button>
             </div>

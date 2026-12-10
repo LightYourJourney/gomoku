@@ -222,7 +222,7 @@ export function GameLibrary({
               </Button>
             )}
             {onOpenEditor !== undefined && (
-              <Button size="sm" onClick={onOpenEditor}>
+              <Button onClick={onOpenEditor}>
                 局面研究
               </Button>
             )}
@@ -398,7 +398,7 @@ export function GameLibrary({
           </ul>
           {result.records.length > shown && (
             <div className="mt-3 text-center">
-              <Button size="sm" onClick={() => setShown((count) => count + PAGE_SIZE)}>
+              <Button onClick={() => setShown((count) => count + PAGE_SIZE)}>
                 再显示 {Math.min(PAGE_SIZE, result.records.length - shown)} 局（共 {result.records.length} 局）
               </Button>
             </div>

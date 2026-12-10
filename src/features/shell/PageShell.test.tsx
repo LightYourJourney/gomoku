@@ -16,18 +16,19 @@ describe('PageShell 的结构契约', () => {
     expect(screen.getAllByRole('main')).toHaveLength(1)
   })
 
-  it('顶栏在滚动容器**外面** —— 这是「滚动时导航还在」的唯一保证', () => {
+  /*
+   * 第五轮起顶栏住在 `App`、页面切换之上，全站只建一份（换页时底块才滑得过去，见 V5 方案 A）。
+   * 原先这里断言「外壳里有顶栏、且不在滚动容器里」；现在外壳**不该再带一份**——
+   * 带了就是两条顶栏，而且又会随页面重建。「顶栏不在滚动容器里」由 e2e 守
+   * （`refresh5.spec.ts` 换页前后是同一个节点；`layout.spec.ts` 滚动后导航仍在视口里）。
+   */
+  it('外壳不再自带顶栏 —— 顶栏全站只有 App 里那一份', () => {
     const { container } = render(
       <PageShell>
         <p>正文</p>
       </PageShell>,
     )
-
-    const header = container.querySelector('header')
-    const main = screen.getByRole('main')
-    expect(header).not.toBeNull()
-    expect(header!.contains(main)).toBe(false)
-    expect(main.contains(header)).toBe(false)
+    expect(container.querySelector('header')).toBeNull()
   })
 
   it('正文自己滚，不是外层滚动 —— 否则列表页一滚顶栏就没了', () => {
@@ -93,20 +94,16 @@ describe('PageShell 的棋盘型正文', () => {
 })
 
 describe('PageShell 的两个插槽', () => {
-  it('工具栏排在顶栏之后、正文之前', () => {
+  it('工具栏排在正文之前，且不在正文里', () => {
     const { container } = render(
       <PageShell toolbar={<div data-testid="toolbar">工具栏</div>} variant="flush">
         <p>正文</p>
       </PageShell>,
     )
 
-    const order = [...container.querySelectorAll('header, [data-testid="toolbar"], main')]
-    expect(order.map((element) => element.tagName.toLowerCase())).toEqual([
-      'header',
-      'div',
-      'main',
-    ])
-    expect(order[0]!.contains(order[1]!)).toBe(false)
+    const order = [...container.querySelectorAll('[data-testid="toolbar"], main')]
+    expect(order.map((element) => element.tagName.toLowerCase())).toEqual(['div', 'main'])
+    expect(order[1]!.contains(order[0]!)).toBe(false)
   })
 
   it('footer 排在正文之后，且不在 main 里（否则会被卷进栅格）', () => {
@@ -127,6 +124,6 @@ describe('PageShell 的两个插槽', () => {
         <p>正文</p>
       </PageShell>,
     )
-    expect(container.firstElementChild!.children).toHaveLength(2) // header + main
+    expect(container.firstElementChild!.children).toHaveLength(1) // 只有 main（顶栏在 App 里）
   })
 })

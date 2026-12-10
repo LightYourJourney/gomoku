@@ -483,18 +483,18 @@ export function DataManagementPanel({
         数据只保存在本机浏览器。换设备或清缓存前，先导出完整备份；导入只做合并，
         不会删除现有棋谱。
       </p>
-      <p data-testid="backup-scope" className="text-xs text-warn">
+      <p data-testid="backup-scope" className="text-xs text-faint">
         完整备份包含棋谱、学习进度、显示偏好、上次会话和自定义局面。
       </p>
 
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={() => void exportGames()}>
+        <Button onClick={() => void exportGames()}>
           导出全部棋谱
         </Button>
-        <Button size="sm" onClick={() => void exportBackup()}>
+        <Button onClick={() => void exportBackup()}>
           完整备份
         </Button>
-        <Button size="sm" variant="primary" onClick={() => inputRef.current?.click()}>
+        <Button variant="primary" onClick={() => inputRef.current?.click()}>
           导入文件
         </Button>
         <input

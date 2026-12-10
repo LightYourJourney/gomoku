@@ -25,7 +25,7 @@ export interface ProgressPersistBannerProps {
 export function ProgressPersistBanner({ failed, onRetry, retrying = false, clamp = false }: ProgressPersistBannerProps) {
   if (!failed) return null
   return (
-    // 不设 `role="alert"`：这条随每页的顶栏重建，换页就会把同一句再念一遍。播报由
+    // 不设 `role="alert"`：顶栏原先随每页重建，换页就会把同一句再念一遍。播报由
     // `App` 里常驻页面之外的 `NoticeAnnouncer` 负责（2026-12-01 审查）。
     <div
       data-testid="progress-persist-error"

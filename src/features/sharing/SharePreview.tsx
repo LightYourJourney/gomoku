@@ -145,7 +145,6 @@ export function SharePreview({ token, games, positions, now, onExit }: SharePrev
     return (
       <PageShell
         key="share-error"
-        showNav={false}
         toolbar={
           <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
             <Button onClick={onExit}>← 返回应用</Button>
@@ -176,7 +175,6 @@ export function SharePreview({ token, games, positions, now, onExit }: SharePrev
   return (
     <PageShell
       key="share-preview"
-      showNav={false}
       variant="flush"
       toolbar={
         <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
