@@ -31,7 +31,7 @@
 - [ ] 页面地址的改写规则随产物部署：线上直达 `/learn/rules`、`/review` 与刷新都回到应用，`/assets/不存在.js` 仍是 404（不是 HTML），
       `/foo` 是 404 页（`public/_redirects`，阶段 C）
 - [ ] 子路径部署时：`VITE_BASE=/xxx/ yarn build` 后，HTML/JS/CSS/favicon/Worker 全部带前缀
-- [ ] 产物体积无异常增长（2026-12-09 0.9.0 第三轮 UI 后实测：`index` 332.84 kB / gzip 106.72 kB / Worker 16.44 kB；CSS gzip 9.30 kB；标题字体 `title-serif` 44.19 kB；`check:bundle` 的预算是入口 JS gzip ≤ 108,000 B、全部 JS gzip ≤ 166,000 B——本机读数比 CI 小约 1 kB，贴线时以 CI 为准）
+- [ ] 产物体积无异常增长（2026-12-10 0.10.0 第四轮 UI 后实测：`index` 335.84 kB / gzip 107.90 kB / Worker 16.44 kB；CSS gzip 10.04 kB；标题字体 `title-serif` 44.19 kB；分享图 `og.jpg` 73 kB；`check:bundle` 的预算是入口 JS gzip ≤ 108,000 B、全部 JS gzip ≤ 166,000 B——本机读数比 CI 小约 1 kB，贴线时以 CI 为准）
 
 ## C. 安全与元数据
 
