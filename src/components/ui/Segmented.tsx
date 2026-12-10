@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react'
 import { cx } from '../../lib/cx'
 
 export interface SegmentedOption<T extends string> {
@@ -61,6 +61,8 @@ export function Segmented<T extends string>({
   const buttons = useRef(new Map<T, HTMLButtonElement>())
   const groupRef = useRef<HTMLDivElement>(null)
 
+  const cols = columns ?? options.length
+  const activeIndex = options.findIndex((option) => option.value === value)
   const enabled = options.filter((option) => option.disabled !== true)
   const selectedIndex = enabled.findIndex((option) => option.value === value)
   // 选中的那一项是停靠点；万一它被禁用了（不该发生，但不能让它锁死键盘），退回第一项
@@ -150,9 +152,21 @@ export function Segmented<T extends string>({
       ref={groupRef}
       role="radiogroup"
       aria-label={label}
-      className="grid gap-1 rounded-lg bg-surface-2 p-1"
-      style={{ gridTemplateColumns: `repeat(${columns ?? options.length}, minmax(0, 1fr))` }}
+      // `auto-rows-fr`：多行时各行等高，滑块才能按行号定位
+      className="relative grid auto-rows-fr gap-1 rounded-lg bg-surface-2 p-1"
+      style={
+        {
+          gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+          '--thumb-pad': '0.25rem',
+          '--thumb-cols': cols,
+          '--thumb-rows': Math.ceil(options.length / cols),
+          '--thumb-col': activeIndex % cols,
+          '--thumb-row': Math.floor(activeIndex / cols),
+        } as CSSProperties
+      }
     >
+      {/* 槽里浮起的那枚滑块。纯装饰：选中与否由各选项的 `aria-checked` 表达。样式见 `index.css` 的「选中块」 */}
+      {activeIndex !== -1 && <span aria-hidden="true" className="slide-thumb rounded-md bg-raised shadow-panel" />}
       {options.map((option) => {
         const active = option.value === value
         const disabled = option.disabled === true
@@ -177,10 +191,12 @@ export function Segmented<T extends string>({
             onClick={() => handleClick(option.value)}
             onKeyDown={(event) => handleKeyDown(event, option.value)}
             className={cx(
-              'min-w-0 truncate rounded-md px-2 py-2 text-xs font-medium transition',
+              // 触屏上真的加高到 44px：选项上下相邻只隔 4px，透明的点击区扩展会互相盖住
+              'slide-option min-w-0 truncate rounded-md px-2 py-2 text-xs font-medium pointer-coarse:min-h-11',
               // 选中项是槽里浮起的一枚滑块。用 `raised` 而不是 `surface`：深色主题里
               // `surface` 比槽（`surface-2`）还暗，「浮起」会变成「凹陷」。
-              active ? 'bg-raised text-fg shadow-panel' : 'text-muted hover:text-fg',
+              // 影子在滑块上；这里的底色晚一拍才显（见 `index.css` 的「选中块」）。
+              active ? 'bg-raised text-fg' : 'text-muted hover:text-fg',
               disabled && 'cursor-not-allowed opacity-40 hover:text-muted',
             )}
           >

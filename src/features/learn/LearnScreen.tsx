@@ -180,7 +180,7 @@ export function LearnScreen() {
                           焦点环往里收（`-outline-offset-2`）：外面那张卡是 `overflow-hidden`，
                           默认画在按钮外 2px 的环会被裁掉一半。
                         */
-                        'flex w-full items-center gap-3 px-3 py-3 text-left transition active:brightness-95 focus-visible:-outline-offset-2',
+                        'group flex w-full items-center gap-3 px-3 py-3 text-left transition active:brightness-95 focus-visible:-outline-offset-2',
                         /*
                           已完成不铺 `good-soft`、也不再描一圈绿边（任务书 §四）：勾与读屏描述
                           足够说明状态，铺色会让八行里五行都在喊；那圈 `border-good/40` 对底色
@@ -216,7 +216,11 @@ export function LearnScreen() {
                         <span className="block text-xs text-muted">{entry.summary}</span>
                       </span>
                       {/* 装饰性的指向符：不 `aria-hidden` 的话读屏会念出那个标点 */}
-                      <span aria-hidden="true" className="ml-auto text-xs text-muted">
+                      <span
+                        aria-hidden="true"
+                        // 悬停时往前探 2px：这一行是能点进去的。触屏没有悬停；减少动态下不动
+                        className="ml-auto text-xs text-muted transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none"
+                      >
                         ›
                       </span>
                     </button>

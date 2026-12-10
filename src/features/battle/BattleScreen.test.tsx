@@ -131,6 +131,15 @@ describe('BattleScreen —— 终局音效', () => {
     expect(sound.arm).toHaveBeenCalledWith(window)
   })
 
+  it('声音关着时不预热：创建音频上下文是有代价的，不该让不听声的人付', () => {
+    // `setup()` 会把声音打开，这里自己渲染
+    useSettingsStore.setState({ soundEnabled: false })
+    useGameStore.setState({ game: createGame(), mode: 'pve', humanColor: BLACK, aiThinking: false })
+    render(<BattleScreen sound={sound} />)
+
+    expect(sound.arm).not.toHaveBeenCalled()
+  })
+
   it('开局不响胜负音', () => {
     setup()
 

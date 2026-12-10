@@ -29,6 +29,7 @@ export const MOTION = {
   panelExpand: 'motion-panel-expand',
   /** 站内换页：新页面的正文淡入（首屏不播）。 */
   pageIn: 'motion-page-in',
+  leave: 'motion-leave',
 } as const
 
 export type MotionKey = keyof typeof MOTION

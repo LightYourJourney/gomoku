@@ -494,3 +494,85 @@ test('横屏手机上弹窗比视口高：底部按钮能滚进可视区并点�
   await confirm.tap()
   await expect(page.getByTestId('branch-banner')).toContainText('从第 1 手继续')
 })
+
+/*
+ * ── 触控目标 44px（UI 第四轮） ────────────────────────────────
+ *
+ * 两种做法，量法也不同：
+ * - 顶栏与操作栏的按钮外观仍是 36px，上下各用一条透明的 `::after` 多接 4px。
+ *   `boundingBox()` 量的是元素盒，看不到伪元素——所以去问浏览器「这个点归谁」。
+ * - 设置里的分段选项与面板标题是真的加高了，直接量元素盒。
+ */
+test.describe('触控目标', () => {
+  /** 目标上沿之上、下沿之下 `distance` 像素处的两个点，各自是不是还归这个目标 */
+  async function ownsBeyond(target: import('@playwright/test').Locator, distance: number) {
+    return target.evaluate((el, by) => {
+      const r = el.getBoundingClientRect()
+      const x = r.left + r.width / 2
+      const owns = (y: number) => {
+        const hit = document.elementFromPoint(x, y)
+        return hit !== null && (hit === el || el.contains(hit))
+      }
+      return { height: r.height, above: owns(r.top - by), below: owns(r.bottom + by) }
+    }, distance)
+  }
+
+  test('顶栏导航、主题键与操作栏：外观不变，点击区上下各多接 4px，凑够 44px', async ({ page }) => {
+    await page.goto('/')
+    const targets = [
+      page.getByRole('navigation', { name: '主导航' }).getByRole('button', { name: '教学', exact: true }),
+      page.getByRole('banner').getByRole('button', { name: /^主题/ }),
+      page.getByRole('button', { name: '求提示' }),
+      page.getByRole('button', { name: '重新开始' }),
+      page.getByRole('button', { name: '跳到对局设置' }),
+    ]
+
+    for (const target of targets) {
+      const name = (await target.getAttribute('aria-label')) ?? (await target.innerText())
+      const near = await ownsBeyond(target, 3)
+      expect(near.above && near.below, `${name}：上下 3px 之外已经不归它`).toBe(true)
+      expect(near.height + 8, `${name}：点击区不足 44px`).toBeGreaterThanOrEqual(44)
+      // 只多接 4px：再往外就不是它的了，不侵占别人的地方
+      const far = await ownsBeyond(target, 6)
+      expect(far.above || far.below, `${name}：点击区伸得比 4px 远`).toBe(false)
+    }
+  })
+
+  test('设置里的分段选项与面板标题：真的有 44px 高', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: '跳到对局设置' }).tap()
+    const targets = [
+      page.getByRole('radio', { name: '本地双人' }),
+      page.getByRole('radio', { name: '专家' }),
+      page.getByRole('button', { name: '对局设置', exact: true }),
+      page.getByRole('button', { name: '显示与声音' }),
+    ]
+
+    for (const target of targets) {
+      const box = await target.boundingBox()
+      expect(box?.height ?? 0, await target.innerText()).toBeGreaterThanOrEqual(44)
+    }
+  })
+
+  test('分段选项加高之后滑块仍然压在选中项上', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: '跳到对局设置' }).tap()
+    const level = page.getByRole('radiogroup', { name: 'AI 难度' })
+    await level.getByRole('radio', { name: '专家' }).tap()
+
+    await expect
+      .poll(() =>
+        level.evaluate((group) => {
+          const thumb = group.querySelector('.slide-thumb')!.getBoundingClientRect()
+          const selected = group.querySelector('[aria-checked="true"]')!.getBoundingClientRect()
+          return Math.max(
+            Math.abs(thumb.top - selected.top),
+            Math.abs(thumb.left - selected.left),
+            Math.abs(thumb.width - selected.width),
+            Math.abs(thumb.height - selected.height),
+          )
+        }),
+      )
+      .toBeLessThanOrEqual(1)
+  })
+})

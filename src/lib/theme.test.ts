@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { applyTheme, resolveTheme } from './theme'
 
 describe('resolveTheme', () => {
@@ -49,5 +49,75 @@ describe('applyTheme', () => {
     } finally {
       meta.remove()
     }
+  })
+})
+
+describe('applyTheme —— 换主题时的交叉淡化', () => {
+  /** 给 document 装一个假的 View Transitions：记下调用，立刻执行回调。 */
+  function withViewTransitions(run: (start: ReturnType<typeof vi.fn>) => void): void {
+    const start = vi.fn((update: () => void) => {
+      update()
+      return {}
+    })
+    Object.defineProperty(document, 'startViewTransition', { configurable: true, value: start })
+    try {
+      run(start)
+    } finally {
+      Reflect.deleteProperty(document, 'startViewTransition')
+    }
+  }
+
+  it('主题真的变了：交给 View Transitions 去换', () => {
+    withViewTransitions((start) => {
+      const root = document.createElement('div')
+      applyTheme('light', root)
+      start.mockClear()
+
+      applyTheme('dark', root)
+
+      expect(start).toHaveBeenCalledTimes(1)
+      expect(root.classList.contains('dark')).toBe(true)
+    })
+  })
+
+  it('第一次落主题不过渡：首屏不该先画一套颜色再淡成另一套', () => {
+    withViewTransitions((start) => {
+      const root = document.createElement('div')
+
+      applyTheme('dark', root)
+
+      expect(start).not.toHaveBeenCalled()
+      expect(root.classList.contains('dark')).toBe(true)
+    })
+  })
+
+  it('解析出来的主题没变（「跟随系统」换成同色的「浅色」）：不白放一次', () => {
+    withViewTransitions((start) => {
+      const root = document.createElement('div')
+      applyTheme('light', root)
+      start.mockClear()
+
+      applyTheme('light', root)
+
+      expect(start).not.toHaveBeenCalled()
+    })
+  })
+
+  it('页面在后台（另一个标签页改了主题）：直接换', () => {
+    withViewTransitions((start) => {
+      const root = document.createElement('div')
+      applyTheme('light', root)
+      start.mockClear()
+      const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+
+      try {
+        applyTheme('dark', root)
+      } finally {
+        hidden.mockRestore()
+      }
+
+      expect(start).not.toHaveBeenCalled()
+      expect(root.classList.contains('dark')).toBe(true)
+    })
   })
 })

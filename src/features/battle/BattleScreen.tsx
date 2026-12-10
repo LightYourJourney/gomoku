@@ -135,9 +135,10 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
   const sound = injectedSound ?? ownSound
   useEffect(() => () => sound.dispose(), [sound])
 
-  // 浏览器不允许在手势之前启动音频，所以第一次 pointerdown 时就把上下文
-  // 创建并 resume 好，别等落子那一下才现造（那一下已经晚了）。
-  useEffect(() => sound.arm(window), [sound])
+  // 浏览器不允许在手势之前启动音频，所以第一次手势之后就把上下文创建并 resume 好
+  // （时机见 `sound.arm`）。声音关着就不预热——创建上下文是有代价的。
+  const soundOn = settings.soundEnabled
+  useEffect(() => (soundOn ? sound.arm(window) : undefined), [sound, soundOn])
 
   const status = describeStatus({ game, mode, humanColor, aiThinking })
   const moveCount = game.moves.length

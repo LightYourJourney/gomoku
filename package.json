@@ -23,6 +23,7 @@
     "bench:queue": "node bench/queue.probe.mjs",
     "bench:library": "node bench/library.probe.mjs",
     "bench:navigation": "node bench/navigation.probe.mjs",
+    "bench:smooth": "yarn build && node bench/smooth.probe.mjs",
     "bench:review-loss": "vitest run --config vitest.review.config.ts",
     "bench:split": "node bench/split-estimate.mjs",
     "profile": "vitest run --config vitest.profile.config.ts",

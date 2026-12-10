@@ -35,6 +35,36 @@ function createFakeContext(state: AudioContextState = 'running') {
   return { context: context as unknown as AudioContext, nodes: { oscillator, gain } as FakeNodes, resume, close }
 }
 
+/** 手动的「画完之后」：测试自己决定那一帧什么时候过去。 */
+function manualTiming() {
+  let pending: (() => void) | null = null
+  let clock = 0
+  const cancelled = vi.fn()
+  return {
+    timing: {
+      afterPaint(run: () => void) {
+        pending = run
+        return () => {
+          pending = null
+          cancelled()
+        }
+      },
+      now: () => clock,
+    },
+    /** 这一帧画完了 */
+    paint() {
+      const run = pending
+      pending = null
+      run?.()
+    },
+    advance(ms: number) {
+      clock += ms
+    },
+    hasPending: () => pending !== null,
+    cancelled,
+  }
+}
+
 describe('createStoneSound', () => {
   it('环境不支持 WebAudio 时静默降级，不抛错', () => {
     const sound = createStoneSound(() => null)
@@ -50,11 +80,13 @@ describe('createStoneSound', () => {
     const closeCatch = vi.spyOn(closeRejection, 'catch')
     fake.resume.mockReturnValue(resumeRejection)
     fake.close.mockReturnValue(closeRejection)
-    const sound = createStoneSound(() => fake.context)
+    const manual = manualTiming()
+    const sound = createStoneSound(() => fake.context, manual.timing)
     const target = new EventTarget()
 
     sound.arm(target)
-    target.dispatchEvent(new Event('pointerdown'))
+    target.dispatchEvent(new Event('pointerup'))
+    manual.paint()
     sound.play(BLACK)
     sound.dispose()
 
@@ -163,55 +195,164 @@ describe('createStoneSound', () => {
 })
 
 describe('arm —— 首次手势预热', () => {
-  it('首次 pointerdown 时创建上下文并 resume', () => {
-    // 只 create 不 resume 等于白造一个挂起的 AudioContext：往后每次 play 都
-    // 还要自己 resume，而那时手势已经过去了，浏览器照样拦截。
+  it('手抬起来之后不同步创建：等这一帧画完才创建并 resume', () => {
+    // 浏览器进程里第一次创建音频上下文可能要几百毫秒，而且是同步的。
+    // 放在手势回调里，第一颗子就得等它；所以挪到「这一帧画完之后」。
+    // 只 create 不 resume 等于白造一个挂起的 AudioContext，两件事必须一起做。
     const fake = createFakeContext('suspended')
     const factory = vi.fn(() => fake.context)
-    const sound = createStoneSound(factory)
+    const manual = manualTiming()
+    const sound = createStoneSound(factory, manual.timing)
     const target = new EventTarget()
 
     sound.arm(target)
+    target.dispatchEvent(new Event('pointerup'))
+
     expect(factory).not.toHaveBeenCalled()
 
-    target.dispatchEvent(new Event('pointerdown'))
+    manual.paint()
 
     expect(factory).toHaveBeenCalledTimes(1)
     expect(fake.resume).toHaveBeenCalledTimes(1)
+  })
+
+  it('按下去的那一刻什么都不做：click 还在后面，不能让它等', () => {
+    const factory = vi.fn(() => createFakeContext().context)
+    const manual = manualTiming()
+    const sound = createStoneSound(factory, manual.timing)
+    const target = new EventTarget()
+
+    sound.arm(target)
+    target.dispatchEvent(new Event('pointerdown'))
+
+    expect(manual.hasPending()).toBe(false)
+    expect(factory).not.toHaveBeenCalled()
+  })
+
+  it('键盘落子同样预热', () => {
+    const factory = vi.fn(() => createFakeContext().context)
+    const manual = manualTiming()
+    const sound = createStoneSound(factory, manual.timing)
+    const target = new EventTarget()
+
+    sound.arm(target)
+    target.dispatchEvent(new Event('keydown'))
+    manual.paint()
+
+    expect(factory).toHaveBeenCalledTimes(1)
   })
 
   it('重复手势只预热一次', () => {
     const fake = createFakeContext('suspended')
     const factory = vi.fn(() => fake.context)
-    const sound = createStoneSound(factory)
+    const manual = manualTiming()
+    const sound = createStoneSound(factory, manual.timing)
     const target = new EventTarget()
 
     sound.arm(target)
-    target.dispatchEvent(new Event('pointerdown'))
-    target.dispatchEvent(new Event('pointerdown'))
+    target.dispatchEvent(new Event('pointerup'))
+    target.dispatchEvent(new Event('keydown'))
+    manual.paint()
+    target.dispatchEvent(new Event('pointerup'))
+    manual.paint()
 
     expect(factory).toHaveBeenCalledTimes(1)
     expect(fake.resume).toHaveBeenCalledTimes(1)
   })
 
-  it('清理函数解绑之后，手势不再预热', () => {
-    const factory = vi.fn(() => createFakeContext().context)
-    const sound = createStoneSound(factory)
-    const target = new EventTarget()
-
-    const off = sound.arm(target)
-    off()
-    target.dispatchEvent(new Event('pointerdown'))
-
-    expect(factory).not.toHaveBeenCalled()
-  })
-
-  it('环境不支持 WebAudio 时预热不抛错', () => {
-    const sound = createStoneSound(() => null)
+  it('预热排着的时候落子：不创建上下文，这一声记下来，画完之后补上', () => {
+    const fake = createFakeContext()
+    const factory = vi.fn(() => fake.context)
+    const manual = manualTiming()
+    const sound = createStoneSound(factory, manual.timing)
     const target = new EventTarget()
 
     sound.arm(target)
-    expect(() => target.dispatchEvent(new Event('pointerdown'))).not.toThrow()
+    target.dispatchEvent(new Event('pointerup'))
+    sound.play(BLACK)
+
+    expect(factory).not.toHaveBeenCalled()
+    expect(fake.nodes.oscillator.start).not.toHaveBeenCalled()
+
+    manual.advance(40)
+    manual.paint()
+
+    expect(fake.nodes.oscillator.start).toHaveBeenCalledTimes(1)
+  })
+
+  it('终局那一手有两声（落子与胜负），两声都补上', () => {
+    const fake = createFakeContext()
+    const manual = manualTiming()
+    const sound = createStoneSound(() => fake.context, manual.timing)
+    const target = new EventTarget()
+
+    sound.arm(target)
+    target.dispatchEvent(new Event('pointerup'))
+    sound.play(BLACK)
+    sound.win()
+    manual.paint()
+
+    expect(fake.nodes.oscillator.start).toHaveBeenCalledTimes(2)
+  })
+
+  it('等得太久的那一声不补：棋子早就落定了，迟到的「嗒」只会让人以为又落了一手', () => {
+    const fake = createFakeContext()
+    const manual = manualTiming()
+    const sound = createStoneSound(() => fake.context, manual.timing)
+    const target = new EventTarget()
+
+    sound.arm(target)
+    target.dispatchEvent(new Event('pointerup'))
+    sound.play(BLACK)
+    manual.advance(251)
+    manual.paint()
+
+    expect(fake.nodes.oscillator.start).not.toHaveBeenCalled()
+  })
+
+  it('清理函数解绑之后，手势不再预热；已经排上的也取消', () => {
+    const factory = vi.fn(() => createFakeContext().context)
+    const manual = manualTiming()
+    const sound = createStoneSound(factory, manual.timing)
+    const target = new EventTarget()
+
+    const off = sound.arm(target)
+    target.dispatchEvent(new Event('pointerup'))
+    off()
+    manual.paint()
+    target.dispatchEvent(new Event('pointerup'))
+    manual.paint()
+
+    expect(manual.cancelled).toHaveBeenCalledTimes(1)
+    expect(factory).not.toHaveBeenCalled()
+  })
+
+  it('dispose 取消排着的预热，也丢掉记下的那一声', () => {
+    const fake = createFakeContext()
+    const factory = vi.fn(() => fake.context)
+    const manual = manualTiming()
+    const sound = createStoneSound(factory, manual.timing)
+    const target = new EventTarget()
+
+    sound.arm(target)
+    target.dispatchEvent(new Event('pointerup'))
+    sound.play(BLACK)
+    sound.dispose()
+    manual.paint()
+
+    expect(factory).not.toHaveBeenCalled()
+    expect(fake.nodes.oscillator.start).not.toHaveBeenCalled()
+  })
+
+  it('环境不支持 WebAudio 时预热不抛错', () => {
+    const manual = manualTiming()
+    const sound = createStoneSound(() => null, manual.timing)
+    const target = new EventTarget()
+
+    sound.arm(target)
+    target.dispatchEvent(new Event('pointerup'))
+    sound.play(BLACK)
+    expect(() => manual.paint()).not.toThrow()
   })
 
   it('创建上下文抛错或上下文状态变成 closed 时安全降级或重建，不拖垮主流程', () => {

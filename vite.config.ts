@@ -55,13 +55,58 @@ function buildInfo(): Plugin {
   }
 }
 
+/**
+ * 标题字体预载。
+ *
+ * 字体默认是「用到了才下」：要等 JS 跑完、标题排出来，浏览器才发现需要它——
+ * 实测首访时它比首次绘制晚到 110–640ms，字标与页面标题先用系统字画一遍再换。
+ * 预载让它和主包同时开始下。
+ *
+ * - 地址带内容哈希，只能在产物里找，所以挂在 `transformIndexHtml` 的 post 阶段；
+ * - `crossorigin` 必须写（同源也要）：字体请求固定走匿名 CORS，不写就对不上预载，会下两遍；
+ * - `fetchpriority="low"`：不让它和主包抢带宽。不加时慢 4G 下首次绘制晚了约 200ms（992 → 1196ms），
+ *   因为 44 kB 的字体与 103 kB 的主包平分了 1.6 Mbps；标题晚一点换字体，比整页晚出来划算；
+ * - dev 与测试没有产物，跳过；构建时找不到就让构建失败，不要悄悄少一条。
+ */
+function preloadTitleFont(): Plugin {
+  let base = '/'
+  return {
+    name: 'gomoku-preload-title-font',
+    configResolved(config) {
+      base = config.base
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, context) {
+        if (context.bundle === undefined) return []
+        const font = Object.keys(context.bundle).find((file) => /title-serif-[\w-]+\.woff2$/.test(file))
+        if (font === undefined) throw new Error('标题字体不在构建产物里：预载的地址无从生成')
+        return [
+          {
+            tag: 'link',
+            attrs: {
+              rel: 'preload',
+              as: 'font',
+              type: 'font/woff2',
+              href: `${base}${font}`,
+              crossorigin: '',
+              fetchpriority: 'low',
+            },
+            injectTo: 'head',
+          },
+        ]
+      },
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   // 部署到子路径时用 `VITE_BASE=/gomoku/ yarn build`；默认根路径。
   // 写成构建期常量而不是运行时读 location：资源 URL 一旦生成就没法改，
   // 让产物自己知道它被放在哪，比运行时猜可靠。
   base: process.env.VITE_BASE ?? '/',
-  plugins: [react(), tailwindcss(), buildInfo()],
+  plugins: [react(), tailwindcss(), buildInfo(), preloadTitleFont()],
   server: {
     /*
      * **别让「不在模块图里的文件」触发整页重载。**

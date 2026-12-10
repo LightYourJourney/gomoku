@@ -1,6 +1,6 @@
 /**
  * 棋盘材质。只换棋盘那一组颜色（`index.css` 里的 `--c-board-*` / `--c-grid` / `--c-coord` 等），
- * 页面的深浅主题照旧。`auto` 是跟随主题：浅色榧木、深色胡桃——也就是没有这项偏好时的样子。
+ * 页面的深浅主题照旧。`auto` 是跟随主题：浅色榧木、深色是灯下的榧木（一组更暗的榧木色，不单独列成材质）——也就是没有这项偏好时的样子。
  */
 export const BOARD_MATERIALS = ['auto', 'kaya', 'walnut', 'slate'] as const
 

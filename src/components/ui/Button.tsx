@@ -12,6 +12,14 @@ export type ButtonVariant = 'primary' | 'secondary' | 'default' | 'ghost' | 'dan
 /** 只有两档。第三档（`xs`）没有真实需求，不做。 */
 export type ButtonSize = 'md' | 'sm'
 
+/**
+ * 粗指针设备上，把 36px 高的控件的点击区上下各扩 4px（到 44px），外观与版面不变。
+ * 用在周围有留白的地方；被 `overflow: hidden` 的容器包着的控件扩了也会被裁掉，那里得真的加高。
+ */
+export const TOUCH_EXTEND_Y =
+  // 5px 而不是 4px：`inset` 从内边距盒算起，按钮有 1px 的边，要多退 1px 才是「边框之外 4px」
+  "relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-[5px] pointer-coarse:after:content-['']"
+
 const VARIANT_CLASS: Record<Exclude<ButtonVariant, 'default'>, string> = {
   /** 当前唯一该做的事。一屏最多一个。 */
   primary:
@@ -38,8 +46,13 @@ const VARIANT_CLASS: Record<Exclude<ButtonVariant, 'default'>, string> = {
    */
   ghost:
     'bg-transparent text-muted border-transparent underline underline-offset-2 hover:bg-surface-2 hover:text-fg active:brightness-95',
-  /** 破坏性操作（认输）。 */
-  danger: 'bg-danger-soft text-danger border-transparent hover:brightness-110 active:brightness-95',
+  /**
+   * 破坏性操作（认输）。
+   *
+   * 带一道同色的细边：浅底只比周围亮一点点（深色主题下 1.25:1），没有边的话
+   * 它读起来像背景的一部分，或者像一颗被禁用的按钮。
+   */
+  danger: 'bg-danger-soft text-danger border-danger/30 hover:brightness-110 active:brightness-95',
 }
 
 /**
@@ -50,7 +63,13 @@ const VARIANT_CLASS: Record<Exclude<ButtonVariant, 'default'>, string> = {
  * 这两条由 `Button.test.tsx` 钉住。
  */
 const SIZE_CLASS: Record<ButtonSize, string> = {
-  md: 'min-h-9 px-3 py-2 text-sm',
+  /*
+   * 触屏上的点击区是 44px：外观仍是 36px，上下各用一条透明的 `::after` 多接 4px。
+   * 不直接加高——加高会把手机上的操作栏、弹窗按钮都撑大，而它们与棋盘共用一屏的高度。
+   * 只在粗指针设备上生效；同排的按钮只往上下扩，左右相邻的互不侵占。
+   * `sm` 不扩：它用在成排成列的密集处，上下相邻只隔 8px，扩了会互相盖住。
+   */
+  md: `min-h-9 px-3 py-2 text-sm ${TOUCH_EXTEND_Y}`,
   sm: 'min-h-6 px-2 py-1 text-xs',
 }
 

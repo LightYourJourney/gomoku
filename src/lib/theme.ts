@@ -20,10 +20,7 @@ export function resolveTheme(preference: ThemePreference, prefersDark: boolean):
 }
 
 /** 主题只体现在 <html> 的一个类上，组件的样式全部来自 CSS 变量。 */
-export function applyTheme(
-  theme: ResolvedTheme,
-  root: HTMLElement = document.documentElement,
-): void {
+function paintTheme(theme: ResolvedTheme, root: HTMLElement): void {
   root.classList.toggle('dark', theme === 'dark')
   root.style.colorScheme = theme
   /*
@@ -36,4 +33,31 @@ export function applyTheme(
   root.ownerDocument
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute('content', theme === 'dark' ? '#0e1211' : '#eef0eb')
+}
+
+/**
+ * 把主题落到根元素上。会写 DOM，不是纯函数。
+ *
+ * 用户换主题时整页交叉淡化（View Transitions，时长在 `index.css`），而不是硬切。以下情况直接换：
+ * - **第一次落主题**（`colorScheme` 还没写过）：首屏不该先画一套颜色再淡成另一套；
+ * - **解析出来的主题没变**：从「跟随系统」换到同色的「浅色」，没有东西可过渡；
+ * - **页面在后台**：另一个标签页改了主题，这边没人看；
+ * - 浏览器不支持。
+ *
+ * 减少动态由 CSS 负责（把过渡的动画关掉），这里不判 `matchMedia`。
+ */
+export function applyTheme(
+  theme: ResolvedTheme,
+  root: HTMLElement = document.documentElement,
+): void {
+  const doc = root.ownerDocument
+  const first = root.style.colorScheme === ''
+  const unchanged = root.classList.contains('dark') === (theme === 'dark')
+
+  if (first || unchanged || doc.hidden || typeof doc.startViewTransition !== 'function') {
+    paintTheme(theme, root)
+    return
+  }
+
+  doc.startViewTransition(() => paintTheme(theme, root))
 }

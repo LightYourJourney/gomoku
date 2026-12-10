@@ -1,0 +1,385 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+/**
+ * UI/UX 第四轮（应手）在真实浏览器里才验得了的那部分：
+ * 过渡的终点几何、层叠次序与点击归属、View Transitions、音频上下文的创建时机。
+ * 方案与每一步的验收口径见 `docs/ui-redesign/V4_ANSWERING_MOVE.md`。
+ */
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (window.sessionStorage.getItem('e2e-fresh') === null) {
+      window.localStorage.clear()
+      window.sessionStorage.setItem('e2e-fresh', '1')
+    }
+  })
+})
+
+const at = (page: Page, x: number, y: number) => page.getByTestId(`intersection-${x}-${y}`)
+
+async function startLocalGame(page: Page): Promise<void> {
+  await page.goto('/')
+  await page.getByRole('radio', { name: '本地双人' }).click()
+}
+
+/** 九手、黑棋竖着成五；终局弹窗开着。 */
+async function playNineMoveWin(page: Page): Promise<void> {
+  await startLocalGame(page)
+  const moves: Array<[number, number]> = [
+    [7, 7], [8, 7], [7, 8], [8, 8], [7, 9], [8, 9], [7, 10], [9, 9], [7, 11],
+  ]
+  for (const [x, y] of moves) await at(page, x, y).click()
+  await expect(page.getByRole('dialog')).toContainText('黑棋获胜')
+}
+
+interface Box {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+const rect = (target: Locator): Promise<Box> =>
+  target.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return { x: r.x, y: r.y, width: r.width, height: r.height }
+  })
+
+/** 选中块停稳之后与选中项重合。过渡要 200ms，立刻量到的是半路，所以轮询到重合为止。 */
+async function expectThumbOn(thumb: Locator, selected: Locator, message: string): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        const [a, b] = await Promise.all([rect(thumb), rect(selected)])
+        return Math.max(
+          Math.abs(a.x - b.x),
+          Math.abs(a.y - b.y),
+          Math.abs(a.width - b.width),
+          Math.abs(a.height - b.height),
+        )
+      },
+      { message },
+    )
+    .toBeLessThanOrEqual(1)
+}
+
+test.describe('选中块滑过去', () => {
+  test('分段控件：滑块停在选中项上——横排、竖排、两行两列都是', async ({ page }) => {
+    await page.goto('/')
+
+    // 横排两项
+    const mode = page.getByRole('radiogroup', { name: '对战模式' })
+    await expectThumbOn(mode.locator('.slide-thumb'), mode.getByRole('radio', { checked: true }), '初始：模式')
+    await mode.getByRole('radio', { name: '本地双人' }).click()
+    await expectThumbOn(mode.locator('.slide-thumb'), mode.getByRole('radio', { name: '本地双人' }), '点选后：模式')
+
+    // 竖排五项（AI 难度只在人机对战下出现）
+    await mode.getByRole('radio', { name: '人机对战' }).click()
+    const level = page.getByRole('radiogroup', { name: 'AI 难度' })
+    for (const name of ['专家', '入门', '高级']) {
+      await level.getByRole('radio', { name }).click()
+      await expectThumbOn(level.locator('.slide-thumb'), level.getByRole('radio', { name }), `AI 难度：${name}`)
+    }
+
+    // 两行两列
+    await page.getByRole('button', { name: '显示与声音' }).click()
+    const material = page.getByRole('radiogroup', { name: '棋盘材质' })
+    for (const name of ['青石', '榧木', '胡桃', '跟随主题']) {
+      await material.getByRole('radio', { name }).click()
+      await expectThumbOn(material.locator('.slide-thumb'), material.getByRole('radio', { name }), `棋盘：${name}`)
+    }
+  })
+
+  test('选中项自己仍然带底色（晚一拍才显）：守卫与探针从它身上读得到', async ({ page }) => {
+    await page.goto('/')
+    const level = page.getByRole('radiogroup', { name: 'AI 难度' })
+    const target = level.getByRole('radio', { name: '专家' })
+    const thumbColor = await level.locator('.slide-thumb').evaluate((el) => getComputedStyle(el).backgroundColor)
+
+    await target.click()
+
+    await expect.poll(() => target.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(thumbColor)
+  })
+
+  test('顶栏：当前页的底块跟着换页走，宽屏与手机宽度都压在当前项上', async ({ page }) => {
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto('/')
+      const nav = page.getByRole('navigation', { name: '主导航' })
+      for (const name of ['复盘', '教学', '残局', '对战']) {
+        await nav.getByRole('button', { name, exact: true }).click()
+        await expect(nav.getByRole('button', { name, exact: true })).toHaveAttribute('aria-current', 'page')
+        await expectThumbOn(nav.locator('.slide-thumb'), nav.getByRole('button', { name, exact: true }), `${width} 宽：${name}`)
+      }
+    }
+  })
+
+  test('减少动态：滑块不滑，底色不等', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/')
+    const level = page.getByRole('radiogroup', { name: 'AI 难度' })
+
+    expect(await level.locator('.slide-thumb').evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0s')
+    const delays = await level
+      .getByRole('radio', { checked: true })
+      .evaluate((el) => getComputedStyle(el).transitionDelay)
+    expect(delays.split(',').every((value) => value.trim() === '0s')).toBe(true)
+  })
+
+  test('正常情况下滑块真的有过渡（上一条不是因为根本没写过渡才通过的）', async ({ page }) => {
+    await page.goto('/')
+    const level = page.getByRole('radiogroup', { name: 'AI 难度' })
+
+    expect(await level.locator('.slide-thumb').evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0.2s')
+  })
+})
+
+test.describe('换主题', () => {
+  test('点主题键：主题换过去，换完页面照常能点', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.goto('/')
+    const html = page.locator('html')
+    await expect(html).not.toHaveClass(/dark/)
+
+    // 跟随系统 → 浅色（没变，不过渡） → 深色（交叉淡化）
+    const toggle = page.getByRole('banner').getByRole('button', { name: /^主题/ })
+    await toggle.click()
+    await toggle.click()
+    await expect(html).toHaveClass(/dark/)
+
+    // 过渡期间页面不接点击；它结束之后必须恢复——落一颗子证明
+    await page.getByRole('radio', { name: '本地双人' }).click()
+    await at(page, 7, 7).click()
+    await expect(page.getByTestId(/^stone-/)).toHaveCount(1)
+  })
+
+  test('深色主题「跟随主题」的棋盘是灯下榧木；点选胡桃仍然压得过它', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.goto('/')
+    const boardFace = () =>
+      page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--c-board-a').trim())
+
+    await expect(page.locator('html')).toHaveClass(/dark/)
+    expect(await boardFace()).toBe('#b9975f')
+
+    await page.getByRole('button', { name: '显示与声音' }).click()
+    await page.getByRole('radiogroup', { name: '棋盘材质' }).getByRole('radio', { name: '胡桃' }).click()
+    await expect.poll(boardFace).toBe('#7a5a3a')
+  })
+})
+
+test.describe('弹窗的退场', () => {
+  test('关掉确认框：弹窗立刻不在了；影子出现过，播完自己消失', async ({ page }) => {
+    await startLocalGame(page)
+    await at(page, 7, 7).click()
+    await page.getByRole('button', { name: '重新开始' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+
+    // 影子只活 120ms，事后去查多半已经没了——先架好观察，再关
+    await page.evaluate(() => {
+      const seen = { count: 0, interactive: false }
+      ;(window as unknown as { __ghost: typeof seen }).__ghost = seen
+      new MutationObserver((records) => {
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (!(node instanceof HTMLElement) || !node.classList.contains('motion-leave')) continue
+            seen.count += 1
+            seen.interactive ||=
+              !node.inert || node.querySelector('[role], [data-testid], [id]') !== null || getComputedStyle(node).pointerEvents !== 'none'
+          }
+        }
+      }).observe(document.body, { childList: true })
+    })
+    await page.keyboard.press('Escape')
+
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __ghost: { count: number } }).__ghost.count)).toBe(1)
+    expect(await page.evaluate(() => (window as unknown as { __ghost: { interactive: boolean } }).__ghost.interactive)).toBe(false)
+    await expect(page.locator('.motion-leave')).toHaveCount(0)
+    // 焦点照旧还给打开它的按钮，不被影子拖住
+    await expect(page.getByRole('button', { name: '重新开始' })).toBeFocused()
+  })
+
+  test('减少动态：影子不显形', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await startLocalGame(page)
+    await at(page, 7, 7).click()
+    await page.getByRole('button', { name: '重新开始' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+
+    await page.evaluate(() => {
+      const seen: string[] = []
+      ;(window as unknown as { __ghostStyle: string[] }).__ghostStyle = seen
+      new MutationObserver((records) => {
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (!(node instanceof HTMLElement) || !node.classList.contains('motion-leave')) continue
+            const style = getComputedStyle(node)
+            seen.push(`${style.opacity}|${style.animationName}`)
+          }
+        }
+      }).observe(document.body, { childList: true })
+    })
+    await page.keyboard.press('Escape')
+
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __ghostStyle: string[] }).__ghostStyle))
+      .toEqual(['0|none'])
+    await expect(page.locator('.motion-leave')).toHaveCount(0)
+  })
+})
+
+test.describe('终局时棋盘不压暗', () => {
+  /** 洞与棋盘容器的偏差（像素）；高度按「多留 4px」算 */
+  async function holeOffset(page: Page): Promise<number> {
+    return page.evaluate(() => {
+      const hole = document.querySelector('[data-testid="modal-spotlight"]')!.getBoundingClientRect()
+      const board = document.querySelector('[data-testid="board"]')!.closest('.aspect-square')!.getBoundingClientRect()
+      return Math.max(
+        Math.abs(hole.top - board.top),
+        Math.abs(hole.left - board.left),
+        Math.abs(hole.width - board.width),
+        Math.abs(hole.height - 4 - board.height),
+      )
+    })
+  }
+
+  for (const [width, height] of [
+    [1440, 900],
+    [768, 1024],
+    [390, 844],
+  ] as const) {
+    test(`${width} 宽：洞压在棋盘上，缩放窗口、滚动页面之后仍然压着`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await playNineMoveWin(page)
+
+      expect(await holeOffset(page), '初始').toBeLessThanOrEqual(1)
+
+      await page.setViewportSize({ width: width - 40, height: height - 60 })
+      await expect.poll(() => holeOffset(page), { message: '缩放窗口之后' }).toBeLessThanOrEqual(1)
+
+      await page.mouse.wheel(0, 160)
+      await expect.poll(() => holeOffset(page), { message: '滚动之后' }).toBeLessThanOrEqual(1)
+    })
+  }
+
+  test('洞里只是不压暗：点它落不了子，焦点不会落到棋盘上，弹窗也不会被点掉', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await playNineMoveWin(page)
+    const stones = await page.getByTestId(/^stone-/).count()
+
+    const board = await page.getByTestId('board').boundingBox()
+    expect(board).not.toBeNull()
+    if (board === null) return
+    // 棋盘左上角一带的空位
+    await page.mouse.click(board.x + board.width * 0.2, board.y + board.height * 0.2)
+
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.getByTestId(/^stone-/)).toHaveCount(stones)
+    // 点的是遮罩（不可聚焦），焦点按浏览器的规矩退回 body——和点遮罩的其他地方一样；
+    // 要紧的是它没有落到洞底下的棋盘格上，而且下一次 Tab 仍然回到弹窗里
+    expect(await page.evaluate(() => document.activeElement?.closest('[data-testid="board"]') ?? null)).toBeNull()
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null)).toBe(true)
+  })
+
+  test('弹窗在洞那一层之上：它自己没有被压暗', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await playNineMoveWin(page)
+
+    // 弹窗正中的那个点，最上面的元素属于弹窗，而不是压暗层
+    const hit = await page.getByRole('dialog').evaluate((dialog) => {
+      const r = dialog.getBoundingClientRect()
+      // 压暗层不接点击，`elementFromPoint` 看不到它；这里比的是绘制次序：
+      // 压暗层的 z-index 必须是负的（落在遮罩这个层叠上下文的最底下）
+      const layer = document.querySelector<HTMLElement>('[data-testid="modal-spotlight"]')!
+      return {
+        top: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('[role="dialog"]') !== null,
+        layerZ: Number(getComputedStyle(layer).zIndex),
+      }
+    })
+    expect(hit.top).toBe(true)
+    expect(hit.layerZ).toBeLessThan(0)
+  })
+
+  test('别的弹窗不留洞，照旧整页压暗', async ({ page }) => {
+    await startLocalGame(page)
+    await at(page, 7, 7).click()
+    await page.getByRole('button', { name: '重新开始' }).click()
+
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.getByTestId('modal-spotlight')).toHaveCount(0)
+  })
+})
+
+test.describe('第一次点击不等音频', () => {
+  test('音频上下文在第一颗子出现之后才创建，不在手势回调里', async ({ page }) => {
+    await page.addInitScript(() => {
+      const log: Array<{ duringGesture: boolean }> = []
+      ;(window as unknown as { __audio: typeof log }).__audio = log
+      let inGesture = false
+      for (const type of ['pointerdown', 'pointerup', 'click']) {
+        // 捕获阶段最早、冒泡阶段最晚：两者之间就是「这个事件的回调正在跑」
+        window.addEventListener(type, () => (inGesture = true), { capture: true })
+        window.addEventListener(type, () => queueMicrotask(() => (inGesture = false)))
+      }
+      const Native = window.AudioContext
+      window.AudioContext = class extends Native {
+        constructor(options?: AudioContextOptions) {
+          super(options)
+          log.push({ duringGesture: inGesture })
+        }
+      }
+    })
+    await page.goto('/')
+    // 进页面后的第一下点击就是「第一次手势」：预热由它排上，等这一帧画完才真的去建
+    await at(page, 7, 7).click()
+    await expect(page.getByTestId(/^stone-/)).not.toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __audio: unknown[] }).__audio.length)).toBe(1)
+    const first = await page.evaluate(
+      () => (window as unknown as { __audio: Array<{ duringGesture: boolean }> }).__audio[0],
+    )
+
+    expect(first?.duringGesture, '音频上下文是在手势回调里同步创建的').toBe(false)
+  })
+
+  test('声音关着：一次也不创建', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem(
+        'gomoku-lab:settings',
+        JSON.stringify({ state: { soundEnabled: false } }),
+      )
+      let count = 0
+      const Native = window.AudioContext
+      window.AudioContext = class extends Native {
+        constructor(options?: AudioContextOptions) {
+          super(options)
+          count += 1
+          ;(window as unknown as { __audioCount: number }).__audioCount = count
+        }
+      }
+    })
+    await page.goto('/')
+    await page.getByRole('radio', { name: '本地双人' }).click()
+    await at(page, 7, 7).click()
+    await at(page, 8, 8).click()
+    await expect(page.getByTestId(/^stone-/)).toHaveCount(2)
+
+    expect(await page.evaluate(() => (window as unknown as { __audioCount?: number }).__audioCount ?? 0)).toBe(0)
+  })
+})
+
+test.describe('列表行', () => {
+  test('悬停时行尾的箭头前移 2px，行高不变', async ({ page }) => {
+    await page.goto('/learn')
+    const row = page.getByRole('button', { name: /^基本规则/ })
+    const arrow = row.locator('span[aria-hidden="true"]').last()
+    const before = await rect(row)
+    const restX = (await rect(arrow)).x
+
+    await row.hover()
+
+    await expect.poll(async () => (await rect(arrow)).x - restX).toBeCloseTo(2, 0)
+    expect((await rect(row)).height).toBe(before.height)
+  })
+})

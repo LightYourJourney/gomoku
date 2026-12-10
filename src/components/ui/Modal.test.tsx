@@ -335,3 +335,145 @@ describe('Modal 的对话框语义', () => {
     expect(dialog.style.marginLeft).toBe('')
   })
 })
+
+describe('Modal 的 spotlight —— 压暗时把锚点留在亮处', () => {
+  function anchorAt(rect: { left: number; top: number; width: number; height: number }): HTMLElement {
+    const anchor = document.createElement('div')
+    anchor.getBoundingClientRect = () =>
+      ({ ...rect, right: rect.left + rect.width, bottom: rect.top + rect.height, x: rect.left, y: rect.top, toJSON: () => ({}) }) as DOMRect
+    return anchor
+  }
+
+  it('洞压在锚点上（底边多留 4px 给棋盘露出来的侧面），遮罩本体不再压暗', () => {
+    const anchor = anchorAt({ left: 20, top: 10, width: 300, height: 300 })
+    render(
+      <Modal open title="终局" placement="bottom" beside={() => anchor} spotlight onClose={() => {}}>
+        内容
+      </Modal>,
+    )
+
+    const light = screen.getByTestId('modal-spotlight')
+    expect(light.style.top).toBe('10px')
+    expect(light.style.left).toBe('20px')
+    expect(light.style.width).toBe('300px')
+    expect(light.style.height).toBe('304px')
+    // 压暗只能有一层：洞那一层负责，遮罩本体透明（否则洞里照样是暗的）
+    expect(light.parentElement).not.toHaveClass('bg-scrim')
+    // 洞不接点击：点击由遮罩接住，落不到棋盘上
+    expect(light).toHaveClass('pointer-events-none')
+    expect(light).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('页面滚动后洞跟着锚点走', () => {
+    let top = 10
+    const anchor = document.createElement('div')
+    anchor.getBoundingClientRect = () =>
+      ({ left: 20, top, right: 320, bottom: top + 300, width: 300, height: 300, x: 20, y: top, toJSON: () => ({}) }) as DOMRect
+    render(
+      <Modal open title="终局" placement="bottom" beside={() => anchor} spotlight onClose={() => {}}>
+        内容
+      </Modal>,
+    )
+
+    top = -40
+    fireEvent.scroll(window)
+
+    expect(screen.getByTestId('modal-spotlight').style.top).toBe('-40px')
+  })
+
+  it('不传 spotlight 时没有洞，遮罩照旧整页压暗（其他弹窗不受影响）', () => {
+    const anchor = anchorAt({ left: 20, top: 10, width: 300, height: 300 })
+    render(
+      <Modal open title="确认" placement="bottom" beside={() => anchor} onClose={() => {}}>
+        内容
+      </Modal>,
+    )
+
+    expect(screen.queryByTestId('modal-spotlight')).toBeNull()
+    expect(screen.getByRole('dialog').parentElement).toHaveClass('bg-scrim')
+  })
+
+  it('量不到锚点时退回整页压暗，不留一个没有遮罩的弹窗', () => {
+    render(
+      <Modal open title="终局" placement="bottom" beside={() => null} spotlight onClose={() => {}}>
+        内容
+      </Modal>,
+    )
+
+    expect(screen.queryByTestId('modal-spotlight')).toBeNull()
+    expect(screen.getByRole('dialog').parentElement).toHaveClass('bg-scrim')
+  })
+})
+
+describe('Modal 关闭时的退场影子', () => {
+  /** jsdom 没有动画引擎；装一个空的 `getAnimations`，表示「这里有」 */
+  function withAnimations(run: () => void): void {
+    Object.defineProperty(HTMLElement.prototype, 'getAnimations', { configurable: true, value: () => [] })
+    vi.useFakeTimers()
+    try {
+      run()
+    } finally {
+      vi.useRealTimers()
+      Reflect.deleteProperty(HTMLElement.prototype, 'getAnimations')
+      document.querySelectorAll('.motion-leave').forEach((node) => node.remove())
+    }
+  }
+
+  function ShareLike() {
+    const [open, setOpen] = useState(true)
+    return (
+      <Modal open={open} title="分享" onClose={() => setOpen(false)} footer={<button type="button">复制</button>}>
+        <input data-testid="share-link" id="share-input" defaultValue="https://example.test" />
+      </Modal>
+    )
+  }
+
+  it('影子不可交互、读屏不可见，不带任何能被当成弹窗找到的标识', () => {
+    withAnimations(() => {
+      render(<ShareLike />)
+
+      fireEvent.keyDown(document, { key: 'Escape' })
+
+      // 真正的弹窗已经走了
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(screen.queryByTestId('share-link')).toBeNull()
+
+      const ghost = document.querySelector<HTMLElement>('.motion-leave')
+      expect(ghost).not.toBeNull()
+      expect(ghost?.inert).toBe(true)
+      expect(ghost).toHaveAttribute('aria-hidden', 'true')
+      expect(ghost?.querySelector('[role], [id], [data-testid], [aria-modal]')).toBeNull()
+      // 入场动画不能跟着克隆重放一遍
+      expect(ghost?.querySelector('.motion-panel-in')).toBeNull()
+      expect(ghost).not.toHaveClass('motion-scrim-in')
+    })
+  })
+
+  it('动画结束后影子从文档里拿掉；结束事件丢了也有兜底', () => {
+    withAnimations(() => {
+      render(<ShareLike />)
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(document.querySelector('.motion-leave')).not.toBeNull()
+
+      vi.advanceTimersByTime(400)
+
+      expect(document.querySelector('.motion-leave')).toBeNull()
+    })
+  })
+
+  it('没有动画引擎的环境不出影子', () => {
+    render(<ShareLike />)
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    expect(document.querySelector('.motion-leave')).toBeNull()
+  })
+
+  it('弹窗开着的时候不出影子（开发模式下 effect 的模拟清理不算关闭）', () => {
+    withAnimations(() => {
+      render(<ShareLike />)
+
+      expect(document.querySelector('.motion-leave')).toBeNull()
+    })
+  })
+})

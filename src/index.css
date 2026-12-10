@@ -131,9 +131,15 @@
   --dur-stone: 180ms;
   --dur-pulse: 260ms;
   --dur-win: 420ms;
+  /* 选中块从一项滑到另一项 */
+  --dur-slide: 200ms;
+  /* 离场：比入场短，人已经不看它了 */
+  --dur-leave: 120ms;
   --ease-entrance: cubic-bezier(0, 0, 0.2, 1);
   /* 落定：略微过冲再回来，只给「一个实物落到位」的那几个动效（棋子、标记） */
   --ease-settle: cubic-bezier(0.2, 0.9, 0.3, 1.25);
+  /* 滑动：起步快、收得稳，不过冲——选中块是界面的一部分，不是落下来的实物 */
+  --ease-slide: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .dark {
@@ -190,12 +196,14 @@
 }
 
 /*
- * 棋盘的颜色。单独成段，不放进上面的 :root / .dark：它们同时也是设置里「棋盘」能点选的材质
- *（`lib/board-material.ts`，落在 <html> 的 `data-board` 上），同一组值只写一遍——
- * 浅色主题的棋盘就是榧木，深色主题的棋盘就是胡桃，点选出来的不该和「跟随主题」的差一个色号。
+ * 棋盘的颜色。单独成段，不放进上面的 :root / .dark：其中三组同时也是设置里「棋盘」能点选的材质
+ *（`lib/board-material.ts`，落在 <html> 的 `data-board` 上）。
+ * 浅色主题的棋盘就是榧木，同一组值只写一遍，点选出来的不该和「跟随主题」的差一个色号。
+ * 深色主题「跟随主题」时用的是**灯下榧木**：它不是一种可点选的材质，只是榧木在暗处的样子。
  *
  * 谁压过谁：`:root[data-board=…]` 是 (0,2,0)，压得过 `:root` 与 `.dark` 的 (0,1,0)——
- * 深色页面上也能摆一张榧木盘；没有 `data-board`（「跟随主题」）时，`.dark` 那条排在后面，深色用胡桃。
+ * 深色页面上也能摆一张（亮的）榧木盘或胡桃盘；没有 `data-board`（「跟随主题」）时，
+ * `.dark` 那条排在 `:root` 后面，深色用灯下榧木。
  * `lib/contrast.test.tsx` 按每一种来源核网格线（≥3:1）、坐标字（≥4.5:1）与焦点环。
  */
 :root,
@@ -213,13 +221,31 @@
   --c-coord: #3f2b10;
 }
 
-.dark,
+.dark {
+  /*
+   * 深色主题的棋盘是**灯下的榧木**：暗房里一盏灯照着的那张盘，中等亮度的木色配深色线。
+   *
+   * 第二、三轮这里是胡桃木配浅色线。线比木头亮，整张盘读起来像线框图；想把线调柔，
+   * 又已经贴着 3:1 的下限。问题不在线，在底：木头够亮，线就可以是深色的，
+   * 黑子白子也都有了底——黑子对木纹两端 7.4 / 6.2:1（胡桃是 3.25 / 2.23:1）。
+   * 所有者定（V4 方案第四节）。胡桃仍然可以在设置里点选。
+   *
+   * 暗端不能再暗：坐标是深色小字，压在暗端再叠上暗角要有 4.5:1，#ac8750 已经贴着线（4.65:1）。
+   */
+  --c-board-a: #b9975f;
+  --c-board-b: #ac8750;
+  --c-board-edge: #866838;
+  --c-board-side: #5c4421;
+  --c-grid: rgb(36 22 6 / 0.74);
+  --c-star: rgb(30 18 5 / 0.92);
+  --c-grain: rgb(70 44 14 / 0.12);
+  --c-coord: #140c03;
+}
+
 :root[data-board='walnut'] {
   /*
-   * 深色主题的棋盘是**灯下的胡桃木**，不是近黑的木头。原先是 #3b3129 → #2a231d：
-   * 黑子边缘对盘面只有约 1.0:1，全靠高光认子。中明度的木色下黑子对木纹亮端 3.25:1、
-   * 暗端 2.23:1，白子 6.27 / 9.13:1——黑子在暗端仍不到 3:1，但比原先好认得多；
-   * 「木色是唯一的暖色」在深色里也成立。
+   * 胡桃木：中明度的深色木头配浅色线。黑子对木纹亮端 3.25:1、暗端 2.23:1，白子 6.27 / 9.13:1——
+   * 黑子在暗端不到 3:1，这是这种材质的代价；它曾是深色主题的默认，现在只在点选时出现。
    */
   --c-board-a: #7a5a3a;
   --c-board-b: #5d4329;
@@ -570,6 +596,72 @@
 }
 
 /*
+ * 弹窗退场的影子（`Modal` 的 `leaveGhost`）。和离场的子一样**本身看不见**，只在动画期间显形。
+ * 整层一起淡出，不动位置：影子里有按视口定位的东西（停靠的弹窗、留洞的压暗层）。
+ */
+@keyframes motion-leave {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.motion-leave {
+  opacity: 0;
+  pointer-events: none;
+  animation: motion-leave var(--dur-leave) ease-in;
+}
+
+/*
+ * 换主题：整页交叉淡化（`lib/theme.ts` 用 View Transitions 发起）。
+ * 默认的 250ms 收到 200ms；不支持的浏览器没有这两个伪元素，照旧硬切。
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-slide);
+}
+
+/*
+ * ── 选中块：从一项滑到另一项 ─────────────────────────────────
+ *
+ * 分段控件的滑块、顶栏的当前页底块共用这一套。一枚绝对定位的装饰块，按「第几列、第几行」
+ * 用 transform 挪过去；各格等宽等高（等分栅格、单行文字、同一个最小高度），所以不用量 DOM。
+ * 间距写死 0.25rem：两处的栅格都是 `gap-1`。
+ *
+ * 选中的那一项**自己仍然带底色**，只是晚一个滑动时长才显——那时滑块已经停在它下面，
+ * 看不出切换。这样做是为了让「这一项的字压在什么底色上」仍然能从这一项自己身上读出来：
+ * 对比度守卫与探针都是这么取色的，底色挪到兄弟节点上它们就什么也核不到了。
+ * 离开选中态时底色立刻撤掉，不留一道淡出的残影。
+ */
+.slide-thumb {
+  position: absolute;
+  top: var(--thumb-pad, 0px);
+  left: var(--thumb-pad, 0px);
+  width: calc((100% - 2 * var(--thumb-pad, 0px) - (var(--thumb-cols) - 1) * 0.25rem) / var(--thumb-cols));
+  height: calc((100% - 2 * var(--thumb-pad, 0px) - (var(--thumb-rows, 1) - 1) * 0.25rem) / var(--thumb-rows, 1));
+  transform: translate(
+    calc(var(--thumb-col) * (100% + 0.25rem)),
+    calc(var(--thumb-row, 0) * (100% + 0.25rem))
+  );
+  transition: transform var(--dur-slide) var(--ease-slide);
+  pointer-events: none;
+}
+
+/* 选项压在滑块上面：滑块是绝对定位的，不给选项定位的话它会盖住字 */
+.slide-option {
+  position: relative;
+  transition: color 150ms;
+}
+
+.slide-option:is([aria-checked='true'], [aria-current='page']) {
+  transition:
+    color 150ms,
+    background-color 0s var(--dur-slide);
+}
+
+/*
  * 减少动态：关掉动画（含上面四个）。
  * 保留 150ms 级别的 transition——那是最短的状态反馈，不属于「动效」，
  * 关掉反而会让按钮与链接的悬停变成无反馈的瞬间跳变。
@@ -586,6 +678,7 @@
   .motion-stone-lift,
   .motion-panel-expand,
   .motion-page-in,
+  .motion-leave,
   /*
    * Tailwind 的 `animate-spin` 不在这份自定义名单里，而「AI 思考中」那颗
    * 转圈正是它（`StatusPill`）——一个无限循环、用户关不掉的动画。
@@ -594,5 +687,21 @@
    */
   .animate-spin {
     animation: none;
+  }
+
+  /* 换主题的交叉淡化：伪元素不吃上面那份类名名单 */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  /* 选中块用的是 transition，不在上面那份 animation 名单里，得单独关 */
+  .slide-thumb {
+    transition: none;
+  }
+
+  .slide-option:is([aria-checked='true'], [aria-current='page']) {
+    transition: color 150ms;
   }
 }

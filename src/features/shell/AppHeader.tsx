@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { ProgressPersistBanner } from '../../components/ProgressPersistBanner'
 import { useFocusHandoff } from '../../components/ui/useFocusHandoff'
 import { cx } from '../../lib/cx'
@@ -28,7 +28,7 @@ import {
  * 配色**写死，不跟随主题**。它不是界面的一部分，是标识：自带底板、自定对比度，
  * 深浅两套下必须是同一个东西。用主题令牌的后果放大实测过——那时暗色的木纹令牌是近黑的
  * `#3b3129`，黑子 `#0b0b0d` 压上去直接消失，整个标记只剩两枚白子悬在空处
- * （第二轮改版后暗色木纹是中明度的胡桃木，但标识不随主题翻转这一条不变）。
+ * （深色主题的棋盘换过两次木色，但标识不随主题翻转这一条不变）。
  * 取值就是浅色主题的木纹与棋子色：与棋盘同一套观感，只是不随主题翻转。
  * 与 `AppErrorBoundary` 写死颜色是同一种取舍——**自己画底，就不能再继承**。
  */
@@ -114,7 +114,7 @@ function ThemeToggle() {
       onClick={() => setTheme(next)}
       title={`主题：${THEME_LABELS[theme]}（点击切换为${THEME_LABELS[next]}）${failNote}`}
       aria-label={`主题：${THEME_LABELS[theme]}，点击切换为${THEME_LABELS[next]}${failNote}`}
-      className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-raised text-muted shadow-panel transition hover:border-border-strong hover:text-fg active:brightness-95"
+      className="relative grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-raised text-muted shadow-panel transition pointer-coarse:after:absolute pointer-coarse:after:-inset-[5px] pointer-coarse:after:content-[''] hover:border-border-strong hover:text-fg active:brightness-95"
     >
       <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
         {theme === 'dark' ? (
@@ -170,10 +170,15 @@ function AppNav() {
   return (
     <nav
       aria-label="主导航"
-      // 窄屏铺成等宽四列、占满这一行剩下的宽度；sm 以上收成贴着文字的横排。
+      // 窄屏铺成等宽四列、占满这一行剩下的宽度；sm 以上收成贴着文字的一排。
+      // 两档都是等宽栅格（sm 以上列宽取最宽的那一项，四项都是两个字，与贴着文字排一样宽）：
+      // 当前页的底块靠「第几列」定位，各列必须等宽。
       // 没有底槽：带槽的一排是「分段控件」的长相（一组互斥的设置），导航不是设置。
-      className="grid grid-cols-4 gap-1 sm:flex sm:items-center"
+      className="relative grid grid-cols-4 gap-1 sm:w-max"
+      style={{ '--thumb-cols': NAV_ORDER.length, '--thumb-col': NAV_ORDER.indexOf(view) } as CSSProperties}
     >
+      {/* 当前页的底块，换页时滑过去。纯装饰：当前页由 `aria-current` 表达。样式见 `index.css` 的「选中块」 */}
+      {NAV_ORDER.includes(view) && <span aria-hidden="true" className="slide-thumb rounded-md bg-accent-soft" />}
       {NAV_ORDER.map((entry) => (
         <button
           key={entry}
@@ -182,7 +187,9 @@ function AppNav() {
           aria-current={view === entry ? 'page' : undefined}
           className={cx(
             // 窄屏左右内边距收到 8px：360 宽时每列只有 55px，两个字加 12px 的内边距放不下
-            'min-h-8 rounded-md px-2 py-2 text-sm font-medium whitespace-nowrap transition sm:px-3',
+            'slide-option min-h-8 rounded-md px-2 py-2 text-sm font-medium whitespace-nowrap sm:px-3',
+            // 触屏点击区上下各扩 4px（36 → 44px），落在顶栏自己的 12px 内边距里（`slide-option` 已经是 relative）
+            "pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1 pointer-coarse:after:content-['']",
             /*
              * 选中项用**强调色的浅底**，不是「浮起的白底」。
              *

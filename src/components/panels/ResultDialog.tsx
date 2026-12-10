@@ -86,6 +86,8 @@ export function ResultDialog({
       // 两处一增一减，弹窗反而矮了 8px——单栏布局里它离最下面那颗获胜子只有几个像素的余量。
       quietTitle
       beside={beside}
+      // 赢的那一刻棋盘是亮的：遮罩在棋盘的位置留洞（所有者定，见 V4 方案第四节）
+      spotlight
       footer={
         <>
           {/* 次要在前、主操作在后：视觉上是「左次右主」，Tab 顺序也是从左到右 */}

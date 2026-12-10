@@ -116,7 +116,8 @@ export function Panel({
                 // `min-h-7`（28px）：探针的 `smallTargets` 量到过 20px——
                 // 标题文字本身只有 20px 高，**低于 WCAG 2.5.8 的 24px 下限**。
                 // 判据是「under24 里只允许剩下棋盘交叉点」，由 `yarn ui:probe` 守。
-                className="flex min-h-7 w-full items-center gap-2 text-left transition hover:text-fg"
+                // 触屏上真的加高到 44px：面板外层是 `overflow-hidden`，透明的点击区扩展会被裁掉
+                className="flex min-h-7 w-full items-center gap-2 text-left transition hover:text-fg pointer-coarse:min-h-11"
               >
                 {title}
                 <Chevron open={open} />

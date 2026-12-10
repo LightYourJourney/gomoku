@@ -43,6 +43,13 @@ export interface ModalProps {
    * 侧栏的栅格宽度：两栏、三栏、超宽三档的侧栏宽各不相同，抄一份迟早分叉。
    */
   beside?: () => Element | null
+  /**
+   * 压暗页面时，把 `beside` 指的那个元素留在亮处（遮罩在它的位置留一个洞）。
+   *
+   * 终局弹窗用：赢的那一刻，刚画出连线的棋盘不该是灰的。弹窗照旧是模态的——
+   * 洞只是不压暗，点击仍然被遮罩接住，落不到棋盘上。只在 `placement="bottom"` 时生效。
+   */
+  spotlight?: boolean
 }
 
 /** 停靠在 `beside` 右侧时与它、与视口右沿各留的空隙。 */
@@ -54,6 +61,55 @@ const SIDE_MIN_WIDTH = 280
 interface SidePlacement {
   readonly left: number
   readonly width: number
+}
+
+interface Hole {
+  readonly top: number
+  readonly left: number
+  readonly width: number
+  readonly height: number
+}
+
+/** 棋盘底下露着 3px 的侧面外加 1px 的收边（`--shadow-board`），洞要把它们一起留在亮处 */
+const HOLE_BLEED_BOTTOM = 4
+
+function sameHole(a: Hole | null, b: Hole): boolean {
+  return a !== null && a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height
+}
+
+/**
+ * 弹窗关掉时留一份影子淡出去。
+ *
+ * 真正的弹窗已经被 React 摘掉了（焦点也已经还回去），这里只是把它最后的样子克隆一份、
+ * 放 120ms 的淡出。影子不可交互、读屏不可见，不带 `id` / `data-testid` / `role`——
+ * 任何按这些找弹窗的代码都只会得到「已经没有了」。
+ *
+ * 影子本身是看不见的（`.motion-leave` 的 `opacity: 0`），只在动画期间显形：
+ * 减少动态时动画被关掉，它就直接不出现。环境没有动画引擎（jsdom）时不出影子——
+ * 那里没有「动画结束」这回事。
+ */
+function leaveGhost(source: HTMLElement): void {
+  if (typeof source.getAnimations !== 'function') return
+
+  const ghost = source.cloneNode(true) as HTMLElement
+  for (const node of [ghost, ...ghost.querySelectorAll('*')]) {
+    for (const name of ['id', 'data-testid', 'role', 'aria-modal', 'aria-label', 'aria-describedby', 'tabindex']) {
+      node.removeAttribute(name)
+    }
+    // 克隆出来的节点一进文档就会把入场动画重放一遍
+    node.classList.remove(motionClass('scrimIn'), motionClass('panelIn'))
+  }
+  ghost.inert = true
+  ghost.setAttribute('aria-hidden', 'true')
+  ghost.classList.add(motionClass('leave'))
+
+  const remove = (): void => ghost.remove()
+  ghost.addEventListener('animationend', (event) => {
+    if (event.target === ghost) remove()
+  })
+  // 动画没播（减少动态）或结束事件丢了，也不能让它留在文档里
+  setTimeout(remove, 400)
+  document.body.append(ghost)
 }
 
 /** 弹窗内可聚焦的元素。`[tabindex]` 那一支排除了 -1（不可 Tab 到的）。 */
@@ -83,9 +139,12 @@ export function Modal({
   placement = 'center',
   quietTitle = false,
   beside,
+  spotlight = false,
 }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null)
+  const overlayRef = useRef<HTMLDivElement>(null)
   const [side, setSide] = useState<SidePlacement | null>(null)
+  const [hole, setHole] = useState<Hole | null>(null)
   const besideRef = useRef(beside)
   useLayoutEffect(() => {
     besideRef.current = beside
@@ -112,12 +171,20 @@ export function Modal({
       }
       if (anchor === null) {
         setSide(null)
+        setHole(null)
         return
       }
       const rect = anchor.getBoundingClientRect()
       if (rect.width <= 0 || rect.right < 0) {
         setSide(null)
+        setHole(null)
         return
+      }
+      if (spotlight) {
+        const next = { top: rect.top, left: rect.left, width: rect.width, height: rect.height + HOLE_BLEED_BOTTOM }
+        setHole((current) => (sameHole(current, next) ? current : next))
+      } else {
+        setHole(null)
       }
       const left = rect.right + SIDE_GAP
       const width = Math.min(SIDE_MAX_WIDTH, window.innerWidth - left - SIDE_GAP)
@@ -133,12 +200,27 @@ export function Modal({
     }
     update()
     window.addEventListener('resize', onResize)
+    // 弹窗开着时页面照样能滚（单栏布局里棋盘下面还有内容），洞得跟着棋盘走。
+    // 捕获阶段：滚的可能是页面里某个自己滚动的容器，`scroll` 不冒泡。
+    const scrolling = { capture: true, passive: true }
+    if (spotlight) window.addEventListener('scroll', update, scrolling)
     return () => {
       window.removeEventListener('resize', onResize)
+      window.removeEventListener('scroll', update, scrolling)
       cancelAnimationFrame(frame)
       observer?.disconnect()
     }
-  }, [open, placement])
+  }, [open, placement, spotlight])
+
+  // 退场的影子。布局阶段清理：和弹窗被摘掉在同一次提交里，中间不会漏出一帧「什么都没有」。
+  useLayoutEffect(() => {
+    if (!open) return
+    const overlay = overlayRef.current
+    return () => {
+      // 只在弹窗真的被摘掉之后留影子；开发模式下 StrictMode 的那次模拟清理，节点还连着
+      if (overlay !== null && !overlay.isConnected) leaveGhost(overlay)
+    }
+  }, [open])
   /**
    * 正文的 id：对话框用 `aria-describedby` 指向它。
    *
@@ -262,19 +344,36 @@ export function Modal({
 
   const dock = placement === 'bottom'
   const activeSide = dock ? side : null
+  const activeHole = dock && spotlight ? hole : null
 
   return createPortal(
     <div
+      ref={overlayRef}
       className={cx(
         // 遮罩只压暗、不模糊：终局弹窗特意停靠在棋盘旁边，为的是让人还看得清那五颗子，
         // 模糊会把这层用意抵消掉（原先是 45% 黑 + 模糊，整盘发灰）。
-        'fixed inset-0 z-50 grid bg-scrim p-4',
+        // 留洞时这一层自己是透明的（仍然接住全部点击），压暗交给下面那层。
+        'fixed inset-0 z-50 grid p-4',
+        activeHole === null && 'bg-scrim',
         motionClass('scrimIn'),
         // 贴下沿**且水平居中**。只写 `place-items-end` 是两个轴都靠末端，
         // 弹窗会跑到右下角去——那是我第一版写错的，截图当场看出来了。
         placement === 'center' ? 'place-items-center' : activeSide !== null ? 'items-center' : 'items-end justify-items-center',
       )}
     >
+      {/*
+        留洞的压暗层：一块与棋盘同位置、同圆角的透明方块，用一圈足够大的外扩阴影把它以外的地方压暗。
+        不直接在遮罩上挖洞——弹窗是遮罩的子节点，会被一起裁掉；挖掉的地方还会把点击漏给棋盘。
+      */}
+      {activeHole !== null && (
+        <div
+          aria-hidden="true"
+          data-testid="modal-spotlight"
+          // `-z-10`：定位元素默认画在弹窗（未定位）之上，会连弹窗一起压暗；压到遮罩这个层叠上下文的最底下
+          className="pointer-events-none fixed -z-10 rounded-lg shadow-[0_0_0_200vmax_var(--c-scrim)]"
+          style={activeHole}
+        />
+      )}
       <div
         ref={dialogRef}
         role="dialog"

@@ -427,13 +427,30 @@ describe('棋盘材质', () => {
 
   const readBlock = declarations
 
-  it.each([
-    ['榧木', ":root[data-board='kaya']", ':root'],
-    ['胡桃', ":root[data-board='walnut']", '.dark'],
-  ])('%s 点选出来的与「跟随主题」的是同一组颜色', (_name, material, theme) => {
-    const picked = readBlock(material)
-    const followed = readBlock(theme)
+  it('榧木点选出来的与浅色主题「跟随主题」的是同一组颜色', () => {
+    const picked = readBlock(":root[data-board='kaya']")
+    const followed = readBlock(':root')
     for (const name of BOARD_VARS) expect(picked.get(name), name).toBe(followed.get(name))
+  })
+
+  // 深色主题「跟随主题」用的是灯下榧木：它不是可点选的材质，自己成一块，也得带齐
+  it('深色主题「跟随主题」的那一块带齐了棋盘用到的每一个变量', () => {
+    const followed = readBlock('.dark')
+    for (const name of BOARD_VARS) expect(followed.get(name), name).toBeDefined()
+  })
+
+  /*
+   * 黑子对盘面（非文字，3:1）。取棋子渐变的暗端——棋子的大部分面积是它。
+   * 胡桃木做不到（亮端 3.25、暗端 2.23），那是深色默认换成灯下榧木的原因；
+   * 胡桃现在只在用户点选时出现，不进这条守卫。
+   */
+  it.each(Object.entries(TOKENS))('%s 主题「跟随主题」的盘面上，黑子对木纹两端都不低于 3:1', (_name, theme) => {
+    const stone = readTokens(theme).get('--c-stone-black-b')!
+    const board = readBlock(theme)
+    for (const wood of ['--c-board-a', '--c-board-b']) {
+      const ratio = contrast(stone, board.get(wood)!)
+      expect(ratio, `${wood} 实测 ${ratio.toFixed(3)}:1`).toBeGreaterThanOrEqual(MIN_NON_TEXT_RATIO)
+    }
   })
 
   it.each(['kaya', 'walnut', 'slate'])('%s 带齐了棋盘用到的每一个变量，也只有这些', (material) => {
@@ -441,10 +458,17 @@ describe('棋盘材质', () => {
     expect([...block.keys()].sort()).toEqual([...BOARD_VARS].sort())
   })
 
-  it('榧木、胡桃各与一套主题写在同一条规则里：同一组值只有一份', () => {
+  it('榧木与浅色主题写在同一条规则里：同一组值只有一份', () => {
     const source = cssSource.replace(/\s+/g, ' ')
     expect(source).toContain(":root, :root[data-board='kaya'] {")
-    expect(source).toContain(".dark, :root[data-board='walnut'] {")
+  })
+
+  it('深色主题那一块排在 :root 之后、不带 data-board：点选的材质才压得过它', () => {
+    const source = cssSource.replace(/\s+/g, ' ')
+    const kaya = source.indexOf(":root, :root[data-board='kaya'] {")
+    // 两块 `.dark`：前一块是主题色，后一块是棋盘
+    expect(source.lastIndexOf('.dark {')).toBeGreaterThan(kaya)
+    expect(source).not.toContain('.dark, :root[data-board')
   })
 
   /*
