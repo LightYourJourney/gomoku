@@ -387,7 +387,7 @@ export function PositionEditor({
           {/*
             选中的工具与颜色用 `aria-pressed` 的选中态（次级按钮自带：强调色浅底），不换成 `primary`。
             原先三组里各有一颗实心主色按钮同屏——`primary` 是「下一步该做的事」，一屏只许一颗
-            （`DESIGN_SYSTEM` §6.1），而「现在选的是哪个工具」不是动作。
+            （`DESIGN.md` §7.1），而「现在选的是哪个工具」不是动作。
           */}
           <div role="group" aria-label="编辑工具" className="flex flex-wrap gap-2">
             {TOOLS.map((tool) => (

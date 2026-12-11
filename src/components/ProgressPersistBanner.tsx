@@ -15,7 +15,7 @@ export interface ProgressPersistBannerProps {
 /**
  * 学习进度落盘失败时的全局提示；成功或重试成功后由调用方卸载。
  *
- * 配色走 `danger-soft` 映射、「重试」走 `ghost` 档（DESIGN_SYSTEM §2.2 / §6.1）——
+ * 配色走 `danger-soft` 映射、「重试」走 `ghost` 档（DESIGN.md §2.2 / §7.1）——
  * 与其它错误条里的「重试」同一套反馈，不手写一颗没有 hover/active 的裸按钮。
  *
  * 它住在顶栏里（`AppHeader` 的 `HeaderNotices`）：窄屏另起一整行、宽屏落进顶栏那一行的空闲处。

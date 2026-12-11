@@ -49,7 +49,7 @@ export function StatusPill({ status, busy = false, className }: StatusPillProps)
       className={cx(
         // `py-1` 而不是 `py-2`：这一条的高度直接压棋盘（对战页中列的纵向预算，见
         // `BattleScreen` 的注释）。30px 对一枚状态标签足够，视觉上差不出半个字。
-        // 也不写 `py-1.5`——它在 `DESIGN_SYSTEM.md` §4 的「明确禁止」名单里。
+        // 也不写 `py-1.5`——它在 `DESIGN.md` §4.1 的「明确禁止」名单里。
         'inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium transition-colors',
         TONE_CLASS[status.tone],
         className,

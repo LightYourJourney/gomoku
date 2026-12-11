@@ -21,7 +21,7 @@ export const SIDE_PANEL_CLASS =
    * 单列堆叠时它排在棋盘下面，上沿一条线与棋盘那块「桌面」分开。
    *
    * 那条 `sm:` 档的横向内边距：单列而屏幕又宽（平板竖屏 768）时，内容收成一条居中的 36rem 阅读列，
-   * 不把分段控件、棋谱行、「标签 —— 值」拉到 744px 宽（`DESIGN_SYSTEM` §10.2 第 3 条）。
+   * 不把分段控件、棋谱行、「标签 —— 值」拉到 744px 宽（`DESIGN.md` §4.3 第 3 条）。
    * 两栏之后由 `wide-layout:px-4` 接管——自定义变体生成在断点变体之后，它会赢。
    */
   'rail flex-1 border-t border-border bg-surface pt-3 sm:px-[max(0.75rem,calc(50%-18rem))] wide-layout:overflow-y-auto wide-layout:border-t-0 wide-layout:border-l wide-layout:px-4 wide-layout:py-4'
@@ -87,8 +87,8 @@ export function PageShell({
         /*
          * 棋盘型正文：两栏条件（`wide-layout`）未命中时纵向堆叠，命中后变成「棋盘 + 侧栏」两栏。
          *
-         * **侧栏宽 `clamp(300px,24vw,380px)`**（DESIGN_SYSTEM §10.2 第 2 条：用 `clamp()`，不用固定 px）。
-         * 与对战页三栏的右栏同一个式子；下限 300 是 §10.2 写的两栏右栏下限。
+         * **侧栏宽 `clamp(300px,24vw,380px)`**（DESIGN.md §4.3 第 2 条：用 `clamp()`，不用固定 px）。
+         * 与对战页三栏的右栏同一个式子；下限 300 是 §4.3 写的两栏右栏下限。
          * 1024→300、1280→307、1440→346：1024 / 1280 比原先的固定 344 窄，棋盘列只会更宽；
          * 1440 多出 2px，那一档棋盘被高度卡住，列宽少 2px 不影响棋盘。
          * 768–1023 横屏那一档侧栏取下限 300，比原来省下 44px 给棋盘。

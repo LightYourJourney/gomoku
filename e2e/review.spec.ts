@@ -359,7 +359,7 @@ test('移动端 390：棋盘优先、控制可达、不出现嵌套滚动', asyn
 test('回放编号在最小与桌面视口下都不小于 10px（F-UI-14）', async ({ page }) => {
   // 先在默认视口下开局、进回放（390 下点九手棋容易被布局变化干扰），
   // 再切视口量——布局一变，用户单位对应的像素就变了。
-  // 两档都量：§8.2 的下限是「最小支持视口」，桌面端的比例是另一条独立事实。
+  // 两档都量：§7.5.2 的下限是「最小支持视口」，桌面端的比例是另一条独立事实。
   await openFirstRecord(page)
 
   for (const [width, height] of [
@@ -375,7 +375,7 @@ test('回放编号在最小与桌面视口下都不小于 10px（F-UI-14）', as
     await expect(page.getByTestId(/^board-mark-/)).toHaveCount(1)
 
     /*
-     * 判据来自 `DESIGN_SYSTEM.md` §8.2：**棋盘文字在最小支持视口下不得小于 10px**。
+     * 判据来自 `DESIGN.md` §7.5.2：**棋盘文字在最小支持视口下不得小于 10px**。
      *
      * 换算：棋盘 viewBox 是 16 个用户单位（1 边距 + 14 格 + 1 边距），
      * 所以 1 用户单位 = 棋盘宽 / 16（与 `bench/ui.probe.mjs` 的 `unitPx` 同一手法）。
@@ -394,7 +394,7 @@ test('回放编号在最小与桌面视口下都不小于 10px（F-UI-14）', as
     expect(size, `${width} 下没量到回放编号的文字`).not.toBeNull()
     expect(
       size!,
-      `${width} 下编号字号 ${size!.toFixed(2)}px，低于 §8.2 的 10px 下限`,
+      `${width} 下编号字号 ${size!.toFixed(2)}px，低于 §7.5.2 的 10px 下限`,
     ).toBeGreaterThanOrEqual(10)
   }
 })

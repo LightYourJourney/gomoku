@@ -92,9 +92,9 @@ function Stat({ label, value, numeric = false }: { label: string; value: string;
  * - **默认层（玩家视图）**：一句人话，由真实的引擎输出（`reason` / `confidence`）生成，
  *   外加贪心兜底时必须出现的免责说明。不出现任何搜索指标。
  * - **展开层（技术详情）**：深度 / 节点 / 耗时 / 评分 / 判断 / 结论 + 算法说明，
- *   收在标题右侧的「?」后面，**展开状态不持久化**（`DESIGN_SYSTEM.md` §7）。
+ *   收在标题右侧的「?」后面，**展开状态不持久化**（`DESIGN.md` §7.4）。
  *
- * 为什么 `thinking` 那句改掉了「正在 Web Worker 中搜索」：§7 的禁用清单里
+ * 为什么 `thinking` 那句改掉了「正在 Web Worker 中搜索」：§7.4 的禁用清单里
  * **第一个例子就是 Web Worker**，而任务书 §七 给默认层举的例是「AI 正在分析局面……」。
  * 实现细节本来就该在展开层。
  */

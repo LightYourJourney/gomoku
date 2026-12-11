@@ -289,7 +289,7 @@ export function PracticeBoard({
             /*
               **重进一道已通过的题时降一档**：那时出口（「下一题 →」）已经在页脚里，
               而它是实心 accent——再给「要提示」一颗，同屏就有两颗可用的主按钮，
-              违反 `DESIGN_SYSTEM.md` §6.1「一屏最多一个 primary」，读的人也不知道
+              违反 `DESIGN.md` §7.1「一屏最多一个 primary」，读的人也不知道
               该按哪颗。（判对之后自然由 `disabled` 接管，不必再区分。）
             */
             variant={alreadySolved ? 'default' : 'primary'}

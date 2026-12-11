@@ -26,7 +26,7 @@ export interface MatchBarProps {
  *    谁是「你」？
  * 2. **状态的标签与色调一律来自 `describeStatus`**，这里一个胜负判断都不复制。
  *    否则界面可见状态与 `BoardAnnouncer` 的读屏播报迟早分叉（任务书要求两者一致）。
- * 3. 行动方用 `bg-accent-soft text-accent` 高亮——`DESIGN_SYSTEM.md` §2.2 里
+ * 3. 行动方用 `bg-accent-soft text-accent` 高亮——`DESIGN.md` §2.2 里
  *    「当前所在位置」的既定映射（顶栏导航选中项用的就是它）。
  *    **不用 `surface-2`**：它在浅色比 `bg` 深、深色比 `bg` 浅，同一套类名
  *    一张下沉一张浮起，表达不了「当前」。

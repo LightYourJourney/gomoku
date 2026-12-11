@@ -241,7 +241,7 @@ const SESSION_NOTICE_CLASS = 'rounded-lg bg-warn-soft px-3 py-2 text-xs text-war
 
 /**
  * 对局存档的一条提示（上次对局没能恢复 / 当前对局没能自动保存）。原先在对战页棋盘列里、自带
- * `role="alert"`：每回一次对战页重念一遍，768×500 这类两栏窗口里还把棋盘挤到 301（§8.1 要求 ≥320）。
+ * `role="alert"`：每回一次对战页重念一遍，768×500 这类两栏窗口里还把棋盘挤到 301（§7.5.1 要求 ≥320）。
  * 所有者裁定 30：挪进顶栏的提示区，读屏播报交给 `NoticeAnnouncer`（2026-12-01 第六次审查）。
  */
 function SessionNoticeBar({ testId, text, clamp }: { readonly testId: string; readonly text: string; readonly clamp: boolean }) {
@@ -288,7 +288,7 @@ function PrefsSaveFailedBar({ clamp }: { readonly clamp: boolean }) {
  *   与此前「顶栏下方的一条」同样占文档流、同样看得见。
  * - **宽屏（`wide-layout`）**：落进顶栏那一行的空闲处（品牌 / 导航之后、主题按钮之前），
  *   最多两行字，**不增加顶栏高度**。两栏且高度刚过 500 的窗口（768×500 / 900×500）里，
- *   33px 的提示条挤进文档流会把棋盘从 329 压到 296，违反 `DESIGN_SYSTEM` §8.1 的 320。
+ *   33px 的提示条挤进文档流会把棋盘从 329 压到 296，违反 `DESIGN.md` §7.5.1 的 320。
  *
  * 为什么不是「悬在顶栏下沿盖住内容」：试过。教学 / 残局页顶栏下面就是页面工具栏，
  * 「上一步 / 下一步」在右侧，被提示条（尤其是它的「重试」）盖住后实测点不到——

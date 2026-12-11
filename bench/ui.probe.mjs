@@ -1773,7 +1773,7 @@ try {
   /*
    * ── 七条量化判据的自检闸门 ──────────────────────────────────
    *
-   * `DESIGN_SYSTEM.md` §12 的判据此前只是「量得到」：探针把它们写进
+   * `DESIGN.md` §8.3 的判据此前只是「量得到」：探针把它们写进
    * `measurements.json`，人再去翻。于是代码注释里「由探针守着」这句话是假的——
    * 采集不等于判定。**一条永远不红的判据等于没有判据**，这个仓库已经为此吃过亏
    * （F-UI-01 就是这么活下来的：169px 的棋盘在 46 条 e2e 全绿的状态下存在了两天）。
@@ -1784,7 +1784,7 @@ try {
    */
   const violations = checkCriteria(measurements)
   if (violations.length > 0) {
-    console.error(`\n✗ ${violations.length} 处违反 DESIGN_SYSTEM.md §12 的量化判据：`)
+    console.error(`\n✗ ${violations.length} 处违反 DESIGN.md §8.3 的量化判据：`)
     for (const line of violations.slice(0, 20)) console.error(`   ${line}`)
     if (violations.length > 20) console.error(`   ……另有 ${violations.length - 20} 处`)
     process.exitCode = 1
@@ -1816,7 +1816,7 @@ try {
 
 /**
  * 量化判据，逐条判真假，返回人话形式的违规清单。前五条出自
- * `DESIGN_SYSTEM.md` §12，后两条是 Phase 03 补的（棋盘上有两样东西此前**没有任何守卫**）。
+ * `DESIGN.md` §8.3，后两条是 Phase 03 补的（棋盘上有两样东西此前**没有任何守卫**）。
  *
  * 判据的口径与那份文档逐条一致，**改一处要同步另一处**：
  *

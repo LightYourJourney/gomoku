@@ -224,7 +224,7 @@ export function PuzzleScreen() {
                         // 一类题是一张卡、每道题是卡里的一行；焦点环往里收——理由同 `LearnScreen` 的同一处
                         'group flex w-full items-center gap-3 px-3 py-3 text-left transition active:brightness-95 focus-visible:-outline-offset-2',
                         // 推荐那一行只用**底色上一档**加权重，不铺 accent：
-                        // 顶部那颗「继续挑战」才是本页唯一的主操作（§6.1）
+                        // 顶部那颗「继续挑战」才是本页唯一的主操作（§7.1）
                         // 悬停各往下走一档：推荐行已经是 `surface-2`，悬停也用它的话就没有反馈了
                         recommended ? 'bg-surface-2 hover:bg-border' : 'bg-surface hover:bg-surface-2',
                       )}

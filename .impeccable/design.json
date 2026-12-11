@@ -1,0 +1,1194 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T03:59:18+00:00",
+  "title": "Design System: Gomoku Lab",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "石绿",
+        "canonical": "#1f6a5b",
+        "tonalRamp": [
+          "oklch(15.0% 0.031 176.7)",
+          "oklch(26.4% 0.046 176.7)",
+          "oklch(37.9% 0.059 176.7)",
+          "oklch(49.3% 0.071 176.7)",
+          "oklch(60.7% 0.071 176.7)",
+          "oklch(72.1% 0.059 176.7)",
+          "oklch(83.6% 0.046 176.7)",
+          "oklch(95.0% 0.031 176.7)"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "石绿浅底",
+        "canonical": "#d9eae3",
+        "tonalRamp": [
+          "oklch(15.0% 0.008 169.3)",
+          "oklch(26.4% 0.012 169.3)",
+          "oklch(37.9% 0.016 169.3)",
+          "oklch(49.3% 0.019 169.3)",
+          "oklch(60.7% 0.019 169.3)",
+          "oklch(72.1% 0.016 169.3)",
+          "oklch(83.6% 0.012 169.3)",
+          "oklch(95.0% 0.008 169.3)"
+        ]
+      },
+      "accent-fg": {
+        "role": "primary",
+        "displayName": "石绿上的字",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "focus-ring": {
+        "role": "primary",
+        "displayName": "焦点环",
+        "canonical": "#1d4f44",
+        "tonalRamp": [
+          "oklch(15.0% 0.023 176.3)",
+          "oklch(26.4% 0.034 176.3)",
+          "oklch(37.9% 0.044 176.3)",
+          "oklch(49.3% 0.053 176.3)",
+          "oklch(60.7% 0.053 176.3)",
+          "oklch(72.1% 0.044 176.3)",
+          "oklch(83.6% 0.034 176.3)",
+          "oklch(95.0% 0.023 176.3)"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "青席",
+        "canonical": "#eef0eb",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 124.4)",
+          "oklch(26.4% 0.004 124.4)",
+          "oklch(37.9% 0.005 124.4)",
+          "oklch(49.3% 0.006 124.4)",
+          "oklch(60.7% 0.006 124.4)",
+          "oklch(72.1% 0.005 124.4)",
+          "oklch(83.6% 0.004 124.4)",
+          "oklch(95.0% 0.003 124.4)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "记录纸",
+        "canonical": "#fbfcfa",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 128.5)",
+          "oklch(26.4% 0.003 128.5)",
+          "oklch(37.9% 0.003 128.5)",
+          "oklch(49.3% 0.003 128.5)",
+          "oklch(60.7% 0.003 128.5)",
+          "oklch(72.1% 0.003 128.5)",
+          "oklch(83.6% 0.003 128.5)",
+          "oklch(95.0% 0.003 128.5)"
+        ]
+      },
+      "surface-2": {
+        "role": "neutral",
+        "displayName": "凹槽灰",
+        "canonical": "#e5e9e2",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 131.4)",
+          "oklch(26.4% 0.006 131.4)",
+          "oklch(37.9% 0.008 131.4)",
+          "oklch(49.3% 0.010 131.4)",
+          "oklch(60.7% 0.010 131.4)",
+          "oklch(72.1% 0.008 131.4)",
+          "oklch(83.6% 0.006 131.4)",
+          "oklch(95.0% 0.004 131.4)"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "白瓷键",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "细线",
+        "canonical": "#d8ddd4",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 130.8)",
+          "oklch(26.4% 0.008 130.8)",
+          "oklch(37.9% 0.010 130.8)",
+          "oklch(49.3% 0.012 130.8)",
+          "oklch(60.7% 0.012 130.8)",
+          "oklch(72.1% 0.010 130.8)",
+          "oklch(83.6% 0.008 130.8)",
+          "oklch(95.0% 0.005 130.8)"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "重线",
+        "canonical": "#bbc3b8",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 137.0)",
+          "oklch(26.4% 0.011 137.0)",
+          "oklch(37.9% 0.014 137.0)",
+          "oklch(49.3% 0.016 137.0)",
+          "oklch(60.7% 0.016 137.0)",
+          "oklch(72.1% 0.014 137.0)",
+          "oklch(83.6% 0.011 137.0)",
+          "oklch(95.0% 0.007 137.0)"
+        ]
+      },
+      "fg": {
+        "role": "neutral",
+        "displayName": "松烟墨",
+        "canonical": "#161a17",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 153.2)",
+          "oklch(26.4% 0.005 153.2)",
+          "oklch(37.9% 0.006 153.2)",
+          "oklch(49.3% 0.008 153.2)",
+          "oklch(60.7% 0.008 153.2)",
+          "oklch(72.1% 0.006 153.2)",
+          "oklch(83.6% 0.005 153.2)",
+          "oklch(95.0% 0.003 153.2)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "淡墨",
+        "canonical": "#525c55",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 155.2)",
+          "oklch(26.4% 0.010 155.2)",
+          "oklch(37.9% 0.013 155.2)",
+          "oklch(49.3% 0.016 155.2)",
+          "oklch(60.7% 0.016 155.2)",
+          "oklch(72.1% 0.013 155.2)",
+          "oklch(83.6% 0.010 155.2)",
+          "oklch(95.0% 0.007 155.2)"
+        ]
+      },
+      "faint": {
+        "role": "neutral",
+        "displayName": "枯墨",
+        "canonical": "#5c665f",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 155.2)",
+          "oklch(26.4% 0.010 155.2)",
+          "oklch(37.9% 0.013 155.2)",
+          "oklch(49.3% 0.015 155.2)",
+          "oklch(60.7% 0.015 155.2)",
+          "oklch(72.1% 0.013 155.2)",
+          "oklch(83.6% 0.010 155.2)",
+          "oklch(95.0% 0.007 155.2)"
+        ]
+      },
+      "danger": {
+        "role": "semantic",
+        "displayName": "朱砂",
+        "canonical": "#ad3a26",
+        "tonalRamp": [
+          "oklch(15.0% 0.062 32.2)",
+          "oklch(26.4% 0.092 32.2)",
+          "oklch(37.9% 0.119 32.2)",
+          "oklch(49.3% 0.143 32.2)",
+          "oklch(60.7% 0.143 32.2)",
+          "oklch(72.1% 0.119 32.2)",
+          "oklch(83.6% 0.092 32.2)",
+          "oklch(95.0% 0.062 32.2)"
+        ]
+      },
+      "danger-soft": {
+        "role": "semantic",
+        "displayName": "朱砂浅底",
+        "canonical": "#f6e3dd",
+        "tonalRamp": [
+          "oklch(15.0% 0.009 38.3)",
+          "oklch(26.4% 0.013 38.3)",
+          "oklch(37.9% 0.017 38.3)",
+          "oklch(49.3% 0.021 38.3)",
+          "oklch(60.7% 0.021 38.3)",
+          "oklch(72.1% 0.017 38.3)",
+          "oklch(83.6% 0.013 38.3)",
+          "oklch(95.0% 0.009 38.3)"
+        ]
+      },
+      "good": {
+        "role": "semantic",
+        "displayName": "竹青",
+        "canonical": "#25743a",
+        "tonalRamp": [
+          "oklch(15.0% 0.048 148.8)",
+          "oklch(26.4% 0.071 148.8)",
+          "oklch(37.9% 0.091 148.8)",
+          "oklch(49.3% 0.109 148.8)",
+          "oklch(60.7% 0.109 148.8)",
+          "oklch(72.1% 0.091 148.8)",
+          "oklch(83.6% 0.071 148.8)",
+          "oklch(95.0% 0.048 148.8)"
+        ]
+      },
+      "good-soft": {
+        "role": "semantic",
+        "displayName": "竹青浅底",
+        "canonical": "#dfeee1",
+        "tonalRamp": [
+          "oklch(15.0% 0.009 149.4)",
+          "oklch(26.4% 0.014 149.4)",
+          "oklch(37.9% 0.018 149.4)",
+          "oklch(49.3% 0.022 149.4)",
+          "oklch(60.7% 0.022 149.4)",
+          "oklch(72.1% 0.018 149.4)",
+          "oklch(83.6% 0.014 149.4)",
+          "oklch(95.0% 0.009 149.4)"
+        ]
+      },
+      "warn": {
+        "role": "semantic",
+        "displayName": "赭石",
+        "canonical": "#855a0f",
+        "tonalRamp": [
+          "oklch(15.0% 0.040 74.7)",
+          "oklch(26.4% 0.060 74.7)",
+          "oklch(37.9% 0.077 74.7)",
+          "oklch(49.3% 0.093 74.7)",
+          "oklch(60.7% 0.093 74.7)",
+          "oklch(72.1% 0.077 74.7)",
+          "oklch(83.6% 0.060 74.7)",
+          "oklch(95.0% 0.040 74.7)"
+        ]
+      },
+      "warn-soft": {
+        "role": "semantic",
+        "displayName": "赭石浅底",
+        "canonical": "#f5ead0",
+        "tonalRamp": [
+          "oklch(15.0% 0.015 87.8)",
+          "oklch(26.4% 0.022 87.8)",
+          "oklch(37.9% 0.028 87.8)",
+          "oklch(49.3% 0.034 87.8)",
+          "oklch(60.7% 0.034 87.8)",
+          "oklch(72.1% 0.028 87.8)",
+          "oklch(83.6% 0.022 87.8)",
+          "oklch(95.0% 0.015 87.8)"
+        ]
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "石绿（夜）",
+        "canonical": "#58b9a1",
+        "tonalRamp": [
+          "oklch(15.0% 0.040 174.9)",
+          "oklch(26.4% 0.059 174.9)",
+          "oklch(37.9% 0.076 174.9)",
+          "oklch(49.3% 0.092 174.9)",
+          "oklch(60.7% 0.092 174.9)",
+          "oklch(72.1% 0.076 174.9)",
+          "oklch(83.6% 0.059 174.9)",
+          "oklch(95.0% 0.040 174.9)"
+        ]
+      },
+      "accent-soft-dark": {
+        "role": "primary",
+        "displayName": "石绿浅底（夜）",
+        "canonical": "#15332c",
+        "tonalRamp": [
+          "oklch(15.0% 0.015 176.3)",
+          "oklch(26.4% 0.023 176.3)",
+          "oklch(37.9% 0.030 176.3)",
+          "oklch(49.3% 0.036 176.3)",
+          "oklch(60.7% 0.036 176.3)",
+          "oklch(72.1% 0.030 176.3)",
+          "oklch(83.6% 0.023 176.3)",
+          "oklch(95.0% 0.015 176.3)"
+        ]
+      },
+      "accent-fg-dark": {
+        "role": "primary",
+        "displayName": "石绿上的字（夜）",
+        "canonical": "#06211b",
+        "tonalRamp": [
+          "oklch(15.0% 0.014 175.9)",
+          "oklch(26.4% 0.021 175.9)",
+          "oklch(37.9% 0.027 175.9)",
+          "oklch(49.3% 0.032 175.9)",
+          "oklch(60.7% 0.032 175.9)",
+          "oklch(72.1% 0.027 175.9)",
+          "oklch(83.6% 0.021 175.9)",
+          "oklch(95.0% 0.014 175.9)"
+        ]
+      },
+      "focus-ring-dark": {
+        "role": "primary",
+        "displayName": "焦点环（夜）",
+        "canonical": "#7fe0c6",
+        "tonalRamp": [
+          "oklch(15.0% 0.040 174.5)",
+          "oklch(26.4% 0.060 174.5)",
+          "oklch(37.9% 0.077 174.5)",
+          "oklch(49.3% 0.093 174.5)",
+          "oklch(60.7% 0.093 174.5)",
+          "oklch(72.1% 0.077 174.5)",
+          "oklch(83.6% 0.060 174.5)",
+          "oklch(95.0% 0.040 174.5)"
+        ]
+      },
+      "bg-dark": {
+        "role": "neutral",
+        "displayName": "青席（夜）",
+        "canonical": "#0e1211",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 178.8)",
+          "oklch(26.4% 0.004 178.8)",
+          "oklch(37.9% 0.005 178.8)",
+          "oklch(49.3% 0.006 178.8)",
+          "oklch(60.7% 0.006 178.8)",
+          "oklch(72.1% 0.005 178.8)",
+          "oklch(83.6% 0.004 178.8)",
+          "oklch(95.0% 0.003 178.8)"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "记录纸（夜）",
+        "canonical": "#151a18",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 169.4)",
+          "oklch(26.4% 0.005 169.4)",
+          "oklch(37.9% 0.007 169.4)",
+          "oklch(49.3% 0.008 169.4)",
+          "oklch(60.7% 0.008 169.4)",
+          "oklch(72.1% 0.007 169.4)",
+          "oklch(83.6% 0.005 169.4)",
+          "oklch(95.0% 0.003 169.4)"
+        ]
+      },
+      "surface-2-dark": {
+        "role": "neutral",
+        "displayName": "凹槽灰（夜）",
+        "canonical": "#1d2421",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 167.6)",
+          "oklch(26.4% 0.007 167.6)",
+          "oklch(37.9% 0.009 167.6)",
+          "oklch(49.3% 0.011 167.6)",
+          "oklch(60.7% 0.011 167.6)",
+          "oklch(72.1% 0.009 167.6)",
+          "oklch(83.6% 0.007 167.6)",
+          "oklch(95.0% 0.005 167.6)"
+        ]
+      },
+      "raised-dark": {
+        "role": "neutral",
+        "displayName": "白瓷键（夜）",
+        "canonical": "#303a35",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 163.8)",
+          "oklch(26.4% 0.010 163.8)",
+          "oklch(37.9% 0.012 163.8)",
+          "oklch(49.3% 0.015 163.8)",
+          "oklch(60.7% 0.015 163.8)",
+          "oklch(72.1% 0.012 163.8)",
+          "oklch(83.6% 0.010 163.8)",
+          "oklch(95.0% 0.006 163.8)"
+        ]
+      },
+      "border-dark": {
+        "role": "neutral",
+        "displayName": "细线（夜）",
+        "canonical": "#28312d",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 166.7)",
+          "oklch(26.4% 0.009 166.7)",
+          "oklch(37.9% 0.011 166.7)",
+          "oklch(49.3% 0.013 166.7)",
+          "oklch(60.7% 0.013 166.7)",
+          "oklch(72.1% 0.011 166.7)",
+          "oklch(83.6% 0.009 166.7)",
+          "oklch(95.0% 0.006 166.7)"
+        ]
+      },
+      "border-strong-dark": {
+        "role": "neutral",
+        "displayName": "重线（夜）",
+        "canonical": "#3a4640",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 163.8)",
+          "oklch(26.4% 0.011 163.8)",
+          "oklch(37.9% 0.014 163.8)",
+          "oklch(49.3% 0.017 163.8)",
+          "oklch(60.7% 0.017 163.8)",
+          "oklch(72.1% 0.014 163.8)",
+          "oklch(83.6% 0.011 163.8)",
+          "oklch(95.0% 0.007 163.8)"
+        ]
+      },
+      "fg-dark": {
+        "role": "neutral",
+        "displayName": "松烟墨（夜）",
+        "canonical": "#e8ebe6",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 132.4)",
+          "oklch(26.4% 0.004 132.4)",
+          "oklch(37.9% 0.006 132.4)",
+          "oklch(49.3% 0.007 132.4)",
+          "oklch(60.7% 0.007 132.4)",
+          "oklch(72.1% 0.006 132.4)",
+          "oklch(83.6% 0.004 132.4)",
+          "oklch(95.0% 0.003 132.4)"
+        ]
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "淡墨（夜）",
+        "canonical": "#98a39c",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 158.1)",
+          "oklch(26.4% 0.010 158.1)",
+          "oklch(37.9% 0.012 158.1)",
+          "oklch(49.3% 0.015 158.1)",
+          "oklch(60.7% 0.015 158.1)",
+          "oklch(72.1% 0.012 158.1)",
+          "oklch(83.6% 0.010 158.1)",
+          "oklch(95.0% 0.006 158.1)"
+        ]
+      },
+      "faint-dark": {
+        "role": "neutral",
+        "displayName": "枯墨（夜）",
+        "canonical": "#8b9690",
+        "tonalRamp": [
+          "oklch(15.0% 0.006 162.3)",
+          "oklch(26.4% 0.009 162.3)",
+          "oklch(37.9% 0.012 162.3)",
+          "oklch(49.3% 0.014 162.3)",
+          "oklch(60.7% 0.014 162.3)",
+          "oklch(72.1% 0.012 162.3)",
+          "oklch(83.6% 0.009 162.3)",
+          "oklch(95.0% 0.006 162.3)"
+        ]
+      },
+      "danger-dark": {
+        "role": "semantic",
+        "displayName": "朱砂（夜）",
+        "canonical": "#e5775f",
+        "tonalRamp": [
+          "oklch(15.0% 0.057 33.5)",
+          "oklch(26.4% 0.085 33.5)",
+          "oklch(37.9% 0.109 33.5)",
+          "oklch(49.3% 0.131 33.5)",
+          "oklch(60.7% 0.131 33.5)",
+          "oklch(72.1% 0.109 33.5)",
+          "oklch(83.6% 0.085 33.5)",
+          "oklch(95.0% 0.057 33.5)"
+        ]
+      },
+      "danger-soft-dark": {
+        "role": "semantic",
+        "displayName": "朱砂浅底（夜）",
+        "canonical": "#36211c",
+        "tonalRamp": [
+          "oklch(15.0% 0.014 34.0)",
+          "oklch(26.4% 0.020 34.0)",
+          "oklch(37.9% 0.026 34.0)",
+          "oklch(49.3% 0.032 34.0)",
+          "oklch(60.7% 0.032 34.0)",
+          "oklch(72.1% 0.026 34.0)",
+          "oklch(83.6% 0.020 34.0)",
+          "oklch(95.0% 0.014 34.0)"
+        ]
+      },
+      "good-dark": {
+        "role": "semantic",
+        "displayName": "竹青（夜）",
+        "canonical": "#63c27a",
+        "tonalRamp": [
+          "oklch(15.0% 0.056 149.8)",
+          "oklch(26.4% 0.083 149.8)",
+          "oklch(37.9% 0.106 149.8)",
+          "oklch(49.3% 0.128 149.8)",
+          "oklch(60.7% 0.128 149.8)",
+          "oklch(72.1% 0.106 149.8)",
+          "oklch(83.6% 0.083 149.8)",
+          "oklch(95.0% 0.056 149.8)"
+        ]
+      },
+      "good-soft-dark": {
+        "role": "semantic",
+        "displayName": "竹青浅底（夜）",
+        "canonical": "#16311e",
+        "tonalRamp": [
+          "oklch(15.0% 0.019 151.9)",
+          "oklch(26.4% 0.029 151.9)",
+          "oklch(37.9% 0.037 151.9)",
+          "oklch(49.3% 0.045 151.9)",
+          "oklch(60.7% 0.045 151.9)",
+          "oklch(72.1% 0.037 151.9)",
+          "oklch(83.6% 0.029 151.9)",
+          "oklch(95.0% 0.019 151.9)"
+        ]
+      },
+      "warn-dark": {
+        "role": "semantic",
+        "displayName": "赭石（夜）",
+        "canonical": "#dba843",
+        "tonalRamp": [
+          "oklch(15.0% 0.052 81.4)",
+          "oklch(26.4% 0.078 81.4)",
+          "oklch(37.9% 0.100 81.4)",
+          "oklch(49.3% 0.121 81.4)",
+          "oklch(60.7% 0.121 81.4)",
+          "oklch(72.1% 0.100 81.4)",
+          "oklch(83.6% 0.078 81.4)",
+          "oklch(95.0% 0.052 81.4)"
+        ]
+      },
+      "warn-soft-dark": {
+        "role": "semantic",
+        "displayName": "赭石浅底（夜）",
+        "canonical": "#342a19",
+        "tonalRamp": [
+          "oklch(15.0% 0.013 80.2)",
+          "oklch(26.4% 0.019 80.2)",
+          "oklch(37.9% 0.025 80.2)",
+          "oklch(49.3% 0.030 80.2)",
+          "oklch(60.7% 0.030 80.2)",
+          "oklch(72.1% 0.025 80.2)",
+          "oklch(83.6% 0.019 80.2)",
+          "oklch(95.0% 0.013 80.2)"
+        ]
+      },
+      "board-kaya-a": {
+        "role": "material",
+        "displayName": "榧木·亮端",
+        "canonical": "#eccd98",
+        "tonalRamp": [
+          "oklch(15.0% 0.031 80.8)",
+          "oklch(26.4% 0.046 80.8)",
+          "oklch(37.9% 0.059 80.8)",
+          "oklch(49.3% 0.071 80.8)",
+          "oklch(60.7% 0.071 80.8)",
+          "oklch(72.1% 0.059 80.8)",
+          "oklch(83.6% 0.046 80.8)",
+          "oklch(95.0% 0.031 80.8)"
+        ]
+      },
+      "board-kaya-b": {
+        "role": "material",
+        "displayName": "榧木·暗端",
+        "canonical": "#dcb67c",
+        "tonalRamp": [
+          "oklch(15.0% 0.035 77.6)",
+          "oklch(26.4% 0.052 77.6)",
+          "oklch(37.9% 0.067 77.6)",
+          "oklch(49.3% 0.081 77.6)",
+          "oklch(60.7% 0.081 77.6)",
+          "oklch(72.1% 0.067 77.6)",
+          "oklch(83.6% 0.052 77.6)",
+          "oklch(95.0% 0.035 77.6)"
+        ]
+      },
+      "board-kaya-edge": {
+        "role": "material",
+        "displayName": "榧木·外框",
+        "canonical": "#b08a4c",
+        "tonalRamp": [
+          "oklch(15.0% 0.037 78.3)",
+          "oklch(26.4% 0.055 78.3)",
+          "oklch(37.9% 0.071 78.3)",
+          "oklch(49.3% 0.086 78.3)",
+          "oklch(60.7% 0.086 78.3)",
+          "oklch(72.1% 0.071 78.3)",
+          "oklch(83.6% 0.055 78.3)",
+          "oklch(95.0% 0.037 78.3)"
+        ]
+      },
+      "board-kaya-side": {
+        "role": "material",
+        "displayName": "榧木·侧面",
+        "canonical": "#a17a40",
+        "tonalRamp": [
+          "oklch(15.0% 0.036 75.5)",
+          "oklch(26.4% 0.054 75.5)",
+          "oklch(37.9% 0.069 75.5)",
+          "oklch(49.3% 0.083 75.5)",
+          "oklch(60.7% 0.083 75.5)",
+          "oklch(72.1% 0.069 75.5)",
+          "oklch(83.6% 0.054 75.5)",
+          "oklch(95.0% 0.036 75.5)"
+        ]
+      },
+      "board-kaya-coord": {
+        "role": "material",
+        "displayName": "榧木·坐标字",
+        "canonical": "#3f2b10",
+        "tonalRamp": [
+          "oklch(15.0% 0.020 72.1)",
+          "oklch(26.4% 0.030 72.1)",
+          "oklch(37.9% 0.039 72.1)",
+          "oklch(49.3% 0.046 72.1)",
+          "oklch(60.7% 0.046 72.1)",
+          "oklch(72.1% 0.039 72.1)",
+          "oklch(83.6% 0.030 72.1)",
+          "oklch(95.0% 0.020 72.1)"
+        ]
+      },
+      "board-lamp-kaya-a": {
+        "role": "material",
+        "displayName": "灯下榧木·亮端",
+        "canonical": "#b9975f",
+        "tonalRamp": [
+          "oklch(15.0% 0.034 79.2)",
+          "oklch(26.4% 0.050 79.2)",
+          "oklch(37.9% 0.065 79.2)",
+          "oklch(49.3% 0.078 79.2)",
+          "oklch(60.7% 0.078 79.2)",
+          "oklch(72.1% 0.065 79.2)",
+          "oklch(83.6% 0.050 79.2)",
+          "oklch(95.0% 0.034 79.2)"
+        ]
+      },
+      "board-lamp-kaya-b": {
+        "role": "material",
+        "displayName": "灯下榧木·暗端",
+        "canonical": "#ac8750",
+        "tonalRamp": [
+          "oklch(15.0% 0.034 76.2)",
+          "oklch(26.4% 0.051 76.2)",
+          "oklch(37.9% 0.066 76.2)",
+          "oklch(49.3% 0.079 76.2)",
+          "oklch(60.7% 0.079 76.2)",
+          "oklch(72.1% 0.066 76.2)",
+          "oklch(83.6% 0.051 76.2)",
+          "oklch(95.0% 0.034 76.2)"
+        ]
+      },
+      "board-lamp-kaya-edge": {
+        "role": "material",
+        "displayName": "灯下榧木·外框",
+        "canonical": "#866838",
+        "tonalRamp": [
+          "oklch(15.0% 0.030 77.8)",
+          "oklch(26.4% 0.045 77.8)",
+          "oklch(37.9% 0.058 77.8)",
+          "oklch(49.3% 0.070 77.8)",
+          "oklch(60.7% 0.070 77.8)",
+          "oklch(72.1% 0.058 77.8)",
+          "oklch(83.6% 0.045 77.8)",
+          "oklch(95.0% 0.030 77.8)"
+        ]
+      },
+      "board-lamp-kaya-side": {
+        "role": "material",
+        "displayName": "灯下榧木·侧面",
+        "canonical": "#5c4421",
+        "tonalRamp": [
+          "oklch(15.0% 0.024 75.0)",
+          "oklch(26.4% 0.036 75.0)",
+          "oklch(37.9% 0.046 75.0)",
+          "oklch(49.3% 0.056 75.0)",
+          "oklch(60.7% 0.056 75.0)",
+          "oklch(72.1% 0.046 75.0)",
+          "oklch(83.6% 0.036 75.0)",
+          "oklch(95.0% 0.024 75.0)"
+        ]
+      },
+      "board-lamp-kaya-coord": {
+        "role": "material",
+        "displayName": "灯下榧木·坐标字",
+        "canonical": "#140c03",
+        "tonalRamp": [
+          "oklch(15.0% 0.010 74.3)",
+          "oklch(26.4% 0.015 74.3)",
+          "oklch(37.9% 0.019 74.3)",
+          "oklch(49.3% 0.023 74.3)",
+          "oklch(60.7% 0.023 74.3)",
+          "oklch(72.1% 0.019 74.3)",
+          "oklch(83.6% 0.015 74.3)",
+          "oklch(95.0% 0.010 74.3)"
+        ]
+      },
+      "board-walnut-a": {
+        "role": "material",
+        "displayName": "胡桃·亮端",
+        "canonical": "#7a5a3a",
+        "tonalRamp": [
+          "oklch(15.0% 0.025 65.5)",
+          "oklch(26.4% 0.038 65.5)",
+          "oklch(37.9% 0.048 65.5)",
+          "oklch(49.3% 0.058 65.5)",
+          "oklch(60.7% 0.058 65.5)",
+          "oklch(72.1% 0.048 65.5)",
+          "oklch(83.6% 0.038 65.5)",
+          "oklch(95.0% 0.025 65.5)"
+        ]
+      },
+      "board-walnut-b": {
+        "role": "material",
+        "displayName": "胡桃·暗端",
+        "canonical": "#5d4329",
+        "tonalRamp": [
+          "oklch(15.0% 0.021 65.3)",
+          "oklch(26.4% 0.032 65.3)",
+          "oklch(37.9% 0.041 65.3)",
+          "oklch(49.3% 0.049 65.3)",
+          "oklch(60.7% 0.049 65.3)",
+          "oklch(72.1% 0.041 65.3)",
+          "oklch(83.6% 0.032 65.3)",
+          "oklch(95.0% 0.021 65.3)"
+        ]
+      },
+      "board-walnut-edge": {
+        "role": "material",
+        "displayName": "胡桃·外框",
+        "canonical": "#8a6842",
+        "tonalRamp": [
+          "oklch(15.0% 0.028 68.6)",
+          "oklch(26.4% 0.041 68.6)",
+          "oklch(37.9% 0.053 68.6)",
+          "oklch(49.3% 0.064 68.6)",
+          "oklch(60.7% 0.064 68.6)",
+          "oklch(72.1% 0.053 68.6)",
+          "oklch(83.6% 0.041 68.6)",
+          "oklch(95.0% 0.028 68.6)"
+        ]
+      },
+      "board-walnut-side": {
+        "role": "material",
+        "displayName": "胡桃·侧面",
+        "canonical": "#3b2a18",
+        "tonalRamp": [
+          "oklch(15.0% 0.016 67.0)",
+          "oklch(26.4% 0.023 67.0)",
+          "oklch(37.9% 0.030 67.0)",
+          "oklch(49.3% 0.036 67.0)",
+          "oklch(60.7% 0.036 67.0)",
+          "oklch(72.1% 0.030 67.0)",
+          "oklch(83.6% 0.023 67.0)",
+          "oklch(95.0% 0.016 67.0)"
+        ]
+      },
+      "board-walnut-coord": {
+        "role": "material",
+        "displayName": "胡桃·坐标字",
+        "canonical": "#f6e8cf",
+        "tonalRamp": [
+          "oklch(15.0% 0.015 82.2)",
+          "oklch(26.4% 0.022 82.2)",
+          "oklch(37.9% 0.028 82.2)",
+          "oklch(49.3% 0.034 82.2)",
+          "oklch(60.7% 0.034 82.2)",
+          "oklch(72.1% 0.028 82.2)",
+          "oklch(83.6% 0.022 82.2)",
+          "oklch(95.0% 0.015 82.2)"
+        ]
+      },
+      "board-slate-a": {
+        "role": "material",
+        "displayName": "青石·亮端",
+        "canonical": "#a9bab6",
+        "tonalRamp": [
+          "oklch(15.0% 0.008 180.1)",
+          "oklch(26.4% 0.012 180.1)",
+          "oklch(37.9% 0.015 180.1)",
+          "oklch(49.3% 0.018 180.1)",
+          "oklch(60.7% 0.018 180.1)",
+          "oklch(72.1% 0.015 180.1)",
+          "oklch(83.6% 0.012 180.1)",
+          "oklch(95.0% 0.008 180.1)"
+        ]
+      },
+      "board-slate-b": {
+        "role": "material",
+        "displayName": "青石·暗端",
+        "canonical": "#90a49f",
+        "tonalRamp": [
+          "oklch(15.0% 0.010 178.9)",
+          "oklch(26.4% 0.014 178.9)",
+          "oklch(37.9% 0.018 178.9)",
+          "oklch(49.3% 0.022 178.9)",
+          "oklch(60.7% 0.022 178.9)",
+          "oklch(72.1% 0.018 178.9)",
+          "oklch(83.6% 0.014 178.9)",
+          "oklch(95.0% 0.010 178.9)"
+        ]
+      },
+      "board-slate-edge": {
+        "role": "material",
+        "displayName": "青石·外框",
+        "canonical": "#7b8f8a",
+        "tonalRamp": [
+          "oklch(15.0% 0.010 178.7)",
+          "oklch(26.4% 0.014 178.7)",
+          "oklch(37.9% 0.019 178.7)",
+          "oklch(49.3% 0.022 178.7)",
+          "oklch(60.7% 0.022 178.7)",
+          "oklch(72.1% 0.019 178.7)",
+          "oklch(83.6% 0.014 178.7)",
+          "oklch(95.0% 0.010 178.7)"
+        ]
+      },
+      "board-slate-side": {
+        "role": "material",
+        "displayName": "青石·侧面",
+        "canonical": "#647772",
+        "tonalRamp": [
+          "oklch(15.0% 0.010 177.7)",
+          "oklch(26.4% 0.014 177.7)",
+          "oklch(37.9% 0.018 177.7)",
+          "oklch(49.3% 0.022 177.7)",
+          "oklch(60.7% 0.022 177.7)",
+          "oklch(72.1% 0.018 177.7)",
+          "oklch(83.6% 0.014 177.7)",
+          "oklch(95.0% 0.010 177.7)"
+        ]
+      },
+      "board-slate-coord": {
+        "role": "material",
+        "displayName": "青石·坐标字",
+        "canonical": "#101c19",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 177.2)",
+          "oklch(26.4% 0.011 177.2)",
+          "oklch(37.9% 0.014 177.2)",
+          "oklch(49.3% 0.017 177.2)",
+          "oklch(60.7% 0.017 177.2)",
+          "oklch(72.1% 0.014 177.2)",
+          "oklch(83.6% 0.011 177.2)",
+          "oklch(95.0% 0.007 177.2)"
+        ]
+      },
+      "stone-black-a": {
+        "role": "material",
+        "displayName": "黑子高光",
+        "canonical": "#54555c",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 279.4)",
+          "oklch(26.4% 0.007 279.4)",
+          "oklch(37.9% 0.009 279.4)",
+          "oklch(49.3% 0.011 279.4)",
+          "oklch(60.7% 0.011 279.4)",
+          "oklch(72.1% 0.009 279.4)",
+          "oklch(83.6% 0.007 279.4)",
+          "oklch(95.0% 0.005 279.4)"
+        ]
+      },
+      "stone-black-b": {
+        "role": "material",
+        "displayName": "黑子",
+        "canonical": "#0b0b0d",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 285.9)",
+          "oklch(26.4% 0.004 285.9)",
+          "oklch(37.9% 0.004 285.9)",
+          "oklch(49.3% 0.004 285.9)",
+          "oklch(60.7% 0.004 285.9)",
+          "oklch(72.1% 0.004 285.9)",
+          "oklch(83.6% 0.004 285.9)",
+          "oklch(95.0% 0.004 285.9)"
+        ]
+      },
+      "stone-white-a": {
+        "role": "material",
+        "displayName": "白子高光",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "stone-white-b": {
+        "role": "material",
+        "displayName": "白子",
+        "canonical": "#d3cdc0",
+        "tonalRamp": [
+          "oklch(15.0% 0.008 86.2)",
+          "oklch(26.4% 0.011 86.2)",
+          "oklch(37.9% 0.015 86.2)",
+          "oklch(49.3% 0.018 86.2)",
+          "oklch(60.7% 0.018 86.2)",
+          "oklch(72.1% 0.015 86.2)",
+          "oklch(83.6% 0.011 86.2)",
+          "oklch(95.0% 0.008 86.2)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "列表页标题",
+        "purpose": "教学 / 残局 / 复盘三个列表页的 h1；思源宋体子集"
+      },
+      "headline": {
+        "displayName": "页面标题",
+        "purpose": "详情页的 h1、字标、终局结论；思源宋体子集"
+      },
+      "title": {
+        "displayName": "浮层标题",
+        "purpose": "弹窗标题"
+      },
+      "title-sm": {
+        "displayName": "内容标题",
+        "purpose": "面板内的大标题（讲解步骤标题）"
+      },
+      "section": {
+        "displayName": "区块标题",
+        "purpose": "面板的 h2，配 muted 色"
+      },
+      "body": {
+        "displayName": "正文",
+        "purpose": "讲解、题目、说明段落；中文行高 22px"
+      },
+      "body-strong": {
+        "displayName": "强调正文",
+        "purpose": "按钮、值、状态条、开关标签"
+      },
+      "label": {
+        "displayName": "标签与数字",
+        "purpose": "字段标签、徽标、坐标、计数、评分；数字加 tabular-nums"
+      },
+      "micro": {
+        "displayName": "微字",
+        "purpose": "全站只许一处：品牌副标题「五子棋实验室」"
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-panel",
+        "value": "0 1px 2px rgb(22 26 23 / 0.06)",
+        "purpose": "卡片、浮起的键与滑块的一道贴地接触影；深色为 0 1px 2px rgb(0 0 0 / 0.4)"
+      },
+      {
+        "name": "shadow-overlay",
+        "value": "0 2px 4px rgb(22 26 23 / 0.08), 0 24px 48px -16px rgb(22 26 23 / 0.3)",
+        "purpose": "弹窗：压在整页之上，把下面的内容推开"
+      },
+      {
+        "name": "shadow-board",
+        "value": "inset 0 1px 0 rgb(255 255 255 / 0.4), 0 3px 0 var(--c-board-side), 0 4px 0 rgb(60 40 14 / 0.3), 0 16px 24px -12px rgb(46 34 14 / 0.4)",
+        "purpose": "只给棋盘：顶沿受光、3px 侧面、落在桌面上的影子。它是器物的一部分，不是第三级层级"
+      }
+    ],
+    "motion": [
+      {
+        "name": "--dur-banner",
+        "value": "140ms",
+        "purpose": "判题反馈条入场"
+      },
+      {
+        "name": "--dur-mark",
+        "value": "140ms",
+        "purpose": "棋盘标记点出、胜利环"
+      },
+      {
+        "name": "--dur-lift",
+        "value": "140ms",
+        "purpose": "被拿掉的棋子离场"
+      },
+      {
+        "name": "--dur-expand",
+        "value": "160ms",
+        "purpose": "折叠面板被点开"
+      },
+      {
+        "name": "--dur-page",
+        "value": "120ms",
+        "purpose": "换页时正文淡入"
+      },
+      {
+        "name": "--dur-panel",
+        "value": "160ms",
+        "purpose": "弹窗与遮罩入场"
+      },
+      {
+        "name": "--dur-stone",
+        "value": "180ms",
+        "purpose": "最新一手落定"
+      },
+      {
+        "name": "--dur-pulse",
+        "value": "260ms",
+        "purpose": "最后一手的点轻脉冲"
+      },
+      {
+        "name": "--dur-win",
+        "value": "420ms",
+        "purpose": "胜利连线从第一子画到第五子"
+      },
+      {
+        "name": "--dur-slide",
+        "value": "200ms",
+        "purpose": "分段控件与顶栏的选中块滑动、换主题"
+      },
+      {
+        "name": "--dur-leave",
+        "value": "120ms",
+        "purpose": "弹窗关闭的淡出（比入场短）"
+      },
+      {
+        "name": "--ease-entrance",
+        "value": "cubic-bezier(0, 0, 0.2, 1)",
+        "purpose": "入场的默认曲线（即 ease-out）"
+      },
+      {
+        "name": "--ease-settle",
+        "value": "cubic-bezier(0.2, 0.9, 0.3, 1.25)",
+        "purpose": "实物落到位：略微过冲再回来，只给棋子与标记"
+      },
+      {
+        "name": "--ease-slide",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "选中块滑动：起步快、收得稳、不过冲"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "wide-layout",
+        "value": "(min-width: 1024px), (min-width: 768px) and (orientation: landscape) and (min-height: 500px)"
+      },
+      {
+        "name": "phone-landscape",
+        "value": "(orientation: landscape) and (max-height: 480px) and (max-width: 1023px)"
+      },
+      {
+        "name": "xl",
+        "value": "1440px"
+      },
+      {
+        "name": "ultra-wide",
+        "value": "1920px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "主按钮",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "当前唯一该做的下一步（求提示、下一节、再来一局）。一屏最多一颗。",
+      "html": "<button class=\"ds-btn ds-btn-primary\">求提示</button>",
+      "css": ".ds-btn { font: 500 14px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; min-height: 36px; padding: 8px 12px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; transition: border-color 150ms, filter 150ms; } .ds-btn:focus-visible { outline: 2px solid var(--c-accent, #1f6a5b); outline-offset: 2px; } .ds-btn:active { filter: brightness(0.95); } .ds-btn-primary { background: var(--c-accent, #1f6a5b); color: var(--c-accent-fg, #fff); box-shadow: 0 1px 2px rgb(22 26 23 / 0.06); } .ds-btn-primary:hover { filter: brightness(1.1); }"
+    },
+    {
+      "name": "常规按钮（浮起的键）",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "常规操作。白瓷键：纯白底、细描边、一道接触影；切换型按下去用强调色浅底、加粗、实描边。",
+      "html": "<div style=\"display:flex;gap:8px\"><button class=\"ds-btn ds-btn-secondary\">悔棋</button><button class=\"ds-btn ds-btn-secondary\" aria-pressed=\"true\">黑子</button></div>",
+      "css": ".ds-btn { font: 500 14px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; min-height: 36px; padding: 8px 12px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; transition: border-color 150ms, filter 150ms; } .ds-btn:focus-visible { outline: 2px solid var(--c-accent, #1f6a5b); outline-offset: 2px; } .ds-btn:active { filter: brightness(0.95); } .ds-btn-secondary { background: var(--c-raised, #fff); color: var(--c-fg, #161a17); border-color: var(--c-border, #d8ddd4); box-shadow: 0 1px 2px rgb(22 26 23 / 0.06); } .ds-btn-secondary:hover { border-color: var(--c-border-strong, #bbc3b8); } .ds-btn-secondary[aria-pressed='true'] { background: var(--c-accent-soft, #d9eae3); color: var(--c-accent, #1f6a5b); border-color: var(--c-accent, #1f6a5b); font-weight: 600; }"
+    },
+    {
+      "name": "低权重按钮",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "错误条里的「重试」、提示面板的「收起」。保留下划线，否则读起来像普通文字。",
+      "html": "<button class=\"ds-btn ds-btn-ghost\">重试</button>",
+      "css": ".ds-btn { font: 500 14px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; min-height: 36px; padding: 8px 12px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; transition: border-color 150ms, filter 150ms; } .ds-btn:focus-visible { outline: 2px solid var(--c-accent, #1f6a5b); outline-offset: 2px; } .ds-btn:active { filter: brightness(0.95); } .ds-btn-ghost { background: transparent; color: var(--c-muted, #525c55); text-decoration: underline; text-underline-offset: 2px; } .ds-btn-ghost:hover { background: var(--c-surface-2, #e5e9e2); color: var(--c-fg, #161a17); }"
+    },
+    {
+      "name": "破坏性按钮",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "认输。朱砂浅底加一道同色细边，免得被读成背景或禁用。",
+      "html": "<button class=\"ds-btn ds-btn-danger\">认输</button>",
+      "css": ".ds-btn { font: 500 14px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; min-height: 36px; padding: 8px 12px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; transition: border-color 150ms, filter 150ms; } .ds-btn:focus-visible { outline: 2px solid var(--c-accent, #1f6a5b); outline-offset: 2px; } .ds-btn:active { filter: brightness(0.95); } .ds-btn-danger { background: var(--c-danger-soft, #f6e3dd); color: var(--c-danger, #ad3a26); border-color: rgb(173 58 38 / 0.3); } .ds-btn-danger:hover { filter: brightness(1.1); }"
+    },
+    {
+      "name": "表单控件",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "原生 select 与文字输入共用一套：36px（触屏 44px），凹槽灰底，焦点环沿用全站。",
+      "html": "<select class=\"ds-field\"><option>H8 · 第 12 手</option></select>",
+      "css": ".ds-field { font: 500 14px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; font-weight: 400; min-height: 36px; width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--c-border, #d8ddd4); background: var(--c-surface-2, #e5e9e2); color: var(--c-fg, #161a17); } .ds-field:focus-visible { outline: 2px solid var(--c-accent, #1f6a5b); outline-offset: 2px; }"
+    },
+    {
+      "name": "分段控件",
+      "kind": "chip",
+      "refersTo": "segmented",
+      "description": "凹槽里一块浮起的滑块，换选项时滑过去（200ms，只动 transform）。",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\"><button class=\"ds-seg-opt\" role=\"radio\" aria-checked=\"false\">入门</button><button class=\"ds-seg-opt\" role=\"radio\" aria-checked=\"true\">初级</button><button class=\"ds-seg-opt\" role=\"radio\" aria-checked=\"false\">中级</button></div>",
+      "css": ".ds-seg { display: inline-grid; grid-auto-flow: column; gap: 4px; padding: 4px; border-radius: 8px; background: var(--c-surface-2, #e5e9e2); } .ds-seg-opt { font: 500 12px/16px -apple-system, 'PingFang SC', sans-serif; padding: 8px; border: 0; border-radius: 6px; background: transparent; color: var(--c-muted, #525c55); cursor: pointer; transition: color 150ms; } .ds-seg-opt:hover { color: var(--c-fg, #161a17); } .ds-seg-opt[aria-checked='true'] { background: var(--c-raised, #fff); color: var(--c-fg, #161a17); box-shadow: 0 1px 2px rgb(22 26 23 / 0.06); } .ds-seg-opt:focus-visible { outline: 2px solid var(--c-accent, #1f6a5b); outline-offset: 2px; }"
+    },
+    {
+      "name": "顶栏导航",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "四页等宽栅格；当前页是石绿浅底，深色下多一道内描边；底块在换页时滑过去。",
+      "html": "<nav class=\"ds-nav\"><button class=\"ds-nav-item\" aria-current=\"page\">对战</button><button class=\"ds-nav-item\">教学</button><button class=\"ds-nav-item\">残局</button><button class=\"ds-nav-item\">复盘</button></nav>",
+      "css": ".ds-nav { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; } .ds-nav-item { font: 500 14px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; min-height: 32px; padding: 8px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--c-muted, #525c55); cursor: pointer; transition: color 150ms, background-color 150ms; } .ds-nav-item:hover { background: var(--c-surface-2, #e5e9e2); color: var(--c-fg, #161a17); } .ds-nav-item[aria-current='page'] { background: var(--c-accent-soft, #d9eae3); color: var(--c-accent, #1f6a5b); } .ds-nav-item:focus-visible { outline: 2px solid var(--c-accent, #1f6a5b); outline-offset: 2px; }"
+    },
+    {
+      "name": "面板（卡片形态）",
+      "kind": "card",
+      "refersTo": "panel-card",
+      "description": "不在侧栏里的面板是一张卡：12px 圆角、细描边、接触影。在侧栏里则不成卡，只在节与节之间画一条细线。",
+      "html": "<section class=\"ds-panel\"><h2 class=\"ds-panel-title\">对局概要</h2><p class=\"ds-panel-body\">第 23 手 · 轮到黑方</p></section>",
+      "css": ".ds-panel { border-radius: 12px; border: 1px solid var(--c-border, #d8ddd4); background: var(--c-surface, #fbfcfa); box-shadow: 0 1px 2px rgb(22 26 23 / 0.06); padding: 12px; } .ds-panel-title { margin: 0 0 8px; font: 600 14px/20px -apple-system, 'PingFang SC', sans-serif; color: var(--c-muted, #525c55); } .ds-panel-body { margin: 0; font: 400 14px/22px -apple-system, 'PingFang SC', sans-serif; color: var(--c-fg, #161a17); font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "棋盘（器物）",
+      "kind": "custom",
+      "refersTo": "board-kaya-a",
+      "description": "签名组件：木纹渐变、嵌铜丝般的网格线、3px 侧面与落影；黑白子有高光与明暗过渡。",
+      "html": "<div class=\"ds-board\"><svg viewBox=\"0 0 6 6\" width=\"180\" height=\"180\" aria-hidden=\"true\"><g stroke=\"rgb(66 42 14 / 0.66)\" stroke-width=\"0.04\"><path d=\"M1 1H5M1 2H5M1 3H5M1 4H5M1 5H5M1 1V5M2 1V5M3 1V5M4 1V5M5 1V5\"/></g><circle cx=\"3\" cy=\"3\" r=\"0.08\" fill=\"rgb(58 36 12 / 0.9)\"/><defs><radialGradient id=\"ds-b\" cx=\"35%\" cy=\"30%\"><stop offset=\"0\" stop-color=\"#54555c\"/><stop offset=\"1\" stop-color=\"#0b0b0d\"/></radialGradient><radialGradient id=\"ds-w\" cx=\"35%\" cy=\"30%\"><stop offset=\"0\" stop-color=\"#ffffff\"/><stop offset=\"1\" stop-color=\"#d3cdc0\"/></radialGradient></defs><circle cx=\"3\" cy=\"3\" r=\"0.45\" fill=\"url(#ds-b)\"/><circle cx=\"4\" cy=\"3\" r=\"0.45\" fill=\"url(#ds-w)\"/><circle cx=\"2\" cy=\"4\" r=\"0.45\" fill=\"url(#ds-b)\"/></svg></div>",
+      "css": ".ds-board { display: inline-block; border-radius: 8px; background: linear-gradient(160deg, var(--c-board-a, #eccd98), var(--c-board-b, #dcb67c)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 3px 0 var(--c-board-side, #a17a40), 0 4px 0 rgb(60 40 14 / 0.3), 0 16px 24px -12px rgb(46 34 14 / 0.4); line-height: 0; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "静室里的一张榧木盘",
+    "overview": "木色是界面里唯一的暖色，也是唯一的大面积饱和色。页面、面板、文字全部退到带一点青的石灰色里：浅色像铺着青席的棋室，深色像夜里只亮着一盏灯的棋室。棋盘因此不靠任何装饰就是焦点。\n\n棋盘是一件有厚度的器物，不是一张贴图：顶沿一线受光、底下露出 3px 的侧面、再落一片影子在桌面上；四种材质（榧木、灯下榧木、胡桃、青石）各有自己的线色、坐标色与标记色。棋盘旁边的侧栏是一张连续的记录纸，分区靠标题与细线，不靠一张张卡片。\n\n整体是安静、克制、为专注服务的：中等信息密度，一屏一个重点，动效只在「真的发生了什么」的那一刻播。标题用思源宋体的自托管子集，正文、数字与棋盘上的字一律是系统无衬线。",
+    "keyCharacteristics": [
+      "一暖众冷：只有木头是暖的，界面的中性色一律偏青。",
+      "棋盘优先：任何宽度下棋盘都是最大的可交互资产，先缩面板、再缩棋盘。",
+      "器物感只给棋盘：界面只有两级阴影，棋盘自己的影子不算层级。",
+      "侧栏是一张纸，不是一摞卡片。",
+      "宋体只做题目：字标、一级标题、终局结论三处。",
+      "动效标注变化，不做装饰；减少动态时全部关掉。"
+    ],
+    "rules": [],
+    "dos": [
+      "**Do** 让木色保持为界面里唯一的暖色：新增的中性色一律偏青（参照 `bg` #eef0eb / `bg-dark` #0e1211），不要落进与棋盘同一个米色家族。",
+      "**Do** 写组件时按 §2.2 的语义映射选令牌（`bg-surface`、`text-muted`），主题差异放在 `src/index.css` 的令牌里，不在组件里写 `dark:`。",
+      "**Do** 改任何颜色令牌之前先跑 `src/lib/contrast.test.tsx`；令牌块里的颜色保持单行十六进制，守卫按行读它们。",
+      "**Do** 保证一屏最多一颗 `primary` 按钮；「选中」用 `aria-pressed` 的选中态，不用 `primary`。",
+      "**Do** 数字、坐标、手数用正文字族加 `tabular-nums`。",
+      "**Do** 间距只取 4 / 8 / 12 / 16 / 24 / 32；圆角只取 6 / 8 / 12 / 16 与全圆。",
+      "**Do** 新动效进 `prefers-reduced-motion` 的统一降级名单，并且只在回应用户操作或标出关键时刻时播。",
+      "**Do** 改了棋盘、命中区或响应式布局，补一条 Playwright 用例并在真实浏览器里复核（棋盘 ≥ 320px 且为正方形）。"
+    ],
+    "donts": [
+      "**Don't** 让 `font-mono` 回来；数字与坐标不用代码等宽体。",
+      "**Don't** 把 `font-title`（宋体）用到字标、一级标题、终局结论以外的地方；新增用它显示的文字要过缺字守卫（`src/lib/title-font.test.ts`）。",
+      "**Don't** 在阅读性文字上用 11px；`text-micro` 全站只给品牌副标题。",
+      "**Don't** 加第三级阴影，也不要玻璃拟态、纯黑高对比、装饰性渐变（木纹除外）或持续循环的动画。",
+      "**Don't** 为了让面板更宽而缩小棋盘，也不要放大棋盘的命中区（§7.5.6）。",
+      "**Don't** 用 `p-3.5`、`px-2.5`、`gap-1.5` 这类不在 4px 栅格上的值；2px 只许出现在徽标内部。",
+      "**Don't** 让状态只靠颜色区分：对 / 错、选中 / 未选中都要同时有文字、字重、描边或图形差异。"
+    ]
+  }
+}

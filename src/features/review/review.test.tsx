@@ -793,7 +793,7 @@ describe('分析面板 —— 完成时读屏要听得到结论', () => {
 
 describe('分析面板 —— 等宽数字只给坐标', () => {
   /*
-   * DESIGN_SYSTEM §3.1：等宽数字只用于数字与坐标。原先守的是「中文别套等宽字族」（那会把中文
+   * DESIGN.md §3.1：等宽数字只用于数字与坐标。原先守的是「中文别套等宽字族」（那会把中文
    * 排成等宽）；第二轮改版去掉了等宽字族，这条现在守两件事：数字的排法只挂在坐标上，
    * 以及等宽字族没有回来。
    */
@@ -1113,7 +1113,7 @@ describe('ReviewScreen —— 分析失败', () => {
     fireEvent.click(await screen.findByRole('button', { name: '开始分析' }))
 
     expect(await screen.findByTestId('analysis-error')).toHaveTextContent('引擎炸了')
-    // 错误态用 danger，不用 warn（DESIGN_SYSTEM §2.2）
+    // 错误态用 danger，不用 warn（DESIGN.md §2.2）
     expect(screen.getByTestId('analysis-error')).toHaveClass('text-danger')
     expect(screen.getByRole('button', { name: '重新分析' })).toBeInTheDocument()
   })

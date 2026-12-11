@@ -243,7 +243,7 @@ export function LearnScreen() {
             看棋型，所以想出别的走法一样算对。
           </p>
           {/*
-            用 `ghost` 档，不手搓：`DESIGN_SYSTEM.md` §6.1 说这一档就是为收编
+            用 `ghost` 档，不手搓：`DESIGN.md` §7.1 说这一档就是为收编
             散落的裸 `<button>` 而加的，而手搓的那版**漏了 hover 反馈**；
             颜色也走 `text-muted` 而不是 `text-accent`——§2.2 的 accent 只给
             「主操作、当前选中项」，这一条是次要入口，不抢那颗「继续学习」。

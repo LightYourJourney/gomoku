@@ -302,7 +302,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
         )}
       >
         {/*
-          页面级标题，视觉隐藏。`DESIGN_SYSTEM` §排版要求「每个页面有且只有一个
+          页面级标题，视觉隐藏。`DESIGN.md` §排版要求「每个页面有且只有一个
           `h1`」，而这页是棋盘优先布局——顶栏的「对战」已经是可见的页面标识，
           再摆一行 20px 标题只会把棋盘往下推。`sr-only` 让读屏用户按标题跳转时
           有落点，视觉上零占位。FINDINGS 的 F-UI-11 记的就是这一页缺 h1。
@@ -327,12 +327,12 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
 
           **这里的每一处分寸都直接压棋盘**：棋盘在 ≥1440 是被高度卡住的，
           实测 1440×700 下每多 15px 开销就跌破判据要求的 35%
-          （`DESIGN_SYSTEM.md` §12 第 3 条）。当前值：列上下的 4、间隙 4、
+          （`DESIGN.md` §8.3 第 3 条）。当前值：列上下的 4、间隙 4、
           状态条 30、工具栏 38、棋盘容器自身的 8（在 `BoardStage` 里）。
           **改任何一个都要重跑 `yarn ui:probe`**（它会自己判那五条判据）。
 
           `gap-1` / `py-1` 而不是 `gap-1.5` / `py-1.5`：后者在
-          `DESIGN_SYSTEM.md` §4 的「明确禁止」名单里（4px 栅格之外的值），
+          `DESIGN.md` §4.1 的「明确禁止」名单里（4px 栅格之外的值），
           而且**在这里是双输**——6px 既不合规，又比 4px 多吃 8px 棋盘。
         */}
         <div

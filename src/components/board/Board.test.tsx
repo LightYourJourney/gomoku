@@ -709,7 +709,7 @@ describe('Board —— 不可交互期间与之后', () => {
  * 多字标签曾经比底色圆宽 87%、白字直接落在木纹上（§3.2）。
  */
 describe('Board —— 最后一手标记（Phase 03）', () => {
-  /** 一格等于棋盘宽的 1/16（`DESIGN_SYSTEM.md` §8.2 的换算基准）。 */
+  /** 一格等于棋盘宽的 1/16（`DESIGN.md` §7.5.2 的换算基准）。 */
   const UNIT = (boardPx: number) => boardPx / 16
 
   it.each([

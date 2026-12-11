@@ -465,7 +465,7 @@ describe('LearnScreen —— 进度与推荐（Phase 04）', () => {
     /*
       「一屏一个 accent 动作」：整页只有顶部那颗「继续学习」是实心 accent 的**按钮**。
       进度条的填充也是 `bg-accent`，但它是数据可视化不是可点的东西——
-      `DESIGN_SYSTEM.md` §6.1 把这条写成了明确的例外，所以这里限定到 `button`。
+      `DESIGN.md` §7.1 把这条写成了明确的例外，所以这里限定到 `button`。
     */
     expect(container.querySelectorAll('button.bg-accent')).toHaveLength(1)
     // 残局入口是次要入口，走 `ghost`（`text-muted`），不抢那颗主操作
@@ -886,7 +886,7 @@ describe('PuzzleScreen —— 出口（Phase 05）', () => {
    * **重进一道已通过的题**时，同屏只能有一颗实心 accent 按钮。
    *
    * 那时页脚里的出口（「下一题 →」）已经在了，而棋盘那边的「要提示」默认也是
-   * `primary`——两颗可用的主按钮并排，违反 `DESIGN_SYSTEM.md` §6.1，
+   * `primary`——两颗可用的主按钮并排，违反 `DESIGN.md` §7.1，
    * 读的人也不知道该按哪颗。（判对之后由 `disabled` 接管，不必再区分。）
    */
   it('重进已通过的题：「要提示」不再是实心主色', () => {

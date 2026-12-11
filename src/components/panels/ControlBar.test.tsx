@@ -120,7 +120,7 @@ describe('ControlBar 的动作', () => {
 
 describe('ControlBar 的层级', () => {
   /**
-   * `DESIGN_SYSTEM.md` §6.1：`primary` 是「当前唯一的下一步」，**一屏最多一个**。
+   * `DESIGN.md` §7.1：`primary` 是「当前唯一的下一步」，**一屏最多一个**。
    * 四颗按钮里只有「求提示」该是它（它是主动去问引擎的那颗）。
    */
   it('四颗里恰好一颗是 primary，且是求提示', () => {

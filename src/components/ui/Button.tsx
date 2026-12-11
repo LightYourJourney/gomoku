@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, Ref } from 'react'
 import { cx } from '../../lib/cx'
 
 /**
- * 按钮等级。规范见 `docs/ui-redesign/DESIGN_SYSTEM.md` §6.1。
+ * 按钮等级。规范见 `DESIGN.md` §7.1。
  *
  * `default` 保留为 `secondary` 的别名——它曾经是唯一的默认档，
  * 现有调用方里还有人显式写着 `variant="default"`。改名不该让调用方跟着改。
