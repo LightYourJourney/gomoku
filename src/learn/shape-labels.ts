@@ -42,7 +42,12 @@ export type DefinedThreat = Exclude<ThreatKind, 'none'>
  * 不另起一套说法——同一个词在提示里和在课里讲得不一样，学棋的人会以为是两种东西。
  * 课程 id 是否真实存在由 `shape-labels.test.ts` 对着 `LESSONS` 守着。
  *
- * 提示里的「防守 冲四」说的是**对方**在这一点能做出的棋型，定义本身与攻防无关，所以只写棋型是什么。
+ * 提示里的「防守 冲四」说的是**对方**在这一点试放一子能做出的棋型，定义本身与攻防无关，所以只写棋型是什么。
+
+ * **定义要与引擎的判定一致，不能只照着课程的「连着的」例子写**：引擎（`ai/patterns.ts` 的 `analyzeDirection`）
+ * 按「试放之后有几个成五点」判棋型，隔子型（`BBB.B`、`BB.B`）照样算冲四 / 活三 / 眠三，
+ * 且活三要求下一手真能补成活四（贴着墙或离对方子太近，两端「空着」也可能只是眠三）。
+ * `shape-labels.test.ts` 用真实的 `analyzeDirection` 钉着这几句里关于「隔一格」的说法。
  * 该怎么防，是 `defense` 那节课的内容，这里不重复。
  */
 export const THREAT_GLOSSARY: Record<DefinedThreat, { definition: string; lessonId: string }> = {
@@ -52,15 +57,17 @@ export const THREAT_GLOSSARY: Record<DefinedThreat, { definition: string; lesson
     lessonId: 'four',
   },
   four: {
-    definition: '四颗子连成一线，但只有一个点能补成五子。对手不堵就输，所以必须应。',
+    definition: '四颗子在一条线上（中间可以隔一格），但只有一个点能补成五子。对手不堵就输，所以必须应。',
     lessonId: 'four',
   },
   openThree: {
-    definition: '三颗子连成一线，两端都空着。下一手能补成活四，所以也要当回事。',
+    definition:
+      '三颗子在一条线上（中间可以隔一格），两端空着、有地方展开。下一手就能补成活四，所以也要当回事。',
     lessonId: 'three',
   },
   three: {
-    definition: '三颗子连成一线，有一端被堵。下一手只能做成冲四，对手一堵就没了。',
+    definition:
+      '三颗子在一条线上（中间可以隔一格），但一头被堵，或空间不够。下一手最多只能做成冲四，对手一堵就没了。',
     lessonId: 'three',
   },
 }

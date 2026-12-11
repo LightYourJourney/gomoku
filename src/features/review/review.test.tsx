@@ -11,6 +11,7 @@ import { GameLibrary } from './GameLibrary'
 import { ReplayBoard } from './ReplayBoard'
 import { ReviewScreen } from './ReviewScreen'
 import { useNavigationStore } from '../../store/navigationStore'
+import { useSettingsStore } from '../../store/settingsStore'
 import { bootstrapStore, useGameStore } from '../../store/useGameStore'
 import { memoryPositions } from '../../persist/positions'
 
@@ -1154,6 +1155,7 @@ describe('ReviewScreen 的完整备份取当前对局', () => {
     vi.restoreAllMocks()
     useGameStore.getState().newGame({ mode: 'pvp' })
     localStorage.clear()
+    useSettingsStore.setState({ theme: 'system', showCoords: true, soundEnabled: true, confirmMove: false, battleIntroSeen: false })
   })
 
   it('自动存档写不进之后继续下棋再备份：文件里是现在的局面', async () => {
@@ -1182,6 +1184,34 @@ describe('ReviewScreen 的完整备份取当前对局', () => {
     await waitFor(() => expect(blobs).toHaveLength(1))
     const file = JSON.parse(await blobs[0]!.text()) as { session: { moves: unknown[] } }
     expect(file.session.moves).toEqual([{ x: 7, y: 7 }, { x: 8, y: 8 }])
+  })
+
+  /*
+   * 只存本机的偏好（棋盘材质、落子前确认、新手引导看过了）不进备份格式（`LocalPreferences`）。
+   * 这条走真实的导出路径：ReviewScreen 组装偏好段 → 备份文件，而不是在测试里另写一遍解构。
+   */
+  it('完整备份的偏好段：只有三项备份偏好，不带只存本机的那几项', async () => {
+    const blobs: Blob[] = []
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: (blob: Blob) => {
+        blobs.push(blob)
+        return 'blob:test'
+      },
+    })
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: () => {} })
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+
+    useSettingsStore.setState({ theme: 'dark', showCoords: false, soundEnabled: false, boardMaterial: 'auto', confirmMove: true })
+    useSettingsStore.getState().markBattleIntroSeen()
+    expect(useSettingsStore.getState().battleIntroSeen).toBe(true)
+
+    render(<ReviewScreen storage={memoryGameRecords()} engine={idleEngine()} positions={memoryPositions()} />)
+    fireEvent.click(await screen.findByRole('button', { name: '完整备份' }))
+
+    await waitFor(() => expect(blobs).toHaveLength(1))
+    const file = JSON.parse(await blobs[0]!.text()) as { preferences: Record<string, unknown> }
+    expect(file.preferences).toEqual({ theme: 'dark', showCoords: false, soundEnabled: false })
   })
 })
 

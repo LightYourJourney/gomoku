@@ -1358,6 +1358,15 @@ describe('Board —— 焦点环只在键盘聚焦时画（F1）', () => {
     const cell = screen.getByRole('gridcell', { name: 'H8 空位' })
     cell.focus()
     fireEvent.focusIn(cell)
+    // 先让环因指针按下而关掉：下面再聚焦时，环要回来只能靠 catch 分支返回 true。
+    // 不先关掉的话环本来就开着（默认值是「键盘」），catch 分支改成返回 false 也照样通过。
+    fireEvent.pointerDown(cell)
+    expect(screen.queryByTestId('focus-ring')).not.toBeInTheDocument()
+
+    cell.blur()
+    fireEvent.focusOut(cell)
+    cell.focus()
+    fireEvent.focusIn(cell)
 
     expect(screen.getByTestId('focus-ring')).toBeInTheDocument()
   })
@@ -1376,6 +1385,19 @@ describe('Board —— 快捷键（F23）', () => {
     fireEvent.keyDown(cell, { key: 'U' })
 
     expect(onShortcut.mock.calls).toEqual([['hint'], ['hint'], ['undo'], ['undo']])
+  })
+
+  // 按住不放会不断产生 keydown（`repeat: true`）：连续悔棋会一路退到开局，连续求提示也没有意义。
+  it('按住不放（repeat）只算第一下，不连发', () => {
+    const onShortcut = vi.fn()
+    setup({ interactive: true, onShortcut })
+
+    const cell = screen.getByRole('gridcell', { name: 'H8 空位' })
+    fireEvent.keyDown(cell, { key: 'u' })
+    fireEvent.keyDown(cell, { key: 'u', repeat: true })
+    fireEvent.keyDown(cell, { key: 'u', repeat: true })
+
+    expect(onShortcut.mock.calls).toEqual([['undo']])
   })
 
   it('带 Ctrl / Meta / Alt 不触发：那是浏览器的（Ctrl+U 查看源码、Cmd+H 隐藏窗口）', () => {

@@ -1,10 +1,11 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applyMove, createGame, resign } from '../../core/game'
 import type { GameState } from '../../core/game'
-import { BLACK } from '../../core/types'
+import { BLACK, WHITE, type Point } from '../../core/types'
 import type { StoneSound } from '../../lib/sound'
+import { useNavigationStore } from '../../store/navigationStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useGameStore } from '../../store/useGameStore'
 import { AppHeader } from '../shell/AppHeader'
@@ -414,5 +415,401 @@ describe('BattleScreen —— 终局时收起确认框', () => {
 
     expect(screen.queryByRole('dialog', { name: '重新开始？' })).not.toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: '本局结束' })).toBeInTheDocument()
+  })
+})
+
+// ── 第六轮新接线 ─────────────────────────────────────────────────────
+
+/** 依次落子（黑先）得到的局面。 */
+function gameOf(points: readonly Point[]): GameState {
+  let state = createGame()
+  for (const point of points) {
+    const result = applyMove(state, point)
+    if (!result.ok) throw new Error(`落子失败：${point.x},${point.y}`)
+    state = result.state
+  }
+  return state
+}
+
+/** 一黑一白两手：人机、人执黑时轮到玩家，且悔得了。 */
+const TWO_MOVES = [
+  { x: 7, y: 7 },
+  { x: 8, y: 8 },
+]
+
+/** 这一组用例共用的初始状态：没有存档结果、没有 AI 错误、没有提示。 */
+function resetStores(): void {
+  useSettingsStore.setState({ soundEnabled: true, battleIntroSeen: true })
+  useGameStore.setState({
+    recordSaveState: 'idle',
+    recordedSeq: null,
+    aiError: null,
+    aiInfo: null,
+    aiThinking: false,
+    hint: null,
+    hintUrgency: null,
+    hintConfidence: null,
+    hintThinking: false,
+    hintError: null,
+  })
+  act(() => useNavigationStore.getState().navigate({ page: 'battle' }, { replace: true }))
+}
+
+/** 按局面与存档结果摆好终局，渲染对战页。 */
+function renderEnded(options: {
+  game?: GameState
+  mode?: 'pve' | 'pvp'
+  humanColor?: typeof BLACK | typeof WHITE
+  save?: 'idle' | 'saving' | 'saved' | 'session' | 'failed' | 'absent'
+  seq?: number | null
+}) {
+  resetStores()
+  useGameStore.setState({
+    game: options.game ?? wonByBlack(),
+    mode: options.mode ?? 'pve',
+    humanColor: options.humanColor ?? BLACK,
+    recordSaveState: options.save ?? 'saved',
+    recordedSeq: options.seq === undefined ? 7 : options.seq,
+  })
+  return render(<BattleScreen sound={sound} />)
+}
+
+// 主按钮 = 带 `bg-accent` 这一整个类名（次要按钮的 `aria-pressed:bg-accent-soft` 不算）
+const isPrimary = (el: HTMLElement) => el.className.split(' ').includes('bg-accent')
+const dialogButton = (name: string) => within(screen.getByRole('dialog', { name: '本局结束' })).getByRole('button', { name })
+const queryDialogButton = (name: string) =>
+  within(screen.getByRole('dialog', { name: '本局结束' })).queryByRole('button', { name })
+
+/*
+ * 评审 #1：AI 执黑、空盘、引擎报错、点「知道了」之后 `aiError` 为空，但 AI 仍欠着一手。
+ * 「重试」只长在 AI 面板里；面板原先靠 `hasMoves || aiThinking || aiError !== null` 显示，
+ * 三个条件此刻都假——重试入口消失，对局彻底卡死。
+ */
+describe('BattleScreen —— AI 先手出错之后重试入口不消失', () => {
+  beforeEach(resetStores)
+
+  it('AI 执黑、引擎报错：面板在，重试在；点「知道了」之后重试仍在', () => {
+    useGameStore.setState({ game: createGame(), mode: 'pve', humanColor: WHITE, aiError: '引擎没有响应' })
+    render(<BattleScreen sound={sound} />)
+    expect(screen.getByRole('button', { name: '重试' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '知道了' }))
+
+    expect(useGameStore.getState().aiError).toBeNull()
+    expect(screen.getByRole('heading', { name: 'AI 引擎' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '重试' })).toBeInTheDocument()
+  })
+
+  it('点「重试」交给 store 的 retryAiMove', () => {
+    const retryAiMove = vi.fn()
+    const original = useGameStore.getState().retryAiMove
+    useGameStore.setState({ game: createGame(), mode: 'pve', humanColor: WHITE, aiError: null, retryAiMove })
+    try {
+      render(<BattleScreen sound={sound} />)
+      fireEvent.click(screen.getByRole('button', { name: '重试' }))
+      expect(retryAiMove).toHaveBeenCalledTimes(1)
+    } finally {
+      useGameStore.setState({ retryAiMove: original })
+    }
+  })
+})
+
+/*
+ * F25：空盘时「AI 引擎」「棋谱」两块面板都只有一句空话，不出；有落子才出。
+ * 例外：AI 先手正在想、或出了错，面板要在（里面有「正在分析」与重试）。
+ */
+describe('BattleScreen —— 空盘不出引擎与棋谱面板', () => {
+  beforeEach(resetStores)
+  const aiPanel = () => screen.queryByRole('heading', { name: 'AI 引擎' })
+  const movePanel = () => screen.queryByRole('heading', { name: '棋谱' })
+
+  it('人机、空盘：两块都不出', () => {
+    setup()
+    expect(aiPanel()).not.toBeInTheDocument()
+    expect(movePanel()).not.toBeInTheDocument()
+  })
+
+  it('落下第一手之后两块都出', () => {
+    setup()
+    setGame(gameOf([{ x: 7, y: 7 }]))
+    expect(aiPanel()).toBeInTheDocument()
+    expect(movePanel()).toBeInTheDocument()
+  })
+
+  it('空盘但 AI 先手正在想：引擎面板出，棋谱仍不出', () => {
+    setup()
+    act(() => useGameStore.setState({ humanColor: WHITE, aiThinking: true }))
+    expect(aiPanel()).toBeInTheDocument()
+    expect(movePanel()).not.toBeInTheDocument()
+  })
+
+  it('本地双人没有 AI 面板，但有落子就有棋谱', () => {
+    useGameStore.setState({ game: gameOf([{ x: 7, y: 7 }]), mode: 'pvp', humanColor: BLACK })
+    render(<BattleScreen sound={sound} />)
+    expect(aiPanel()).not.toBeInTheDocument()
+    expect(movePanel()).toBeInTheDocument()
+  })
+})
+
+/*
+ * F3：终局弹窗的「复盘这一局」。有可能复盘（正在入库，或已有入库编号）就一直在，入库完才启用；
+ * 最终没存上、不在库里、或刷新恢复出的终局（知道在库里却不知道编号）就没有。
+ */
+describe('BattleScreen —— 终局弹窗的复盘按钮', () => {
+  it.each([
+    ['saved', 7],
+    ['session', 3],
+  ] as const)('存档 %s 且有入库编号：有，且可点', (save, seq) => {
+    renderEnded({ save, seq })
+    expect(dialogButton('复盘这一局')).toBeEnabled()
+  })
+
+  it('存档 saving：按钮已经在，只是禁用（不等存完才冒出来）', () => {
+    renderEnded({ save: 'saving', seq: null })
+    expect(dialogButton('复盘这一局')).toBeDisabled()
+  })
+
+  it.each(['failed', 'absent', 'idle'] as const)('存档 %s：没有', (save) => {
+    renderEnded({ save, seq: null })
+    expect(queryDialogButton('复盘这一局')).not.toBeInTheDocument()
+  })
+
+  it('刷新恢复出的终局（存档状态 saved，但不知道编号）：没有，而不是给一颗打不开的键', () => {
+    renderEnded({ save: 'saved', seq: null })
+    expect(queryDialogButton('复盘这一局')).not.toBeInTheDocument()
+  })
+
+  it('重新入库（saving）时旧编号不算数：按钮禁用，不指向会被替换掉的那条', () => {
+    renderEnded({ save: 'saving', seq: 7 })
+    expect(dialogButton('复盘这一局')).toBeDisabled()
+  })
+
+  it('点「复盘这一局」：去 /review/<编号>', () => {
+    renderEnded({ save: 'saved', seq: 7 })
+    fireEvent.click(dialogButton('复盘这一局'))
+    expect(useNavigationStore.getState().route).toEqual({ page: 'review', sub: { kind: 'record', seq: 7 } })
+  })
+
+  /*
+   * 评审 #4：`onReview` 先 `dismissResult()` 再 `navigate`。少了前一步，从复盘页回来对战页重新挂载，
+   * 「已关掉」没记下，终局弹窗又盖住棋盘。
+   */
+  it('去复盘之前先记下「弹窗已关」：回到对战页不再自动弹出', () => {
+    const first = renderEnded({ save: 'saved', seq: 7 })
+    fireEvent.click(dialogButton('复盘这一局'))
+    expect(isResultDismissedNow()).toBe(true)
+
+    first.unmount()
+    render(<BattleScreen sound={sound} />)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('存档状态变化时，弹窗里的按钮不重新挂载、主次不变：saving → saved', () => {
+    renderEnded({ save: 'saving', seq: null, humanColor: WHITE }) // 玩家执白、黑棋赢：输给 AI
+    const review = dialogButton('复盘这一局')
+    const restart = dialogButton('再来一局')
+    restart.focus()
+    expect(isPrimary(review)).toBe(true)
+
+    act(() => useGameStore.setState({ recordSaveState: 'saved', recordedSeq: 7 }))
+
+    expect(dialogButton('复盘这一局')).toBe(review)
+    expect(dialogButton('再来一局')).toBe(restart)
+    expect(review).toBeEnabled()
+    expect(isPrimary(review)).toBe(true)
+    expect(document.activeElement).toBe(restart)
+  })
+
+  it('saving → failed：复盘键去掉，另两颗还是原来的节点', () => {
+    renderEnded({ save: 'saving', seq: null })
+    const close = dialogButton('看看棋盘')
+    const restart = dialogButton('再来一局')
+
+    act(() => useGameStore.setState({ recordSaveState: 'failed' }))
+
+    expect(queryDialogButton('复盘这一局')).not.toBeInTheDocument()
+    expect(dialogButton('看看棋盘')).toBe(close)
+    expect(dialogButton('再来一局')).toBe(restart)
+  })
+})
+
+function isResultDismissedNow(): boolean {
+  const { game, resultDismissedFor } = useGameStore.getState()
+  return resultDismissedFor === game
+}
+
+/*
+ * F3 的主次（所有者定）：人机输给 AI 时「复盘这一局」是主按钮、「再来一局」退为常规；
+ * 赢了、和棋、双人模式都是「再来一局」为主。
+ */
+describe('BattleScreen —— 终局主按钮', () => {
+  it('人机、玩家输（对手连成五子）：复盘为主', () => {
+    renderEnded({ humanColor: WHITE })
+    expect(isPrimary(dialogButton('复盘这一局'))).toBe(true)
+    expect(isPrimary(dialogButton('再来一局'))).toBe(false)
+  })
+
+  it('人机、玩家认输也是输：复盘为主', () => {
+    renderEnded({ game: resign(gameOf(TWO_MOVES), BLACK), humanColor: BLACK })
+    expect(isPrimary(dialogButton('复盘这一局'))).toBe(true)
+  })
+
+  it('人机、玩家赢：再来一局为主', () => {
+    renderEnded({ humanColor: BLACK })
+    expect(isPrimary(dialogButton('再来一局'))).toBe(true)
+    expect(isPrimary(dialogButton('复盘这一局'))).toBe(false)
+  })
+
+  it('人机、和棋：再来一局为主', () => {
+    renderEnded({ game: { ...createGame(), status: 'draw' }, humanColor: BLACK })
+    expect(isPrimary(dialogButton('再来一局'))).toBe(true)
+  })
+
+  it('本地双人：不论谁赢，再来一局为主', () => {
+    renderEnded({ mode: 'pvp', humanColor: WHITE }) // 黑棋赢；`humanColor` 在双人里没有意义
+    expect(isPrimary(dialogButton('再来一局'))).toBe(true)
+    expect(isPrimary(dialogButton('复盘这一局'))).toBe(false)
+  })
+})
+
+/*
+ * F14：新手引导只在第一次打开、棋盘为空时出现；落下第一颗子之后永不再出现。
+ */
+describe('BattleScreen —— 新手引导', () => {
+  let originalMark: () => void
+  beforeEach(() => {
+    resetStores()
+    originalMark = useSettingsStore.getState().markBattleIntroSeen
+  })
+  afterEach(() => {
+    useSettingsStore.setState({ markBattleIntroSeen: originalMark, battleIntroSeen: true })
+  })
+
+  it('没看过 + 空盘：出现，「去教学」去教学页', () => {
+    useSettingsStore.setState({ battleIntroSeen: false })
+    setup()
+
+    expect(screen.getByText(/黑先，横、竖、斜任一方向连成五子即胜/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '去教学' }))
+    expect(useNavigationStore.getState().route).toEqual({ page: 'learn', lesson: null })
+  })
+
+  it('看过了：空盘也不出现', () => {
+    useSettingsStore.setState({ battleIntroSeen: true })
+    setup()
+    expect(screen.queryByRole('button', { name: '去教学' })).not.toBeInTheDocument()
+  })
+
+  it('没看过但棋盘已有落子：不出现', () => {
+    useSettingsStore.setState({ battleIntroSeen: false })
+    setup(gameOf([{ x: 7, y: 7 }]))
+    expect(screen.queryByRole('button', { name: '去教学' })).not.toBeInTheDocument()
+  })
+
+  it('空盘不记；落下第一颗子之后记一次，且不再出现', () => {
+    const mark = vi.fn()
+    useSettingsStore.setState({ battleIntroSeen: false, markBattleIntroSeen: mark })
+    setup()
+    expect(mark).not.toHaveBeenCalled()
+
+    setGame(gameOf([{ x: 7, y: 7 }]))
+
+    expect(mark).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: '去教学' })).not.toBeInTheDocument()
+  })
+
+  it('已经看过：落子不再写偏好', () => {
+    const mark = vi.fn()
+    useSettingsStore.setState({ battleIntroSeen: true, markBattleIntroSeen: mark })
+    setup()
+    setGame(gameOf([{ x: 7, y: 7 }]))
+    expect(mark).not.toHaveBeenCalled()
+  })
+
+  it('真实的 markBattleIntroSeen：落子之后偏好变成已看过', () => {
+    useSettingsStore.setState({ battleIntroSeen: false })
+    setup()
+    setGame(gameOf([{ x: 7, y: 7 }]))
+    expect(useSettingsStore.getState().battleIntroSeen).toBe(true)
+  })
+})
+
+/*
+ * F23：焦点在棋盘上时 H 求提示、U 悔棋。「按不按得了」与工具栏上那两颗键同一个判断：
+ * 轮到 AI、提示正在算、没有可悔的手时都不生效。
+ */
+describe('BattleScreen —— 棋盘快捷键的门控', () => {
+  const requestHint = vi.fn()
+  const undoMove = vi.fn()
+  let originals: { requestHint: () => void; undoMove: () => void }
+
+  beforeEach(() => {
+    resetStores()
+    requestHint.mockClear()
+    undoMove.mockClear()
+    originals = { requestHint: useGameStore.getState().requestHint, undoMove: useGameStore.getState().undoMove }
+    useGameStore.setState({ requestHint, undoMove })
+  })
+  afterEach(() => {
+    useGameStore.setState(originals)
+  })
+
+  const press = (key: string) => fireEvent.keyDown(screen.getByTestId('intersection-7-7'), { key })
+
+  it('轮到自己、没在算提示：H 求提示', () => {
+    setup()
+    press('h')
+    expect(requestHint).toHaveBeenCalledTimes(1)
+  })
+
+  it('提示正在算：H 不再发第二个请求', () => {
+    setup()
+    act(() => useGameStore.setState({ hintThinking: true }))
+    press('h')
+    expect(requestHint).not.toHaveBeenCalled()
+  })
+
+  it('轮到 AI：H、U 都不生效', () => {
+    useGameStore.setState({ game: gameOf([{ x: 7, y: 7 }]), mode: 'pve', humanColor: BLACK, aiThinking: true })
+    render(<BattleScreen sound={sound} />)
+    press('h')
+    press('u')
+    expect(requestHint).not.toHaveBeenCalled()
+    expect(undoMove).not.toHaveBeenCalled()
+  })
+
+  it('没有可悔的手（空盘）：U 不生效', () => {
+    setup()
+    press('u')
+    expect(undoMove).not.toHaveBeenCalled()
+  })
+
+  it('有可悔的手：U 悔棋', () => {
+    setup(gameOf(TWO_MOVES))
+    press('u')
+    expect(undoMove).toHaveBeenCalledTimes(1)
+  })
+
+  it('按住不放只算一下', () => {
+    setup(gameOf(TWO_MOVES))
+    press('u')
+    fireEvent.keyDown(screen.getByTestId('intersection-7-7'), { key: 'u', repeat: true })
+    expect(undoMove).toHaveBeenCalledTimes(1)
+  })
+})
+
+/*
+ * 评审 #13：横屏时操作栏钉在右列第三行，靠的是它自己的类名（`ControlBar` 的 `className`），
+ * 不是中列容器上 `[&>[role=group]]` 这类够得着任何 `role=group` 子元素的结构选择器。
+ */
+describe('BattleScreen —— 横屏操作栏的定位', () => {
+  it('操作栏自带定位类，中列容器上没有按 role 找子元素的选择器', () => {
+    resetStores()
+    setup()
+
+    const bar = screen.getByRole('group', { name: '对局操作' })
+    expect(bar.className).toContain('phone-landscape:col-start-2')
+    expect(bar.className).toContain('phone-landscape:row-start-3')
+    expect(screen.getByTestId('battle-center-column').className).not.toContain('role=group')
   })
 })

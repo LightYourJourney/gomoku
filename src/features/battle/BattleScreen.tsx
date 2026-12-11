@@ -5,7 +5,7 @@ import { AiPanel } from '../../components/panels/AiPanel'
 import { ControlBar } from '../../components/panels/ControlBar'
 import { HintPanel } from '../../components/panels/HintPanel'
 import { MoveList } from '../../components/panels/MoveList'
-import { ResultDialog } from '../../components/panels/ResultDialog'
+import { ResultDialog, type ResultDialogProps } from '../../components/panels/ResultDialog'
 import { SettingsPanel } from '../../components/panels/SettingsPanel'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { Panel } from '../../components/ui/Panel'
@@ -222,10 +222,27 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
 
   const { navigate } = useNavigationStore.getState()
   /*
-   * 终局去复盘（第六轮 F3）。只有拿到入库编号、而且确实存下了（棋谱库或本次会话）才给这颗键；
-   * 刷新后恢复的终局查得到「在库里」，但不知道编号，这时不给，而不是给一颗打不开的键。
+   * 终局去复盘（第六轮 F3）。**有可能复盘**就给这颗键，拿到入库编号才启用：
+   * - 正在入库（`saving`）：`pending`。弹窗常以这个状态打开，存完才冒出一颗键的话主按钮会在手指下换位；
+   *   这时就算 store 里还留着上一次终局的编号也不用——重新入库会替换掉那一条；
+   * - 存下了（棋谱库 `saved` 或本次会话 `session`）且有编号：`ready`；
+   * - 其余都不给：没存上（`failed`）、不在库里（`absent`）、没有入库动作（`idle`），
+   *   以及刷新后恢复的终局——查得到「在库里」（`saved`）却不知道编号，给一颗打不开的键不如不给。
    */
-  const reviewSeq = recordedSeq !== null && (recordSaveState === 'saved' || recordSaveState === 'session') ? recordedSeq : null
+  const review: ResultDialogProps['review'] =
+    recordSaveState === 'saving'
+      ? { state: 'pending' }
+      : recordedSeq !== null && (recordSaveState === 'saved' || recordSaveState === 'session')
+        ? {
+            state: 'ready',
+            onReview: () => {
+              // 先记下「这一局的弹窗已关」：从复盘页回来对战页重新挂载，不然终局弹窗又盖住棋盘
+              dismissResult()
+              navigate({ page: 'review', sub: { kind: 'record', seq: recordedSeq } })
+            },
+          }
+        : undefined
+  // 主次只由输赢定，不随存档状态变（`ResultDialog` 的 `reviewPrimary` 注释）
   const lostToAi = mode === 'pve' && game.status !== 'playing' && game.winner !== null && game.winner !== humanColor
 
   /**
@@ -366,7 +383,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
             手机横屏（`phone-landscape`）改成两列的网格：棋盘占左列、跨三行；状态条自动落在右列第一行、
             贴顶，提示摘要（有时）在第二行，操作栏钉在第三行、贴底（第六轮：不钉的话没有摘要时它会被自动排进中间那行）。DOM 次序不变（状态 → 棋盘 → 操作），读屏与 Tab 次序照旧。
           */
-          className="flex min-h-0 flex-col gap-1 px-3 py-1 wide-layout:px-4 phone-landscape:grid phone-landscape:grid-cols-[auto_minmax(0,1fr)] phone-landscape:grid-rows-[auto_minmax(0,1fr)_auto] phone-landscape:[&>[role=group]]:col-start-2 phone-landscape:[&>[role=group]]:row-start-3 phone-landscape:items-start phone-landscape:gap-x-4 phone-landscape:gap-y-2"
+          className="flex min-h-0 flex-col gap-1 px-3 py-1 wide-layout:px-4 phone-landscape:grid phone-landscape:grid-cols-[auto_minmax(0,1fr)] phone-landscape:grid-rows-[auto_minmax(0,1fr)_auto] phone-landscape:items-start phone-landscape:gap-x-4 phone-landscape:gap-y-2"
         >
           <MatchBar
             game={game}
@@ -421,6 +438,8 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
             hintButtonRef={hintButtonRef}
             // 宽桌面的设置就在左栏，用不着跳；其余布局里它排在右栏最底下
             onOpenSettings={wide ? undefined : openSettings}
+            // 手机横屏钉在右列第三行（见上面中列网格的注释）。自己带定位类，不靠父级按 role 去够它
+            className="phone-landscape:col-start-2 phone-landscape:row-start-3"
           />
 
           {/*
@@ -481,8 +500,12 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
             intro={!hasMoves && !introSeen ? { onOpenLearn: () => navigate({ page: 'learn', lesson: null }) } : null}
           />
 
-          {/* 空盘时不出这两块：它们此时只有一句空话（第六轮 F25）。AI 先手出错或正在想时照样出现。 */}
-          {mode === 'pve' && (hasMoves || aiThinking || aiError !== null) && (
+          {/*
+            空盘时不出这两块：它们此时只有一句空话（第六轮 F25）。AI 先手出错或正在想时照样出现。
+            **`aiStuck` 不能漏**：AI 执黑、空盘、引擎报错，玩家点「知道了」之后 `aiError` 已清、AI 仍欠着一手，
+            而「重试」只长在这块面板里；其余三个条件此刻全假，面板一消失对局就卡死了。
+          */}
+          {mode === 'pve' && (hasMoves || aiThinking || aiError !== null || aiStuck) && (
             <AiPanel
               thinking={aiThinking}
               info={aiInfo}
@@ -539,7 +562,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
         onRestart={() => newGame()}
         onClose={dismissResult}
         // 输给 AI 时「复盘这一局」是主按钮（第六轮 F3，所有者定）：最常见的结尾引向「哪里下错了」
-        onReview={reviewSeq === null ? undefined : () => navigate({ page: 'review', sub: { kind: 'record', seq: reviewSeq } })}
+        review={review}
         reviewPrimary={lostToAi}
         focusAfterClose={restartRef}
         beside={() => stageRef.current?.firstElementChild ?? null}

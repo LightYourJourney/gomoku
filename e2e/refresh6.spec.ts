@@ -33,6 +33,9 @@ test.describe('焦点环与快捷键（F1、F23）', () => {
     await page.goto('/')
     await mouseClick(page, 'intersection-7-7')
     await expect(page.getByTestId(/^stone-/)).toHaveCount(2)
+    // 先等焦点确实回到棋盘格子上：落子后焦点由棋盘 effect 搬回，搬回之前环本来也不在，
+    // 不等的话「环为 0」可能在焦点还没回来时就过了，抓不到「搬回来之后环又出现」的缺陷。
+    await expect(page.locator(':focus')).toHaveAttribute('role', 'gridcell')
     await expect(page.getByTestId('focus-ring')).toHaveCount(0)
 
     await page.keyboard.press('ArrowRight')
@@ -254,6 +257,8 @@ test.describe('外围小件（F10、F21、F22）', () => {
 test.describe('窄屏的行号（F16）', () => {
   test('390 宽：边线上有子时两位数行号不被盖住，也不出棋盘', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
+    // 落子动效会把棋子从 1.14 倍缩回原大，量的时候它还没落定，框会偏大——关掉动效量静止的棋子
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/')
     await page.getByRole('radio', { name: '本地双人' }).click()
     // 黑落 A14（左边线），白落 O14（右边线）

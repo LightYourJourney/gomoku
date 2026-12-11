@@ -61,6 +61,11 @@ const REASON_TEXT: Record<SearchReason, { label: string; player: string }> = {
   no_move: { label: '无棋可走', player: '棋盘已满，AI 没有可落子的位置。' },
 }
 
+const ENGINE_NOTE =
+  '引擎跑在 Web Worker 里，用 Negamax + Alpha-Beta 迭代加深，配 Zobrist 置换表与杀手着法；' +
+  '中级以上还会先跑一遍算杀（连续冲四）。「搜索深度」是已经完整搜完的层数——' +
+  '时间预算不够时会退回上一层的结果，所以它不是固定的。'
+
 /** 一层都没搜完时的玩家视图。它与警示条总是一起出现。 */
 const FALLBACK_PLAYER_TEXT = '时间到了，AI 一层都没搜完，这一手只是粗略估计。'
 
@@ -90,13 +95,18 @@ export interface AiPanelProps {
  */
 function moveShapeSentence(shape: { attack: ThreatKind; defense: ThreatKind }): string | null {
   const { attack, defense } = shape
-  // 「做成了成五」读不通：成五就是连成五子
+  // 「做成了成五」「本能做成成五」读不通：成五就是连成五子
   const made = attack === 'five' ? '连成了五子' : `做成了${threatLabel(attack)}`
-  const blocked = `挡住了你在这一点的${threatLabel(defense)}`
+  /*
+   * 防守那一半说的是「你在这一点**试放一子**能做成的棋型」（`defense` 是对方在这点的静态棋型），
+   * 不是「你已经有一个」——所以写「占了你在这里本能做成 X 的点」，不写「挡住了你在这一点的 X」，
+   * 后者会被读成盘上已经有一个 X。
+   */
+  const taken = `占了你在这里本能${defense === 'five' ? '连成五子' : `做成${threatLabel(defense)}`}的点`
 
-  if (attack !== 'none' && defense !== 'none') return `这一手${made}，也${blocked}。`
+  if (attack !== 'none' && defense !== 'none') return `这一手${made}，也${taken}。`
   if (attack !== 'none') return `这一手${made}。`
-  if (defense !== 'none') return `这一手${blocked}。`
+  if (defense !== 'none') return `这一手${taken}。`
   return null
 }
 
@@ -247,11 +257,8 @@ export function AiPanel({ thinking, info, error, canRetry, onRetry, onDismissErr
             <Stat label="局面评分" value={String(info.score)} numeric />
           </div>
 
-          <p className="text-xs leading-relaxed text-faint">
-            引擎跑在 Web Worker 里，用 Negamax + Alpha-Beta 迭代加深，配 Zobrist 置换表与
-            杀手着法；中级以上还会先跑一遍算杀（连续冲四）。「搜索深度」是已经完整搜完的层数——
-            时间预算不够时会退回上一层的结果，所以它不是固定的。
-          </p>
+          {/* 一个字符串而不是几行 JSX 文字：换行会被折成空格（「置换表与 杀手着法」） */}
+          <p className="text-xs leading-relaxed text-faint">{ENGINE_NOTE}</p>
         </div>
       )}
     </Panel>

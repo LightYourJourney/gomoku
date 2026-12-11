@@ -377,7 +377,9 @@ export function Board({
    * 与 `hasFocus` 分开记：`hasFocus` 管「棋盘握着焦点」（接管焦点的 effect 要用），这个只管画不画。
    * - 指针按下 → 置位；按键 → 清掉（点的正是已聚焦那一格时不会再有 focus 事件，所以不能只在 focus 里判）；
    * - 焦点进来时问浏览器的 `:focus-visible`：为真（Tab 进盘）就清掉，为假不改——
-   *   默认值是「键盘」，也让不支持该伪类、或不实现它的环境（jsdom 对 SVG 格子恒说假）仍然画环。
+   *   默认值是「键盘」，也让不支持该伪类（`matches` 抛语法错）的环境仍然画环。
+   *   jsdom 对聚焦的 SVG 格子说真（实测 `matches(':focus-visible')` 为 true），所以组件测试里
+   *   要模拟「鼠标点进来」得自己把 `matches` 桩成假，见 `Board.test.tsx` 的 `mouseFocusIsNotVisible`。
    */
   const [pointerFocus, setPointerFocus] = useState(false)
 
@@ -460,6 +462,8 @@ export function Board({
       const letter = event.key.toLowerCase()
       if (letter === 'h' || letter === 'u') {
         event.preventDefault()
+        // 按住不放会连发 keydown：连续悔棋会一路退回开局，所以只认第一下（仍拦下默认行为，免得浏览器接手）
+        if (event.repeat) return
         onShortcut(letter === 'h' ? 'hint' : 'undo')
         return
       }

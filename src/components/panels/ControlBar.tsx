@@ -1,4 +1,5 @@
 import type { Ref } from 'react'
+import { cx } from '../../lib/cx'
 import { Button } from '../ui/Button'
 import { useFocusHandoff } from '../ui/useFocusHandoff'
 
@@ -27,6 +28,11 @@ export interface ControlBarProps {
    * 手机上改一次难度要滑过整页）。传了就在「认输」左边多一颗齿轮键；宽桌面设置就在左栏，不传。
    */
   onOpenSettings?: () => void
+  /**
+   * 合进根元素的类名，给调用方定位这一栏用（对战页手机横屏时钉在右列第三行）。
+   * 只传**不与自带排布类冲突**的类（栅格位置之类）：Tailwind 的同名工具类没有优先级，谁在生成的 CSS 里靠后谁赢。
+   */
+  className?: string
 }
 
 /**
@@ -52,10 +58,11 @@ export function ControlBar({
   restartButtonRef,
   hintButtonRef,
   onOpenSettings,
+  className,
 }: ControlBarProps) {
   const handoff = useFocusHandoff()
   return (
-    <div role="group" aria-label="对局操作" className="flex flex-wrap items-center gap-2">
+    <div role="group" aria-label="对局操作" className={cx('flex flex-wrap items-center gap-2', className)}>
       {/*
         悔到不能再悔时这颗被原生禁用，焦点没人接（棋盘的接管只在「可交互 / 焦点」变化时才跑）：
         交给同组里下一颗还能按的按钮（轮到自己时是「求提示」，否则「重新开始」）。

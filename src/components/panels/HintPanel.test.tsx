@@ -463,6 +463,24 @@ describe('HintPanel —— 第一次打开的引导（F14）', () => {
     expect(screen.queryByRole('button', { name: '去教学' })).not.toBeInTheDocument()
   })
 
+  // 「去教学」是常规操作：`DESIGN.md` §7.1 的 `sm` 只给 `ghost`，`sm` 也不扩触屏点击区。
+  it('「去教学」是 md 尺寸（36px，粗指针下点击区 44px），不是 sm', () => {
+    setup({ intro: { onOpenLearn: vi.fn() } })
+
+    const button = screen.getByRole('button', { name: '去教学' })
+    expect(button.className).toContain('min-h-9')
+    expect(button.className).not.toContain('min-h-6')
+  })
+
+  // §2.2：`faint` 是三级信息（时间、脚注），不用于正文；引导里的规则就是正文。
+  it('引导正文用 text-muted，不用 text-faint', () => {
+    setup({ intro: { onOpenLearn: vi.fn() } })
+
+    const rule = screen.getByText(/黑先，横、竖、斜任一方向连成五子即胜/)
+    expect(rule.closest('div')!.className).toContain('text-muted')
+    expect(rule.closest('div')!.className).not.toContain('text-faint')
+  })
+
   it('计算中、出错、已有候选时都不显示引导', () => {
     const intro = { onOpenLearn: vi.fn() }
 
@@ -476,5 +494,28 @@ describe('HintPanel —— 第一次打开的引导（F14）', () => {
 
     setup({ intro, candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete' })
     expect(screen.queryByRole('button', { name: '去教学' })).not.toBeInTheDocument()
+  })
+})
+
+/*
+ * JSX 里一段文字写成两行，编译后两行之间会多出一个半角空格（「编号标出。 提示只做分析」）。
+ * 中文句号后不该有空格；这几处原先都是这样写的。
+ */
+describe('HintPanel —— 句号后没有多余的空格', () => {
+  it('引导、旧空状态、「?」里的说明：文本里没有「。 」', () => {
+    const intro = setup({ intro: { onOpenLearn: vi.fn() } })
+    expect(intro.container.textContent).toContain('编号标出。提示只做分析，不会替你落子。')
+    expect(intro.container.textContent).not.toContain('。 ')
+    intro.unmount()
+
+    const plain = setup()
+    expect(plain.container.textContent).toContain('编号标出。提示只做分析，不会替你落子。')
+    expect(plain.container.textContent).not.toContain('。 ')
+    plain.unmount()
+
+    const withInfo = setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete' })
+    openInfo()
+    expect(withInfo.container.textContent).toContain('互不占用。它只是建议')
+    expect(withInfo.container.textContent).not.toContain('。 ')
   })
 })

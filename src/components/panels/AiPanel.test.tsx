@@ -362,16 +362,20 @@ describe('AiPanel —— 这一手的棋型事实（F12）', () => {
     expect(sentenceOf()).toHaveTextContent(/落点 H8。这一手做成了活三。$/)
   })
 
-  it('只有防守：「这一手挡住了你在这一点的冲四。」', () => {
+  // 防守那一半说的是「你在这一点试放一子能做成的棋型」，不是「你已经有」——旧句「挡住了你在这一点的冲四」会被读成后者。
+  it('只有防守：「这一手占了你在这里本能做成冲四的点。」，不说「你在这一点的冲四」', () => {
     setup({ info: INFO, moveShape: { attack: 'none', defense: 'four' } })
 
-    expect(sentenceOf()).toHaveTextContent(/落点 H8。这一手挡住了你在这一点的冲四。$/)
+    expect(sentenceOf()).toHaveTextContent(/落点 H8。这一手占了你在这里本能做成冲四的点。$/)
+    expect(sentenceOf()).not.toHaveTextContent('你在这一点的')
   })
 
-  it('两者都有：合成一句', () => {
+  it('两者都有：「这一手做成了活三，也占了你在这里本能做成冲四的点。」', () => {
     setup({ info: INFO, moveShape: { attack: 'openThree', defense: 'four' } })
 
-    expect(screen.getByTestId('ai-move-shape')).toHaveTextContent('这一手做成了活三，也挡住了你在这一点的冲四。')
+    expect(screen.getByTestId('ai-move-shape')).toHaveTextContent(
+      '这一手做成了活三，也占了你在这里本能做成冲四的点。',
+    )
   })
 
   it('进攻就是成五：说「连成了五子」，不说「做成了成五」', () => {
@@ -381,6 +385,21 @@ describe('AiPanel —— 这一手的棋型事实（F12）', () => {
     expect(screen.getByTestId('ai-move-shape')).not.toHaveTextContent('成五')
   })
 
+  it('防守就是成五：「本能连成五子的点」，不说「做成成五」', () => {
+    setup({ info: INFO, moveShape: { attack: 'none', defense: 'five' } })
+
+    expect(screen.getByTestId('ai-move-shape')).toHaveTextContent('这一手占了你在这里本能连成五子的点。')
+    expect(screen.getByTestId('ai-move-shape')).not.toHaveTextContent('做成成五')
+  })
+
+  it('进攻与防守都有且防守是成五：两半各用各的说法', () => {
+    setup({ info: INFO, moveShape: { attack: 'openFour', defense: 'five' } })
+
+    expect(screen.getByTestId('ai-move-shape')).toHaveTextContent(
+      '这一手做成了活四，也占了你在这里本能连成五子的点。',
+    )
+  })
+
   it('贪心兜底时棋型事实照样给（它是静态分析，与搜索深度无关）', () => {
     setup({
       info: { ...INFO, reason: 'timeout', confidence: 'fallback', depth: 0 },
@@ -388,5 +407,16 @@ describe('AiPanel —— 这一手的棋型事实（F12）', () => {
     })
 
     expect(screen.getByTestId('ai-move-shape')).toHaveTextContent('这一手做成了活三。')
+  })
+})
+
+// JSX 里一段文字写成几行，换行会被折成一个半角空格：「置换表与 杀手着法」「层数—— 时间预算」。
+describe('AiPanel —— 技术详情里的说明没有多余的空格', () => {
+  it('说明段落读起来是连着的', () => {
+    const { container } = setup({ info: INFO })
+    openInfo()
+
+    expect(container.textContent).toContain('置换表与杀手着法')
+    expect(container.textContent).toContain('层数——时间预算')
   })
 })

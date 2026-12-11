@@ -210,3 +210,20 @@ describe('ControlBar —— 设置键（F22）', () => {
     expect(key.lastElementChild).toBe(label)
   })
 })
+
+// 调用方要定位这一栏（对战页手机横屏时钉在右列第三行）：传类名进来，不靠 `[role=group]` 这类结构选择器去够它。
+describe('ControlBar 的 className', () => {
+  it('合进根元素，自带的排布类仍在', () => {
+    setup({ className: 'phone-landscape:col-start-2 phone-landscape:row-start-3' })
+
+    const root = screen.getByRole('group', { name: '对局操作' })
+    expect(root.className).toContain('phone-landscape:col-start-2')
+    expect(root.className).toContain('phone-landscape:row-start-3')
+    expect(root.className).toContain('flex-wrap')
+  })
+
+  it('不传也行', () => {
+    setup()
+    expect(screen.getByRole('group', { name: '对局操作' }).className).toContain('flex-wrap')
+  })
+})

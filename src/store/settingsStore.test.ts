@@ -572,12 +572,8 @@ describe('只存本机的偏好 —— 新手引导已看过', () => {
     expect(useSettingsStore.getState().battleIntroSeen).toBe(true)
   })
 
-  it('不在备份的偏好段里：备份用的三项快照不含它', () => {
-    useSettingsStore.getState().markBattleIntroSeen()
-    // 与 ReviewScreen 的导出同形：只取 PreferencesSnapshot 的三项
-    const { theme, showCoords, soundEnabled } = useSettingsStore.getState()
-    expect(Object.keys({ theme, showCoords, soundEnabled })).not.toContain('battleIntroSeen')
-  })
+  // 「不在备份的偏好段里」由真实的导出路径守：`features/review/review.test.tsx` 的「完整备份的偏好段」。
+  // 这里原先自己解构三个键再断言它们不含第四个键，恒真，已删。
 
   it('恢复备份不会把它改掉（true 与 false 都原样留着）', () => {
     useSettingsStore.getState().markBattleIntroSeen()
@@ -630,5 +626,66 @@ describe('useBoardMaterialEffect', () => {
 
     act(() => useSettingsStore.getState().setBoardMaterial('auto'))
     expect(document.documentElement.dataset.board).toBeUndefined()
+  })
+})
+
+/*
+ * 「新手引导看过了」是用户没有主动做的设置：它写不进存储时，不该冒出「设置没能保存」——
+ * 用户什么都没改，而且每次刷新都会再来一次。只影响这一项，其余偏好的失败提示照旧。
+ */
+describe('只存本机的偏好 —— 新手引导写失败不惊动用户', () => {
+  function failWrites() {
+    return vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+  }
+
+  it('存储写不进时 markBattleIntroSeen 不翻 persistFailed，内存里的值照样是 true', () => {
+    useSettingsStore.setState({ persistFailed: false })
+    const setItem = failWrites()
+    try {
+      expect(() => useSettingsStore.getState().markBattleIntroSeen()).not.toThrow()
+      expect(useSettingsStore.getState().battleIntroSeen).toBe(true)
+      expect(useSettingsStore.getState().persistFailed).toBe(false)
+    } finally {
+      setItem.mockRestore()
+    }
+  })
+
+  it('改别的偏好写不进时照旧置 persistFailed', () => {
+    useSettingsStore.setState({ persistFailed: false })
+    const setItem = failWrites()
+    try {
+      useSettingsStore.getState().setTheme('dark')
+      expect(useSettingsStore.getState().persistFailed).toBe(true)
+    } finally {
+      setItem.mockRestore()
+    }
+  })
+
+  it('别的偏好已经写失败时，引导这一项再失败不把提示清掉；写成功才清', () => {
+    useSettingsStore.setState({ persistFailed: false })
+    const setItem = failWrites()
+    try {
+      useSettingsStore.getState().setTheme('dark')
+      useSettingsStore.getState().markBattleIntroSeen()
+      expect(useSettingsStore.getState().persistFailed).toBe(true)
+    } finally {
+      setItem.mockRestore()
+    }
+    useSettingsStore.getState().markBattleIntroSeen()
+    expect(useSettingsStore.getState().persistFailed).toBe(false)
+  })
+
+  it('静默只限这一次调用：之后改别的偏好写失败照样提示', () => {
+    useSettingsStore.setState({ persistFailed: false })
+    const setItem = failWrites()
+    try {
+      useSettingsStore.getState().markBattleIntroSeen()
+      useSettingsStore.getState().setShowCoords(false)
+      expect(useSettingsStore.getState().persistFailed).toBe(true)
+    } finally {
+      setItem.mockRestore()
+    }
   })
 })

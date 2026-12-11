@@ -63,6 +63,12 @@ export interface SettingsStore {
  */
 const unsaved = new Set<keyof StoredPreferences>()
 let restoring = false
+/**
+ * 正在写一项**用户没有主动改**的偏好（对战页新手引导「看过了」）。
+ * 它写不进存储只影响它自己——下次打开会再看一遍引导而已——不该弹出「设置没能保存」：
+ * 用户什么都没改，提示又会在每次刷新后重来。别的偏好的失败提示不受影响。
+ */
+let quietWrite = false
 
 /**
  * 写失败不往上抛的 localStorage。
@@ -87,6 +93,8 @@ const guardedLocalStorage: StateStorage = {
     // 恢复备份时写不进去由 `restorePreferences` 自己回滚并抛错，不算「偏好没存上」；
     // 但那期间写成功了（比如回滚那一下），存储与内存照样一致，欠账照清。
     if (failed && restoring) return
+    // 静默写同理只是不翻转；写成功时上面照常清欠账、下面照常把提示收掉（存储已与内存一致）。
+    if (failed && quietWrite) return
     // 只在状态真的翻转时 set：`set` 会再触发一次 `setItem`，不加这道判断就是死循环。
     if (useSettingsStore.getState().persistFailed !== failed) {
       useSettingsStore.setState({ persistFailed: failed })
@@ -156,7 +164,14 @@ export const useSettingsStore = create<SettingsStore>()(
       setSoundEnabled: (soundEnabled) => changeOne(set, 'soundEnabled', soundEnabled),
       setBoardMaterial: (boardMaterial) => changeOne(set, 'boardMaterial', boardMaterial),
       setConfirmMove: (confirmMove) => changeOne(set, 'confirmMove', confirmMove),
-      markBattleIntroSeen: () => changeOne(set, 'battleIntroSeen', true),
+      markBattleIntroSeen: () => {
+        quietWrite = true
+        try {
+          changeOne(set, 'battleIntroSeen', true)
+        } finally {
+          quietWrite = false
+        }
+      },
       restorePreferences(next) {
         const previous = {
           theme: get().theme,
