@@ -502,6 +502,39 @@
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * 最小那一档的行号（第六轮 F16，所有者定：放宽这一处的 10px 下限）。两位数的行号在 0.52 格下宽约 0.6 格，
+ * 而边线棋子的外缘到棋盘边只剩 0.56 格——A / O 列上有子时「14」被盖得只剩「1」。
+ * 在真实浏览器里量过：10px 的两位数宽约 12.5px，360 宽的棋盘上那一条缝只有约 11.4px，
+ * 「不小于 10px」与「不压棋子、不出棋盘」在这一档不能同时成立（量法与读数见 V6 方案）。
+ * 于是只对这一档的行号放宽：0.44 格、字距收 0.1em、往外挪 0.13 格（右侧 0.16 格）——360 宽约 9.0px、390 宽约 9.8px，
+ * 字落在棋子与棋盘边之间。登记在 `DESIGN.md` §7.5.2 的例外里；列标与更大的几档都不受影响。
+ * 用 `transform` 挪而不是改 `x`：属性上的 x 是所有档共用的，挪动只该发生在这一档。
+ */
+.board-coord-row-left,
+.board-coord-row-right {
+  font-size: 0.44px;
+  letter-spacing: -0.1em;
+}
+
+.board-coord-row-left {
+  transform: translateX(-0.13px);
+}
+
+/* 右侧多挪 0.03 格：负字距收的是每个字后面的空，居中后整串偏左，右边的行号因此更贴棋子（实测差约 1px） */
+.board-coord-row-right {
+  transform: translateX(0.16px);
+}
+
+@container (min-width: 480px) and (min-height: 480px) {
+  .board-coord-row-left,
+  .board-coord-row-right {
+    font-size: inherit;
+    letter-spacing: normal;
+    transform: none;
+  }
+}
+
 @container (min-width: 480px) and (min-height: 480px) {
   .board-coord {
     font-size: 0.44px;

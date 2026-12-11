@@ -250,3 +250,58 @@ test.describe('外围小件（F10、F21、F22）', () => {
     await expect(settings.getByText('设置', { exact: true })).toBeHidden()
   })
 })
+
+test.describe('窄屏的行号（F16）', () => {
+  test('390 宽：边线上有子时两位数行号不被盖住，也不出棋盘', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    await page.getByRole('radio', { name: '本地双人' }).click()
+    // 黑落 A14（左边线），白落 O14（右边线）
+    await page.getByTestId('intersection-0-1').click()
+    await page.getByTestId('intersection-14-1').click()
+    await expect(page.getByTestId(/^stone-/)).toHaveCount(2)
+
+    const measured = await page.locator('[data-testid="board"]').evaluate((svg) => {
+      const rect = (el: Element) => el.getBoundingClientRect()
+      const label = (side: string) =>
+        [...svg.querySelectorAll(`.board-coord-row-${side}`)].find((el) => el.textContent === '14')!
+      const stones = [...svg.querySelectorAll('[data-testid^="stone-"]')].map(rect)
+      const left = stones.reduce((a, b) => (a.left < b.left ? a : b))
+      const right = stones.reduce((a, b) => (a.right > b.right ? a : b))
+      return {
+        board: rect(svg),
+        leftLabel: rect(label('left')),
+        rightLabel: rect(label('right')),
+        leftStone: left,
+        rightStone: right,
+      }
+    })
+    // 文字框带字形两侧的留白，比墨迹宽；允许框与棋子框交叠 1px 以内（墨迹不碰，V6 方案里有截图核对）
+    expect(measured.leftLabel.right).toBeLessThanOrEqual(measured.leftStone.left + 1)
+    expect(measured.rightLabel.left).toBeGreaterThanOrEqual(measured.rightStone.right - 1)
+    expect(measured.leftLabel.left).toBeGreaterThanOrEqual(measured.board.left - 0.5)
+    expect(measured.rightLabel.right).toBeLessThanOrEqual(measured.board.right + 0.5)
+  })
+
+  test('360 宽：缩小后的行号不小于 8.5px（这一档登记过的例外下限）', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.goto('/')
+    const px = await page.locator('[data-testid="board"]').evaluate((svg) => {
+      const label = svg.querySelector('.board-coord-row-left')!
+      const units = Number.parseFloat(getComputedStyle(label).fontSize)
+      return units * (svg.getBoundingClientRect().width / 16)
+    })
+    expect(px).toBeGreaterThanOrEqual(8.5)
+  })
+
+  test('大棋盘上行号回到原位、跟着分档', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const style = await page.locator('.board-coord-row-left').first().evaluate((el) => {
+      const s = getComputedStyle(el)
+      return { transform: s.transform, size: Number.parseFloat(s.fontSize) }
+    })
+    expect(style.transform).toBe('none')
+    expect(style.size).toBeLessThan(0.44)
+  })
+})

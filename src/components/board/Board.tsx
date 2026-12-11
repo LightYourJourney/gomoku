@@ -735,12 +735,12 @@ export function Board({
             </text>
           ))}
           {AXIS.map((y) => (
-            <text key={`rowLeft${y}`} data-testid="coord" x={-0.6} y={y}>
+            <text key={`rowLeft${y}`} data-testid="coord" className="board-coord-row-left" x={-0.6} y={y}>
               {rowLabel(y)}
             </text>
           ))}
           {AXIS.map((y) => (
-            <text key={`rowRight${y}`} data-testid="coord" x={EXTENT + 0.6} y={y}>
+            <text key={`rowRight${y}`} data-testid="coord" className="board-coord-row-right" x={EXTENT + 0.6} y={y}>
               {rowLabel(y)}
             </text>
           ))}
