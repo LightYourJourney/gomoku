@@ -121,6 +121,12 @@ export default defineConfig({
      */
     testTimeout: 15_000,
     /*
+     * 本机最多用一半的核。默认是「核数」个 worker：别的程序也在忙时，8 个 worker 互相抢核，
+     * 跑得更慢，前台也跟着卡。同一时段在这台 8 核机器上实测：8 个 worker 146 s，4 个 58 s，
+     * 全部 2286 条都过（docs/TEST_REPORT.md〇之四十五）。CI 上不限。临时要改用 `--maxWorkers`。
+     */
+    maxWorkers: process.env.CI ? undefined : '50%',
+    /*
      * **让每一次跑测都落一份完整报告到磁盘。**
      *
      * 起因是一次真实损失：某次全量跑红了一条用例，而我当时把输出管进了 `grep`，

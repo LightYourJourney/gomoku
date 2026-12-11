@@ -20,6 +20,8 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
+  // 本机只开 2 个浏览器并发，理由与读数见 playwright.config.ts 的同一项。
+  workers: process.env.CI ? undefined : 2,
   reporter: [['list']],
   use: {
     baseURL: BASE_URL,

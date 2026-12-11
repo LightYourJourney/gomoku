@@ -7,6 +7,13 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
+  /*
+   * 本机只开 2 个浏览器并发（默认是核数的一半，这台机器上是 4）。别的程序也在忙时，4 个浏览器会把
+   * 整台机器拖卡，自己也不更快：同一组 77 条用例实测，4 并发 229 s、前台最长卡 78 ms，
+   * 2 并发 120 s、最长 20 ms（docs/TEST_REPORT.md〇之四十五）。CI 上不变。临时要改用 `--workers`。
+   * 其余几份本地配置（prod、browsers、browsers-full）同样设 2。
+   */
+  workers: process.env.CI ? undefined : 2,
   reporter: [['list']],
   use: {
     baseURL: BASE_URL,
