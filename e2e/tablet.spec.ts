@@ -160,7 +160,10 @@ test.describe('平板横屏（1080×810）', () => {
     await page.getByRole('button', { name: '重新开始' }).tap()
     await expect(page.getByTestId('status-pill')).toHaveText('轮到你落子')
 
-    // 认输：空盘也拦（任务书对认输没有豁免），确认后终局
+    // 认输：空盘时不可按（第六轮，所有者定）；落一子之后点得中，确认后终局
+    await expect(page.getByRole('button', { name: '认输' })).toBeDisabled()
+    await page.getByTestId('intersection-7-7').tap()
+    await expect(page.getByTestId(/^stone-/)).toHaveCount(2)
     await page.getByRole('button', { name: '认输' }).tap()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()

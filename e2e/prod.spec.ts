@@ -63,7 +63,7 @@ test('完整下一局：九手成五、终局弹窗、入库——产物里从�
 
   await expect(page.getByTestId(/^stone-/)).toHaveCount(9)
   // 本地双人没有「你」这个视角，终局文案是棋色（人机模式下才会说「你赢了」）
-  await expect(page.getByRole('dialog')).toContainText('黑棋获胜')
+  await expect(page.getByRole('dialog')).toContainText('黑方获胜')
   // IndexedDB 在产物里同样要能写进去
   await expect(page.getByText(/这局已存入棋谱库/)).toBeVisible()
 })

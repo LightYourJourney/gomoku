@@ -45,6 +45,7 @@ beforeEach(() => {
     soundEnabled: true,
     boardMaterial: 'auto',
     confirmMove: false,
+    battleIntroSeen: false,
   })
 })
 
@@ -220,7 +221,7 @@ describe('偏好 —— 多个标签页', () => {
     useSettingsStore.getState().setTheme('light')
 
     const stored = JSON.parse(localStorage.getItem(KEY)!).state
-    expect(stored).toEqual({ theme: 'light', showCoords: false, soundEnabled: true, boardMaterial: 'auto', confirmMove: false })
+    expect(stored).toEqual({ theme: 'light', showCoords: false, soundEnabled: true, boardMaterial: 'auto', confirmMove: false, battleIntroSeen: false })
     // 本页内存也跟上了另一页的那一项，界面与存储一致。
     expect(useSettingsStore.getState().showCoords).toBe(false)
   })
@@ -230,11 +231,11 @@ describe('偏好 —— 多个标签页', () => {
     useSettingsStore.getState().setTheme('system')
     otherTabWrites({ theme: 'dark', showCoords: true, soundEnabled: true })
     useSettingsStore.getState().setShowCoords(false)
-    expect(JSON.parse(localStorage.getItem(KEY)!).state).toEqual({ theme: 'dark', showCoords: false, soundEnabled: true, boardMaterial: 'auto', confirmMove: false })
+    expect(JSON.parse(localStorage.getItem(KEY)!).state).toEqual({ theme: 'dark', showCoords: false, soundEnabled: true, boardMaterial: 'auto', confirmMove: false, battleIntroSeen: false })
 
     otherTabWrites({ theme: 'light', showCoords: false, soundEnabled: true })
     useSettingsStore.getState().setSoundEnabled(false)
-    expect(JSON.parse(localStorage.getItem(KEY)!).state).toEqual({ theme: 'light', showCoords: false, soundEnabled: false, boardMaterial: 'auto', confirmMove: false })
+    expect(JSON.parse(localStorage.getItem(KEY)!).state).toEqual({ theme: 'light', showCoords: false, soundEnabled: false, boardMaterial: 'auto', confirmMove: false, battleIntroSeen: false })
   })
 
   it('另一页写进来的坏值不采纳：只取校验过得去的字段', () => {
@@ -330,7 +331,7 @@ describe('偏好 —— 多个标签页', () => {
 
     useSettingsStore.getState().setSoundEnabled(false)
 
-    expect(JSON.parse(localStorage.getItem(KEY)!).state).toEqual({ theme: 'dark', showCoords: false, soundEnabled: false, boardMaterial: 'auto', confirmMove: false })
+    expect(JSON.parse(localStorage.getItem(KEY)!).state).toEqual({ theme: 'dark', showCoords: false, soundEnabled: false, boardMaterial: 'auto', confirmMove: false, battleIntroSeen: false })
     expect(useSettingsStore.getState().theme).toBe('dark')
     expect(useSettingsStore.getState().persistFailed).toBe(false)
   })
@@ -458,6 +459,7 @@ describe('只存本机的偏好 —— 棋盘材质、落子前确认', () => {
       soundEnabled: false,
       boardMaterial: 'walnut',
       confirmMove: true,
+      battleIntroSeen: false,
     })
   })
 
@@ -534,6 +536,87 @@ describe('只存本机的偏好 —— 棋盘材质、落子前确认', () => {
     // 下一次写成功就清掉
     useSettingsStore.getState().setBoardMaterial('auto')
     expect(useSettingsStore.getState().persistFailed).toBe(false)
+  })
+})
+
+/*
+ * 对战页新手引导「看过了」：同样只存本机（`LocalPreferences`）。备份导出的偏好段是
+ * `ReviewScreen` 逐字段取的三项，不带它；`restorePreferences` 也不碰它。
+ */
+describe('只存本机的偏好 —— 新手引导已看过', () => {
+  const KEY = 'gomoku-lab:settings'
+  const stored = (): Record<string, unknown> => JSON.parse(localStorage.getItem(KEY)!).state
+
+  it('默认没看过；markBattleIntroSeen 之后为 true 并写进存储', () => {
+    expect(useSettingsStore.getState().battleIntroSeen).toBe(false)
+
+    useSettingsStore.getState().markBattleIntroSeen()
+
+    expect(useSettingsStore.getState().battleIntroSeen).toBe(true)
+    expect(stored()).toMatchObject({ battleIntroSeen: true })
+  })
+
+  it('重复标记是幂等的', () => {
+    useSettingsStore.getState().markBattleIntroSeen()
+    useSettingsStore.getState().markBattleIntroSeen()
+    expect(useSettingsStore.getState().battleIntroSeen).toBe(true)
+  })
+
+  it('存储里的坏值不采纳，回落到默认 false；好值读得回来', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ state: { battleIntroSeen: 'yes' } }))
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState().battleIntroSeen).toBe(false)
+
+    localStorage.setItem(KEY, JSON.stringify({ state: { battleIntroSeen: true } }))
+    await useSettingsStore.persist.rehydrate()
+    expect(useSettingsStore.getState().battleIntroSeen).toBe(true)
+  })
+
+  it('不在备份的偏好段里：备份用的三项快照不含它', () => {
+    useSettingsStore.getState().markBattleIntroSeen()
+    // 与 ReviewScreen 的导出同形：只取 PreferencesSnapshot 的三项
+    const { theme, showCoords, soundEnabled } = useSettingsStore.getState()
+    expect(Object.keys({ theme, showCoords, soundEnabled })).not.toContain('battleIntroSeen')
+  })
+
+  it('恢复备份不会把它改掉（true 与 false 都原样留着）', () => {
+    useSettingsStore.getState().markBattleIntroSeen()
+    useSettingsStore.getState().restorePreferences({ theme: 'dark', showCoords: false, soundEnabled: false })
+    expect(useSettingsStore.getState().battleIntroSeen).toBe(true)
+    expect(stored()).toMatchObject({ theme: 'dark', battleIntroSeen: true })
+
+    useSettingsStore.setState({ battleIntroSeen: false })
+    useSettingsStore.getState().restorePreferences({ theme: 'light', showCoords: true, soundEnabled: true })
+    expect(useSettingsStore.getState().battleIntroSeen).toBe(false)
+  })
+
+  it('收到 storage 事件：另一页看过了，本页跟上，且不回写', async () => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        state: { theme: 'system', showCoords: true, soundEnabled: true, boardMaterial: 'auto', confirmMove: false, battleIntroSeen: true },
+      }),
+    )
+    const setItem = vi.spyOn(Storage.prototype, 'setItem')
+    try {
+      window.dispatchEvent(new StorageEvent('storage', { key: KEY, storageArea: localStorage }))
+      await vi.waitFor(() => expect(useSettingsStore.getState().battleIntroSeen).toBe(true))
+      expect(setItem).not.toHaveBeenCalled()
+    } finally {
+      setItem.mockRestore()
+    }
+  })
+
+  it('另一页改了别的偏好之后，本页标记看过不把它盖回去', () => {
+    useSettingsStore.getState().setTheme('system')
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        state: { theme: 'system', showCoords: true, soundEnabled: true, boardMaterial: 'slate', confirmMove: true, battleIntroSeen: false },
+      }),
+    )
+    useSettingsStore.getState().markBattleIntroSeen()
+    expect(stored()).toMatchObject({ boardMaterial: 'slate', confirmMove: true, battleIntroSeen: true })
   })
 })
 

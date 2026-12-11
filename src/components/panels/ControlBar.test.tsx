@@ -180,3 +180,33 @@ it('悔到不能再悔时，焦点交给同组下一颗还能按的按钮', asyn
   expect(undo).toBeDisabled()
   expect(document.activeElement).toBe(screen.getByRole('button', { name: '求提示' }))
 })
+
+describe('ControlBar —— 设置键（F22）', () => {
+  it('没传 onOpenSettings 就没有这颗键', () => {
+    setup()
+
+    expect(screen.queryByRole('button', { name: '跳到对局设置' })).not.toBeInTheDocument()
+  })
+
+  it('可访问名仍是「跳到对局设置」，点了调回调', async () => {
+    const user = userEvent.setup()
+    const onOpenSettings = vi.fn()
+    setup({ onOpenSettings })
+
+    await user.click(screen.getByRole('button', { name: '跳到对局设置' }))
+
+    expect(onOpenSettings).toHaveBeenCalledTimes(1)
+  })
+
+  it('图标在前、「设置」两个字在后；字只在 sm（640px）及以上显示', () => {
+    setup({ onOpenSettings: vi.fn() })
+
+    const key = screen.getByRole('button', { name: '跳到对局设置' })
+    const label = screen.getByText('设置')
+    // jsdom 不解析样式表，断的是类名：`hidden` 收起、`sm:inline` 在 640 起放出来；
+    // 真实视口下的显隐由 e2e 量
+    expect(label).toHaveClass('hidden', 'sm:inline')
+    expect(key.firstElementChild?.tagName.toLowerCase()).toBe('svg')
+    expect(key.lastElementChild).toBe(label)
+  })
+})

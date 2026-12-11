@@ -38,6 +38,18 @@ export interface SettingsPanelProps {
   anchorId?: string
 }
 
+/**
+ * 每一档「大致感觉」，取自 `docs/USAGE.md`「五个难度是真的不一样」表的同名一列。
+ * 不写时间预算毫秒数：那是内部参数（`DESIGN.md` §7.4），玩家要的是「这一档是什么脾气」。
+ */
+const DIFFICULTY_FEEL: Record<Difficulty, string> = {
+  beginner: '只看一眼，能识破直接成五',
+  easy: '会做最基本的攻防',
+  medium: '开始找必胜路线',
+  hard: '明显会做棋，会防你的活三',
+  expert: '想得最久也最强',
+}
+
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="space-y-2">
@@ -135,6 +147,9 @@ export function SettingsPanel(props: SettingsPanelProps) {
                   label: DIFFICULTY_LABELS[value],
                 }))}
               />
+              <p data-testid="difficulty-feel" className="text-xs text-muted">
+                {DIFFICULTY_FEEL[difficulty]}
+              </p>
             </Field>
           </>
         )}

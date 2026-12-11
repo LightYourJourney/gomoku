@@ -1,8 +1,9 @@
 import { useId, useRef, useState } from 'react'
-import type { AiInfo, SearchReason } from '../../ai/types'
+import type { AiInfo, SearchReason, ThreatKind } from '../../ai/types'
 import { CONFIDENCE_LABELS, FALLBACK_WARNING } from '../../lib/confidence-labels'
 import { formatPoint } from '../../lib/coords'
 import { cx } from '../../lib/cx'
+import { threatLabel } from '../../learn/shape-labels'
 import { Button } from '../ui/Button'
 import { InfoButton } from '../ui/InfoDisclosure'
 import { Panel } from '../ui/Panel'
@@ -71,6 +72,32 @@ export interface AiPanelProps {
   canRetry: boolean
   onRetry: () => void
   onDismissError: () => void
+  /**
+   * AI 这一手在**落子前**的盘面上的静态棋型：`attack` 是它这一手做成的，`defense` 是它挡住的、
+   * 你在这一点本来能做出的。由调用方用提示同一套分析（`analyzePoint` + `dominantThreat`）算好传进来；
+   * 不传或 `null` 就不说。双人模式没有这个面板，所以句子里的「你」成立。
+   */
+  moveShape?: { attack: ThreatKind; defense: ThreatKind } | null
+}
+
+/**
+ * 这一手的棋型事实，一句话；两边都没有棋型时返回 `null`。
+ *
+ * 这与上面「`player` 只能由 `reason` 生成、不许加引擎没说过的推断」并不冲突：
+ * 那条禁的是**编造理由**（「因为对手有活三」）。这一句不是理由，是对局面的**静态棋型分析结果**——
+ * 这一点落下之后连成了什么、你在这一点本来能连成什么，是算得出、可复核的事实，
+ * 而且只陈述「是什么」，不说「所以 AI 才这么走」。
+ */
+function moveShapeSentence(shape: { attack: ThreatKind; defense: ThreatKind }): string | null {
+  const { attack, defense } = shape
+  // 「做成了成五」读不通：成五就是连成五子
+  const made = attack === 'five' ? '连成了五子' : `做成了${threatLabel(attack)}`
+  const blocked = `挡住了你在这一点的${threatLabel(defense)}`
+
+  if (attack !== 'none' && defense !== 'none') return `这一手${made}，也${blocked}。`
+  if (attack !== 'none') return `这一手${made}。`
+  if (defense !== 'none') return `这一手${blocked}。`
+  return null
 }
 
 /**
@@ -98,10 +125,11 @@ function Stat({ label, value, numeric = false }: { label: string; value: string;
  * **第一个例子就是 Web Worker**，而任务书 §七 给默认层举的例是「AI 正在分析局面……」。
  * 实现细节本来就该在展开层。
  */
-export function AiPanel({ thinking, info, error, canRetry, onRetry, onDismissError }: AiPanelProps) {
+export function AiPanel({ thinking, info, error, canRetry, onRetry, onDismissError, moveShape }: AiPanelProps) {
   const [showInfo, setShowInfo] = useState(false)
   const infoId = useId()
   const hasResult = info !== null
+  const shapeSentence = moveShape ? moveShapeSentence(moveShape) : null
   /*
    * 「知道了」按下去就卸载，焦点掉到 `<body>`。AI 还欠着一手时落到「重试」——
    * 那是这块提示里剩下的唯一操作；否则整块提示都没了，落回面板正文，
@@ -171,7 +199,7 @@ export function AiPanel({ thinking, info, error, canRetry, onRetry, onDismissErr
         {thinking ? (
           <p className="py-2 text-body text-muted">AI 正在分析局面…</p>
         ) : info === null ? (
-          <p className="py-2 text-xs text-faint">尚未产生分析结果。</p>
+          <p className="py-2 text-xs text-faint">当前局面还没有 AI 的分析。</p>
         ) : (
           <div className="space-y-2">
             {/*
@@ -187,11 +215,12 @@ export function AiPanel({ thinking, info, error, canRetry, onRetry, onDismissErr
               <span data-testid="ai-player-view">
                 {info.confidence === 'fallback' ? FALLBACK_PLAYER_TEXT : REASON_TEXT[info.reason].player}
               </span>
-              {' '}落点{' '}
+              落点{' '}
               <span data-testid="ai-move" className="font-semibold tabular-nums">
                 {formatPoint(info.move)}
               </span>
               。
+              {shapeSentence !== null && <span data-testid="ai-move-shape">{shapeSentence}</span>}
             </p>
 
             {/*

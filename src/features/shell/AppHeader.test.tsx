@@ -85,6 +85,43 @@ describe('AppHeader 不抢导航空间', () => {
   })
 })
 
+describe('AppHeader —— 主题键按当前偏好画图标并写明状态（F21）', () => {
+  const original = useSettingsStore.getState().theme
+  afterEach(() => {
+    useSettingsStore.setState({ theme: original })
+  })
+
+  it.each([
+    ['light', 'sun', '主题：当前浅色，点按切换到深色'],
+    ['dark', 'moon', '主题：当前深色，点按切换到跟随系统'],
+    ['system', 'half', '主题：当前跟随系统，点按切换到浅色'],
+  ] as const)('偏好是 %s：画 %s，名字与悬停提示是「%s」', (theme, icon, name) => {
+    useSettingsStore.setState({ theme })
+    render(<AppHeader />)
+
+    const button = screen.getByRole('button', { name: /^主题：/ })
+    expect(button).toHaveAccessibleName(name)
+    expect(button).toHaveAttribute('title', name)
+    const svg = button.querySelector('svg')!
+    expect(svg).toHaveAttribute('data-theme-icon', icon)
+    // 装饰图标：名字已经说了状态，读屏不必再念一遍
+    expect(svg).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  it('点一下按「浅色 → 深色 → 跟随系统 → 浅色」循环，图标随之换', () => {
+    useSettingsStore.setState({ theme: 'light' })
+    render(<AppHeader />)
+
+    const icons: (string | null)[] = []
+    for (let i = 0; i < 3; i++) {
+      fireEvent.click(screen.getByRole('button', { name: /^主题：/ }))
+      icons.push(screen.getByRole('button', { name: /^主题：/ }).querySelector('svg')!.getAttribute('data-theme-icon'))
+    }
+
+    expect(icons).toEqual(['moon', 'half', 'sun'])
+  })
+})
+
 describe('AppHeader —— 偏好写入失败', () => {
   afterEach(() => {
     useSettingsStore.setState({ persistFailed: false })

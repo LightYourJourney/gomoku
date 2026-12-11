@@ -69,8 +69,8 @@ describe('BoardAnnouncer', () => {
 
     renderAnnouncer({ game: first.state, mode: 'pvp' })
 
-    // 黑先落子之后轮到白棋
-    expect(screen.getByTestId('board-announcer')).toHaveTextContent('轮到白棋')
+    // 黑先落子之后轮到白方
+    expect(screen.getByTestId('board-announcer')).toHaveTextContent('轮到白方')
     expect(screen.getByTestId('board-announcer')).not.toHaveTextContent('你')
   })
 

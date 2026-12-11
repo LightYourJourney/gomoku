@@ -92,6 +92,32 @@ export interface BoardProps {
    */
   confirmMove?: boolean
   onPlay: (point: Point) => void
+  /**
+   * 棋盘有焦点时的快捷键：H / h → `'hint'`，U / u → `'undo'`。
+   *
+   * 棋盘只负责「认出这个键」，**能不能用由调用方判断**（轮不到自己、没有可悔的手时调用方什么都不做）。
+   * 带 Ctrl / Meta / Alt 的组合不触发（Ctrl+U 是查看源码、Cmd+H 是隐藏窗口，那是浏览器的），
+   * 输入法组合输入中也不触发。传了才生效，可访问名里也才会多说一句。
+   */
+  onShortcut?: (action: BoardShortcut) => void
+}
+
+export type BoardShortcut = 'hint' | 'undo'
+
+/**
+ * 被聚焦的元素此刻是不是该画焦点环。
+ *
+ * 鼠标点一下后浏览器报 `:focus-visible` 为假，键盘 Tab 进来则为真。
+ * 不认这个伪类的环境（旧浏览器会抛语法错误）按键盘处理：宁可多画一个环，也不能让键盘用户看不到自己在哪。
+ * 返回真只用来**撤销**「指针带进来的」判断，所以抛错时的兜底方向是安全的。
+ */
+function isFocusVisible(target: EventTarget): boolean {
+  if (!(target instanceof Element)) return true
+  try {
+    return target.matches(':focus-visible')
+  } catch {
+    return true
+  }
 }
 
 /** 棋盘外留一圈空白：坐标标签有地方放，棋盘也不至于顶到边框。 */
@@ -326,6 +352,7 @@ export function Board({
   onEdit,
   confirmMove = false,
   onPlay,
+  onShortcut,
 }: BoardProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const [hovered, setHovered] = useState<Point | null>(null)
@@ -343,6 +370,16 @@ export function Board({
    * 焦点变化都重建整盘，实测把用例耗时翻了一倍（14s → 24s）。
    */
   const [hasFocus, setHasFocus] = useState(false)
+  /**
+   * 焦点是不是被**指针**带进来的。是就不画焦点环：鼠标点一下落子后，深绿双环若一直挂在那颗子上，
+   * 与胜利环几乎同形，会被当成「赢了」或「选中了」。只有键盘聚焦才画。
+   *
+   * 与 `hasFocus` 分开记：`hasFocus` 管「棋盘握着焦点」（接管焦点的 effect 要用），这个只管画不画。
+   * - 指针按下 → 置位；按键 → 清掉（点的正是已聚焦那一格时不会再有 focus 事件，所以不能只在 focus 里判）；
+   * - 焦点进来时问浏览器的 `:focus-visible`：为真（Tab 进盘）就清掉，为假不改——
+   *   默认值是「键盘」，也让不支持该伪类、或不实现它的环境（jsdom 对 SVG 格子恒说假）仍然画环。
+   */
+  const [pointerFocus, setPointerFocus] = useState(false)
 
   /*
    * 离场的影子。悔棋、回放后退、重开时，被拿掉的子提起、淡出（`motion-stone-lift`），
@@ -418,6 +455,16 @@ export function Board({
     // 带修饰键的按键是浏览器的（Alt+← / Cmd+← 是后退），不拦
     if (event.altKey || event.ctrlKey || event.metaKey) return
 
+    // 输入法正在组合时，按键属于输入法（`key` 可能还是 'h'）；快捷键也不例外
+    if (onShortcut !== undefined && !event.nativeEvent.isComposing) {
+      const letter = event.key.toLowerCase()
+      if (letter === 'h' || letter === 'u') {
+        event.preventDefault()
+        onShortcut(letter === 'h' ? 'hint' : 'undo')
+        return
+      }
+    }
+
     const step: Record<string, Point> = {
       ArrowUp: { x: 0, y: -1 },
       ArrowDown: { x: 0, y: 1 },
@@ -462,7 +509,7 @@ export function Board({
    * 于是 `outline: 2px` 变成两个格子宽的边框，焦点框能横跨半个棋盘（实测踩到，
    * 只有截图看得见）。自己画一枚环，单位就是棋盘自己的坐标系，多大就是多大。
    */
-  const focusRing = interactive && hasFocus ? (
+  const focusRing = interactive && hasFocus && !pointerFocus ? (
     // 主色环 + 反色晕：它可能压在木纹两端或黑白棋子上，单色环总有一种底色
     // 会糊掉（浅色主题的深绿压在黑子上 2.25，暗色主题的浅绿压在白子上 2.4）。
     // 判据是两者之中至少有一个对当前底色有 3:1，见 lib/contrast.test.tsx。
@@ -563,13 +610,18 @@ export function Board({
         interactive
           ? editMode
             ? `五子棋棋盘，已落子 ${stones.length} 手。用方向键移动、回车编辑。`
-            : `五子棋棋盘，已落子 ${stones.length} 手。用方向键移动、回车落子。`
+            : `五子棋棋盘，已落子 ${stones.length} 手。用方向键移动、回车落子。${onShortcut === undefined ? '' : '按 H 求提示、U 悔棋。'}`
           : `五子棋棋盘，已落子 ${stones.length} 手${lastMove ? `，最后一手在 ${formatPoint(lastMove)}` : ''}`
       }
       onMouseLeave={() => setHovered(null)}
       // 焦点进出整盘各一次；格与格之间移动会成对触发，React 会合并成一次更新
-      onFocus={() => setHasFocus(true)}
+      onFocus={(event) => {
+        setHasFocus(true)
+        if (isFocusVisible(event.target)) setPointerFocus(false)
+      }}
       onBlur={() => setHasFocus(false)}
+      onPointerDown={() => setPointerFocus(true)}
+      onKeyDown={() => setPointerFocus(false)}
     >
       <defs>
         <linearGradient id={`${uid}-wood`} x1="0" y1="0" x2="0.85" y2="1">

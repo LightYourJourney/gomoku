@@ -60,10 +60,10 @@ describe('describeStatus —— 进行中', () => {
   })
 
   it('本地双人模式按颜色提示手番', () => {
-    expect(describeStatus(input({ mode: 'pvp' })).label).toBe('轮到黑棋')
+    expect(describeStatus(input({ mode: 'pvp' })).label).toBe('轮到黑方')
 
     const afterOne = play(createGame(), { x: 7, y: 7 })
-    expect(describeStatus(input({ mode: 'pvp', game: afterOne })).label).toBe('轮到白棋')
+    expect(describeStatus(input({ mode: 'pvp', game: afterOne })).label).toBe('轮到白方')
   })
 })
 
@@ -89,7 +89,7 @@ describe('describeStatus —— 终局', () => {
   it('本地双人模式按颜色报胜方', () => {
     const game = play(createGame(), ...WINNING)
 
-    expect(describeStatus(input({ game, mode: 'pvp' })).label).toBe('黑棋获胜')
+    expect(describeStatus(input({ game, mode: 'pvp' })).label).toBe('黑方获胜')
   })
 
   it('人机模式下玩家认输', () => {
@@ -98,14 +98,38 @@ describe('describeStatus —— 终局', () => {
     expect(describeStatus(input({ game }))).toEqual({
       tone: 'result',
       label: '你认输了',
+      // 圆点是这句话的主语：认输的是「你」，画你的颜色（原先画获胜方 AI 的颜色）
+      player: BLACK,
+    })
+  })
+
+  it('人机模式下玩家执白认输，圆点是白色（认输方）', () => {
+    const game = resign(createGame(WHITE), WHITE)
+
+    expect(describeStatus(input({ game, humanColor: WHITE }))).toEqual({
+      tone: 'result',
+      label: '你认输了',
       player: WHITE,
     })
   })
 
-  it('本地双人模式报出认输方与获胜方', () => {
+  it('人机模式下 AI 认输时圆点仍是获胜的玩家', () => {
     const game = resign(createGame(), WHITE)
 
-    expect(describeStatus(input({ game, mode: 'pvp' })).label).toBe('白棋认输，黑棋获胜')
+    expect(describeStatus(input({ game }))).toEqual({
+      tone: 'result',
+      label: '对方认输，你赢了',
+      player: BLACK,
+    })
+  })
+
+  it('本地双人模式报出认输方与获胜方，一律称「黑方 / 白方」', () => {
+    expect(describeStatus(input({ game: resign(createGame(), WHITE), mode: 'pvp' })).label).toBe(
+      '白方认输，黑方获胜',
+    )
+    expect(describeStatus(input({ game: resign(createGame(), BLACK), mode: 'pvp' })).label).toBe(
+      '黑方认输，白方获胜',
+    )
   })
 
   it('和棋没有归属方', () => {

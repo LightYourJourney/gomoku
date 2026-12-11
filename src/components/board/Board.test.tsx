@@ -1283,3 +1283,154 @@ describe('Board —— 落子前确认（confirmMove）', () => {
     expect(screen.queryByTestId('pending-stone')).toBeNull()
   })
 })
+
+describe('Board —— 焦点环只在键盘聚焦时画（F1）', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  /** 真实浏览器里鼠标点一下后 `:focus-visible` 为假；jsdom 对任何聚焦元素都说真，所以这里按浏览器的口径桩出来。 */
+  function mouseFocusIsNotVisible(): void {
+    const original = Element.prototype.matches
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector: string) {
+      return selector === ':focus-visible' ? false : original.call(this, selector)
+    })
+  }
+
+  it('鼠标点一下落子：焦点进来但 :focus-visible 为假，不画环', () => {
+    setup({ interactive: true })
+    mouseFocusIsNotVisible()
+
+    const cell = screen.getByTestId('intersection-3-3')
+    fireEvent.pointerDown(cell)
+    cell.focus()
+    fireEvent.focusIn(cell)
+    fireEvent.click(cell)
+
+    expect(screen.queryByTestId('focus-ring')).not.toBeInTheDocument()
+  })
+
+  it('键盘用户 Tab 进盘：环出现', () => {
+    setup({ interactive: true })
+
+    const cell = screen.getByRole('gridcell', { name: 'H8 空位' })
+    cell.focus()
+    fireEvent.focusIn(cell)
+
+    expect(screen.getByTestId('focus-ring')).toBeInTheDocument()
+  })
+
+  it('键盘环已经在时再按下指针：环收起（点的正是已聚焦的那格，不会有新的 focus 事件）', () => {
+    setup({ interactive: true })
+
+    const cell = screen.getByRole('gridcell', { name: 'H8 空位' })
+    cell.focus()
+    fireEvent.focusIn(cell)
+    expect(screen.getByTestId('focus-ring')).toBeInTheDocument()
+
+    fireEvent.pointerDown(cell)
+    expect(screen.queryByTestId('focus-ring')).not.toBeInTheDocument()
+  })
+
+  it('指针之后再按方向键：环回来，并跟着焦点走（即便浏览器对脚本搬焦点仍报 :focus-visible 为假）', () => {
+    setup({ interactive: true })
+    mouseFocusIsNotVisible()
+
+    const cell = screen.getByRole('gridcell', { name: 'H8 空位' })
+    cell.focus()
+    fireEvent.focusIn(cell)
+    fireEvent.pointerDown(cell)
+    expect(screen.queryByTestId('focus-ring')).not.toBeInTheDocument()
+
+    fireEvent.keyDown(cell, { key: 'ArrowRight' })
+
+    expect(screen.getByTestId('focus-ring')).toHaveAttribute('cx', '8')
+  })
+
+  it('浏览器不认 :focus-visible（matches 抛错）时按键盘处理：环照常画', () => {
+    setup({ interactive: true })
+    const original = Element.prototype.matches
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector: string) {
+      if (selector === ':focus-visible') throw new SyntaxError('unsupported selector')
+      return original.call(this, selector)
+    })
+
+    const cell = screen.getByRole('gridcell', { name: 'H8 空位' })
+    cell.focus()
+    fireEvent.focusIn(cell)
+
+    expect(screen.getByTestId('focus-ring')).toBeInTheDocument()
+  })
+})
+
+describe('Board —— 快捷键（F23）', () => {
+  it('焦点在棋盘上，H 求提示、U 悔棋（大小写都认）', () => {
+    const onShortcut = vi.fn()
+    setup({ interactive: true, onShortcut })
+
+    const cell = screen.getByRole('gridcell', { name: 'H8 空位' })
+    cell.focus()
+    fireEvent.keyDown(cell, { key: 'h' })
+    fireEvent.keyDown(cell, { key: 'H' })
+    fireEvent.keyDown(cell, { key: 'u' })
+    fireEvent.keyDown(cell, { key: 'U' })
+
+    expect(onShortcut.mock.calls).toEqual([['hint'], ['hint'], ['undo'], ['undo']])
+  })
+
+  it('带 Ctrl / Meta / Alt 不触发：那是浏览器的（Ctrl+U 查看源码、Cmd+H 隐藏窗口）', () => {
+    const onShortcut = vi.fn()
+    setup({ interactive: true, onShortcut })
+
+    const cell = screen.getByRole('gridcell', { name: 'H8 空位' })
+    fireEvent.keyDown(cell, { key: 'u', ctrlKey: true })
+    fireEvent.keyDown(cell, { key: 'h', metaKey: true })
+    fireEvent.keyDown(cell, { key: 'h', altKey: true })
+
+    expect(onShortcut).not.toHaveBeenCalled()
+  })
+
+  it('输入法组合输入中不触发', () => {
+    const onShortcut = vi.fn()
+    setup({ interactive: true, onShortcut })
+
+    const cell = screen.getByRole('gridcell', { name: 'H8 空位' })
+    fireEvent.keyDown(cell, { key: 'h', isComposing: true })
+
+    expect(onShortcut).not.toHaveBeenCalled()
+  })
+
+  it('没传 onShortcut 时 H / U 什么都不做，也不拦按键', () => {
+    setup({ interactive: true })
+
+    const cell = screen.getByRole('gridcell', { name: 'H8 空位' })
+    const event = createEvent.keyDown(cell, { key: 'h' })
+    fireEvent(cell, event)
+
+    expect(event.defaultPrevented).toBe(false)
+  })
+
+  it('不挤占方向键与回车', () => {
+    const onShortcut = vi.fn()
+    const { onPlay } = setup({ interactive: true, onShortcut })
+
+    const cell = screen.getByRole('gridcell', { name: 'H8 空位' })
+    cell.focus()
+    fireEvent.keyDown(cell, { key: 'ArrowRight' })
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
+
+    expect(onPlay).toHaveBeenCalledWith({ x: 8, y: 7 })
+    expect(onShortcut).not.toHaveBeenCalled()
+  })
+
+  it('传了 onShortcut 时，棋盘的可访问名补一句快捷键；没传则保持原样', () => {
+    const { unmount } = setup({ interactive: true })
+    expect(screen.getByRole('grid')).toHaveAccessibleName('五子棋棋盘，已落子 0 手。用方向键移动、回车落子。')
+    unmount()
+
+    setup({ interactive: true, onShortcut: vi.fn() })
+    expect(screen.getByRole('grid')).toHaveAccessibleName(
+      '五子棋棋盘，已落子 0 手。用方向键移动、回车落子。按 H 求提示、U 悔棋。',
+    )
+  })
+})

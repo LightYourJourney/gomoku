@@ -540,7 +540,7 @@ test('棋谱库：下完的一局带时间；删除要二次确认，删掉之�
   for (const [x, y] of [[3, 7], [3, 9], [4, 7], [4, 9], [5, 7], [5, 9], [6, 7], [6, 9], [7, 7]] as const) {
     await page.getByTestId(`intersection-${x}-${y}`).click()
   }
-  await expect(page.getByRole('dialog')).toContainText('黑棋获胜')
+  await expect(page.getByRole('dialog')).toContainText('黑方获胜')
   await expect(page.getByRole('dialog')).toContainText('已存入')
   await page.getByRole('button', { name: '看看棋盘' }).click()
 

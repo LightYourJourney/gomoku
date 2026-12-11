@@ -165,7 +165,7 @@ describe('MatchBar —— 和棋与认输终局', () => {
     expect(container.querySelectorAll('[data-testid="status-pill"] span[aria-hidden]')).toHaveLength(0)
   })
 
-  it('本地双人终局说「黑棋获胜」，不是「你赢了」', () => {
+  it('本地双人终局说「黑方获胜」，不是「你赢了」', () => {
     const won = played([
       { x: 0, y: 0 }, { x: 0, y: 1 },
       { x: 1, y: 0 }, { x: 1, y: 1 },
@@ -175,7 +175,7 @@ describe('MatchBar —— 和棋与认输终局', () => {
     ])
     setup({ game: won, mode: 'pvp' })
 
-    expect(screen.getByTestId('status-pill')).toHaveTextContent('黑棋获胜')
+    expect(screen.getByTestId('status-pill')).toHaveTextContent('黑方获胜')
   })
 
   it('人机模式同一局面说「你赢了」', () => {

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { MoveSuggestion, Urgency } from '../../ai/types'
 import { HintPanel, type HintPanelProps } from './HintPanel'
@@ -9,6 +9,11 @@ const SUGGESTIONS: readonly MoveSuggestion[] = [
   { move: { x: 8, y: 8 }, score: 11_000, attack: 'three', defense: 'openThree' },
   { move: { x: 4, y: 4 }, score: 900, attack: 'none', defense: 'none' },
 ]
+
+/** 点开标题右侧的「?」。 */
+function openInfo() {
+  fireEvent.click(screen.getByRole('button', { name: '提示是怎么算出来的' }))
+}
 
 function setup(overrides: Partial<HintPanelProps> = {}) {
   const onClear = vi.fn()
@@ -106,7 +111,8 @@ describe('HintPanel —— 候选', () => {
   it('没有紧急情况时不虚张声势', () => {
     setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete' })
 
-    expect(screen.getByTestId('hint-urgency')).toHaveTextContent('一般')
+    expect(screen.getByTestId('hint-urgency')).toHaveTextContent('无紧急威胁')
+    expect(screen.getByTestId('hint-urgency')).not.toHaveTextContent('一般')
   })
 
   /**
@@ -168,13 +174,23 @@ describe('HintPanel —— 候选', () => {
     expect(screen.queryByRole('button', { name: '提示是怎么算出来的' })).not.toBeInTheDocument()
   })
 
-  it('搜满档位深度：如实说搜满了，不叫「精确」', () => {
+  it('搜满档位深度：默认层不放结论行，展开「?」后如实说搜满了，不叫「精确」', () => {
     setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete' })
 
+    expect(screen.queryByTestId('hint-confidence')).not.toBeInTheDocument()
+    openInfo()
     const line = screen.getByTestId('hint-confidence')
     expect(line).toHaveTextContent('结论：搜满档位深度')
     expect(line).not.toHaveTextContent('精确')
     expect(line).not.toHaveClass('text-warn')
+  })
+
+  it('捷径（shortcut）的结论也收进「?」，默认层没有', () => {
+    setup({ candidates: SUGGESTIONS, urgency: 'win', confidence: 'shortcut' })
+
+    expect(screen.queryByTestId('hint-confidence')).not.toBeInTheDocument()
+    openInfo()
+    expect(screen.getByTestId('hint-confidence')).toBeInTheDocument()
   })
 
   it('限时内没搜满但搜完了若干层：中性色，不说「不保证最优」', () => {
@@ -188,6 +204,16 @@ describe('HintPanel —— 候选', () => {
     expect(line).not.toHaveClass('text-warn')
   })
 
+  it('partial / fallback 的结论行留在默认层，展开「?」后也不再重复一遍', () => {
+    for (const confidence of ['partial', 'fallback'] as const) {
+      const { unmount } = setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence })
+      expect(screen.getAllByTestId('hint-confidence')).toHaveLength(1)
+      openInfo()
+      expect(screen.getAllByTestId('hint-confidence')).toHaveLength(1)
+      unmount()
+    }
+  })
+
   it('一层都没搜完：警示色，并明说不保证最优', () => {
     setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence: 'fallback' })
 
@@ -196,9 +222,10 @@ describe('HintPanel —— 候选', () => {
     expect(line).toHaveClass('text-warn')
   })
 
-  it('结论行在默认层，里面不出现层数这类搜索指标', () => {
+  it('结论行里不出现层数这类搜索指标', () => {
     for (const confidence of ['shortcut', 'complete', 'partial', 'fallback'] as const) {
       const { unmount } = setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence })
+      openInfo()
       expect(screen.getByTestId('hint-confidence').textContent).not.toMatch(/\d/)
       unmount()
     }
@@ -265,5 +292,189 @@ describe('HintPanel —— 徽标配色', () => {
     setup({ candidates: SUGGESTIONS, urgency, confidence: 'complete' })
 
     expect(screen.getByTestId('hint-urgency').className).toContain(tone)
+  })
+})
+
+describe('HintPanel —— 候选默认层不放原始分数（F2）', () => {
+  it('候选行里没有分数，只有坐标、棋型和来源标签', () => {
+    setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete' })
+
+    for (const item of screen.getAllByTestId(/^hint-candidate-/)) {
+      expect(item.textContent).not.toMatch(/\d{4,}/)
+    }
+  })
+
+  it('第 1 个带「引擎选择」，第 2、3 个带「备选（按棋型）」', () => {
+    setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete' })
+
+    expect(screen.getByTestId('hint-candidate-7-7')).toHaveTextContent('引擎选择')
+    expect(screen.getByTestId('hint-candidate-6-6')).toHaveTextContent('备选（按棋型）')
+    expect(screen.getByTestId('hint-candidate-8-8')).toHaveTextContent('备选（按棋型）')
+    expect(screen.getByTestId('hint-candidate-6-6')).not.toHaveTextContent('引擎选择')
+  })
+
+  it('分数在「?」里：写明是棋型静态分、不是搜索结论', () => {
+    setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete' })
+    expect(screen.queryByTestId('hint-scores')).not.toBeInTheDocument()
+
+    openInfo()
+    const line = screen.getByTestId('hint-scores')
+    expect(line).toHaveTextContent('棋型静态分：① 130000 ② 22000 ③ 11000')
+    expect(line).toHaveTextContent('只按棋型算，不是搜索结论')
+  })
+
+  it('只有两个候选时静态分也只列两个', () => {
+    setup({ candidates: SUGGESTIONS.slice(0, 2), urgency: 'normal', confidence: 'complete' })
+    openInfo()
+
+    expect(screen.getByTestId('hint-scores')).toHaveTextContent('① 130000 ② 22000')
+    expect(screen.getByTestId('hint-scores')).not.toHaveTextContent('③')
+  })
+})
+
+describe('HintPanel —— 「?」里的棋型定义与跳课（F5）', () => {
+  it('本次候选出现过的棋型各有一句定义，没出现的不讲', () => {
+    setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete', onOpenLesson: vi.fn() })
+    openInfo()
+
+    // 候选里有：活四、活三、冲四、眠三（攻）；活三（防）
+    for (const kind of ['openFour', 'four', 'openThree', 'three'] as const) {
+      expect(screen.getByTestId(`hint-glossary-${kind}`)).toBeInTheDocument()
+    }
+    expect(screen.queryByTestId('hint-glossary-five')).not.toBeInTheDocument()
+    expect(screen.getByTestId('hint-glossary-four')).toHaveTextContent('只有一个点能补成五子')
+  })
+
+  it('被截掉的第四个候选里的棋型不讲', () => {
+    const extra: readonly MoveSuggestion[] = [
+      ...SUGGESTIONS.slice(0, 3),
+      { move: { x: 1, y: 1 }, score: 10, attack: 'five', defense: 'none' },
+    ]
+    setup({ candidates: extra, urgency: 'normal', confidence: 'complete', onOpenLesson: vi.fn() })
+    openInfo()
+
+    expect(screen.queryByTestId('hint-glossary-five')).not.toBeInTheDocument()
+  })
+
+  it('同一种棋型攻防都出现，只讲一次', () => {
+    setup({
+      candidates: [
+        { move: { x: 7, y: 7 }, score: 5, attack: 'openThree', defense: 'openThree' },
+      ],
+      urgency: 'normal',
+      confidence: 'complete',
+      onOpenLesson: vi.fn(),
+    })
+    openInfo()
+
+    expect(screen.getAllByTestId(/^hint-glossary-/)).toHaveLength(1)
+  })
+
+  it('点「去学这一课」把对应课程 id 交给调用方', () => {
+    const onOpenLesson = vi.fn()
+    setup({
+      candidates: [{ move: { x: 7, y: 7 }, score: 5, attack: 'openThree', defense: 'four' }],
+      urgency: 'normal',
+      confidence: 'complete',
+      onOpenLesson,
+    })
+    openInfo()
+
+    const buttons = screen.getAllByRole('button', { name: /去学这一课/ })
+    expect(buttons).toHaveLength(2)
+    fireEvent.click(within(screen.getByTestId('hint-glossary-openThree')).getByRole('button', { name: /去学这一课/ }))
+    expect(onOpenLesson).toHaveBeenLastCalledWith('three')
+    fireEvent.click(within(screen.getByTestId('hint-glossary-four')).getByRole('button', { name: /去学这一课/ }))
+    expect(onOpenLesson).toHaveBeenLastCalledWith('four')
+  })
+
+  it('没传 onOpenLesson：仍给定义，但不渲染按钮', () => {
+    setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete' })
+    openInfo()
+
+    expect(screen.getByTestId('hint-glossary-openThree')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /去学这一课/ })).not.toBeInTheDocument()
+  })
+
+  it('所有候选都没有棋型时不出现棋型小节', () => {
+    setup({
+      candidates: [{ move: { x: 4, y: 4 }, score: 900, attack: 'none', defense: 'none' }],
+      urgency: 'normal',
+      confidence: 'complete',
+      onOpenLesson: vi.fn(),
+    })
+    openInfo()
+
+    expect(screen.queryAllByTestId(/^hint-glossary-/)).toHaveLength(0)
+  })
+
+  it('「?」里写明快捷键：焦点在棋盘上时按 H 求提示、U 悔棋', () => {
+    setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete' })
+    expect(screen.queryByText(/按 H 求提示、U 悔棋/)).not.toBeInTheDocument()
+
+    openInfo()
+    expect(screen.getByText('焦点在棋盘上时，按 H 求提示、U 悔棋。')).toBeInTheDocument()
+  })
+})
+
+describe('HintPanel —— 「收起」排在候选之后（F20）', () => {
+  it('DOM 顺序：紧急度徽标 → 候选 → 收起', () => {
+    setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete' })
+
+    const badge = screen.getByTestId('hint-urgency')
+    const firstCandidate = screen.getByTestId('hint-candidate-7-7')
+    const lastCandidate = screen.getByTestId('hint-candidate-8-8')
+    const collapse = screen.getByRole('button', { name: '收起提示' })
+    const follows = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+    expect(follows(badge, firstCandidate)).toBe(true)
+    expect(follows(lastCandidate, collapse)).toBe(true)
+  })
+
+  it('有 partial 结论行时，收起也排在它后面', () => {
+    setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence: 'partial' })
+
+    const line = screen.getByTestId('hint-confidence')
+    const collapse = screen.getByRole('button', { name: '收起提示' })
+    expect(Boolean(line.compareDocumentPosition(collapse) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+  })
+})
+
+describe('HintPanel —— 第一次打开的引导（F14）', () => {
+  it('传了 intro 且空闲：显示规则与「去教学」，不再显示原来那句说明', () => {
+    const onOpenLearn = vi.fn()
+    setup({ intro: { onOpenLearn } })
+
+    expect(screen.getByText(/黑先，横、竖、斜任一方向连成五子即胜，不设禁手。/)).toBeInTheDocument()
+    expect(screen.getByText(/求提示/)).toBeInTheDocument()
+    expect(screen.getByText(/不会替你落子/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '去教学' }))
+    expect(onOpenLearn).toHaveBeenCalledTimes(1)
+  })
+
+  it('没传 intro（或为 null）：保持原来的空状态，没有「去教学」', () => {
+    setup()
+    expect(screen.queryByRole('button', { name: '去教学' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/不设禁手/)).not.toBeInTheDocument()
+
+    setup({ intro: null })
+    expect(screen.queryByRole('button', { name: '去教学' })).not.toBeInTheDocument()
+  })
+
+  it('计算中、出错、已有候选时都不显示引导', () => {
+    const intro = { onOpenLearn: vi.fn() }
+
+    const a = setup({ intro, thinking: true })
+    expect(screen.queryByRole('button', { name: '去教学' })).not.toBeInTheDocument()
+    a.unmount()
+
+    const b = setup({ intro, error: '提示超时' })
+    expect(screen.queryByRole('button', { name: '去教学' })).not.toBeInTheDocument()
+    b.unmount()
+
+    setup({ intro, candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete' })
+    expect(screen.queryByRole('button', { name: '去教学' })).not.toBeInTheDocument()
   })
 })

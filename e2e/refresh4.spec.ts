@@ -29,7 +29,7 @@ async function playNineMoveWin(page: Page): Promise<void> {
     [7, 7], [8, 7], [7, 8], [8, 8], [7, 9], [8, 9], [7, 10], [9, 9], [7, 11],
   ]
   for (const [x, y] of moves) await at(page, x, y).click()
-  await expect(page.getByRole('dialog')).toContainText('黑棋获胜')
+  await expect(page.getByRole('dialog')).toContainText('黑方获胜')
 }
 
 interface Box {

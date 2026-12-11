@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ResultDialog } from './ResultDialog'
 import type { GameStatusDescriptor } from './StatusPill'
@@ -103,5 +104,74 @@ describe('ResultDialog 的存档结果播报', () => {
     const body = document.getElementById(description)!
     expect(body).not.toContainElement(screen.getByRole('status'))
     expect(body.textContent).not.toContain('存档结果')
+  })
+})
+
+/*
+ * 终局弹窗的「复盘这一局」（F3 / F15）：一屏只许一颗主按钮；次要在前、主操作在后。
+ */
+describe('ResultDialog 的复盘按钮', () => {
+  function withReview(props: { onReview?: () => void; reviewPrimary?: boolean; onRestart?: () => void }) {
+    return render(
+      <ResultDialog
+        open
+        status={WIN}
+        moves={9}
+        saveState="saved"
+        onRestart={props.onRestart ?? vi.fn()}
+        onClose={vi.fn()}
+        onReview={props.onReview}
+        reviewPrimary={props.reviewPrimary}
+      />,
+    )
+  }
+  // 主按钮 = 带 `bg-accent` 这一整个类名（次要按钮的 `aria-pressed:bg-accent-soft` 不算）
+  const isPrimary = (el: HTMLElement) => el.className.split(' ').includes('bg-accent')
+  const footerButtons = () => within(screen.getByRole('dialog')).getAllByRole('button')
+
+  it('没传 onReview：只有两颗按钮，「再来一局」是主按钮', () => {
+    withReview({})
+    expect(footerButtons().map((b) => b.textContent)).toEqual(['看看棋盘', '再来一局'])
+    expect(screen.queryByRole('button', { name: '复盘这一局' })).not.toBeInTheDocument()
+  })
+
+  it('传了 onReview：多一颗「复盘这一局」，点它调 onReview；「再来一局」仍是主按钮', async () => {
+    const onReview = vi.fn()
+    withReview({ onReview })
+    const labels = footerButtons().map((b) => b.textContent)
+    expect(labels).toEqual(['看看棋盘', '复盘这一局', '再来一局'])
+
+    const restart = screen.getByRole('button', { name: '再来一局' })
+    const review = screen.getByRole('button', { name: '复盘这一局' })
+    expect(isPrimary(restart)).toBe(true)
+    expect(isPrimary(review)).toBe(false)
+    await userEvent.click(review)
+    expect(onReview).toHaveBeenCalledTimes(1)
+  })
+
+  it('reviewPrimary：复盘是主按钮、再来一局退成常规，主操作仍排在最后', () => {
+    withReview({ onReview: vi.fn(), reviewPrimary: true })
+    expect(footerButtons().map((b) => b.textContent)).toEqual(['看看棋盘', '再来一局', '复盘这一局'])
+
+    expect(isPrimary(screen.getByRole('button', { name: '复盘这一局' }))).toBe(true)
+    expect(isPrimary(screen.getByRole('button', { name: '再来一局' }))).toBe(false)
+  })
+
+  it('一屏只有一颗主按钮', () => {
+    withReview({ onReview: vi.fn(), reviewPrimary: true })
+    const primaries = footerButtons().filter(isPrimary)
+    expect(primaries).toHaveLength(1)
+  })
+
+  it('没传 onReview 时 reviewPrimary 不生效（没有复盘就谈不上主次）', () => {
+    withReview({ reviewPrimary: true })
+    expect(isPrimary(screen.getByRole('button', { name: '再来一局' }))).toBe(true)
+  })
+
+  it('点「再来一局」仍调 onRestart', async () => {
+    const onRestart = vi.fn()
+    withReview({ onReview: vi.fn(), reviewPrimary: true, onRestart })
+    await userEvent.click(screen.getByRole('button', { name: '再来一局' }))
+    expect(onRestart).toHaveBeenCalledTimes(1)
   })
 })

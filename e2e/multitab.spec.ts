@@ -45,11 +45,11 @@ test('两个标签页：一页改的偏好不被另一页盖回去，主题跨�
   const themeB = b.getByRole('button', { name: /^主题：/ })
   for (let i = 0; i < 3; i++) {
     const label = (await themeB.getAttribute('aria-label')) ?? ''
-    if (label.startsWith('主题：深色')) break
+    if (label.startsWith('主题：当前深色')) break
     await themeB.click()
     await expect(themeB).not.toHaveAttribute('aria-label', label)
   }
-  await expect(themeB).toHaveAttribute('aria-label', /^主题：深色/)
+  await expect(themeB).toHaveAttribute('aria-label', /^主题：当前深色/)
   await expect.poll(() => b.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(true)
 
   // 存储里：主题是 B 改的，坐标仍是 A 关掉的——没有被 B 的整份写入盖回去。

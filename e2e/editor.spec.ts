@@ -25,7 +25,7 @@ async function playNineMoveWin(page: Page): Promise<void> {
     [3, 7], [3, 9], [4, 7], [4, 9], [5, 7], [5, 9], [6, 7], [6, 9], [7, 7],
   ]
   for (const [x, y] of moves) await page.getByTestId(`intersection-${x}-${y}`).click()
-  await expect(page.getByRole('dialog')).toContainText('黑棋获胜')
+  await expect(page.getByRole('dialog')).toContainText('黑方获胜')
   await page.getByRole('button', { name: '看看棋盘' }).click()
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Board } from '../../components/board/Board'
 import { BoardStage } from '../../components/board/BoardStage'
 import { AiPanel } from '../../components/panels/AiPanel'
@@ -18,9 +18,12 @@ import { useFocusOnMount } from '../../lib/useFocusOnMount'
 import { usePageEnter } from '../../lib/usePageEnter'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { canHumanPlay, canUndo, isResultDismissed, resignerFor, shouldAiMove } from '../../store/gameStore'
+import { useNavigationStore } from '../../store/navigationStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useGameStore } from '../../store/useGameStore'
+import { aiMoveShape } from './aiMoveShape'
 import { BoardAnnouncer } from './BoardAnnouncer'
+import { HintSummary } from './HintSummary'
 import { MatchBar } from './MatchBar'
 import { describeStatus, playerName } from './status'
 
@@ -67,21 +70,15 @@ export interface BattleScreenProps {
 /** 「对局设置」的锚点。窄屏与两栏布局里操作栏的那颗键滚到这里（见 `ControlBar` 的 `onOpenSettings`）。 */
 const SETTINGS_ANCHOR_ID = 'battle-settings'
 
+/** 中文里夹的西文词两侧各留一个空格（「记为 AI 获胜」），纯中文的称呼不加（「记为黑方获胜」）。 */
+function spaced(name: string): string {
+  return /^[A-Za-z]/.test(name) ? ` ${name} ` : name
+}
+
 function openSettings(): void {
   const target = document.getElementById(SETTINGS_ANCHOR_ID)
   target?.scrollIntoView({ block: 'start' })
   target?.focus({ preventScroll: true })
-}
-
-function InfoRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    // 限宽：768 下通栏有 744px，两个短词被 justify-between 顶到两端，
-    // 视线要横跨 700px 才能把它们对上（F-UI-16）
-    <div className="flex max-w-sm items-center justify-between gap-2 py-1 text-xs">
-      <span className="text-faint">{label}</span>
-      <span className="font-medium text-fg">{children}</span>
-    </div>
-  )
 }
 
 export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
@@ -94,6 +91,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
   const aiError = useGameStore((state) => state.aiError)
   const aiInfo = useGameStore((state) => state.aiInfo)
   const recordSaveState = useGameStore((state) => state.recordSaveState)
+  const recordedSeq = useGameStore((state) => state.recordedSeq)
   const branch = useGameStore((state) => state.branch)
   const newGame = useGameStore((state) => state.newGame)
   const playHuman = useGameStore((state) => state.playHuman)
@@ -194,7 +192,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
    * 拦截条件只跟「有没有东西可丢」有关：
    * - 重新开始 / 切模式 / 切执子：进行中**且已有落子**（空盘没什么可丢的，
    *   任务书对重新开始明确写了「空棋盘无需不必要的二次确认」）；
-   * - 认输：只要进行中就拦。任务书对认输没有豁免，空盘点认输照样是在结束一局。
+   * - 认输：只要进行中就拦。一手都没下时干脆不可按（第六轮，所有者定：空盘认输只会多出一局 0 手的棋谱）。
    *
    * **被拦下时一次都不碰 store。** 选中项由 store 驱动，所以「取消后选中项不变」
    * 与「取消不打断 AI 请求」都是结构性成立的，不靠回滚。
@@ -202,6 +200,33 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
   const playing = game.status === 'playing'
   const hasMoves = moveCount > 0
   const guardSwitch = playing && hasMoves
+
+  /*
+   * 新手引导（第六轮 F14，所有者定：只在第一次打开时显示）。落下第一颗子之后永久不再出现——
+   * 不论这一子是谁下的（AI 执黑时它先走，用户已经看见棋局开始了）。偏好只存本机，不进备份。
+   */
+  const introSeen = settings.battleIntroSeen
+  const markIntroSeen = settings.markBattleIntroSeen
+  useEffect(() => {
+    if (hasMoves && !introSeen) markIntroSeen()
+  }, [hasMoves, introSeen, markIntroSeen])
+
+  /*
+   * AI 这一手的棋型事实（第六轮 F12）：在它落子之前的盘面上做静态棋型分析，与提示候选同一套算法。
+   * 只陈述「做成了什么 / 挡住了什么」，不解释「为什么选它」——那是引擎没有说过的话。
+   */
+  const moveShape = useMemo(
+    () => (aiInfo === null ? null : aiMoveShape(game.moves, game.firstPlayer, aiInfo.move)),
+    [aiInfo, game.moves, game.firstPlayer],
+  )
+
+  const { navigate } = useNavigationStore.getState()
+  /*
+   * 终局去复盘（第六轮 F3）。只有拿到入库编号、而且确实存下了（棋谱库或本次会话）才给这颗键；
+   * 刷新后恢复的终局查得到「在库里」，但不知道编号，这时不给，而不是给一颗打不开的键。
+   */
+  const reviewSeq = recordedSeq !== null && (recordSaveState === 'saved' || recordSaveState === 'session') ? recordedSeq : null
+  const lostToAi = mode === 'pve' && game.status !== 'playing' && game.winner !== null && game.winner !== humanColor
 
   /**
    * 拦截钩子：**「拦下」这件事整个写在这里**。
@@ -338,10 +363,10 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
         <div
           data-testid="battle-center-column"
           /*
-            手机横屏（`phone-landscape`）改成两列的网格：棋盘占左列、跨两行；状态条自动落在右列第一行、
-            贴顶，操作栏落在右列第二行、贴底。DOM 次序不变（状态 → 棋盘 → 操作），读屏与 Tab 次序照旧。
+            手机横屏（`phone-landscape`）改成两列的网格：棋盘占左列、跨三行；状态条自动落在右列第一行、
+            贴顶，提示摘要（有时）在第二行，操作栏钉在第三行、贴底（第六轮：不钉的话没有摘要时它会被自动排进中间那行）。DOM 次序不变（状态 → 棋盘 → 操作），读屏与 Tab 次序照旧。
           */
-          className="flex min-h-0 flex-col gap-1 px-3 py-1 wide-layout:px-4 phone-landscape:grid phone-landscape:grid-cols-[auto_minmax(0,1fr)] phone-landscape:grid-rows-[minmax(0,1fr)_auto] phone-landscape:items-start phone-landscape:gap-x-4 phone-landscape:gap-y-2"
+          className="flex min-h-0 flex-col gap-1 px-3 py-1 wide-layout:px-4 phone-landscape:grid phone-landscape:grid-cols-[auto_minmax(0,1fr)] phone-landscape:grid-rows-[auto_minmax(0,1fr)_auto] phone-landscape:[&>[role=group]]:col-start-2 phone-landscape:[&>[role=group]]:row-start-3 phone-landscape:items-start phone-landscape:gap-x-4 phone-landscape:gap-y-2"
         >
           <MatchBar
             game={game}
@@ -360,7 +385,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
           */}
           <BoardStage
             ref={stageRef}
-            className="wide-layout:flex-1 phone-landscape:col-start-1 phone-landscape:row-span-2 phone-landscape:row-start-1 phone-landscape:h-[calc(100dvh-4.125rem)] phone-landscape:w-[calc(100dvh-4.125rem)] phone-landscape:py-2"
+            className="wide-layout:flex-1 phone-landscape:col-start-1 phone-landscape:row-span-3 phone-landscape:row-start-1 phone-landscape:h-[calc(100dvh-4.125rem)] phone-landscape:w-[calc(100dvh-4.125rem)] phone-landscape:py-2"
           >
             <Board
               board={game.board}
@@ -372,6 +397,14 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
               marks={hint?.map((suggestion) => ({ point: suggestion.move }))}
               confirmMove={settings.confirmMove}
               onPlay={playHuman}
+              // 焦点在棋盘上时 H 求提示、U 悔棋（第六轮 F23，所有者定）。能不能用与工具栏上那两颗键同一个判断。
+              onShortcut={(action) => {
+                if (action === 'hint') {
+                  if (interactive && !hintThinking) requestHint()
+                } else if (canUndo({ game, mode, humanColor })) {
+                  undoMove()
+                }
+              }}
             />
           </BoardStage>
 
@@ -379,7 +412,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
             canUndo={canUndo({ game, mode, humanColor })}
             canHint={interactive}
             hintThinking={hintThinking}
-            canResign={playing}
+            canResign={playing && hasMoves}
             onUndo={undoMove}
             onHint={requestHint}
             onRestart={handleRestart}
@@ -389,6 +422,17 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
             // 宽桌面的设置就在左栏，用不着跳；其余布局里它排在右栏最底下
             onOpenSettings={wide ? undefined : openSettings}
           />
+
+          {/*
+            手机上的提示摘要（第六轮 F7 / F8）。单列布局里提示面板排在棋盘下面一屏远，
+            这一行让编号与棋型就在棋盘旁边；宽布局右栏就在旁边，不出这一行。
+            手机横屏时它落在右列状态条与操作栏之间（见上面的网格）。
+          */}
+          {hint !== null && hint.length > 0 && (
+            <div className="wide-layout:hidden phone-landscape:col-start-2 phone-landscape:row-start-2 phone-landscape:self-start">
+              <HintSummary candidates={hint} />
+            </div>
+          )}
         </div>
 
         <BoardAnnouncer
@@ -425,11 +469,6 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
             </div>
           )}
 
-          <Panel title="对局概要" bodyClassName="space-y-1">
-            <InfoRow label="模式">{mode === 'pve' ? '人机对战' : '本地双人'}</InfoRow>
-            <InfoRow label="手数">{moveCount}</InfoRow>
-          </Panel>
-
           <HintPanel
             candidates={hint}
             urgency={hintUrgency}
@@ -438,9 +477,12 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
             error={hintError}
             onClear={clearHint}
             focusAfterClear={hintButtonRef}
+            onOpenLesson={(lesson) => navigate({ page: 'learn', lesson })}
+            intro={!hasMoves && !introSeen ? { onOpenLearn: () => navigate({ page: 'learn', lesson: null }) } : null}
           />
 
-          {mode === 'pve' && (
+          {/* 空盘时不出这两块：它们此时只有一句空话（第六轮 F25）。AI 先手出错或正在想时照样出现。 */}
+          {mode === 'pve' && (hasMoves || aiThinking || aiError !== null) && (
             <AiPanel
               thinking={aiThinking}
               info={aiInfo}
@@ -448,12 +490,15 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
               canRetry={aiStuck}
               onRetry={retryAiMove}
               onDismissError={dismissAiError}
+              moveShape={moveShape}
             />
           )}
 
-          <Panel title="棋谱" padding="tight">
-            <MoveList moves={game.moves} firstPlayer={game.firstPlayer} lastMove={game.lastMove} />
-          </Panel>
+          {hasMoves && (
+            <Panel title="棋谱" padding="tight">
+              <MoveList moves={game.moves} firstPlayer={game.firstPlayer} lastMove={game.lastMove} />
+            </Panel>
+          )}
 
           {/*
             窄档（<1440）的设置并进右栏底部。它**不再按宽度改默认展开状态**：
@@ -493,6 +538,9 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
         // 终局后的「再来一局」直接开新局，不再问一次——已经结束了，没有可丢的东西
         onRestart={() => newGame()}
         onClose={dismissResult}
+        // 输给 AI 时「复盘这一局」是主按钮（第六轮 F3，所有者定）：最常见的结尾引向「哪里下错了」
+        onReview={reviewSeq === null ? undefined : () => navigate({ page: 'review', sub: { kind: 'record', seq: reviewSeq } })}
+        reviewPrimary={lostToAi}
         focusAfterClose={restartRef}
         beside={() => stageRef.current?.firstElementChild ?? null}
       />
@@ -542,7 +590,7 @@ const CONFIRM: Record<
     // （`gameStore.test.ts`「恢复认输存档后可以悔棋回到进行中」），认输后悔棋会回到
     // 进行中——那句话是假的。
     describe: (facts) =>
-      `这一局会立刻结束，记为${playerName(opponentOf(facts.resigner), facts.mode, facts.humanColor)}获胜。`,
+      `这一局会立刻结束，记为${spaced(playerName(opponentOf(facts.resigner), facts.mode, facts.humanColor))}获胜。`,
   },
   mode: {
     title: '切换对战模式？',

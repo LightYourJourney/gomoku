@@ -13,7 +13,7 @@ export interface PreferencesSnapshot {
 }
 
 /**
- * 只存在这台设备上的偏好：棋盘材质、落子前确认。
+ * 只存在这台设备上的偏好：棋盘材质、落子前确认、对战页新手引导是否看过。
  *
  * 与上面三项存在同一份 localStorage 里，写失败的提示、跨标签页的合并都沿用同一套；
  * 但**不进 `PreferencesSnapshot`**——那个类型是完整备份格式的一部分（`persist/transfer`），
@@ -22,6 +22,8 @@ export interface PreferencesSnapshot {
 export interface LocalPreferences {
   readonly boardMaterial: BoardMaterial
   readonly confirmMove: boolean
+  /** 对战页的新手引导（提示面板空状态里的那句规则）看过了没有。落下第一颗子之后置 true，永不再出现。 */
+  readonly battleIntroSeen: boolean
 }
 
 type StoredPreferences = PreferencesSnapshot & LocalPreferences
@@ -33,6 +35,7 @@ export interface SettingsStore {
   boardMaterial: BoardMaterial
   /** 落子前确认：开了以后第一下只点出预览子，再点同一点才落（`Board` 的 `confirmMove`）。 */
   confirmMove: boolean
+  battleIntroSeen: boolean
   /**
    * 最近一次写 localStorage 失败了（配额满、浏览器禁用存储）。**只是运行时信号**，
    * 不落盘：内存里的设置照常生效，只是刷新后会回到上次存下的值，界面要能说出来。
@@ -43,6 +46,8 @@ export interface SettingsStore {
   setSoundEnabled(soundEnabled: boolean): void
   setBoardMaterial(boardMaterial: BoardMaterial): void
   setConfirmMove(confirmMove: boolean): void
+  /** 记下「新手引导看过了」。幂等；只存本机，不进备份。 */
+  markBattleIntroSeen(): void
   /** 导入备份用：三项一起写；落盘校验失败时回滚并抛错。 */
   restorePreferences(next: PreferencesSnapshot): void
 }
@@ -99,6 +104,7 @@ function validPreferences(persisted: unknown): Partial<StoredPreferences> {
     ...(typeof raw.soundEnabled === 'boolean' ? { soundEnabled: raw.soundEnabled } : {}),
     ...(isBoardMaterial(raw.boardMaterial) ? { boardMaterial: raw.boardMaterial } : {}),
     ...(typeof raw.confirmMove === 'boolean' ? { confirmMove: raw.confirmMove } : {}),
+    ...(typeof raw.battleIntroSeen === 'boolean' ? { battleIntroSeen: raw.battleIntroSeen } : {}),
   }
 }
 
@@ -142,6 +148,7 @@ export const useSettingsStore = create<SettingsStore>()(
       soundEnabled: true,
       boardMaterial: 'auto',
       confirmMove: false,
+      battleIntroSeen: false,
       persistFailed: false,
       // 写入失败期间没存上的那几项不拿存储垫底（`unsaved`）：存储在那几项上落后于本页。
       setTheme: (theme) => changeOne(set, 'theme', theme),
@@ -149,6 +156,7 @@ export const useSettingsStore = create<SettingsStore>()(
       setSoundEnabled: (soundEnabled) => changeOne(set, 'soundEnabled', soundEnabled),
       setBoardMaterial: (boardMaterial) => changeOne(set, 'boardMaterial', boardMaterial),
       setConfirmMove: (confirmMove) => changeOne(set, 'confirmMove', confirmMove),
+      markBattleIntroSeen: () => changeOne(set, 'battleIntroSeen', true),
       restorePreferences(next) {
         const previous = {
           theme: get().theme,
@@ -183,13 +191,14 @@ export const useSettingsStore = create<SettingsStore>()(
     {
       name: SETTINGS_STORAGE_KEY,
       storage: createJSONStorage(() => guardedLocalStorage),
-      // 只存偏好（进备份的三项 + 只存本机的两项）；`persistFailed` 是运行时信号，存进去就成了下次启动的假警报。
-      partialize: ({ theme, showCoords, soundEnabled, boardMaterial, confirmMove }) => ({
+      // 只存偏好（进备份的三项 + 只存本机的三项）；`persistFailed` 是运行时信号，存进去就成了下次启动的假警报。
+      partialize: ({ theme, showCoords, soundEnabled, boardMaterial, confirmMove, battleIntroSeen }) => ({
         theme,
         showCoords,
         soundEnabled,
         boardMaterial,
         confirmMove,
+        battleIntroSeen,
       }),
       /**
        * 逐字段校验读回来的设置，不合格的回落到当前值（水合时就是默认值）。

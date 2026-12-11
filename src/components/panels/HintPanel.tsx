@@ -1,10 +1,10 @@
 import { useId, useState, type RefObject } from 'react'
 import { HINT_BUDGET_MS } from '../../ai/difficulty'
-import type { Confidence, MoveSuggestion, Urgency } from '../../ai/types'
+import type { Confidence, MoveSuggestion, ThreatKind, Urgency } from '../../ai/types'
 import { formatPoint } from '../../lib/coords'
 import { CONFIDENCE_LABELS } from '../../lib/confidence-labels'
 import { cx } from '../../lib/cx'
-import { threatLabel } from '../../learn/shape-labels'
+import { DEFINED_THREATS, THREAT_GLOSSARY, threatLabel, type DefinedThreat } from '../../learn/shape-labels'
 import { Button } from '../ui/Button'
 import { InfoButton } from '../ui/InfoDisclosure'
 import { Panel } from '../ui/Panel'
@@ -14,7 +14,7 @@ const URGENCY_LABELS: Record<Urgency, { label: string; tone: string }> = {
   win: { label: '必胜', tone: 'bg-accent-soft text-accent' },
   mustBlock: { label: '必须防守', tone: 'bg-danger-soft text-danger' },
   danger: { label: '危险', tone: 'bg-warn-soft text-warn' },
-  normal: { label: '一般', tone: 'bg-surface-2 text-muted' },
+  normal: { label: '无紧急威胁', tone: 'bg-surface-2 text-muted' },
 }
 
 /** 展示多少个候选。与引擎侧的候选上限一致。 */
@@ -34,15 +34,30 @@ export interface HintPanelProps {
    * 它收起的是「求提示」要来的东西，所以调用方把工具栏上那颗「求提示」传进来。
    */
   focusAfterClear?: RefObject<HTMLElement | null>
+  /**
+   * 「?」里每种棋型旁的「去学这一课」。参数是课程 id（`learn/lessons.ts`）。
+   * 不传就不渲染按钮——定义照给，只是没有出口。
+   */
+  onOpenLesson?: (lessonId: string) => void
+  /**
+   * 第一次打开时的引导。非空、且没有候选、不在计算、没有错误时，空状态换成一句规则加「去教学」。
+   * 「是不是第一次」由调用方判（它得读偏好），面板不关心；传 `null` / 不传就是原来的空状态。
+   */
+  intro?: { onOpenLearn: () => void } | null
 }
 
+/** 候选行右侧的来源标签：第 1 个是引擎这次搜索选中的那一手，后两个是按棋型静态分排出的备选。 */
+const SOURCE_LABELS = { engine: '引擎选择', fallback: '备选（按棋型）' } as const
+
+const CIRCLED_DIGITS = ['①', '②', '③'] as const
+
 function Candidate({ suggestion, rank }: { suggestion: MoveSuggestion; rank: number }) {
-  const { move, score, attack, defense } = suggestion
+  const { move, attack, defense } = suggestion
 
   return (
     <li
       data-testid={`hint-candidate-${move.x}-${move.y}`}
-      className="flex items-center gap-2 rounded-lg bg-surface-2 px-3 py-2"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-surface-2 px-3 py-2"
     >
       <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-accent-fg">
         {rank}
@@ -62,9 +77,22 @@ function Candidate({ suggestion, rank }: { suggestion: MoveSuggestion; rank: num
           </span>
         )}
       </span>
-      <span className="ml-auto text-xs tabular-nums text-faint">{score}</span>
+      {/* 原始分数不在默认层：它是棋型静态分，不是搜索结论，放在这里会被读成「引擎的评分」（F2）。 */}
+      <span className="ml-auto text-xs text-faint">
+        {rank === 1 ? SOURCE_LABELS.engine : SOURCE_LABELS.fallback}
+      </span>
     </li>
   )
+}
+
+/** 候选里出现过的棋型（进攻或防守，`none` 除外），由强到弱、每种只出现一次。 */
+function shapesIn(suggestions: readonly MoveSuggestion[]): DefinedThreat[] {
+  const seen = new Set<ThreatKind>()
+  for (const { attack, defense } of suggestions) {
+    seen.add(attack)
+    seen.add(defense)
+  }
+  return DEFINED_THREATS.filter((kind) => seen.has(kind))
 }
 
 /**
@@ -72,7 +100,10 @@ function Candidate({ suggestion, rank }: { suggestion: MoveSuggestion; rank: num
  *
  * **入口不在这里。** 「求提示」是棋盘下方工具栏上的一颗按钮（`ControlBar`）：
  * 任务书 §四 要求把常用操作收到棋盘附近，同时「不得导致同一请求被多个入口重复触发」。
- * 所以本面板只展示候选、紧急度、置信度，以及一个「收起」。
+ * 所以本面板只展示候选、紧急度，以及一个「收起」；结论、静态分、棋型定义都在「?」后面。
+ *
+ * 默认层只放玩家决策要用的东西：候选与来源、紧急度，以及**需要提醒**的结论
+ * （`partial` / `fallback`）。`complete` / `shortcut` 没什么要提醒的，进「?」。
  */
 export function HintPanel({
   candidates,
@@ -82,6 +113,8 @@ export function HintPanel({
   error,
   onClear,
   focusAfterClear,
+  onOpenLesson,
+  intro,
 }: HintPanelProps) {
   const [showInfo, setShowInfo] = useState(false)
   const handoff = useFocusHandoff()
@@ -89,6 +122,23 @@ export function HintPanel({
   const shown = (candidates ?? []).slice(0, MAX_SHOWN)
   const badge = urgency === null ? null : URGENCY_LABELS[urgency]
   const showConfidence = confidence !== null && shown.length > 0
+  const confidenceNeedsNotice = confidence === 'partial' || confidence === 'fallback'
+  const shapes = shapesIn(shown)
+
+  const confidenceLine =
+    confidence === null ? null : (
+      <p
+        data-testid="hint-confidence"
+        className={cx(
+          'rounded-lg px-3 py-2 text-xs',
+          confidence === 'fallback' ? 'bg-warn-soft text-warn' : 'bg-surface-2 text-muted',
+        )}
+      >
+        {/* 不带层数：层数这类搜索指标不在提示里出现。只有贪心兜底要警示。 */}
+        结论：{CONFIDENCE_LABELS[confidence]}
+        {confidence === 'fallback' && '，不保证最优'}
+      </p>
+    )
 
   return (
     <Panel
@@ -106,28 +156,14 @@ export function HintPanel({
         ) : undefined
       }
     >
-      {shown.length > 0 && (
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={(event) => {
-              handoff(event.currentTarget, () => focusAfterClear?.current ?? null)
-              onClear()
-            }}
-            aria-label="收起提示"
+      {shown.length > 0 && badge !== null && (
+        <div className="flex">
+          <span
+            data-testid="hint-urgency"
+            className={cx('ml-auto rounded-full px-3 py-1 text-xs font-medium', badge.tone)}
           >
-            收起
-          </Button>
-
-          {badge !== null && (
-            <span
-              data-testid="hint-urgency"
-              className={cx('ml-auto rounded-full px-3 py-1 text-xs font-medium', badge.tone)}
-            >
-              {badge.label}
-            </span>
-          )}
+            {badge.label}
+          </span>
         </div>
       )}
 
@@ -141,12 +177,24 @@ export function HintPanel({
       {thinking ? (
         <p className="text-xs text-muted">正在计算提示…</p>
       ) : shown.length === 0 ? (
-        error === null && (
+        error === null &&
+        (intro ? (
+          <div className="space-y-2 text-xs text-faint">
+            <p>黑先，横、竖、斜任一方向连成五子即胜，不设禁手。</p>
+            <p>
+              想要建议时，用棋盘下方的「求提示」让引擎给出三个推荐着法，棋盘上会用编号标出。
+              提示只做分析，不会替你落子。
+            </p>
+            <Button variant="secondary" size="sm" onClick={intro.onOpenLearn}>
+              去教学
+            </Button>
+          </div>
+        ) : (
           <p className="text-xs text-faint">
             用棋盘下方的「求提示」让引擎给出三个推荐着法，棋盘上会用编号标出。
             提示只做分析，不会替你落子。
           </p>
-        )
+        ))
       ) : (
         <ul className="space-y-2">
           {shown.map((suggestion, index) => (
@@ -159,30 +207,78 @@ export function HintPanel({
         </ul>
       )}
 
-      {showConfidence && (
-        <p
-          data-testid="hint-confidence"
-          className={cx(
-            'rounded-lg px-3 py-2 text-xs',
-            confidence === 'fallback' ? 'bg-warn-soft text-warn' : 'bg-surface-2 text-muted',
-          )}
-        >
-          {/* 这一行在默认层：文案不带层数。只有贪心兜底要警示。 */}
-          结论：{CONFIDENCE_LABELS[confidence]}
-          {confidence === 'fallback' && '，不保证最优'}
-        </p>
+      {/* 只有需要提醒的结论留在默认层；其余的在「?」里。 */}
+      {showConfidence && confidenceNeedsNotice && confidenceLine}
+
+      {/*
+        「收起」排在候选之后（F20）：它是读完之后的动作，放在最前面既抢在内容前被读到、
+        也把候选推离标题。焦点交接（`useFocusHandoff`）与位置无关，不变。
+      */}
+      {shown.length > 0 && (
+        <div className="flex">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={(event) => {
+              handoff(event.currentTarget, () => focusAfterClear?.current ?? null)
+              onClear()
+            }}
+            aria-label="收起提示"
+          >
+            收起
+          </Button>
+        </div>
       )}
 
       {/*
-        这段说明讲的是**预算毫秒数**——`DESIGN.md` §7.4 的禁用清单点名了
-        「内部参数（预算毫秒数、候选宽度）」。原先它无条件挂在面板底部；
+        「?」里的内容。其中**预算毫秒数**一句，是 `DESIGN.md` §7.4 的禁用清单点名的
+        「内部参数（预算毫秒数、候选宽度）」——原先无条件挂在面板底部；
         Phase 02 把它收成「只在真有候选时出现」，Phase 03 收进「?」。
       */}
       {showConfidence && showInfo && (
-        <p id={infoId} className="border-t border-border pt-3 text-xs leading-relaxed text-faint">
-          提示用 {HINT_BUDGET_MS} ms 的短预算单独算一遍，与 AI 正式走子的搜索互不占用。
-          它只是建议，不保证最优；局面一变（落子、悔棋、重开）标记就会自动清空。
-        </p>
+        <div id={infoId} className="space-y-3 border-t border-border pt-3 text-xs leading-relaxed text-faint">
+          {!confidenceNeedsNotice && confidenceLine}
+
+          <p data-testid="hint-scores">
+            棋型静态分：
+            {shown.map((suggestion, index) => `${CIRCLED_DIGITS[index]} ${suggestion.score}`).join(' ')}
+            。只按棋型算，不是搜索结论。
+          </p>
+
+          {shapes.length > 0 && (
+            <div className="space-y-2">
+              <p className="font-medium text-muted">本次出现的棋型</p>
+              <ul className="space-y-2">
+                {shapes.map((kind) => {
+                  const { definition, lessonId } = THREAT_GLOSSARY[kind]
+                  return (
+                    <li key={kind} data-testid={`hint-glossary-${kind}`} className="flex flex-col items-start gap-1">
+                      <span>
+                        <span className="font-medium text-muted">{threatLabel(kind)}</span>：{definition}
+                      </span>
+                      {onOpenLesson !== undefined && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onOpenLesson(lessonId)}
+                          aria-label={`去学这一课：${threatLabel(kind)}`}
+                        >
+                          去学这一课
+                        </Button>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
+
+          <p>
+            提示用 {HINT_BUDGET_MS} ms 的短预算单独算一遍，与 AI 正式走子的搜索互不占用。
+            它只是建议，不保证最优；局面一变（落子、悔棋、重开）标记就会自动清空。
+          </p>
+          <p>焦点在棋盘上时，按 H 求提示、U 悔棋。</p>
+        </div>
       )}
     </Panel>
   )

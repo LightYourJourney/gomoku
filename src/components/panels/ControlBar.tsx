@@ -93,8 +93,10 @@ export function ControlBar({
         重新开始
       </Button>
       {/*
-        只有图标：这一排在 360 宽下已经排了四颗带字的键，再加两个字就要换行，而换行压的是棋盘。
-        与同排按钮等高（36px）、用按钮自己的左右内边距，宽 46px；名字给读屏与悬停提示。
+        窄屏（< 640）只有图标：这一排在 360 宽下已经排了四颗带字的键，再加两个字就要换行，而换行压的是棋盘。
+        `sm` 起图标后面加「设置」两个字（F22：只有图标的键认不出是什么）。
+        与同排按钮等高（36px）、用按钮自己的左右内边距，窄屏宽 46px；可访问名是「跳到对局设置」
+        （包含可见的「设置」，WCAG 2.5.3），悬停提示照旧。
       */}
       {onOpenSettings !== undefined && (
         <Button
@@ -118,6 +120,7 @@ export function ControlBar({
             <circle cx="7" cy="10" r="1.8" />
             <circle cx="14" cy="14.5" r="1.8" />
           </svg>
+          <span className="hidden sm:inline">设置</span>
         </Button>
       )}
       <Button

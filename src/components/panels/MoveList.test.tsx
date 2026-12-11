@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { BLACK, type Point } from '../../core/types'
+import { BLACK, WHITE, type Point } from '../../core/types'
 import { MoveList } from './MoveList'
 
 const FIRST: Point = { x: 7, y: 7 }
@@ -56,5 +56,40 @@ describe('MoveList —— 最后一手的高亮', () => {
 
     expect(screen.getByText('尚未落子')).toBeInTheDocument()
     expect(screen.queryByTestId(`move-${FIRST.x}-${FIRST.y}`)).not.toBeInTheDocument()
+  })
+})
+
+describe('MoveList —— 列头（F10）', () => {
+  it('两列有「黑」「白」列头，谁走的不只靠圆点颜色', () => {
+    render(<MoveList moves={[FIRST, SECOND]} firstPlayer={BLACK} lastMove={SECOND} />)
+
+    const heads = screen.getByTestId('movelist-head')
+    expect(heads).toHaveTextContent('黑')
+    expect(heads).toHaveTextContent('白')
+  })
+
+  it('读屏：列头是视觉的，改由每一手自己说是谁走的——同一信息只念一遍', () => {
+    render(<MoveList moves={[FIRST, SECOND]} firstPlayer={BLACK} lastMove={SECOND} />)
+
+    expect(screen.getByTestId('movelist-head')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByTestId(`move-${FIRST.x}-${FIRST.y}`)).toHaveTextContent(/^黑\s*H8$/)
+    expect(screen.getByTestId(`move-${SECOND.x}-${SECOND.y}`)).toHaveTextContent(/^白\s*I7$/)
+  })
+
+  it('白先时列的含义不变：白的第一手落在「白」列，读屏也说「白」', () => {
+    render(<MoveList moves={[FIRST, SECOND]} firstPlayer={WHITE} lastMove={SECOND} />)
+
+    const first = screen.getByTestId(`move-${FIRST.x}-${FIRST.y}`)
+    const second = screen.getByTestId(`move-${SECOND.x}-${SECOND.y}`)
+    expect(first).toHaveTextContent(/^白\s*H8$/)
+    expect(second).toHaveTextContent(/^黑\s*I7$/)
+    // 同一行里黑在前、白在后（列顺序固定），白先走的那一手排在第二列
+    expect(second.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('一手都没有时不画列头', () => {
+    render(<MoveList moves={[]} firstPlayer={BLACK} lastMove={null} />)
+
+    expect(screen.queryByTestId('movelist-head')).not.toBeInTheDocument()
   })
 })

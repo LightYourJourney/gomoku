@@ -17,6 +17,14 @@ export interface ResultDialogProps {
   focusAfterClose?: RefObject<HTMLElement | null>
   /** 棋盘。两栏布局下弹窗停靠在它右侧（见 `Modal` 的 `beside`）。 */
   beside?: () => Element | null
+  /** 「复盘这一局」。传了才出现这颗按钮（棋谱没入库就没有可复盘的编号，由调用方决定传不传）。 */
+  onReview?: () => void
+  /**
+   * 复盘是不是这一屏的主操作（人机输给 AI 时：输棋的结尾引向复盘）。
+   * 为 true 时「复盘这一局」是 `primary`、「再来一局」退成常规；否则反过来。一屏只许一颗 primary。
+   * 没传 `onReview` 时不生效。
+   */
+  reviewPrimary?: boolean
 }
 
 const SAVE_LABELS: Record<Exclude<RecordSaveState, 'idle'>, string> = {
@@ -53,6 +61,8 @@ export function ResultDialog({
   onClose,
   focusAfterClose,
   beside,
+  onReview,
+  reviewPrimary = false,
 }: ResultDialogProps) {
   /*
    * 打开那一刻的存档状态。弹窗正文不是 live region：打开时读屏念的是那一刻的描述，
@@ -91,12 +101,51 @@ export function ResultDialog({
       footer={
         <>
           {/* 次要在前、主操作在后：视觉上是「左次右主」，Tab 顺序也是从左到右 */}
-          <Button block onClick={onClose}>
-            看看棋盘
-          </Button>
-          <Button variant="primary" block onClick={onRestart}>
-            再来一局
-          </Button>
+          {onReview === undefined ? (
+            <>
+              <Button block onClick={onClose}>
+                看看棋盘
+              </Button>
+              <Button variant="primary" block onClick={onRestart}>
+                再来一局
+              </Button>
+            </>
+          ) : (
+            /*
+             * 三颗按钮的排法：按钮是 `whitespace-nowrap`、`px-3`、`text-sm`（14px），
+             * 量得「看看棋盘」「再来一局」各约 82px、「复盘这一局」约 96px，三颗各取自然宽度
+             * 加 2 个 8px 间隙约 276px（Chrome 实测）。页脚宽：390 视口 324px、360 视口 294px（够一行），
+             * 320 视口 254px、侧边停靠的最窄档（弹窗 280）246px（一行放不下，折两行）。
+             * 用 `flex-wrap` + `grow`（基础宽度取内容，不是 `flex-1` 的 0%，否则永远不会换行）：
+             * 够宽时一行三颗各自匀分余量，不够时折成两行，最后一颗（主操作，或排在末位的那颗）
+             * 独占第二行、撑满整行（320 实测：前两颗各 123px 在上，主按钮 254px 在下）。两种排法下 DOM 顺序都不变，Tab 顺序与视觉阅读顺序一致。
+             * 不用 `block`（`w-full`）：三颗各占 100% 在 360 宽就会溢出，因为 nowrap 的最小宽度压不下去。
+             */
+            <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+              <Button className="grow" onClick={onClose}>
+                看看棋盘
+              </Button>
+              {reviewPrimary ? (
+                <>
+                  <Button className="grow" onClick={onRestart}>
+                    再来一局
+                  </Button>
+                  <Button variant="primary" className="grow" onClick={onReview}>
+                    复盘这一局
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button className="grow" onClick={onReview}>
+                    复盘这一局
+                  </Button>
+                  <Button variant="primary" className="grow" onClick={onRestart}>
+                    再来一局
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
           {/* 弹窗开着时对战页因此有两个 status（棋盘播报区 + 这里）：所有者裁定放宽「只有一个」，只限弹窗开着时。 */}
           <p role="status" className="sr-only">
             {announcement}

@@ -10,8 +10,6 @@ export interface StatusInput {
   readonly aiThinking: boolean
 }
 
-const COLOR_NAMES: Record<Player, string> = { 1: '黑棋', 2: '白棋' }
-
 /**
  * 某一方的称呼。**全页唯一的一处**——状态条与确认弹窗的后果描述都用它。
  *
@@ -39,7 +37,8 @@ function describeResult(input: StatusInput): GameStatusDescriptor | null {
         player: winner,
       }
     }
-    return { tone: 'result', label: `${COLOR_NAMES[winner]}获胜`, player: winner }
+    // 双人模式的结论统一称「黑方 / 白方」（与 `playerName` 同一套，不再另写一份）
+    return { tone: 'result', label: `${playerName(winner, mode, humanColor)}获胜`, player: winner }
   }
 
   if (game.status === 'resigned' && winner !== null) {
@@ -47,12 +46,13 @@ function describeResult(input: StatusInput): GameStatusDescriptor | null {
       return {
         tone: 'result',
         label: winner === humanColor ? '对方认输，你赢了' : '你认输了',
-        player: winner,
+        // 圆点表示这句话的主语：「你认输了」画认输的你，其余画赢家
+        player: winner === humanColor ? winner : humanColor,
       }
     }
     return {
       tone: 'result',
-      label: `${COLOR_NAMES[opponentOf(winner)]}认输，${COLOR_NAMES[winner]}获胜`,
+      label: `${playerName(opponentOf(winner), mode, humanColor)}认输，${playerName(winner, mode, humanColor)}获胜`,
       player: winner,
     }
   }
@@ -81,5 +81,6 @@ export function describeStatus(input: StatusInput): GameStatusDescriptor {
     }
   }
 
-  return { tone: 'playing', label: `轮到${COLOR_NAMES[game.current]}`, player: game.current }
+  // 双人模式的手番与结论都用「黑方 / 白方」（第六轮 F18）：与状态条两侧的称呼一致，不再一处「黑棋」一处「黑方」。
+  return { tone: 'playing', label: `轮到${playerName(game.current, mode, humanColor)}`, player: game.current }
 }

@@ -624,6 +624,50 @@ describe.each(Object.entries(TOKENS))('印在棋子上的数字：%s 主题', (_
 })
 
 /**
+ * 面板里的黑子小圆点（`StoneDot`、棋谱列表的黑点）在深色下的浅描边（V6 评审 F10，WCAG 1.4.11，阈值 3:1）。
+ *
+ * 黑点本身（`--c-stone-black-b` / 亮端）压在深色面板上不到 3:1，形状靠描边认出来。
+ * 描边的颜色**从样式表里读**（不在这里写死令牌名）：有人把它换成别的变量，守卫跟着算新的那一个。
+ * 它可能压在三种面板底、页面底、浮起的键与各色软底上（状态药丸、行动方高亮）。
+ */
+describe('面板里的黑子小圆点（深色描边）', () => {
+  const tokens = readTokens(TOKENS.dark)
+  const BACKGROUNDS = [
+    '--c-bg',
+    '--c-surface',
+    '--c-surface-2',
+    '--c-raised',
+    '--c-accent-soft',
+    '--c-good-soft',
+    '--c-danger-soft',
+    '--c-warn-soft',
+  ] as const
+
+  function ringToken(selector: string): string {
+    const css = cssSource.replace(/\/\*[\s\S]*?\*\//g, '')
+    const rule = new RegExp(`${selector.replace('.', '\\.')}\\s*\\{([^{}]*)\\}`).exec(css)
+    if (rule === null) throw new Error(`index.css 里找不到 ${selector} 的规则`)
+    const ring = /inset 0 0 0 1px var\((--[\w-]+)\)/.exec(rule[1]!)
+    if (ring === null) throw new Error(`${selector} 里没有 1px 的 var() 内描边`)
+    return ring[1]!
+  }
+
+  it.each(['.dark .stone-dot-black', '.dark .stone-dot-black-flat'])('%s 的描边对各种深色底都 ≥ 3:1', (selector) => {
+    const ring = tokens.get(ringToken(selector))!
+    for (const background of BACKGROUNDS) {
+      const ratio = contrast(ring, tokens.get(background)!)
+      expect(ratio, `${selector} 压在 ${background} 上实测 ${ratio.toFixed(3)}:1`).toBeGreaterThanOrEqual(
+        MIN_NON_TEXT_RATIO,
+      )
+    }
+  })
+
+  it('浅色主题没有这条描边规则：外观不变', () => {
+    expect(cssSource.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/(^|\})\s*\.stone-dot-black[^{]*\{[^}]*inset/)
+  })
+})
+
+/**
  * 棋盘标记的三档色调必须**互相分得开**（任务书 §六「不同标记类型的颜色差异」）。
  *
  * **判据是 CIE76 的 ΔE，不是色相距离。** 初稿用的是色相距离，于是得出

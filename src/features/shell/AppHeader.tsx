@@ -107,16 +107,24 @@ function ThemeToggle() {
   const index = THEME_PREFERENCES.indexOf(theme)
   const next = THEME_PREFERENCES[(index + 1) % THEME_PREFERENCES.length]
   const failNote = saveFailed ? '。设置没能保存到浏览器，刷新后会恢复原样' : ''
+  // 图标画的是**当前**偏好（浅色＝太阳、深色＝月亮、跟随系统＝半圆），名字再把当前与下一个都说出来：
+  // 只有一个固定图标时看不出现在是哪一种，点一下才知道（F21）
+  const label = `主题：当前${THEME_LABELS[theme]}，点按切换到${THEME_LABELS[next]}${failNote}`
 
   return (
     <button
       type="button"
       onClick={() => setTheme(next)}
-      title={`主题：${THEME_LABELS[theme]}（点击切换为${THEME_LABELS[next]}）${failNote}`}
-      aria-label={`主题：${THEME_LABELS[theme]}，点击切换为${THEME_LABELS[next]}${failNote}`}
+      title={label}
+      aria-label={label}
       className="relative grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-raised text-muted shadow-panel transition pointer-coarse:after:absolute pointer-coarse:after:-inset-[5px] pointer-coarse:after:content-[''] hover:border-border-strong hover:text-fg active:brightness-95"
     >
-      <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-4 w-4"
+        aria-hidden="true"
+        data-theme-icon={theme === 'dark' ? 'moon' : theme === 'light' ? 'sun' : 'half'}
+      >
         {theme === 'dark' ? (
           <path
             d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"

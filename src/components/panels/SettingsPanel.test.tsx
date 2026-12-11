@@ -68,3 +68,41 @@ describe('SettingsPanel —— 棋盘材质与落子前确认', () => {
     expect(screen.getByText(/只存在这台设备上，不随备份带走/)).toBeInTheDocument()
   })
 })
+
+describe('SettingsPanel —— 难度说明（F13）', () => {
+  const FEELS = [
+    ['beginner', '只看一眼，能识破直接成五'],
+    ['easy', '会做最基本的攻防'],
+    ['medium', '开始找必胜路线'],
+    ['hard', '明显会做棋，会防你的活三'],
+    ['expert', '想得最久也最强'],
+  ] as const
+
+  it.each(FEELS)('难度 %s：分段控件下方写着「%s」，且只写当前这一档', (difficulty, feel) => {
+    render(<SettingsPanel {...base} difficulty={difficulty} />)
+
+    const note = screen.getByTestId('difficulty-feel')
+    expect(note).toHaveTextContent(feel)
+    for (const [, other] of FEELS) {
+      if (other !== feel) expect(note).not.toHaveTextContent(other)
+    }
+    // 不写毫秒数
+    expect(note.textContent).not.toMatch(/\d|毫秒|ms|秒/)
+  })
+
+  it('说明跟在难度分段控件后面，原来的「越高越强，也越慢」还在', () => {
+    render(<SettingsPanel {...base} />)
+
+    const group = screen.getByRole('radiogroup', { name: 'AI 难度' })
+    const note = screen.getByTestId('difficulty-feel')
+    expect(Boolean(group.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+    expect(note).toHaveClass('text-xs', 'text-muted')
+    expect(screen.getByText('越高越强，也越慢')).toBeInTheDocument()
+  })
+
+  it('本地双人没有难度这一栏，也就没有说明', () => {
+    render(<SettingsPanel {...base} mode="pvp" />)
+
+    expect(screen.queryByTestId('difficulty-feel')).not.toBeInTheDocument()
+  })
+})

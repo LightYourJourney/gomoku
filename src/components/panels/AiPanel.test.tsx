@@ -48,10 +48,11 @@ describe('AiPanel —— 思考与结果', () => {
     expect(screen.queryByText(/Web Worker/)).not.toBeInTheDocument()
   })
 
-  it('没有结果时说明尚未分析', () => {
+  it('没有结果时说明当前局面还没有分析', () => {
     setup()
 
-    expect(screen.getByText('尚未产生分析结果。')).toBeInTheDocument()
+    expect(screen.getByText('当前局面还没有 AI 的分析。')).toBeInTheDocument()
+    expect(screen.queryByText(/尚未产生/)).not.toBeInTheDocument()
   })
 
   /**
@@ -327,5 +328,65 @@ describe('AiPanel —— 引擎失败', () => {
     fireEvent.click(screen.getByRole('button', { name: '知道了' }))
 
     expect(onDismissError).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('AiPanel —— 句子里没有多余空格（F19）', () => {
+  it('「……这一手。落点 H8。」：句号后紧接「落点」，只有「落点」与坐标之间一个空格', () => {
+    setup({ info: INFO })
+
+    const sentence = screen.getByTestId('ai-player-view').parentElement
+    expect(sentence).toHaveTextContent(/^AI 按这一档的深度搜完，选了这一手。落点 H8。$/)
+  })
+})
+
+describe('AiPanel —— 这一手的棋型事实（F12）', () => {
+  const sentenceOf = () => screen.getByTestId('ai-player-view').parentElement
+
+  it('没传 moveShape 或传 null：句子不变', () => {
+    setup({ info: INFO })
+    expect(sentenceOf()).toHaveTextContent(/落点 H8。$/)
+    expect(screen.queryByTestId('ai-move-shape')).not.toBeInTheDocument()
+  })
+
+  it('两边都是 none：什么都不加', () => {
+    setup({ info: INFO, moveShape: { attack: 'none', defense: 'none' } })
+
+    expect(screen.queryByTestId('ai-move-shape')).not.toBeInTheDocument()
+    expect(sentenceOf()).toHaveTextContent(/落点 H8。$/)
+  })
+
+  it('只有进攻：「这一手做成了活三。」', () => {
+    setup({ info: INFO, moveShape: { attack: 'openThree', defense: 'none' } })
+
+    expect(sentenceOf()).toHaveTextContent(/落点 H8。这一手做成了活三。$/)
+  })
+
+  it('只有防守：「这一手挡住了你在这一点的冲四。」', () => {
+    setup({ info: INFO, moveShape: { attack: 'none', defense: 'four' } })
+
+    expect(sentenceOf()).toHaveTextContent(/落点 H8。这一手挡住了你在这一点的冲四。$/)
+  })
+
+  it('两者都有：合成一句', () => {
+    setup({ info: INFO, moveShape: { attack: 'openThree', defense: 'four' } })
+
+    expect(screen.getByTestId('ai-move-shape')).toHaveTextContent('这一手做成了活三，也挡住了你在这一点的冲四。')
+  })
+
+  it('进攻就是成五：说「连成了五子」，不说「做成了成五」', () => {
+    setup({ info: INFO, moveShape: { attack: 'five', defense: 'none' } })
+
+    expect(screen.getByTestId('ai-move-shape')).toHaveTextContent('这一手连成了五子。')
+    expect(screen.getByTestId('ai-move-shape')).not.toHaveTextContent('成五')
+  })
+
+  it('贪心兜底时棋型事实照样给（它是静态分析，与搜索深度无关）', () => {
+    setup({
+      info: { ...INFO, reason: 'timeout', confidence: 'fallback', depth: 0 },
+      moveShape: { attack: 'openThree', defense: 'none' },
+    })
+
+    expect(screen.getByTestId('ai-move-shape')).toHaveTextContent('这一手做成了活三。')
   })
 })

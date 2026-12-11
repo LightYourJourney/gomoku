@@ -1,0 +1,252 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/**
+ * UI/UX 第六轮（对战页评审整改）在真实浏览器里才验得了的部分。
+ * 方案、所有者定夺与逐条做法见 `docs/ui-redesign/V6_BATTLE_CRITIQUE.md`。
+ */
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (window.sessionStorage.getItem('e2e-fresh') === null) {
+      window.localStorage.clear()
+      window.sessionStorage.setItem('e2e-fresh', '1')
+    }
+  })
+})
+
+/** 真实的指针点击（走 pointerdown），不用 `locator.click({ force })`。 */
+async function mouseClick(page: Page, testId: string): Promise<void> {
+  const box = await page.getByTestId(testId).boundingBox()
+  if (box === null) throw new Error(`${testId} 不可见`)
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+}
+
+async function box(page: Page, selector: string) {
+  const value = await page.locator(selector).first().boundingBox()
+  if (value === null) throw new Error(`${selector} 不可见`)
+  return value
+}
+
+test.describe('焦点环与快捷键（F1、F23）', () => {
+  test('鼠标落子之后焦点环不出现，按方向键之后才出现', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await mouseClick(page, 'intersection-7-7')
+    await expect(page.getByTestId(/^stone-/)).toHaveCount(2)
+    await expect(page.getByTestId('focus-ring')).toHaveCount(0)
+
+    await page.keyboard.press('ArrowRight')
+    await expect(page.getByTestId('focus-ring')).toHaveCount(1)
+  })
+
+  test('Tab 进棋盘时焦点环照常出现', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    // 从页面顶端一路 Tab，直到焦点进了棋盘（棋盘只有一个 Tab 停靠点）
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press('Tab')
+      if (await page.evaluate(() => document.activeElement?.getAttribute('role') === 'gridcell')) break
+    }
+    await expect(page.getByTestId('focus-ring')).toHaveCount(1)
+  })
+
+  test('焦点在棋盘上时，H 求提示、U 悔棋', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await expect(page.getByRole('grid')).toHaveAccessibleName(/按 H 求提示、U 悔棋/)
+
+    await mouseClick(page, 'intersection-7-7')
+    await expect(page.getByTestId(/^stone-/)).toHaveCount(2)
+    await expect(page.getByTestId('status-pill')).toHaveText('轮到你落子')
+    await page.locator('[role="gridcell"][tabindex="0"]').focus()
+
+    await page.keyboard.press('h')
+    await expect(page.getByTestId(/^board-mark-/)).toHaveCount(3)
+
+    await page.keyboard.press('u')
+    await expect(page.getByTestId(/^stone-/)).toHaveCount(0)
+  })
+
+  test('焦点不在棋盘上时按 H 不求提示', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await mouseClick(page, 'intersection-7-7')
+    await expect(page.getByTestId(/^stone-/)).toHaveCount(2)
+    await expect(page.getByTestId('status-pill')).toHaveText('轮到你落子')
+
+    await page.getByRole('button', { name: '重新开始' }).focus()
+    await page.keyboard.press('h')
+    // 给它一点时间：真触发了的话提示 800ms 内就会出来
+    await page.waitForTimeout(1200)
+    await expect(page.getByTestId(/^board-mark-/)).toHaveCount(0)
+  })
+})
+
+test.describe('空盘与新手引导（F14、F24、F25）', () => {
+  test('空盘时认输不可按，引擎与棋谱两块面板不出现；落子之后都回来', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await expect(page.getByRole('button', { name: '认输' })).toBeDisabled()
+    await expect(page.getByRole('heading', { name: 'AI 引擎' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: '棋谱' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: '对局概要' })).toHaveCount(0)
+
+    await page.getByTestId('intersection-7-7').click()
+    await expect(page.getByTestId(/^stone-/)).toHaveCount(2)
+    await expect(page.getByRole('button', { name: '认输' })).toBeEnabled()
+    await expect(page.getByRole('heading', { name: 'AI 引擎' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '棋谱' })).toBeVisible()
+  })
+
+  test('第一次打开时有规则与「去教学」，点了进教学页', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await expect(page.getByText(/连成五子即胜/)).toBeVisible()
+    await page.getByRole('button', { name: '去教学' }).click()
+    await expect(page).toHaveURL(/\/learn$/)
+  })
+
+  test('下过一手之后，刷新、重开都不再出现引导', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await page.getByTestId('intersection-7-7').click()
+    await expect(page.getByTestId(/^stone-/)).toHaveCount(2)
+    await expect(page.getByText(/连成五子即胜/)).toHaveCount(0)
+
+    await page.reload()
+    await page.getByRole('button', { name: '重新开始' }).click()
+    await page.getByRole('button', { name: '确认重新开始' }).click()
+    await expect(page.getByTestId(/^stone-/)).toHaveCount(0)
+    await expect(page.getByText(/连成五子即胜/)).toHaveCount(0)
+  })
+})
+
+test.describe('终局去复盘（F3）', () => {
+  test('输给 AI：「复盘这一局」是主按钮，点了进这一局的复盘', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await page.getByTestId('intersection-7-7').click()
+    await expect(page.getByTestId(/^stone-/)).toHaveCount(2)
+    await page.getByRole('button', { name: '认输' }).click()
+    await page.getByRole('button', { name: '确认认输' }).click()
+
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByText(/这局已存入棋谱库/)).toBeVisible()
+    const review = dialog.getByRole('button', { name: '复盘这一局' })
+    await expect(review).toHaveClass(/bg-accent(\s|$)/)
+    await expect(dialog.getByRole('button', { name: '再来一局' })).not.toHaveClass(/bg-accent(\s|$)/)
+
+    await review.click()
+    await expect(page).toHaveURL(/\/review\/\d+$/)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+
+  test('双人对局：「再来一局」仍是主按钮，复盘是常规键', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await page.getByRole('radio', { name: '本地双人' }).click()
+    for (let x = 3; x <= 7; x++) {
+      await page.getByTestId(`intersection-${x}-7`).click()
+      if (x < 7) await page.getByTestId(`intersection-${x}-8`).click()
+    }
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('黑方获胜')
+    await expect(dialog.getByText(/这局已存入棋谱库/)).toBeVisible()
+    await expect(dialog.getByRole('button', { name: '再来一局' })).toHaveClass(/bg-accent(\s|$)/)
+    await expect(dialog.getByRole('button', { name: '复盘这一局' })).not.toHaveClass(/bg-accent(\s|$)/)
+  })
+})
+
+test.describe('提示说人话（F2、F7、F8）', () => {
+  test('候选不再显示原始分数；第一个标「引擎选择」', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await page.getByTestId('intersection-7-7').click()
+    await expect(page.getByTestId('status-pill')).toHaveText('轮到你落子')
+    await page.getByRole('button', { name: '求提示' }).click()
+
+    const rows = page.getByTestId(/^hint-candidate-/)
+    await expect(rows).toHaveCount(3)
+    await expect(rows.first()).toContainText('引擎选择')
+    for (const text of await rows.allInnerTexts()) expect(text).not.toMatch(/\d{4,}/)
+    // 宽布局右栏就在旁边，不出摘要
+    await expect(page.getByTestId('hint-summary')).toBeHidden()
+  })
+
+  test('手机竖屏：求提示后工具栏下方有一行摘要', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    await page.getByTestId('intersection-7-7').click()
+    await expect(page.getByTestId('status-pill')).toHaveText('轮到你落子')
+    await page.getByRole('button', { name: '求提示' }).click()
+
+    const summary = page.getByTestId('hint-summary')
+    await expect(summary).toBeVisible()
+    const bar = await box(page, '[role="group"][aria-label="对局操作"]')
+    const line = await box(page, '[data-testid="hint-summary"]')
+    expect(line.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1)
+    expect(line.y + line.height).toBeLessThanOrEqual(844)
+  })
+
+  test('手机横屏：摘要落在右列，状态条与操作栏之间，操作栏仍贴底', async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 })
+    await page.goto('/')
+    const bar = await box(page, '[role="group"][aria-label="对局操作"]')
+    const board = await box(page, '[role="grid"]')
+    // 没有摘要时操作栏也贴着棋盘底边（不被自动排进中间那一行）
+    expect(Math.abs(bar.y + bar.height - (board.y + board.height))).toBeLessThanOrEqual(24)
+
+    await page.getByTestId('intersection-7-7').click()
+    await expect(page.getByTestId('status-pill')).toHaveText('轮到你落子')
+    await page.getByRole('button', { name: '求提示' }).click()
+    await expect(page.getByTestId('hint-summary')).toBeVisible()
+
+    const line = await box(page, '[data-testid="hint-summary"]')
+    const pill = await box(page, '[data-testid="status-pill"]')
+    const barAfter = await box(page, '[role="group"][aria-label="对局操作"]')
+    expect(line.x).toBeGreaterThanOrEqual(board.x + board.width)
+    expect(line.y).toBeGreaterThanOrEqual(pill.y + pill.height)
+    expect(line.y + line.height).toBeLessThanOrEqual(barAfter.y + 1)
+    expect(Math.abs(barAfter.y - bar.y)).toBeLessThanOrEqual(1)
+  })
+})
+
+test.describe('外围小件（F10、F21、F22）', () => {
+  test('深色主题下黑子小圆点带一道描边；浅色下没有', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.goto('/')
+    const dot = page.locator('.stone-dot-black').first()
+    await expect(dot).toBeVisible()
+    expect(await dot.evaluate((el) => getComputedStyle(el).boxShadow)).toContain('inset')
+
+    await page.emulateMedia({ colorScheme: 'light' })
+    await expect.poll(() => dot.evaluate((el) => getComputedStyle(el).boxShadow)).not.toContain('inset')
+  })
+
+  test('顶栏主题键的图标与名字跟着当前偏好走', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const toggle = page.getByRole('button', { name: /^主题：当前/ })
+    const seen = new Set<string>()
+    for (let i = 0; i < 3; i++) {
+      const icon = await toggle.locator('svg').getAttribute('data-theme-icon')
+      const label = (await toggle.getAttribute('aria-label')) ?? ''
+      seen.add(icon ?? '')
+      expect(label).toMatch(/^主题：当前(浅色|深色|跟随系统)，点按切换到(浅色|深色|跟随系统)$/)
+      await toggle.click()
+      await expect(toggle).not.toHaveAttribute('aria-label', label)
+    }
+    expect([...seen].sort()).toEqual(['half', 'moon', 'sun'])
+  })
+
+  test('「跳到对局设置」在 1024 宽显示文字，390 宽只有图标', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 })
+    await page.goto('/')
+    const settings = page.getByRole('button', { name: '跳到对局设置' })
+    await expect(settings.getByText('设置', { exact: true })).toBeVisible()
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(settings.getByText('设置', { exact: true })).toBeHidden()
+  })
+})

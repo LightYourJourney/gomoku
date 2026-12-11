@@ -198,7 +198,10 @@ test('认输后刷新页面，对局不会复活成进行中', async ({ page }) 
 test('认输弹出结果弹窗，且此后再点棋盘无效', async ({ page }) => {
   await page.goto('/')
 
-  // 空盘也拦——任务书对认输没有「空棋盘免确认」的豁免（只有重新开始有）
+  // 一手都没下时认输不可按（第六轮，所有者定）；落下一子之后照样要确认
+  await expect(page.getByRole('button', { name: '认输' })).toBeDisabled()
+  await page.getByTestId('intersection-7-7').click()
+  await expect(page.getByTestId(/^stone-/)).toHaveCount(2)
   await page.getByRole('button', { name: '认输' }).click()
   await page.getByRole('button', { name: '确认认输' }).click()
 
@@ -210,8 +213,9 @@ test('认输弹出结果弹窗，且此后再点棋盘无效', async ({ page }) 
   await page.getByRole('button', { name: '看看棋盘' }).click()
   await expect(dialog).toBeHidden()
 
+  // 盘上是认输前的两颗子（第六轮起空盘不能认输，先落了一手）；再点不会多出第三颗
   await page.getByTestId('intersection-3-3').click()
-  expect(await stones(page)).toBe(0)
+  expect(await stones(page)).toBe(2)
 })
 
 test('本地双人模式不触发 AI，黑白轮流落子', async ({ page }) => {
@@ -230,10 +234,10 @@ test('本地双人模式不触发 AI，黑白轮流落子', async ({ page }) => 
   await expect(bar).not.toContainText('你')
 
   await page.getByTestId('intersection-7-7').click()
-  await expect(page.getByTestId('status-pill')).toHaveText('轮到白棋')
+  await expect(page.getByTestId('status-pill')).toHaveText('轮到白方')
 
   await page.getByTestId('intersection-7-8').click()
-  await expect(page.getByTestId('status-pill')).toHaveText('轮到黑棋')
+  await expect(page.getByTestId('status-pill')).toHaveText('轮到黑方')
   await expect(page.getByTestId(/^stone-/)).toHaveCount(2)
 })
 
@@ -559,8 +563,8 @@ test.describe('防误触确认', () => {
     await expect(page.getByRole('dialog')).toBeHidden()
     await expect(page.getByTestId(/^stone-/)).toHaveCount(2)
     await expect(page.getByTestId('stone-7-7')).toBeVisible()
-    // 两手之后轮到黑棋（黑先）
-    await expect(page.getByTestId('status-pill')).toHaveText('轮到黑棋')
+    // 两手之后轮到黑方（黑先）
+    await expect(page.getByTestId('status-pill')).toHaveText('轮到黑方')
   })
 
   /**
@@ -638,7 +642,7 @@ test.describe('防误触确认', () => {
 
     await expect(page.getByRole('dialog')).toBeHidden()
     await expect(page.getByTestId(/^stone-/)).toHaveCount(1)
-    await expect(page.getByTestId('status-pill')).toHaveText('轮到白棋')
+    await expect(page.getByTestId('status-pill')).toHaveText('轮到白方')
     // 还能接着下——对局没有被结束掉
     await page.getByTestId('intersection-3-3').click()
     await expect(page.getByTestId(/^stone-/)).toHaveCount(2)
@@ -747,7 +751,7 @@ test.describe('防误触确认', () => {
     await page.getByRole('button', { name: '认输' }).click()
     const dialog = page.getByRole('dialog')
     // 人机模式下认输的**永远是玩家**（与轮到谁走无关），所以赢家是 AI
-    await expect(dialog).toContainText('记为AI获胜')
+    await expect(dialog).toContainText('记为 AI 获胜')
     await expect(dialog).not.toContainText('记为你获胜')
 
     await page.getByRole('button', { name: '确认认输' }).click()
@@ -757,6 +761,9 @@ test.describe('防误触确认', () => {
   test('终局之后的「重新开始」与「再来一局」都不弹确认', async ({ page }) => {
     await page.goto('/')
 
+    // 空盘时认输不可按（第六轮），先落一子
+    await page.getByTestId('intersection-7-7').click()
+    await expect(page.getByTestId(/^stone-/)).toHaveCount(2)
     await page.getByRole('button', { name: '认输' }).click()
     await page.getByRole('button', { name: '确认认输' }).click()
     const result = page.getByRole('dialog')
