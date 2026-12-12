@@ -96,7 +96,10 @@ const CONTRAST_HELPERS = `
  * 机器忙时在这一拍里取色，量到的是从浅色渐变到深色的中间值。
  */
 async function settle(page: Page): Promise<void> {
-  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)))
+  // 被取消的动画（元素卸载、换主题时重启）的 `finished` 会以 AbortError 拒绝——它也已经不动了，当作结束
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))),
+  )
 }
 
 async function playMoves(page: Page, count: number): Promise<void> {
