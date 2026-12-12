@@ -1,3 +1,5 @@
+import { cx } from '../../lib/cx'
+
 /**
  * 「?」展开按钮。
  *
@@ -29,9 +31,11 @@ export interface InfoButtonProps {
   label: string
   /** 展开时指向详情块的 `id`；收起时传 `undefined`。 */
   controls?: string
+  /** 追加的类名。只传不与自带外观冲突的（触屏点击区扩展、定位之类）。 */
+  className?: string
 }
 
-export function InfoButton({ open, onToggle, label, controls }: InfoButtonProps) {
+export function InfoButton({ open, onToggle, label, controls, className }: InfoButtonProps) {
   return (
     <button
       type="button"
@@ -40,7 +44,10 @@ export function InfoButton({ open, onToggle, label, controls }: InfoButtonProps)
       aria-label={label}
       title={label}
       onClick={onToggle}
-      className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-border text-xs font-semibold text-muted transition hover:border-border-strong hover:text-fg"
+      className={cx(
+        'grid h-7 w-7 shrink-0 place-items-center rounded-full border border-border text-xs font-semibold text-muted transition hover:border-border-strong hover:text-fg',
+        className,
+      )}
     >
       ?
     </button>

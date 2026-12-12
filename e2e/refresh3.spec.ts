@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
 
 import { PUZZLES } from '../src/learn/puzzles'
+import { seedLongGame } from './helpers/longGame'
 import { seedGameRecords } from './helpers/seed'
 
 /**
@@ -399,6 +400,8 @@ test.describe('手机上跳到对局设置', () => {
 
   test('1024 两栏：设置排在右栏最底下，这颗键照样在，点了设置进视口并接住焦点', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 })
+    // 第七轮 F20：设置已在视口里时这颗键隐藏。空盘时右栏很短、设置在首屏里，所以先摆一局长棋把它顶下去
+    await seedLongGame(page)
     await page.goto('/')
     const jump = page.getByRole('group', { name: '对局操作' }).getByRole('button', { name: '跳到对局设置' })
     await expect(jump).toBeVisible()

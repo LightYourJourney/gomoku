@@ -463,73 +463,12 @@ describe('HintPanel —— 「收起」排在候选之后（F20）', () => {
   })
 })
 
-describe('HintPanel —— 第一次打开的引导（F14）', () => {
-  it('传了 intro 且空闲：显示规则与「去教学」，不再显示原来那句说明', () => {
-    const onOpenLearn = vi.fn()
-    setup({ intro: { onOpenLearn } })
-
-    expect(screen.getByText(/黑先，横、竖、斜任一方向连成五子即胜，不设禁手。/)).toBeInTheDocument()
-    expect(screen.getByText(/求提示/)).toBeInTheDocument()
-    expect(screen.getByText(/不会替你落子/)).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: '去教学' }))
-    expect(onOpenLearn).toHaveBeenCalledTimes(1)
-  })
-
-  it('没传 intro（或为 null）：保持原来的空状态，没有「去教学」', () => {
-    setup()
-    expect(screen.queryByRole('button', { name: '去教学' })).not.toBeInTheDocument()
-    expect(screen.queryByText(/不设禁手/)).not.toBeInTheDocument()
-
-    setup({ intro: null })
-    expect(screen.queryByRole('button', { name: '去教学' })).not.toBeInTheDocument()
-  })
-
-  // 「去教学」是常规操作：`DESIGN.md` §7.1 的 `sm` 只给 `ghost`，`sm` 也不扩触屏点击区。
-  it('「去教学」是 md 尺寸（36px，粗指针下点击区 44px），不是 sm', () => {
-    setup({ intro: { onOpenLearn: vi.fn() } })
-
-    const button = screen.getByRole('button', { name: '去教学' })
-    expect(button.className).toContain('min-h-9')
-    expect(button.className).not.toContain('min-h-6')
-  })
-
-  // §2.2：`faint` 是三级信息（时间、脚注），不用于正文；引导里的规则就是正文。
-  it('引导正文用 text-muted，不用 text-faint', () => {
-    setup({ intro: { onOpenLearn: vi.fn() } })
-
-    const rule = screen.getByText(/黑先，横、竖、斜任一方向连成五子即胜/)
-    expect(rule.closest('div')!.className).toContain('text-muted')
-    expect(rule.closest('div')!.className).not.toContain('text-faint')
-  })
-
-  it('计算中、出错、已有候选时都不显示引导', () => {
-    const intro = { onOpenLearn: vi.fn() }
-
-    const a = setup({ intro, thinking: true })
-    expect(screen.queryByRole('button', { name: '去教学' })).not.toBeInTheDocument()
-    a.unmount()
-
-    const b = setup({ intro, error: '提示超时' })
-    expect(screen.queryByRole('button', { name: '去教学' })).not.toBeInTheDocument()
-    b.unmount()
-
-    setup({ intro, candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete' })
-    expect(screen.queryByRole('button', { name: '去教学' })).not.toBeInTheDocument()
-  })
-})
-
 /*
  * JSX 里一段文字写成两行，编译后两行之间会多出一个半角空格（「编号标出。 提示只做分析」）。
  * 中文句号后不该有空格；这几处原先都是这样写的。
  */
 describe('HintPanel —— 句号后没有多余的空格', () => {
-  it('引导、旧空状态、「?」里的说明：文本里没有「。 」', () => {
-    const intro = setup({ intro: { onOpenLearn: vi.fn() } })
-    expect(intro.container.textContent).toContain('编号标出。提示只做分析，不会替你落子。')
-    expect(intro.container.textContent).not.toContain('。 ')
-    intro.unmount()
-
+  it('空状态、「?」里的说明：文本里没有「。 」', () => {
     const plain = setup()
     expect(plain.container.textContent).toContain('编号标出。提示只做分析，不会替你落子。')
     expect(plain.container.textContent).not.toContain('。 ')
@@ -550,12 +489,6 @@ describe('HintPanel —— 终局不再教求提示（F3）', () => {
     expect(screen.queryByText(/不会替你落子/)).not.toBeInTheDocument()
   })
 
-  it('终局时首访引导也不再教求提示', () => {
-    setup({ gameOver: true, intro: { onOpenLearn: vi.fn() } })
-
-    expect(screen.queryByText(/求提示/)).not.toBeInTheDocument()
-  })
-
   it('不传 gameOver 时说明照旧；终局不影响已有候选的显示', () => {
     const { unmount } = setup()
     expect(screen.getByText(/求提示/)).toBeInTheDocument()
@@ -567,16 +500,11 @@ describe('HintPanel —— 终局不再教求提示（F3）', () => {
 })
 
 describe('HintPanel —— 阅读性文字 14px，标签 12px（F7）', () => {
-  it('说明、引导、候选坐标、「?」正文是 text-sm', () => {
+  it('说明、候选坐标、「?」正文是 text-sm', () => {
     const first = setup()
     expect(screen.getByText(/不会替你落子/)).toHaveClass('text-sm')
     expect(screen.getByText(/不会替你落子/)).not.toHaveClass('text-xs')
     first.unmount()
-
-    const intro = setup({ intro: { onOpenLearn: vi.fn() } })
-    expect(screen.getByText(/横、竖、斜任一方向/)).toBeInTheDocument()
-    expect(screen.getByText(/不会替你落子/).parentElement).toHaveClass('text-sm')
-    intro.unmount()
 
     setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete' })
     expect(screen.getByText('H8')).toHaveClass('text-sm')

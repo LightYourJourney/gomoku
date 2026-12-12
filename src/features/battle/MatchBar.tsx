@@ -67,8 +67,12 @@ export function MatchBar({ game, mode, humanColor, difficulty, aiThinking, trail
        * `overflowing` 只看视口，**两种叠压它们都看不见**；
        * 而 200% 缩放那条 e2e 原先只走教学/残局/复盘，从不进对战页。
        * 现在 `e2e/layout.spec.ts` 里有两条直接量几何的（100% 与 200%）。
+       *
+       * 横向间隙是 4px（原先 12px）：右端多了 28px 的「?」（第七轮 F8），360 宽、三位数手数时一行刚好放得下，
+       * 间隙再宽就折成两行、状态条从 30px 变 62px。放得下时两端对齐会把富余的宽度分给间隙，所以宽屏的样子不变。
+       * 量法见 `e2e/refresh7-layout.spec.ts`。
        */
-      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+      className="flex flex-wrap items-center justify-between gap-x-1 gap-y-1"
     >
       <Side player={BLACK} mode={mode} humanColor={humanColor} difficulty={difficulty}
         active={playing && status.player === BLACK} />

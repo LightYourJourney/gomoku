@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { AVAILABLE_DIFFICULTIES, DIFFICULTY_LABELS } from '../../ai/difficulty'
+import { AVAILABLE_DIFFICULTIES, DIFFICULTY_FEEL, DIFFICULTY_LABELS } from '../../ai/difficulty'
 import type { Difficulty } from '../../ai/types'
 import { BLACK, WHITE, type GameMode, type Player } from '../../core/types'
 import { BOARD_MATERIAL_LABELS, BOARD_MATERIALS, type BoardMaterial } from '../../lib/board-material'
@@ -36,18 +36,6 @@ export interface SettingsPanelProps {
   beforeHumanColorChange?: (color: Player) => boolean
   /** 整块面板的锚点。传了就能被 `focus()` 接住（操作栏的「跳到对局设置」滚到这里）。 */
   anchorId?: string
-}
-
-/**
- * 每一档「大致感觉」，取自 `docs/USAGE.md`「五个难度是真的不一样」表的同名一列。
- * 不写时间预算毫秒数：那是内部参数（`DESIGN.md` §7.4），玩家要的是「这一档是什么脾气」。
- */
-const DIFFICULTY_FEEL: Record<Difficulty, string> = {
-  beginner: '只看一眼，能识破直接成五',
-  easy: '会做最基本的攻防',
-  medium: '开始找必胜路线',
-  hard: '明显会做棋，会防你的活三',
-  expert: '想得最久也最强',
 }
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {

@@ -685,13 +685,24 @@ describe('BattleScreen —— 新手引导', () => {
     useSettingsStore.setState({ markBattleIntroSeen: originalMark, battleIntroSeen: true })
   })
 
-  it('没看过 + 空盘：出现，「去教学」去教学页', () => {
+  it('没看过 + 空盘：出现在右栏「本局」里，「去教学」去教学页', () => {
     useSettingsStore.setState({ battleIntroSeen: false })
     setup()
 
-    expect(screen.getByText(/黑先，横、竖、斜任一方向连成五子即胜/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '去教学' }))
+    const intro = screen.getByTestId('match-intro')
+    expect(within(intro).getByText(/黑先，横、竖、斜任一方向连成五子即胜/)).toBeInTheDocument()
+    fireEvent.click(within(intro).getByRole('button', { name: '去教学' }))
     expect(useNavigationStore.getState().route).toEqual({ page: 'learn', lesson: null })
+  })
+
+  it('提示面板的空状态不再放引导：只剩「求提示」那两句，整页只有一颗「去教学」', () => {
+    useSettingsStore.setState({ battleIntroSeen: false })
+    setup()
+
+    expect(screen.getAllByRole('button', { name: '去教学' })).toHaveLength(1)
+    const hintHeading = screen.getByRole('heading', { name: 'AI 提示' })
+    expect(within(hintHeading.closest('section')!).queryByText(/连成五子即胜/)).not.toBeInTheDocument()
+    expect(within(hintHeading.closest('section')!).getByText(/不会替你落子/)).toBeInTheDocument()
   })
 
   it('看过了：空盘也不出现', () => {
@@ -811,5 +822,313 @@ describe('BattleScreen —— 横屏操作栏的定位', () => {
     expect(bar.className).toContain('phone-landscape:col-start-2')
     expect(bar.className).toContain('phone-landscape:row-start-3')
     expect(screen.getByTestId('battle-center-column').className).not.toContain('role=group')
+  })
+})
+
+
+/*
+ * F15（D4）：空盘时右栏上方是「本局」——对手、执子、难度一句话（只读）；首访引导住在里面。
+ * 「本局」本身空盘总显示、落子后消失；引导的显示条件仍由 `battleIntroSeen` 管（上面「新手引导」那组）。
+ */
+describe('BattleScreen —— 右栏「本局」（F15）', () => {
+  beforeEach(resetStores)
+
+  it('空盘总显示（引导看过也在），只读信息与设置同源', () => {
+    useGameStore.setState({ difficulty: 'hard' })
+    setup()
+
+    const intro = screen.getByTestId('match-intro')
+    expect(within(intro).getByRole('heading', { name: '本局' })).toBeInTheDocument()
+    expect(screen.getByTestId('match-intro-opponent')).toHaveTextContent('AI · 高级')
+    expect(screen.getByTestId('match-intro-color')).toHaveTextContent('你执黑先行')
+    // 设置面板里的那一句（窄档并在右栏底部）与这里是同一句
+    expect(screen.getByTestId('match-intro-feel').textContent).toBe(screen.getByTestId('difficulty-feel').textContent)
+    expect(within(intro).queryByRole('button', { name: '去教学' })).not.toBeInTheDocument()
+  })
+
+  it('玩家执白、本地双人：执子与对手跟着变', () => {
+    // `setup()` 会把执子重置成黑，这里自己设
+    useGameStore.setState({ game: createGame(), mode: 'pve', humanColor: WHITE, difficulty: 'easy' })
+    const first = render(<BattleScreen sound={sound} />)
+    expect(screen.getByTestId('match-intro-color')).toHaveTextContent('你执白后行')
+    first.unmount()
+
+    useGameStore.setState({ game: createGame(), mode: 'pvp', humanColor: BLACK })
+    render(<BattleScreen sound={sound} />)
+    expect(screen.getByTestId('match-intro-opponent')).toHaveTextContent('本地双人')
+    expect(screen.queryByTestId('match-intro-feel')).not.toBeInTheDocument()
+  })
+
+  it('落下第一手之后消失', () => {
+    setup()
+    expect(screen.getByTestId('match-intro')).toBeInTheDocument()
+
+    setGame(gameOf([{ x: 7, y: 7 }]))
+
+    expect(screen.queryByTestId('match-intro')).not.toBeInTheDocument()
+  })
+
+  it('排在「AI 提示」之前（右栏上方）', () => {
+    setup()
+
+    const intro = screen.getByTestId('match-intro')
+    const hint = screen.getByRole('heading', { name: 'AI 提示' })
+    expect(Boolean(intro.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+  })
+})
+
+/* F8（D4）：状态条右端常驻的「?」，点开是规则、快捷键与「去教学」。 */
+describe('BattleScreen —— 状态条的「规则与快捷键」（F8）', () => {
+  beforeEach(resetStores)
+
+  it('「?」在「对局状态」条里，有落子时也在', () => {
+    setup(gameOf(TWO_MOVES))
+
+    const bar = screen.getByRole('region', { name: '对局状态' })
+    expect(within(bar).getByRole('button', { name: '规则与快捷键' })).toBeInTheDocument()
+  })
+
+  it('点开后「去教学」去教学页', () => {
+    setup(gameOf(TWO_MOVES))
+
+    fireEvent.click(screen.getByRole('button', { name: '规则与快捷键' }))
+    fireEvent.click(screen.getByRole('button', { name: '去教学' }))
+
+    expect(useNavigationStore.getState().route).toEqual({ page: 'learn', lesson: null })
+  })
+})
+
+/* F18（D2）：主区域第一个 Tab 停靠点是「跳到棋盘」，回车把焦点交给棋盘。 */
+describe('BattleScreen —— 跳到棋盘（F18）', () => {
+  beforeEach(resetStores)
+
+  it('是 main 里 DOM 上第一个可聚焦元素，平时在视口上方之外（不是 1×1 的 sr-only），聚焦时才落进视口', () => {
+    setup()
+
+    const main = screen.getByRole('main')
+    const first = main.querySelector<HTMLElement>('a[href], button, [tabindex="0"]')!
+    expect(first).toBe(screen.getByRole('link', { name: '跳到棋盘' }))
+    // jsdom 不解析样式表，断的是类名；真实位置由 e2e 量
+    expect(first.className.split(/\s+/)).toContain('fixed')
+    expect(first.className).toContain('-translate-y-[300%]')
+    expect(first.className).toContain('focus:translate-y-0')
+    expect(first.className.split(/\s+/)).not.toContain('sr-only')
+  })
+
+  it('回车（点击）把焦点交给棋盘的那个 Tab 停靠点，且不改地址', () => {
+    setup()
+    const before = window.location.href
+
+    const link = screen.getByRole('link', { name: '跳到棋盘' })
+    link.focus()
+    fireEvent.click(link)
+
+    const stop = document.activeElement as HTMLElement
+    expect(stop.getAttribute('role')).toBe('gridcell')
+    expect(stop.getAttribute('tabindex')).toBe('0')
+    expect(screen.getByTestId('board')).toContainElement(stop)
+    expect(window.location.href).toBe(before)
+  })
+
+  it('DOM 次序不变：它只是在最前面多了一个，其余照旧（状态条仍在棋盘之前）', () => {
+    setup()
+
+    const bar = screen.getByRole('region', { name: '对局状态' })
+    const board = screen.getByTestId('board')
+    expect(Boolean(bar.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+  })
+})
+
+/* F20：设置区已经在视口里时，工具栏的「跳到对局设置」没有意义。 */
+describe('BattleScreen —— 设置区可见时隐藏「跳到对局设置」（F20）', () => {
+  type Callback = (entries: Array<{ isIntersecting: boolean; intersectionRatio: number }>) => void
+  let callbacks: Callback[]
+  const original = globalThis.IntersectionObserver
+
+  beforeEach(() => {
+    resetStores()
+    callbacks = []
+    class FakeObserver {
+      constructor(callback: Callback) {
+        callbacks.push(callback)
+      }
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    }
+    globalThis.IntersectionObserver = FakeObserver as unknown as typeof IntersectionObserver
+  })
+  afterEach(() => {
+    globalThis.IntersectionObserver = original
+  })
+
+  const jump = () => screen.queryByRole('button', { name: '跳到对局设置' })
+
+  it('设置区不可见（或还没报告）：键照旧在', () => {
+    setup()
+    expect(jump()).toBeInTheDocument()
+
+    act(() => callbacks.forEach((cb) => cb([{ isIntersecting: false, intersectionRatio: 0 }])))
+    expect(jump()).toBeInTheDocument()
+  })
+
+  it('设置区进入视口：键隐藏；滚出去又回来', () => {
+    setup()
+
+    act(() => callbacks.forEach((cb) => cb([{ isIntersecting: true, intersectionRatio: 1 }])))
+    expect(jump()).not.toBeInTheDocument()
+
+    act(() => callbacks.forEach((cb) => cb([{ isIntersecting: false, intersectionRatio: 0 }])))
+    expect(jump()).toBeInTheDocument()
+  })
+
+  it('只露出一小部分不算可见', () => {
+    setup()
+
+    act(() => callbacks.forEach((cb) => cb([{ isIntersecting: true, intersectionRatio: 0.4 }])))
+    expect(jump()).toBeInTheDocument()
+  })
+
+  it('没有 IntersectionObserver（jsdom、老浏览器）：退回「显示」', () => {
+    // @ts-expect-error 模拟环境里没有这个全局
+    delete globalThis.IntersectionObserver
+    setup()
+
+    expect(jump()).toBeInTheDocument()
+  })
+})
+
+/* F21：单栏布局右栏不再 `flex-1`，底部不留空白。 */
+describe('BattleScreen —— 单栏右栏不撑满（F21）', () => {
+  it('右栏 aside 没有 flex-1', () => {
+    resetStores()
+    const { container } = setup()
+
+    expect(container.querySelector('aside')!.className.split(/\s+/)).not.toContain('flex-1')
+  })
+})
+
+/* F6：手机横屏右列第二行，在提示摘要之外再放 AI 这一手的那一句；其他布局不出。 */
+describe('BattleScreen —— 横屏右列的 AI 那一句（F6）', () => {
+  // 白方 H8 I8 J8 连成活三：AI 这一手（J8）做成了活三
+  const AI_THREE = [
+    { x: 0, y: 0 }, { x: 7, y: 7 },
+    { x: 0, y: 2 }, { x: 8, y: 7 },
+    { x: 0, y: 4 }, { x: 9, y: 7 },
+  ]
+  const info = {
+    depth: 4, nodes: 100, elapsedMs: 20, score: 0, confidence: 'complete' as const, reason: 'search' as const,
+    move: { x: 9, y: 7 },
+  }
+
+  beforeEach(resetStores)
+
+  it('有可说的：只在手机横屏显示（hidden + phone-landscape:block），落在右列第二行', () => {
+    useGameStore.setState({ aiInfo: info })
+    setup(gameOf(AI_THREE))
+
+    const line = screen.getByTestId('landscape-ai-move')
+    expect(line).toHaveTextContent('这一手做成了活三。')
+    expect(line.className.split(/\s+/)).toContain('hidden')
+    expect(line.className).toContain('phone-landscape:block')
+    expect(line.parentElement!.className).toContain('phone-landscape:col-start-2')
+    expect(line.parentElement!.className).toContain('phone-landscape:row-start-2')
+  })
+
+  it('没有可说的（没有 aiInfo、或这一手没有棋型）：不占位', () => {
+    setup(gameOf(AI_THREE))
+    expect(screen.queryByTestId('landscape-ai-move')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('hint-summary')).not.toBeInTheDocument()
+  })
+
+  it('与提示摘要同在第二行：摘要照旧在，不因此换位', () => {
+    useGameStore.setState({
+      aiInfo: info,
+      hint: [{ move: { x: 3, y: 3 }, score: 100, attack: 'none', defense: 'none' }],
+      hintUrgency: 'normal',
+      hintConfidence: 'complete',
+    })
+    setup(gameOf(AI_THREE))
+
+    const line = screen.getByTestId('landscape-ai-move')
+    const summary = screen.getByTestId('hint-summary')
+    expect(line.parentElement).toBe(summary.parentElement)
+  })
+})
+
+/* F2（D5）：终局后工具栏里「求提示」那一格换成「复盘这一局」，行为与弹窗里那颗完全一样。 */
+describe('BattleScreen —— 终局后工具栏的复盘入口（F2）', () => {
+  const toolbar = () => within(screen.getByRole('group', { name: '对局操作' }))
+
+  it('输给 AI、已入库：工具栏里是主按钮「复盘这一局」，求提示不在；点它与弹窗里那颗去同一个复盘', () => {
+    renderEnded({ humanColor: WHITE, save: 'saved', seq: 7 })
+
+    expect(toolbar().queryByRole('button', { name: '求提示' })).not.toBeInTheDocument()
+    const review = toolbar().getByRole('button', { name: '复盘这一局' })
+    expect(isPrimary(review)).toBe(true)
+
+    fireEvent.click(review)
+    expect(useNavigationStore.getState().route).toEqual({ page: 'review', sub: { kind: 'record', seq: 7 } })
+    expect(isResultDismissedNow()).toBe(true)
+  })
+
+  it('赢了、双人：是常规键', () => {
+    const first = renderEnded({ humanColor: BLACK, save: 'saved', seq: 7 })
+    expect(isPrimary(toolbar().getByRole('button', { name: '复盘这一局' }))).toBe(false)
+    first.unmount()
+
+    renderEnded({ mode: 'pvp', save: 'saved', seq: 7 })
+    expect(isPrimary(toolbar().getByRole('button', { name: '复盘这一局' }))).toBe(false)
+  })
+
+  it('存档中：禁用；存完变可用', () => {
+    renderEnded({ humanColor: WHITE, save: 'saving', seq: null })
+    expect(toolbar().getByRole('button', { name: '复盘这一局' })).toBeDisabled()
+
+    act(() => useGameStore.setState({ recordSaveState: 'saved', recordedSeq: 7 }))
+    expect(toolbar().getByRole('button', { name: '复盘这一局' })).toBeEnabled()
+  })
+
+  it('存档失败、没有可复盘的局：仍是禁用的「求提示」', () => {
+    renderEnded({ humanColor: WHITE, save: 'failed', seq: null })
+
+    expect(toolbar().queryByRole('button', { name: '复盘这一局' })).not.toBeInTheDocument()
+    expect(toolbar().getByRole('button', { name: '求提示' })).toBeDisabled()
+  })
+
+  it('关掉终局弹窗之后，工具栏里的复盘入口还在（F2 的初衷）', () => {
+    renderEnded({ humanColor: WHITE, save: 'saved', seq: 7 })
+    fireEvent.click(dialogButton('看看棋盘'))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(toolbar().getByRole('button', { name: '复盘这一局' })).toBeEnabled()
+  })
+
+  it('进行中：工具栏里没有复盘键', () => {
+    resetStores()
+    setup(gameOf(TWO_MOVES))
+
+    expect(toolbar().queryByRole('button', { name: '复盘这一局' })).not.toBeInTheDocument()
+    expect(toolbar().getByRole('button', { name: '求提示' })).toBeEnabled()
+  })
+})
+
+/* F3 接线：终局后提示面板空状态不再教求提示。 */
+/*
+ * 终局且没有候选时，「AI 提示」整块不出（F3 接线）：第一波在终局时去掉了求提示说明，面板只剩一个空标题（第七轮整合时发现）。
+ * 原来那条「终局面板里没有求提示说明」被这条取代——整块都不在了。
+ */
+describe('BattleScreen —— 终局时的 AI 提示面板', () => {
+  it('终局、没有候选：不出「AI 提示」', () => {
+    renderEnded({ save: 'saved', seq: 7 })
+    expect(screen.queryByRole('heading', { name: 'AI 提示' })).not.toBeInTheDocument()
+  })
+
+  it('对局中：照常有「AI 提示」', () => {
+    resetStores()
+    useGameStore.setState({ mode: 'pvp' })
+    act(() => useGameStore.getState().newGame())
+    render(<BattleScreen sound={sound} />)
+    expect(screen.getByRole('heading', { name: 'AI 提示' })).toBeInTheDocument()
   })
 })

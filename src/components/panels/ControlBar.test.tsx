@@ -227,3 +227,105 @@ describe('ControlBar 的 className', () => {
     expect(screen.getByRole('group', { name: '对局操作' }).className).toContain('flex-wrap')
   })
 })
+
+// F9：H / U 只在焦点于棋盘时生效，工具栏上的两颗键把这件事说出来（读屏念快捷键、悬停看提示）
+describe('ControlBar —— 快捷键可发现（F9）', () => {
+  it('求提示、悔棋带 aria-keyshortcuts 与悬停提示', () => {
+    setup()
+
+    expect(button('求提示')).toHaveAttribute('aria-keyshortcuts', 'H')
+    expect(button('求提示')).toHaveAttribute('title', '求提示（棋盘上按 H）')
+    expect(button('悔棋')).toHaveAttribute('aria-keyshortcuts', 'U')
+    expect(button('悔棋')).toHaveAttribute('title', '悔棋（棋盘上按 U）')
+    // 可访问名仍是按钮自己的字，不被 title 顶掉
+    expect(button('求提示')).toHaveAccessibleName('求提示')
+  })
+
+  it('重新开始、认输没有快捷键', () => {
+    setup()
+
+    expect(button('重新开始')).not.toHaveAttribute('aria-keyshortcuts')
+    expect(button('认输')).not.toHaveAttribute('aria-keyshortcuts')
+  })
+})
+
+// F2（D5）：终局后「求提示」那一格换成「复盘这一局」
+describe('ControlBar —— 终局后的复盘入口（F2）', () => {
+  const ENDED = { gameOver: true, canHint: false, canUndo: true, canResign: false } as const
+
+  it('没终局：照旧是求提示，即使传了 review', () => {
+    setup({ review: { state: 'ready', onReview: vi.fn() } })
+
+    expect(button('求提示')).toBeEnabled()
+    expect(screen.queryByRole('button', { name: '复盘这一局' })).not.toBeInTheDocument()
+  })
+
+  it('终局 + 能复盘：那一格是「复盘这一局」，求提示不在了，按钮总数不变', async () => {
+    const user = userEvent.setup()
+    const onReview = vi.fn()
+    const { onHint } = setup({ ...ENDED, review: { state: 'ready', onReview } })
+
+    expect(screen.queryByRole('button', { name: '求提示' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button')).toHaveLength(4)
+    const review = screen.getByRole('button', { name: '复盘这一局' })
+    expect(review).toBeEnabled()
+    // 复盘键没有 H 快捷键，不能把提示的说明带过来
+    expect(review).not.toHaveAttribute('aria-keyshortcuts')
+    expect(review).not.toHaveAttribute('title')
+
+    await user.click(review)
+    expect(onReview).toHaveBeenCalledTimes(1)
+    expect(onHint).not.toHaveBeenCalled()
+  })
+
+  it('输给 AI（reviewPrimary）：复盘是主按钮；其余情形是常规键', () => {
+    const first = setup({ ...ENDED, review: { state: 'ready', onReview: vi.fn() }, reviewPrimary: true })
+    expect(screen.getByRole('button', { name: '复盘这一局' }).className.split(/\s+/)).toContain('bg-accent')
+    first.unmount()
+
+    setup({ ...ENDED, review: { state: 'ready', onReview: vi.fn() }, reviewPrimary: false })
+    expect(screen.getByRole('button', { name: '复盘这一局' }).className.split(/\s+/)).not.toContain('bg-accent')
+  })
+
+  it('只有一颗主按钮：终局输给 AI 时工具栏里恰好一颗 primary，就是复盘', () => {
+    setup({ ...ENDED, review: { state: 'ready', onReview: vi.fn() }, reviewPrimary: true })
+
+    const primaries = screen.getAllByRole('button').filter((el) => el.className.split(/\s+/).includes('bg-accent'))
+    expect(primaries).toHaveLength(1)
+    expect(primaries[0]).toHaveAccessibleName('复盘这一局')
+  })
+
+  it('存档进行中（pending）：复盘键在，但禁用，点了不触发任何回调', async () => {
+    const user = userEvent.setup()
+    const { onHint } = setup({ ...ENDED, review: { state: 'pending' }, reviewPrimary: true })
+
+    const review = screen.getByRole('button', { name: '复盘这一局' })
+    expect(review).toBeDisabled()
+    await user.click(review)
+    expect(onHint).not.toHaveBeenCalled()
+  })
+
+  it('终局但没有可复盘的局（review 没传）：那一格仍是禁用的「求提示」', () => {
+    setup({ ...ENDED })
+
+    expect(button('求提示')).toBeDisabled()
+    expect(screen.queryByRole('button', { name: '复盘这一局' })).not.toBeInTheDocument()
+  })
+
+  it('同一个节点：终局前后不重新挂载，hintButtonRef 一直指向它', () => {
+    const ref = { current: null as HTMLButtonElement | null }
+    const props: ControlBarProps = {
+      canUndo: true, canHint: true, hintThinking: false, canResign: true,
+      onUndo: vi.fn(), onHint: vi.fn(), onRestart: vi.fn(), onResign: vi.fn(),
+      hintButtonRef: ref,
+    }
+    const { rerender } = render(<ControlBar {...props} />)
+    const before = ref.current
+    expect(before).toBe(button('求提示'))
+
+    rerender(<ControlBar {...props} {...ENDED} review={{ state: 'ready', onReview: vi.fn() }} />)
+
+    expect(ref.current).toBe(before)
+    expect(before).toHaveAccessibleName('复盘这一局')
+  })
+})

@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { seedLongGame } from './helpers/longGame'
+
 /**
  * UI/UX 第六轮（对战页评审整改）在真实浏览器里才验得了的部分。
  * 方案、所有者定夺与逐条做法见 `docs/ui-redesign/V6_BATTLE_CRITIQUE.md`。
@@ -247,6 +249,8 @@ test.describe('外围小件（F10、F21、F22）', () => {
 
   test('「跳到对局设置」在 1024 宽显示文字，390 宽只有图标', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 })
+    // 第七轮 F20：设置已在视口里时这颗键隐藏——先摆一局长棋把设置顶到折线之下
+    await seedLongGame(page)
     await page.goto('/')
     const settings = page.getByRole('button', { name: '跳到对局设置' })
     await expect(settings.getByText('设置', { exact: true })).toBeVisible()

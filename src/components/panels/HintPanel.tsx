@@ -41,12 +41,7 @@ export interface HintPanelProps {
    */
   onOpenLesson?: (lessonId: string) => void
   /**
-   * 第一次打开时的引导。非空、且没有候选、不在计算、没有错误时，空状态换成一句规则加「去教学」。
-   * 「是不是第一次」由调用方判（它得读偏好），面板不关心；传 `null` / 不传就是原来的空状态。
-   */
-  intro?: { onOpenLearn: () => void } | null
-  /**
-   * 对局已结束。结束后「求提示」是禁用的，空状态就不再教它怎么用（也不放首访引导）；
+   * 对局已结束。结束后「求提示」是禁用的，空状态就不再教它怎么用；
    * 已有的候选照常显示。默认 `false`。
    */
   gameOver?: boolean
@@ -56,7 +51,7 @@ export interface HintPanelProps {
 const SOURCE_LABELS = { engine: '引擎选择', fallback: '按棋型补充' } as const
 
 /**
- * 「怎么求提示」那两句，引导与旧空状态共用。写成一个字符串而不是 JSX 里两行文字：
+ * 「怎么求提示」那两句。写成一个字符串而不是 JSX 里两行文字：
  * JSX 把换行折成一个半角空格，句号后就多出「。 」。
  */
 const HOW_TO_HINT = '用棋盘下方的「求提示」让引擎给出三个推荐着法，棋盘上会用编号标出。提示只做分析，不会替你落子。'
@@ -132,7 +127,6 @@ export function HintPanel({
   onClear,
   focusAfterClear,
   onOpenLesson,
-  intro,
   gameOver = false,
 }: HintPanelProps) {
   const [showInfo, setShowInfo] = useState(false)
@@ -199,18 +193,7 @@ export function HintPanel({
         <p className="text-sm text-muted">正在计算提示…</p>
       ) : shown.length === 0 ? (
         error === null &&
-        !gameOver &&
-        (intro ? (
-          <div className="space-y-2 text-sm text-muted">
-            <p>黑先，横、竖、斜任一方向连成五子即胜，不设禁手。</p>
-            <p>{HOW_TO_HINT}</p>
-            <Button variant="secondary" onClick={intro.onOpenLearn}>
-              去教学
-            </Button>
-          </div>
-        ) : (
-          <p className="text-sm text-faint">{HOW_TO_HINT}</p>
-        ))
+        !gameOver && <p className="text-sm text-faint">{HOW_TO_HINT}</p>
       ) : (
         <ul className="space-y-2">
           {shown.map((suggestion, index) => (
