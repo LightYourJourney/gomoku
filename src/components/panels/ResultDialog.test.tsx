@@ -244,3 +244,17 @@ describe('ResultDialog 的复盘按钮', () => {
     })
   })
 })
+
+describe('ResultDialog 的悔棋说明（F17）', () => {
+  const NOTE = '想重下哪一步可以悔棋，再下完时棋谱库里这一局会换成新的结果。'
+
+  it.each(['saved', 'session'] as const)('这局存进去了（%s）：说一句悔棋会换掉这局的结果', (state) => {
+    renderDialog(state)
+    expect(screen.getByRole('dialog')).toHaveTextContent(NOTE)
+  })
+
+  it.each(['idle', 'saving', 'failed', 'absent'] as const)('%s：没有「换成新的结果」可说，不显示', (state) => {
+    renderDialog(state)
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('想重下哪一步')
+  })
+})

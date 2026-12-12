@@ -15,7 +15,8 @@ export interface GameStatusDescriptor {
 const TONE_CLASS: Record<StatusTone, string> = {
   playing: 'border-border bg-raised text-fg shadow-panel',
   thinking: 'border-accent/35 bg-accent-soft text-accent',
-  result: 'border-transparent bg-fg text-bg',
+  // 终局结论不再是近黑实心（第七轮 F19，全页最重的一块）：浅底加标题字体，与终局弹窗里的结论同一副声音
+  result: 'border-border bg-surface-2 font-title font-semibold text-fg',
 }
 
 export interface StatusPillProps {

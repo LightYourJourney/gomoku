@@ -304,13 +304,27 @@ describe('HintPanel —— 候选默认层不放原始分数（F2）', () => {
     }
   })
 
-  it('第 1 个带「引擎选择」，第 2、3 个带「备选（按棋型）」', () => {
+  it('第 1 个带「引擎选择」，第 2、3 个带「按棋型补充」（F10）', () => {
     setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete' })
 
     expect(screen.getByTestId('hint-candidate-7-7')).toHaveTextContent('引擎选择')
-    expect(screen.getByTestId('hint-candidate-6-6')).toHaveTextContent('备选（按棋型）')
-    expect(screen.getByTestId('hint-candidate-8-8')).toHaveTextContent('备选（按棋型）')
+    expect(screen.getByTestId('hint-candidate-6-6')).toHaveTextContent('按棋型补充')
+    expect(screen.getByTestId('hint-candidate-8-8')).toHaveTextContent('按棋型补充')
     expect(screen.getByTestId('hint-candidate-6-6')).not.toHaveTextContent('引擎选择')
+    expect(screen.queryByText(/备选/)).not.toBeInTheDocument()
+  })
+
+  it('进攻、防守都没有棋型的补充候选标「此处还没有棋型」，有棋型的仍标「按棋型补充」（F13）', () => {
+    setup({
+      candidates: [SUGGESTIONS[0]!, SUGGESTIONS[1]!, { move: { x: 4, y: 4 }, score: 900, attack: 'none', defense: 'none' }],
+      urgency: 'normal',
+      confidence: 'complete',
+    })
+
+    expect(screen.getByTestId('hint-candidate-4-4')).toHaveTextContent('此处还没有棋型')
+    expect(screen.getByTestId('hint-candidate-4-4')).not.toHaveTextContent('按棋型补充')
+    expect(screen.getByTestId('hint-candidate-6-6')).toHaveTextContent('按棋型补充')
+    expect(screen.getByTestId('hint-candidate-7-7')).toHaveTextContent('引擎选择')
   })
 
   it('分数在「?」里：写明是棋型静态分、不是搜索结论', () => {
@@ -321,6 +335,14 @@ describe('HintPanel —— 候选默认层不放原始分数（F2）', () => {
     const line = screen.getByTestId('hint-scores')
     expect(line).toHaveTextContent('棋型静态分：① 130000 ② 22000 ③ 11000')
     expect(line).toHaveTextContent('只按棋型算，不是搜索结论')
+  })
+
+  it('三个分数完全相等时不显示这一行（F12）；有差别才显示', () => {
+    const same = SUGGESTIONS.slice(0, 3).map((item) => ({ ...item, score: 500 }))
+    setup({ candidates: same, urgency: 'normal', confidence: 'complete' })
+    openInfo()
+
+    expect(screen.queryByTestId('hint-scores')).not.toBeInTheDocument()
   })
 
   it('只有两个候选时静态分也只列两个', () => {
@@ -517,5 +539,86 @@ describe('HintPanel —— 句号后没有多余的空格', () => {
     openInfo()
     expect(withInfo.container.textContent).toContain('互不占用。它只是建议')
     expect(withInfo.container.textContent).not.toContain('。 ')
+  })
+})
+
+describe('HintPanel —— 终局不再教求提示（F3）', () => {
+  it('终局且没有候选：不显示「用棋盘下方的求提示…」那段说明', () => {
+    setup({ gameOver: true })
+
+    expect(screen.queryByText(/求提示/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/不会替你落子/)).not.toBeInTheDocument()
+  })
+
+  it('终局时首访引导也不再教求提示', () => {
+    setup({ gameOver: true, intro: { onOpenLearn: vi.fn() } })
+
+    expect(screen.queryByText(/求提示/)).not.toBeInTheDocument()
+  })
+
+  it('不传 gameOver 时说明照旧；终局不影响已有候选的显示', () => {
+    const { unmount } = setup()
+    expect(screen.getByText(/求提示/)).toBeInTheDocument()
+    unmount()
+
+    setup({ gameOver: true, candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete' })
+    expect(screen.getAllByTestId(/^hint-candidate-/)).toHaveLength(3)
+  })
+})
+
+describe('HintPanel —— 阅读性文字 14px，标签 12px（F7）', () => {
+  it('说明、引导、候选坐标、「?」正文是 text-sm', () => {
+    const first = setup()
+    expect(screen.getByText(/不会替你落子/)).toHaveClass('text-sm')
+    expect(screen.getByText(/不会替你落子/)).not.toHaveClass('text-xs')
+    first.unmount()
+
+    const intro = setup({ intro: { onOpenLearn: vi.fn() } })
+    expect(screen.getByText(/横、竖、斜任一方向/)).toBeInTheDocument()
+    expect(screen.getByText(/不会替你落子/).parentElement).toHaveClass('text-sm')
+    intro.unmount()
+
+    setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete' })
+    expect(screen.getByText('H8')).toHaveClass('text-sm')
+    openInfo()
+    expect(screen.getByTestId('hint-scores').parentElement).toHaveClass('text-sm')
+  })
+
+  it('标签仍是 text-xs：进攻 / 防守标签、来源标签、紧急度徽章', () => {
+    setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete' })
+
+    // 进攻 / 防守标签的 12px 由外层容器给
+    expect(screen.getByText('进攻 活四').parentElement).toHaveClass('text-xs')
+    expect(screen.getByText('引擎选择')).toHaveClass('text-xs')
+    expect(screen.getByTestId('hint-urgency')).toHaveClass('text-xs')
+  })
+})
+
+describe('HintPanel —— 紧急度徽章在标题行（F11）', () => {
+  it('徽章与「?」同在标题行，徽章在「?」左边', () => {
+    setup({ candidates: SUGGESTIONS, urgency: 'mustBlock', confidence: 'complete' })
+
+    const header = screen.getByRole('heading', { name: 'AI 提示' }).parentElement!
+    const badge = screen.getByTestId('hint-urgency')
+    const info = screen.getByRole('button', { name: '提示是怎么算出来的' })
+    expect(header).toContainElement(badge)
+    expect(header).toContainElement(info)
+    expect(Boolean(badge.compareDocumentPosition(info) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+  })
+
+  it('没有候选时标题行里没有徽章', () => {
+    setup({ urgency: 'normal' })
+
+    expect(screen.queryByTestId('hint-urgency')).not.toBeInTheDocument()
+  })
+
+  it('「无紧急威胁」用弱色（text-faint），不带底色；其余档位仍有底色', () => {
+    const calm = setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete' })
+    expect(screen.getByTestId('hint-urgency')).toHaveClass('text-faint')
+    expect(screen.getByTestId('hint-urgency')).not.toHaveClass('bg-surface-2')
+    calm.unmount()
+
+    setup({ candidates: SUGGESTIONS, urgency: 'danger', confidence: 'complete' })
+    expect(screen.getByTestId('hint-urgency')).toHaveClass('bg-warn-soft')
   })
 })

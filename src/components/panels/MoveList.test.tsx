@@ -93,3 +93,55 @@ describe('MoveList —— 列头（F10）', () => {
     expect(screen.queryByTestId('movelist-head')).not.toBeInTheDocument()
   })
 })
+
+/**
+ * 棋谱格（第七轮 F16，所有者定「加纸质与棋罐」）：去掉条纹行，改成「手数 | 黑 | 白」的细格线表，
+ * 底下垫一层纸质底纹（`.move-paper`，样式表里的渐变）。几何与算出来的样式由 `e2e/refresh7-visual.spec.ts` 验。
+ */
+describe('MoveList —— 棋谱格与纸质底纹（F16）', () => {
+  const FIVE: Point[] = [FIRST, SECOND, { x: 6, y: 6 }]
+
+  it('列头、每一行都落在同一层纸上', () => {
+    render(<MoveList moves={FIVE} firstPlayer={BLACK} lastMove={null} />)
+
+    const paper = screen.getByTestId('movelist-paper')
+    expect(paper).toHaveClass('move-paper')
+    expect(paper).toContainElement(screen.getByTestId('movelist-head'))
+    for (const row of screen.getAllByTestId('movelist-row')) expect(paper).toContainElement(row)
+  })
+
+  it('一行一回合：3 手 = 2 行，每行三格（手数、黑、白）', () => {
+    render(<MoveList moves={FIVE} firstPlayer={BLACK} lastMove={null} />)
+
+    const rows = screen.getAllByTestId('movelist-row')
+    expect(rows).toHaveLength(2)
+    for (const row of rows) expect(row.children).toHaveLength(3)
+    expect(rows[0]!.children[0]).toHaveTextContent('1')
+    expect(rows[1]!.children[0]).toHaveTextContent('2')
+  })
+
+  it('不再有条纹行：行上没有隔行底色', () => {
+    render(<MoveList moves={FIVE} firstPlayer={BLACK} lastMove={null} />)
+
+    for (const row of screen.getAllByTestId('movelist-row')) {
+      expect(row.className).not.toMatch(/odd:|even:|bg-surface-2/)
+    }
+  })
+
+  it('每一行下沿都有格线，每个手格左边也有（细格线靠这两条类名画出来）', () => {
+    render(<MoveList moves={FIVE} firstPlayer={BLACK} lastMove={null} />)
+
+    const row = screen.getAllByTestId('movelist-row')[0]!
+    expect(row).toHaveClass('border-b', 'border-paper-rule')
+    expect(screen.getByTestId(`move-${FIRST.x}-${FIRST.y}`)).toHaveClass('border-l', 'border-paper-rule')
+  })
+
+  it('黑点不写内联 background：深色下的实心盘由样式表给（内联优先级更高）', () => {
+    render(<MoveList moves={[FIRST]} firstPlayer={BLACK} lastMove={null} />)
+
+    const dot = screen.getByTestId(`move-${FIRST.x}-${FIRST.y}`).querySelector('.stone-dot-black-flat') as HTMLElement
+    expect(dot).not.toBeNull()
+    expect(dot.style.background).toBe('')
+    expect(dot.style.boxShadow).toBe('')
+  })
+})

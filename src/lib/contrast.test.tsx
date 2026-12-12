@@ -123,6 +123,25 @@ function contrast(a: string, b: string): number {
   return (hi! + 0.05) / (lo! + 0.05)
 }
 
+/** sRGB → CIE Lab（D65）。 */
+function lab(hex: string): [number, number, number] {
+  const h = hex.replace('#', '')
+  const full = h.length === 3 ? [...h].map((c) => c + c).join('') : h
+  const [r, g, b] = [0, 2, 4].map((i) => Number.parseInt(full.slice(i, i + 2), 16) / 255) as [
+    number,
+    number,
+    number,
+  ]
+  const lin = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+  const [R, G, B] = [lin(r), lin(g), lin(b)]
+  const x = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047
+  const y = R * 0.2126 + G * 0.7152 + B * 0.0722
+  const z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883
+  const f = (t: number): number => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116)
+  const [fx, fy, fz] = [f(x), f(y), f(z)]
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)]
+}
+
 describe.each(Object.entries(TOKENS))('%s 主题的对比度', (_name, selector) => {
   const tokens = readTokens(selector)
 
@@ -624,13 +643,14 @@ describe.each(Object.entries(TOKENS))('印在棋子上的数字：%s 主题', (_
 })
 
 /**
- * 面板里的黑子小圆点（`StoneDot`、棋谱列表的黑点）在深色下的浅描边（V6 评审 F10，WCAG 1.4.11，阈值 3:1）。
+ * 面板里的黑子小圆点（`StoneDot`、棋谱列表的黑点）在深色下是一颗**实心的中灰盘**（第七轮 F5，WCAG 1.4.11，阈值 3:1）。
  *
- * 黑点本身（`--c-stone-black-b` / 亮端）压在深色面板上不到 3:1，形状靠描边认出来。
- * 描边的颜色**从样式表里读**（不在这里写死令牌名）：有人把它换成别的变量，守卫跟着算新的那一个。
+ * 第六轮的做法是给黑点加一圈亮描边，结果深色下黑点读起来像「空心圈」、白点是实心——和浅色主题正好相反。
+ * 现在深色下黑点自己够亮（`--c-stone-dot-black`），不再要描边：两种主题下都是「黑实、白亮」。
+ * 盘面的颜色**从样式表里读**（不在这里写死令牌名）：有人把它换成别的变量，守卫跟着算新的那一个。
  * 它可能压在三种面板底、页面底、浮起的键与各色软底上（状态药丸、行动方高亮）。
  */
-describe('面板里的黑子小圆点（深色描边）', () => {
+describe('面板里的黑子小圆点（深色实心盘）', () => {
   const tokens = readTokens(TOKENS.dark)
   const BACKGROUNDS = [
     '--c-bg',
@@ -642,28 +662,87 @@ describe('面板里的黑子小圆点（深色描边）', () => {
     '--c-danger-soft',
     '--c-warn-soft',
   ] as const
+  const css = cssSource.replace(/\/\*[\s\S]*?\*\//g, '')
 
-  function ringToken(selector: string): string {
-    const css = cssSource.replace(/\/\*[\s\S]*?\*\//g, '')
-    const rule = new RegExp(`${selector.replace('.', '\\.')}\\s*\\{([^{}]*)\\}`).exec(css)
+  function ruleBody(selector: string): string {
+    const rule = new RegExp(`(?:^|\\})\\s*${selector.replace(/\./g, '\\.')}\\s*\\{([^{}]*)\\}`).exec(css)
     if (rule === null) throw new Error(`index.css 里找不到 ${selector} 的规则`)
-    const ring = /inset 0 0 0 1px var\((--[\w-]+)\)/.exec(rule[1]!)
-    if (ring === null) throw new Error(`${selector} 里没有 1px 的 var() 内描边`)
-    return ring[1]!
+    return rule[1]!
   }
 
-  it.each(['.dark .stone-dot-black', '.dark .stone-dot-black-flat'])('%s 的描边对各种深色底都 ≥ 3:1', (selector) => {
-    const ring = tokens.get(ringToken(selector))!
+  function discToken(selector: string): string {
+    const disc = /background:\s*var\((--[\w-]+)\)/.exec(ruleBody(selector))
+    if (disc === null) throw new Error(`${selector} 里没有 background: var(…) 的实心底色`)
+    return disc[1]!
+  }
+
+  it.each(['.dark .stone-dot-black', '.dark .stone-dot-black-flat'])('%s 的实心盘对各种深色底都 ≥ 3:1', (selector) => {
+    const disc = tokens.get(discToken(selector))!
     for (const background of BACKGROUNDS) {
-      const ratio = contrast(ring, tokens.get(background)!)
+      const ratio = contrast(disc, tokens.get(background)!)
       expect(ratio, `${selector} 压在 ${background} 上实测 ${ratio.toFixed(3)}:1`).toBeGreaterThanOrEqual(
         MIN_NON_TEXT_RATIO,
       )
     }
   })
 
+  it.each(['.dark .stone-dot-black', '.dark .stone-dot-black-flat'])('%s 没有描边：实心盘不再靠一圈亮线认形状', (selector) => {
+    expect(ruleBody(selector)).not.toMatch(/inset/)
+  })
+
+  it('黑点的亮度低于白点（黑实、白亮的次序在深色里也成立）', () => {
+    const disc = tokens.get(discToken('.dark .stone-dot-black'))!
+    expect(luminance(disc)).toBeLessThan(luminance(tokens.get('--c-stone-white-b')!))
+  })
+
   it('浅色主题没有这条描边规则：外观不变', () => {
-    expect(cssSource.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/(^|\})\s*\.stone-dot-black[^{]*\{[^}]*inset/)
+    expect(css).not.toMatch(/(^|\})\s*\.stone-dot-black[^{]*\{[^}]*inset/)
+  })
+})
+
+/**
+ * 棋谱区的纸质底纹（第七轮 F16）。纸是 `--c-paper` 上叠两层极淡的纤维线（`--c-paper-fiber`，样式表 `.move-paper` 里的
+ * `repeating-linear-gradient`）：棋谱里所有文字压在它上面，按**纤维线叠在一起的最不利处**算也要 ≥ 4.5:1。
+ * 纤维线的颜色与不透明度从样式表里读，不在这里写死——有人把它调浓，守卫跟着算。
+ * 另有一条守「木色仍是最显眼的暖色」：纸色的饱和度要远低于榧木，不能和棋盘抢。
+ */
+describe.each(Object.entries(TOKENS))('棋谱纸的对比度：%s 主题', (_name, selector) => {
+  const tokens = readTokens(selector)
+  const fiber = declarations(selector).get('--c-paper-fiber')
+
+  function fiberOverPaper(): string {
+    // 两层纤维线交叉处的合成不透明度：1 − (1 − a)²
+    const [r, g, b, a = 1] = fiber!.match(/[\d.]+/g)!.map(Number)
+    const alpha = 1 - (1 - a) ** 2
+    const paper = tokens.get('--c-paper')!
+    const base = [1, 3, 5].map((i) => Number.parseInt(paper.slice(i, i + 2), 16))
+    const mixed = [r!, g!, b!].map((value, i) => Math.round(value * alpha + base[i]! * (1 - alpha)))
+    return `#${mixed.map((v) => v.toString(16).padStart(2, '0')).join('')}`
+  }
+
+  it('令牌齐全', () => {
+    expect(tokens.has('--c-paper'), `${selector} 里没有 --c-paper`).toBe(true)
+    expect(tokens.has('--c-paper-rule'), `${selector} 里没有 --c-paper-rule`).toBe(true)
+    expect(fiber, `${selector} 里没有 --c-paper-fiber`).toBeDefined()
+  })
+
+  it.each(['--c-fg', '--c-muted', '--c-faint'])('%s 压在纸上（含纤维线最浓处）不低于 4.5:1', (fg) => {
+    for (const [what, paper] of [
+      ['纸面', tokens.get('--c-paper')!],
+      ['纤维线交叉处', fiberOverPaper()],
+    ] as const) {
+      const ratio = contrast(tokens.get(fg)!, paper)
+      expect(ratio, `${fg} 压在${what}（${paper}）上实测 ${ratio.toFixed(3)}:1`).toBeGreaterThanOrEqual(MIN_RATIO)
+    }
+  })
+
+  it('纸色克制：它的色度低于榧木盘面（木色仍是界面里最显眼的暖色）', () => {
+    const chroma = (hex: string): number => {
+      const [, a, b] = lab(hex)
+      return Math.hypot(a, b)
+    }
+    const wood = readTokens(':root')
+    expect(chroma(tokens.get('--c-paper')!)).toBeLessThan(chroma(wood.get('--c-board-a')!) / 3)
   })
 })
 
@@ -680,25 +759,6 @@ describe('面板里的黑子小圆点（深色描边）', () => {
  * （`DESIGN.md` §2.1 的「令牌一个都不改」在这里不必破例。）
  */
 describe('棋盘标记的三档色调', () => {
-  /** sRGB → CIE Lab（D65）。 */
-  function lab(hex: string): [number, number, number] {
-    const h = hex.replace('#', '')
-    const full = h.length === 3 ? [...h].map((c) => c + c).join('') : h
-    const [r, g, b] = [0, 2, 4].map((i) => Number.parseInt(full.slice(i, i + 2), 16) / 255) as [
-      number,
-      number,
-      number,
-    ]
-    const lin = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-    const [R, G, B] = [lin(r), lin(g), lin(b)]
-    const x = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047
-    const y = R * 0.2126 + G * 0.7152 + B * 0.0722
-    const z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883
-    const f = (t: number): number => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116)
-    const [fx, fy, fz] = [f(x), f(y), f(z)]
-    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)]
-  }
-
   /** CIE76 色差。经验线：> 10 一眼可分，2.3–10 要并排才看得出。 */
   function deltaE(a: string, b: string): number {
     const [l1, a1, b1] = lab(a)

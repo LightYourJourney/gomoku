@@ -50,4 +50,26 @@ describe('StatusPill', () => {
 
     expect(spinner()).toBeNull()
   })
+
+  /*
+   * 第七轮 F19：终局药丸原先是 `bg-fg text-bg` 的近黑实心，全页最重的一块；改成浅底（surface-2）加标题字体。
+   * 标题字体子集覆盖全部终局措辞（`title-font.test.ts` 守）。这里断的是类名——jsdom 不解析样式表；
+   * 算出来的颜色与字体由 `e2e/refresh7-visual.spec.ts` 在真浏览器里验。
+   */
+  it('终局是浅底加标题字体，不再是近黑实心', () => {
+    render(<StatusPill status={{ tone: 'result', label: '你赢了', player: 1 }} />)
+
+    const classes = screen.getByTestId('status-pill').className.split(/\s+/)
+    expect(classes).toContain('bg-surface-2')
+    expect(classes).toContain('text-fg')
+    expect(classes).toContain('font-title')
+    expect(classes).not.toContain('bg-fg')
+    expect(classes).not.toContain('text-bg')
+  })
+
+  it('只有终局用标题字体：对局中与思考中仍是无衬线', () => {
+    render(<StatusPill status={{ tone: 'playing', label: '轮到你落子', player: 1 }} />)
+
+    expect(screen.getByTestId('status-pill').className).not.toContain('font-title')
+  })
 })

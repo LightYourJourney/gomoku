@@ -28,7 +28,29 @@ describe('HintSummary', () => {
     expect(text).toContain('活三')
     expect(text).toContain('F6')
     expect(text).toContain('E5')
-    expect(screen.getByTestId('hint-summary')).toHaveTextContent(/1\s*I8\s*活三.*2\s*F6\s*冲四.*3\s*E5\s*冲四/)
+    // 进攻写「成X」，防守写「堵X」（F1）
+    expect(screen.getByTestId('hint-summary')).toHaveTextContent(/1\s*I8\s*成活三.*2\s*F6\s*成冲四.*3\s*E5\s*堵冲四/)
+  })
+
+  it('动词的颜色与提示面板里「进攻 / 防守」标签一致：成 = text-accent，堵 = text-warn', () => {
+    render(
+      <HintSummary
+        candidates={[
+          suggestion(8, 7, 'openThree', 'none'),
+          suggestion(4, 10, 'none', 'four'),
+        ]}
+      />,
+    )
+    expect(screen.getByText('成')).toHaveClass('text-accent')
+    expect(screen.getByText('堵')).toHaveClass('text-warn')
+  })
+
+  it('成五：进攻写「成五」（不写「成成五」），防守写「堵五」', () => {
+    render(<HintSummary candidates={[suggestion(7, 7, 'five', 'none'), suggestion(8, 7, 'none', 'five')]} />)
+    const text = screen.getByTestId('hint-summary').textContent
+    expect(text).toContain('成五')
+    expect(text).not.toContain('成成')
+    expect(text).toContain('堵五')
   })
 
   it('棋型取进攻与防守里更强的一个，强弱 five > openFour > four > openThree > three', () => {
@@ -42,8 +64,9 @@ describe('HintSummary', () => {
       />,
     )
     const text = screen.getByTestId('hint-summary').textContent
-    expect(text).toContain('活四')
-    expect(text).toContain('冲四')
+    // 带上更强那一边对应的动词：防守更强写「堵」，进攻更强写「成」
+    expect(text).toContain('堵活四')
+    expect(text).toContain('堵冲四')
     expect(text).toContain('成五')
     expect(text).not.toContain('眠三')
     expect(text).not.toContain('活三')
@@ -52,6 +75,7 @@ describe('HintSummary', () => {
   it('进攻与防守一样强时取进攻的（同一个名字，不会写两遍）', () => {
     render(<HintSummary candidates={[suggestion(7, 7, 'four', 'four')]} />)
     expect(screen.getByTestId('hint-summary').textContent?.match(/冲四/g)).toHaveLength(1)
+    expect(screen.getByTestId('hint-summary')).toHaveTextContent('成冲四')
   })
 
   it('进攻与防守都没有棋型时只写坐标', () => {
@@ -59,6 +83,7 @@ describe('HintSummary', () => {
     const summary = screen.getByTestId('hint-summary')
     expect(summary).toHaveTextContent('H8')
     expect(summary).not.toHaveTextContent('无')
+    expect(summary).not.toHaveTextContent(/[成堵]/)
   })
 
   it('最多显示 3 个', () => {

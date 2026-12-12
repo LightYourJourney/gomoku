@@ -194,7 +194,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
           />
           <Switch
             label="落子音效"
-            description="使用 WebAudio 实时合成，无需联网"
+            description="落子声与胜负音"
             checked={soundEnabled}
             onChange={onSoundEnabledChange}
           />

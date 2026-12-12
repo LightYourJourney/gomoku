@@ -477,11 +477,11 @@ export function createGameStore(
         if (current.game.status !== 'playing') return
 
         const resigned = resignGame(current.game, resignerFor(current))
+        // 不清 aiInfo：认输不改盘面，AI 最后一手的解释仍对得上棋盘（悔棋、开新局才清）。
         set({
           game: resigned,
           aiThinking: false,
           aiError: null,
-          aiInfo: null,
           pendingRequestId: null,
           ...HINT_CLEARED,
         })

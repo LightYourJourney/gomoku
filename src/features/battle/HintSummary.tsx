@@ -3,11 +3,20 @@ import type { MoveSuggestion } from '../../ai/types'
 import { formatPoint } from '../../lib/coords'
 import { threatLabel } from '../../learn/shape-labels'
 
-/** 强弱顺序：靠前的更强。摘要里每个候选只写进攻与防守里更强的那一个。 */
+/** 强弱顺序：靠前的更强。摘要里每个候选只写进攻与防守里更强的那一个（一样强取进攻）。 */
 const STRENGTH: readonly ThreatKind[] = ['five', 'openFour', 'four', 'openThree', 'three', 'none']
 
-function strongerOf(a: ThreatKind, b: ThreatKind): ThreatKind {
-  return STRENGTH.indexOf(a) <= STRENGTH.indexOf(b) ? a : b
+/**
+ * 这个候选在摘要里写什么：进攻写「成X」、防守写「堵X」，两样都有时取更强的那个并带它的动词；
+ * 都没有返回 `null`。动词的颜色与 `HintPanel` 里「进攻 / 防守」标签同色（`text-accent` / `text-warn`）。
+ * 「成五」的 X 是「五」，免得写成「成成五」。
+ */
+function shapeOf({ attack, defense }: MoveSuggestion): { verb: '成' | '堵'; tone: string; label: string } | null {
+  const isAttack = STRENGTH.indexOf(attack) <= STRENGTH.indexOf(defense)
+  const kind = isAttack ? attack : defense
+  if (kind === 'none') return null
+  const label = kind === 'five' ? '五' : threatLabel(kind)
+  return isAttack ? { verb: '成', tone: 'text-accent', label } : { verb: '堵', tone: 'text-warn', label }
 }
 
 /** 摘要最多列几个：与棋盘上的 1/2/3 标记同数。 */
@@ -32,7 +41,7 @@ export function HintSummary({ candidates }: { readonly candidates: readonly Move
       className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-muted"
     >
       {shown.map((candidate, index) => {
-        const shape = strongerOf(candidate.attack, candidate.defense)
+        const shape = shapeOf(candidate)
         return (
           <span key={`${candidate.move.x}-${candidate.move.y}`} className="inline-flex items-center gap-1">
             {index > 0 && (
@@ -44,7 +53,12 @@ export function HintSummary({ candidates }: { readonly candidates: readonly Move
               {index + 1}
             </span>
             <span className="font-semibold text-fg">{formatPoint(candidate.move)}</span>
-            {shape !== 'none' && <span>{threatLabel(shape)}</span>}
+            {shape !== null && (
+              <span>
+                <span className={shape.tone}>{shape.verb}</span>
+                {shape.label}
+              </span>
+            )}
           </span>
         )
       })}

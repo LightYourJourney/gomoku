@@ -1,9 +1,9 @@
 import { useId, useRef, useState } from 'react'
-import type { AiInfo, SearchReason, ThreatKind } from '../../ai/types'
+import type { AiInfo, SearchReason } from '../../ai/types'
 import { CONFIDENCE_LABELS, FALLBACK_WARNING } from '../../lib/confidence-labels'
 import { formatPoint } from '../../lib/coords'
 import { cx } from '../../lib/cx'
-import { threatLabel } from '../../learn/shape-labels'
+import { describeAiMove, type MoveShape } from './describeAiMove'
 import { Button } from '../ui/Button'
 import { InfoButton } from '../ui/InfoDisclosure'
 import { Panel } from '../ui/Panel'
@@ -82,32 +82,7 @@ export interface AiPanelProps {
    * 你在这一点本来能做出的。由调用方用提示同一套分析（`analyzePoint` + `dominantThreat`）算好传进来；
    * 不传或 `null` 就不说。双人模式没有这个面板，所以句子里的「你」成立。
    */
-  moveShape?: { attack: ThreatKind; defense: ThreatKind } | null
-}
-
-/**
- * 这一手的棋型事实，一句话；两边都没有棋型时返回 `null`。
- *
- * 这与上面「`player` 只能由 `reason` 生成、不许加引擎没说过的推断」并不冲突：
- * 那条禁的是**编造理由**（「因为对手有活三」）。这一句不是理由，是对局面的**静态棋型分析结果**——
- * 这一点落下之后连成了什么、你在这一点本来能连成什么，是算得出、可复核的事实，
- * 而且只陈述「是什么」，不说「所以 AI 才这么走」。
- */
-function moveShapeSentence(shape: { attack: ThreatKind; defense: ThreatKind }): string | null {
-  const { attack, defense } = shape
-  // 「做成了成五」「本能做成成五」读不通：成五就是连成五子
-  const made = attack === 'five' ? '连成了五子' : `做成了${threatLabel(attack)}`
-  /*
-   * 防守那一半说的是「你在这一点**试放一子**能做成的棋型」（`defense` 是对方在这点的静态棋型），
-   * 不是「你已经有一个」——所以写「占了你在这里本能做成 X 的点」，不写「挡住了你在这一点的 X」，
-   * 后者会被读成盘上已经有一个 X。
-   */
-  const taken = `占了你在这里本能${defense === 'five' ? '连成五子' : `做成${threatLabel(defense)}`}的点`
-
-  if (attack !== 'none' && defense !== 'none') return `这一手${made}，也${taken}。`
-  if (attack !== 'none') return `这一手${made}。`
-  if (defense !== 'none') return `这一手${taken}。`
-  return null
+  moveShape?: MoveShape | null
 }
 
 /**
@@ -139,7 +114,8 @@ export function AiPanel({ thinking, info, error, canRetry, onRetry, onDismissErr
   const [showInfo, setShowInfo] = useState(false)
   const infoId = useId()
   const hasResult = info !== null
-  const shapeSentence = moveShape ? moveShapeSentence(moveShape) : null
+  const moveSentence = info === null ? null : describeAiMove(info, moveShape)
+  const winsNow = moveShape?.attack === 'five'
   /*
    * 「知道了」按下去就卸载，焦点掉到 `<body>`。AI 还欠着一手时落到「重试」——
    * 那是这块提示里剩下的唯一操作；否则整块提示都没了，落回面板正文，
@@ -222,15 +198,21 @@ export function AiPanel({ thinking, info, error, canRetry, onRetry, onDismissErr
               守着这条不变量的用例在 `gameStore.test.ts`。
             */}
             <p className="text-body text-fg">
-              <span data-testid="ai-player-view">
-                {info.confidence === 'fallback' ? FALLBACK_PLAYER_TEXT : REASON_TEXT[info.reason].player}
-              </span>
-              落点{' '}
-              <span data-testid="ai-move" className="font-semibold tabular-nums">
-                {formatPoint(info.move)}
-              </span>
-              。
-              {shapeSentence !== null && <span data-testid="ai-move-shape">{shapeSentence}</span>}
+              {winsNow ? (
+                <span data-testid="ai-player-view">{moveSentence}</span>
+              ) : (
+                <>
+                  <span data-testid="ai-player-view">
+                    {info.confidence === 'fallback' ? FALLBACK_PLAYER_TEXT : REASON_TEXT[info.reason].player}
+                  </span>
+                  落点{' '}
+                  <span data-testid="ai-move" className="font-semibold tabular-nums">
+                    {formatPoint(info.move)}
+                  </span>
+                  。
+                  {moveSentence !== null && <span data-testid="ai-move-shape">{moveSentence}</span>}
+                </>
+              )}
             </p>
 
             {/*

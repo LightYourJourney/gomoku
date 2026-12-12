@@ -88,14 +88,37 @@ describe('MatchBar —— 当前回合', () => {
     expect(side(BLACK)).not.toHaveAttribute('data-active')
   })
 
-  it('行动方用的是 accent-soft —— 与顶栏导航选中项同一套语义', () => {
+  /*
+   * 第七轮 F16：行动方不再铺 `bg-accent-soft` 色块（那是「胶囊」），改成克制的两处——名字变强调色、
+   * 罐下一道 2px 的强调色细线。强调色仍是 §2.2「当前所在位置」的既定映射；`surface-2` 同样不用。
+   * 非行动方的细线是透明的、不是没有：两种状态占的位置一样高，轮换时状态条不抖。
+   */
+  it('行动方：名字是强调色、下面一道强调色细线，不铺色块', () => {
     setup()
 
     const classes = side(BLACK).className.split(/\s+/)
-    expect(classes).toContain('bg-accent-soft')
     expect(classes).toContain('text-accent')
-    // surface-2 表达的是「次级表面 / 悬停底色」，不是「当前」
+    expect(classes).toContain('border-accent')
+    expect(classes).not.toContain('bg-accent-soft')
     expect(classes).not.toContain('bg-surface-2')
+  })
+
+  it('非行动方：细线透明但仍占位，文字退成次要色', () => {
+    setup()
+
+    const classes = side(WHITE).className.split(/\s+/)
+    expect(classes).toContain('border-transparent')
+    expect(classes).toContain('border-b-2')
+    expect(classes).toContain('text-muted')
+    expect(classes).not.toContain('border-accent')
+  })
+
+  it('没有胶囊底：两侧既没有圆角底色，也没有 bg-* 类', () => {
+    setup()
+
+    for (const player of [BLACK, WHITE] as const) {
+      expect(side(player).className).not.toMatch(/\brounded-|\bbg-/)
+    }
   })
 
   it('终局之后两侧都不再是行动方', () => {
@@ -189,5 +212,49 @@ describe('MatchBar —— 和棋与认输终局', () => {
     setup({ game: won, mode: 'pve', humanColor: BLACK })
 
     expect(screen.getByTestId('status-pill')).toHaveTextContent('你赢了')
+  })
+})
+
+describe('MatchBar —— 棋罐（第七轮 F16）', () => {
+  it('两侧各画一个棋罐：一只内联 SVG，盖上一颗该色的棋子', () => {
+    setup()
+
+    for (const player of [BLACK, WHITE] as const) {
+      const jar = within(side(player)).getByTestId(`match-jar-${player}`)
+      expect(jar.querySelector('svg')).not.toBeNull()
+      expect(jar).toHaveAttribute('aria-hidden', 'true')
+      // 盖上的棋子就是面板里那颗小圆点：黑的带 stone-dot-black，白的没有
+      expect(jar.querySelector('.stone-dot-black') !== null).toBe(player === BLACK)
+    }
+  })
+
+  it('读屏不受影响：棋罐是装饰，执哪色仍写在文字里', () => {
+    setup({ humanColor: WHITE })
+
+    expect(side(WHITE)).toHaveTextContent('你')
+    expect(side(WHITE)).toHaveTextContent('白')
+  })
+})
+
+describe('MatchBar —— trailing 插槽', () => {
+  it('不传时状态条里没有多出来的元素：右侧只有白方与手数', () => {
+    setup()
+
+    const right = side(WHITE).parentElement!
+    expect(right.children).toHaveLength(2)
+    expect(right.lastElementChild).toBe(screen.getByTestId('match-moves'))
+  })
+
+  it('传了就渲染在「N 手」之后，状态条最右端', () => {
+    setup({ trailing: <button type="button">?</button> })
+
+    const right = side(WHITE).parentElement!
+    expect(right.children).toHaveLength(3)
+    expect(right.lastElementChild).toBe(screen.getByRole('button', { name: '?' }))
+    // 在手数之后
+    expect(
+      screen.getByTestId('match-moves').compareDocumentPosition(screen.getByRole('button', { name: '?' })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 })

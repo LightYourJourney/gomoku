@@ -26,6 +26,8 @@ export interface ModalProps {
    * 贴下沿的弹窗**用紧凑间距**（`p-4` / 正文 `mt-2` / 页脚 `mt-3`，比居中那档矮 20px）：
    * 单栏布局里棋盘下沿离视口下沿很近，每一像素都直接决定遮不遮子。两栏布局传了 `beside`
    * 时停靠在棋盘右侧、不再贴下沿（原先 1024×768 压 18px、1280×800 压 11px 的那一颗已不压）。
+   * 停靠时竖直方向与棋盘**底边**对齐（第七轮 F24）：右栏上部是棋谱，原先竖直居中的弹窗在 1440×900 下
+   * 压住了棋谱的第 3、4 行；贴棋盘底边就落在右栏下半部。对齐后顶边会出视口时退回竖直居中。
    */
   placement?: 'center' | 'bottom'
   /**
@@ -57,10 +59,14 @@ const SIDE_GAP = 16
 /** 停靠时弹窗的最大 / 最小宽度：最大与居中那档的 `max-w-sm` 一致；窄于最小宽度就不停靠。 */
 const SIDE_MAX_WIDTH = 384
 const SIDE_MIN_WIDTH = 280
+/** 遮罩自带的内边距（`p-4`），弹窗与视口边缘至少留这么多 */
+const OVERLAY_PAD = 16
 
 interface SidePlacement {
   readonly left: number
   readonly width: number
+  /** 弹窗的下外边距：让它的底边落在棋盘底边上；`null` = 对齐后会出视口，退回竖直居中 */
+  readonly bottomGap: number | null
 }
 
 interface Hole {
@@ -162,6 +168,9 @@ export function Modal({
     if (!open || placement !== 'bottom') return
     let observed: Element | null = null
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => update())
+    // 弹窗自己的高度也要盯着：存档结果那一行是后来才出现的，对齐能不能放得下取决于它
+    const dialog = dialogRef.current
+    if (dialog !== null) observer?.observe(dialog)
     const update = (): void => {
       const anchor = besideRef.current?.() ?? null
       if (anchor !== observed) {
@@ -188,8 +197,16 @@ export function Modal({
       }
       const left = rect.right + SIDE_GAP
       const width = Math.min(SIDE_MAX_WIDTH, window.innerWidth - left - SIDE_GAP)
+      // 与棋盘底边对齐：弹窗底边 = min(棋盘底, 视口底 − 16)；顶边出了视口（或量不到高度）就不对齐
+      const bottom = Math.min(rect.bottom, window.innerHeight - OVERLAY_PAD)
+      const height = dialogRef.current?.offsetHeight ?? 0
+      const bottomGap = height > 0 && bottom - height >= OVERLAY_PAD ? window.innerHeight - OVERLAY_PAD - bottom : null
       setSide((current) =>
-        width < SIDE_MIN_WIDTH ? null : current?.left === left && current.width === width ? current : { left, width },
+        width < SIDE_MIN_WIDTH
+          ? null
+          : current?.left === left && current.width === width && current.bottomGap === bottomGap
+            ? current
+            : { left, width, bottomGap },
       )
     }
     let frame = 0
@@ -358,7 +375,13 @@ export function Modal({
         motionClass('scrimIn'),
         // 贴下沿**且水平居中**。只写 `place-items-end` 是两个轴都靠末端，
         // 弹窗会跑到右下角去——那是我第一版写错的，截图当场看出来了。
-        placement === 'center' ? 'place-items-center' : activeSide !== null ? 'items-center' : 'items-end justify-items-center',
+        placement === 'center'
+          ? 'place-items-center'
+          : activeSide !== null
+            ? activeSide.bottomGap === null
+              ? 'items-center'
+              : 'items-end'
+            : 'items-end justify-items-center',
       )}
     >
       {/*
@@ -381,8 +404,17 @@ export function Modal({
         aria-label={title}
         aria-describedby={bodyId}
         tabIndex={-1}
-        // 停靠侧边：遮罩自带 `p-4`（16px），左边距要扣掉它。
-        style={activeSide === null ? undefined : { justifySelf: 'start', marginLeft: activeSide.left - 16, width: activeSide.width }}
+        // 停靠侧边：遮罩自带 `p-4`（16px），左边距要扣掉它；贴棋盘底边时再给一个下外边距把底边抬到棋盘底边上。
+        style={
+          activeSide === null
+            ? undefined
+            : {
+                justifySelf: 'start',
+                marginLeft: activeSide.left - OVERLAY_PAD,
+                width: activeSide.width,
+                ...(activeSide.bottomGap === null ? {} : { marginBottom: activeSide.bottomGap }),
+              }
+        }
         className={cx(
           // 浮层用 shadow-overlay：它压在整页之上，比面板高一档
           'w-full max-w-sm rounded-2xl border border-border bg-surface shadow-overlay outline-none',

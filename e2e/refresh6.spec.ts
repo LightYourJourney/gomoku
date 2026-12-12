@@ -215,13 +215,15 @@ test.describe('提示说人话（F2、F7、F8）', () => {
 })
 
 test.describe('外围小件（F10、F21、F22）', () => {
-  test('深色主题下黑子小圆点带一道描边；浅色下没有', async ({ page }) => {
+  // 第七轮 F5 改了：深色下黑点不再靠一圈亮描边（读起来像空心圈），而是实心中灰盘——新断言在 `refresh7-visual.spec.ts`。
+  // 这里只留「两种主题下黑点都没有内描边」，防止描边被加回来。
+  test('黑子小圆点在深色与浅色下都没有内描边', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto('/')
     const dot = page.locator('.stone-dot-black').first()
     await expect(dot).toBeVisible()
-    expect(await dot.evaluate((el) => getComputedStyle(el).boxShadow)).toContain('inset')
+    expect(await dot.evaluate((el) => getComputedStyle(el).boxShadow)).not.toContain('inset')
 
     await page.emulateMedia({ colorScheme: 'light' })
     await expect.poll(() => dot.evaluate((el) => getComputedStyle(el).boxShadow)).not.toContain('inset')
@@ -307,14 +309,22 @@ test.describe('窄屏的行号（F16）', () => {
     expect(px).toBeGreaterThanOrEqual(8.5)
   })
 
-  test('大棋盘上行号回到原位、跟着分档', async ({ page }) => {
+  // 第七轮 F4 改了：≥480 的各档行号现在也往外挪（原先 `transform: none`），不再「回到原位」。
+  // 位置与间隙的量测在 `refresh7-visual.spec.ts`；这里只钉「字号仍跟着分档、不再是最小那档的 0.44」。
+  test('大棋盘上行号的字号跟着分档，往外挪的方向与所在一侧一致', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
-    const style = await page.locator('.board-coord-row-left').first().evaluate((el) => {
-      const s = getComputedStyle(el)
-      return { transform: s.transform, size: Number.parseFloat(s.fontSize) }
+    const style = await page.evaluate(() => {
+      const read = (side: string) => {
+        const s = getComputedStyle(document.querySelector(`.board-coord-row-${side}`)!)
+        return { transform: s.transform, size: Number.parseFloat(s.fontSize) }
+      }
+      return { left: read('left'), right: read('right') }
     })
-    expect(style.transform).toBe('none')
-    expect(style.size).toBeLessThan(0.44)
+    expect(style.left.size).toBeLessThan(0.44)
+    // matrix(a, b, c, d, tx, ty)：左侧向左（tx < 0）、右侧向右（tx > 0）
+    const tx = (transform: string): number => Number(transform.match(/matrix\(([^)]+)\)/)![1]!.split(',')[4])
+    expect(tx(style.left.transform)).toBeLessThan(0)
+    expect(tx(style.right.transform)).toBeGreaterThan(0)
   })
 })

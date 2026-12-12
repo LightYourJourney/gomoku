@@ -169,6 +169,10 @@ export function ResultDialog({
         共 {moves} 手。
         {saveState !== 'idle' && <> {SAVE_LABELS[saveState]}</>}
       </p>
+      {/* 只在这局确实入了库时说：没存上就没有「换成新的结果」可言。`session` 也有入库编号，替换照样生效。 */}
+      {(saveState === 'saved' || saveState === 'session') && (
+        <p className="mt-1 text-xs text-faint">想重下哪一步可以悔棋，再下完时棋谱库里这一局会换成新的结果。</p>
+      )}
     </Modal>
   )
 }

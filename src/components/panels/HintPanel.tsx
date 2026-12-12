@@ -14,7 +14,8 @@ const URGENCY_LABELS: Record<Urgency, { label: string; tone: string }> = {
   win: { label: '必胜', tone: 'bg-accent-soft text-accent' },
   mustBlock: { label: '必须防守', tone: 'bg-danger-soft text-danger' },
   danger: { label: '危险', tone: 'bg-warn-soft text-warn' },
-  normal: { label: '无紧急威胁', tone: 'bg-surface-2 text-muted' },
+  // 没事就不抢眼：只留弱色文字，不带底色
+  normal: { label: '无紧急威胁', tone: 'text-faint' },
 }
 
 /** 展示多少个候选。与引擎侧的候选上限一致。 */
@@ -44,10 +45,15 @@ export interface HintPanelProps {
    * 「是不是第一次」由调用方判（它得读偏好），面板不关心；传 `null` / 不传就是原来的空状态。
    */
   intro?: { onOpenLearn: () => void } | null
+  /**
+   * 对局已结束。结束后「求提示」是禁用的，空状态就不再教它怎么用（也不放首访引导）；
+   * 已有的候选照常显示。默认 `false`。
+   */
+  gameOver?: boolean
 }
 
 /** 候选行右侧的来源标签：第 1 个是引擎这次搜索选中的那一手，后两个是按棋型静态分排出的备选。 */
-const SOURCE_LABELS = { engine: '引擎选择', fallback: '备选（按棋型）' } as const
+const SOURCE_LABELS = { engine: '引擎选择', fallback: '按棋型补充' } as const
 
 /**
  * 「怎么求提示」那两句，引导与旧空状态共用。写成一个字符串而不是 JSX 里两行文字：
@@ -56,6 +62,12 @@ const SOURCE_LABELS = { engine: '引擎选择', fallback: '备选（按棋型）
 const HOW_TO_HINT = '用棋盘下方的「求提示」让引擎给出三个推荐着法，棋盘上会用编号标出。提示只做分析，不会替你落子。'
 
 const CIRCLED_DIGITS = ['①', '②', '③'] as const
+
+/** 候选行右侧的来源标签。补充候选两边都没有棋型时直说，不叫「补充」。 */
+function sourceLabel(rank: number, { attack, defense }: MoveSuggestion): string {
+  if (rank === 1) return SOURCE_LABELS.engine
+  return attack === 'none' && defense === 'none' ? '此处还没有棋型' : SOURCE_LABELS.fallback
+}
 
 function Candidate({ suggestion, rank }: { suggestion: MoveSuggestion; rank: number }) {
   const { move, attack, defense } = suggestion
@@ -68,7 +80,7 @@ function Candidate({ suggestion, rank }: { suggestion: MoveSuggestion; rank: num
       <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-accent-fg">
         {rank}
       </span>
-      <span className="text-xs font-semibold tabular-nums text-fg">
+      <span className="text-sm font-semibold tabular-nums text-fg">
         {formatPoint(move)}
       </span>
       <span className="flex flex-wrap gap-1 text-xs">
@@ -85,7 +97,7 @@ function Candidate({ suggestion, rank }: { suggestion: MoveSuggestion; rank: num
       </span>
       {/* 原始分数不在默认层：它是棋型静态分，不是搜索结论，放在这里会被读成「引擎的评分」（F2）。 */}
       <span className="ml-auto text-xs text-faint">
-        {rank === 1 ? SOURCE_LABELS.engine : SOURCE_LABELS.fallback}
+        {sourceLabel(rank, suggestion)}
       </span>
     </li>
   )
@@ -121,6 +133,7 @@ export function HintPanel({
   focusAfterClear,
   onOpenLesson,
   intro,
+  gameOver = false,
 }: HintPanelProps) {
   const [showInfo, setShowInfo] = useState(false)
   const handoff = useFocusHandoff()
@@ -130,13 +143,14 @@ export function HintPanel({
   const showConfidence = confidence !== null && shown.length > 0
   const confidenceNeedsNotice = confidence === 'partial' || confidence === 'fallback'
   const shapes = shapesIn(shown)
+  const scoresAllEqual = shown.length > 1 && shown.every((suggestion) => suggestion.score === shown[0]!.score)
 
   const confidenceLine =
     confidence === null ? null : (
       <p
         data-testid="hint-confidence"
         className={cx(
-          'rounded-lg px-3 py-2 text-xs',
+          'rounded-lg px-3 py-2 text-sm',
           confidence === 'fallback' ? 'bg-warn-soft text-warn' : 'bg-surface-2 text-muted',
         )}
       >
@@ -151,41 +165,43 @@ export function HintPanel({
       title="AI 提示"
       bodyClassName="space-y-3"
       actions={
-        // 与 AI 引擎面板同一条规矩：没有候选就没有可展开的东西，不摆空壳
-        showConfidence ? (
-          <InfoButton
-            open={showInfo}
-            onToggle={() => setShowInfo((value) => !value)}
-            label="提示是怎么算出来的"
-            controls={showInfo ? infoId : undefined}
-          />
-        ) : undefined
+        <>
+          {/* 紧急度徽章在标题行、「?」左边（F11）；没有候选就没有紧急度可说 */}
+          {shown.length > 0 && badge !== null && (
+            <span
+              data-testid="hint-urgency"
+              className={cx('rounded-full px-3 py-1 text-xs font-medium', badge.tone)}
+            >
+              {badge.label}
+            </span>
+          )}
+          {/* 与 AI 引擎面板同一条规矩：没有候选就没有可展开的东西，不摆空壳 */}
+          {showConfidence && (
+            <InfoButton
+              open={showInfo}
+              onToggle={() => setShowInfo((value) => !value)}
+              label="提示是怎么算出来的"
+              controls={showInfo ? infoId : undefined}
+            />
+          )}
+        </>
       }
     >
-      {shown.length > 0 && badge !== null && (
-        <div className="flex">
-          <span
-            data-testid="hint-urgency"
-            className={cx('ml-auto rounded-full px-3 py-1 text-xs font-medium', badge.tone)}
-          >
-            {badge.label}
-          </span>
-        </div>
-      )}
 
       {/* 不设 `role="alert"`：失败由对战页的棋盘播报区念（`BoardAnnouncer`），这里再念一遍就重复了。 */}
       {error !== null && (
-        <p className="rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger">
+        <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
           {error}
         </p>
       )}
 
       {thinking ? (
-        <p className="text-xs text-muted">正在计算提示…</p>
+        <p className="text-sm text-muted">正在计算提示…</p>
       ) : shown.length === 0 ? (
         error === null &&
+        !gameOver &&
         (intro ? (
-          <div className="space-y-2 text-xs text-muted">
+          <div className="space-y-2 text-sm text-muted">
             <p>黑先，横、竖、斜任一方向连成五子即胜，不设禁手。</p>
             <p>{HOW_TO_HINT}</p>
             <Button variant="secondary" onClick={intro.onOpenLearn}>
@@ -193,7 +209,7 @@ export function HintPanel({
             </Button>
           </div>
         ) : (
-          <p className="text-xs text-faint">{HOW_TO_HINT}</p>
+          <p className="text-sm text-faint">{HOW_TO_HINT}</p>
         ))
       ) : (
         <ul className="space-y-2">
@@ -236,14 +252,17 @@ export function HintPanel({
         Phase 02 把它收成「只在真有候选时出现」，Phase 03 收进「?」。
       */}
       {showConfidence && showInfo && (
-        <div id={infoId} className="space-y-3 border-t border-border pt-3 text-xs leading-relaxed text-faint">
+        <div id={infoId} className="space-y-3 border-t border-border pt-3 text-sm leading-relaxed text-faint">
           {!confidenceNeedsNotice && confidenceLine}
 
-          <p data-testid="hint-scores">
-            棋型静态分：
-            {shown.map((suggestion, index) => `${CIRCLED_DIGITS[index]} ${suggestion.score}`).join(' ')}
-            。只按棋型算，不是搜索结论。
-          </p>
+          {/* 几个分数一模一样时这一行没有信息量，不显示（F12） */}
+          {!scoresAllEqual && (
+            <p data-testid="hint-scores">
+              棋型静态分：
+              {shown.map((suggestion, index) => `${CIRCLED_DIGITS[index]} ${suggestion.score}`).join(' ')}
+              。只按棋型算，不是搜索结论。
+            </p>
+          )}
 
           {shapes.length > 0 && (
             <div className="space-y-2">

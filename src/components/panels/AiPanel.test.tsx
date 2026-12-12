@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { FALLBACK_WARNING } from '../../lib/confidence-labels'
 import type { AiInfo } from '../../ai/types'
 import { AiPanel, type AiPanelProps } from './AiPanel'
+import { describeAiMove } from './describeAiMove'
 
 const INFO: AiInfo = {
   depth: 2,
@@ -378,11 +379,19 @@ describe('AiPanel —— 这一手的棋型事实（F12）', () => {
     )
   })
 
-  it('进攻就是成五：说「连成了五子」，不说「做成了成五」', () => {
-    setup({ info: INFO, moveShape: { attack: 'five', defense: 'none' } })
+  // F14：直接连成五子时默认层只说这一句，不再接「走了这条路线上的下一手」与「占了你在这里本能…」
+  it('进攻就是成五：只说「AI 在 H8 连成五子。」，不接路线与防守那一串', () => {
+    setup({
+      info: { ...INFO, reason: 'win' },
+      moveShape: { attack: 'five', defense: 'openFour' },
+    })
 
-    expect(screen.getByTestId('ai-move-shape')).toHaveTextContent('这一手连成了五子。')
-    expect(screen.getByTestId('ai-move-shape')).not.toHaveTextContent('成五')
+    const sentence = screen.getByTestId('ai-player-view')
+    expect(sentence.parentElement).toHaveTextContent(/^AI 在 H8 连成五子。$/)
+    expect(screen.queryByText(/下一手/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/本能/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/落点/)).not.toBeInTheDocument()
+    expect(screen.queryByTestId('ai-move-shape')).not.toBeInTheDocument()
   })
 
   it('防守就是成五：「本能连成五子的点」，不说「做成成五」', () => {
@@ -407,6 +416,34 @@ describe('AiPanel —— 这一手的棋型事实（F12）', () => {
     })
 
     expect(screen.getByTestId('ai-move-shape')).toHaveTextContent('这一手做成了活三。')
+  })
+})
+
+describe('describeAiMove —— 默认层那一句，供横屏布局复用（F14）', () => {
+  it('没有 moveShape，或两边都没有棋型：null', () => {
+    expect(describeAiMove(INFO, null)).toBeNull()
+    expect(describeAiMove(INFO, undefined)).toBeNull()
+    expect(describeAiMove(INFO, { attack: 'none', defense: 'none' })).toBeNull()
+  })
+
+  it('做成 / 占了', () => {
+    expect(describeAiMove(INFO, { attack: 'openThree', defense: 'none' })).toBe('这一手做成了活三。')
+    expect(describeAiMove(INFO, { attack: 'none', defense: 'four' })).toBe('这一手占了你在这里本能做成冲四的点。')
+    expect(describeAiMove(INFO, { attack: 'openThree', defense: 'four' })).toBe(
+      '这一手做成了活三，也占了你在这里本能做成冲四的点。',
+    )
+  })
+
+  it('进攻成五：「AI 在 坐标 连成五子。」，坐标取 info.move', () => {
+    const info = { ...INFO, move: { x: 0, y: 1 } }
+    expect(describeAiMove(info, { attack: 'five', defense: 'none' })).toBe('AI 在 A14 连成五子。')
+    expect(describeAiMove(info, { attack: 'five', defense: 'five' })).toBe('AI 在 A14 连成五子。')
+  })
+
+  it('只有防守成五时仍是「占了…」', () => {
+    expect(describeAiMove(INFO, { attack: 'none', defense: 'five' })).toBe(
+      '这一手占了你在这里本能连成五子的点。',
+    )
   })
 })
 

@@ -737,6 +737,28 @@ describe('resign', () => {
 
     expect(engine.requests).toHaveLength(before)
   })
+
+  it('认输保留 AI 最后一手的解释（aiInfo）', async () => {
+    state().playHuman({ x: 7, y: 7 })
+    engine.reply({ x: 0, y: 0 })
+    await engine.flush()
+    expect(state().aiInfo).not.toBeNull()
+
+    state().resign()
+    expect(state().aiInfo).toMatchObject({ depth: 2, nodes: 10 })
+    expect(state().aiThinking).toBe(false)
+    expect(state().pendingRequestId).toBeNull()
+  })
+
+  it('悔棋仍然清掉 aiInfo（与认输不同）', async () => {
+    state().playHuman({ x: 7, y: 7 })
+    engine.reply({ x: 0, y: 0 })
+    await engine.flush()
+    expect(state().aiInfo).not.toBeNull()
+
+    state().undoMove()
+    expect(state().aiInfo).toBeNull()
+  })
 })
 
 describe('newGame', () => {

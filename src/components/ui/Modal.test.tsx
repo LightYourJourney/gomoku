@@ -405,6 +405,79 @@ describe('Modal 的 spotlight —— 压暗时把锚点留在亮处', () => {
   })
 })
 
+describe('Modal 贴着棋盘右侧时与棋盘底边对齐（第七轮 F24）', () => {
+  function anchorAt(rect: { left: number; top: number; width: number; height: number }): HTMLElement {
+    const anchor = document.createElement('div')
+    anchor.getBoundingClientRect = () =>
+      ({ ...rect, right: rect.left + rect.width, bottom: rect.top + rect.height, x: rect.left, y: rect.top, toJSON: () => ({}) }) as DOMRect
+    return anchor
+  }
+
+  /** jsdom 不排版，`offsetHeight` 恒为 0；这里给对话框一个确定的高度。 */
+  function withDialogHeight(height: number, run: () => void): void {
+    const descriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => height })
+    try {
+      run()
+    } finally {
+      if (descriptor === undefined) Reflect.deleteProperty(HTMLElement.prototype, 'offsetHeight')
+      else Object.defineProperty(HTMLElement.prototype, 'offsetHeight', descriptor)
+    }
+  }
+
+  it('放得下：弹窗底边落在棋盘底边上（遮罩底留 16px，所以下外边距 = 视口高 − 16 − 棋盘底）', () => {
+    const innerHeight = window.innerHeight
+    // 棋盘 top 100、高 500 → 底边 600；视口 768 → 下外边距 768 − 16 − 600 = 152
+    const anchor = anchorAt({ left: 20, top: 100, width: 500, height: 500 })
+    withDialogHeight(200, () => {
+      render(
+        <Modal open title="终局" placement="bottom" beside={() => anchor} onClose={() => {}}>
+          内容
+        </Modal>,
+      )
+
+      const dialog = screen.getByRole('dialog')
+      expect(dialog.style.marginBottom).toBe(`${innerHeight - 16 - 600}px`)
+      expect(dialog.parentElement).toHaveClass('items-end')
+      expect(dialog.parentElement).not.toHaveClass('items-center')
+      // 水平方向照旧：贴在棋盘右侧
+      expect(dialog.style.marginLeft).not.toBe('')
+    })
+  })
+
+  it('放不下（对齐后顶边会出视口）：退回原来的竖直居中，不留下外边距', () => {
+    const anchor = anchorAt({ left: 20, top: 10, width: 200, height: 140 })
+    withDialogHeight(300, () => {
+      render(
+        <Modal open title="终局" placement="bottom" beside={() => anchor} onClose={() => {}}>
+          内容
+        </Modal>,
+      )
+
+      const dialog = screen.getByRole('dialog')
+      expect(dialog.style.marginBottom).toBe('')
+      expect(dialog.parentElement).toHaveClass('items-center')
+      expect(dialog.style.marginLeft).not.toBe('')
+    })
+  })
+
+  it('单栏（放不下侧停）时不受影响：仍贴下沿，没有下外边距', () => {
+    const anchor = anchorAt({ left: 0, top: 10, width: window.innerWidth, height: 300 })
+    withDialogHeight(200, () => {
+      render(
+        <Modal open title="终局" placement="bottom" beside={() => anchor} onClose={() => {}}>
+          内容
+        </Modal>,
+      )
+
+      const dialog = screen.getByRole('dialog')
+      expect(dialog.style.marginBottom).toBe('')
+      expect(dialog.style.marginLeft).toBe('')
+      expect(dialog.parentElement).toHaveClass('items-end')
+    })
+  })
+})
+
 describe('Modal 关闭时的退场影子', () => {
   /** jsdom 没有动画引擎；装一个空的 `getAnimations`，表示「这里有」 */
   function withAnimations(run: () => void): void {

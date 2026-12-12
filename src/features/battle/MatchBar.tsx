@@ -1,8 +1,9 @@
 import { DIFFICULTY_LABELS } from '../../ai/difficulty'
 import type { Difficulty } from '../../ai/types'
-import { StoneDot } from '../../components/panels/StoneDot'
+import { StoneJar } from '../../components/panels/StoneJar'
 import { StatusPill } from '../../components/panels/StatusPill'
 import type { GameState } from '../../core/game'
+import type { ReactNode } from 'react'
 import { BLACK, WHITE, type GameMode, type Player } from '../../core/types'
 import { cx } from '../../lib/cx'
 import { describeStatus, playerName } from './status'
@@ -13,6 +14,11 @@ export interface MatchBarProps {
   readonly humanColor: Player
   readonly difficulty: Difficulty
   readonly aiThinking: boolean
+  /**
+   * 状态条最右端、「N 手」之后的一个位置（下一波放「规则与快捷键」的「?」键）。
+   * **不传时状态条一个元素都不多**：它只是子节点，没有占位容器。
+   */
+  readonly trailing?: ReactNode
 }
 
 /**
@@ -26,12 +32,12 @@ export interface MatchBarProps {
  *    谁是「你」？
  * 2. **状态的标签与色调一律来自 `describeStatus`**，这里一个胜负判断都不复制。
  *    否则界面可见状态与 `BoardAnnouncer` 的读屏播报迟早分叉（任务书要求两者一致）。
- * 3. 行动方用 `bg-accent-soft text-accent` 高亮——`DESIGN.md` §2.2 里
- *    「当前所在位置」的既定映射（顶栏导航选中项用的就是它）。
+ * 3. 行动方用强调色表示——`DESIGN.md` §2.2 里「当前所在位置」的既定映射：名字变 `text-accent`，
+ *    棋罐下一道 2px 的 `border-accent` 细线（第七轮 F16 起不再铺 `bg-accent-soft` 的胶囊色块）。
  *    **不用 `surface-2`**：它在浅色比 `bg` 深、深色比 `bg` 浅，同一套类名
  *    一张下沉一张浮起，表达不了「当前」。
  */
-export function MatchBar({ game, mode, humanColor, difficulty, aiThinking }: MatchBarProps) {
+export function MatchBar({ game, mode, humanColor, difficulty, aiThinking, trailing }: MatchBarProps) {
   const status = describeStatus({ game, mode, humanColor, aiThinking })
   // 行动方也用 `status.player`，不自己重推一遍手番——那句「一个判断都不复制」才是真的
   const playing = game.status === 'playing'
@@ -78,6 +84,7 @@ export function MatchBar({ game, mode, humanColor, difficulty, aiThinking }: Mat
         >
           {game.moves.length} 手
         </span>
+        {trailing}
       </div>
     </section>
   )
@@ -100,26 +107,27 @@ function Side({ player, mode, humanColor, difficulty, active }: SideProps) {
       data-testid={`match-side-${player}`}
       data-active={active || undefined}
       className={cx(
-        // `w-fit`：高亮只包住这一侧的**内容**，不铺满整格——
+        // `w-fit`：下划线只跟着这一侧的**内容**走，不铺满整格——
         // 状态条两侧的轨道宽度由内容决定（`auto`），块级元素默认会把整格撑满，
-        // 于是「你 · 黑」后面拖出一条 300px 的色带，看着像进度条。
-        'flex w-fit min-w-0 items-center gap-2 rounded-lg px-2 py-1',
-        active ? 'bg-accent-soft text-accent' : 'text-muted',
+        // 于是「你 · 黑」下面拖出一条 300px 的线，看着像进度条。
+        // 高 = 罐 20 + `py-0.5` 4 + 细线 2 = 26，不超过药丸的 30：状态条不因这一侧变高。
+        // 非行动方的细线是透明的、不是没有：轮换时两侧占位一样，状态条不抖。
+        'flex w-fit min-w-0 items-center gap-2 border-b-2 py-0.5',
+        active ? 'border-accent text-accent' : 'border-transparent text-muted',
       )}
     >
-      <StoneDot player={player} />
+      <StoneJar player={player} />
       <span className="truncate text-xs font-medium">
         {name}
         {mode === 'pve' && player === humanColor && (
-          // 执黑还是执白必须说出来：圆点是 aria-hidden 的装饰，光靠它读屏软件读不到
+          // 执黑还是执白必须说出来：棋罐是 aria-hidden 的装饰，光靠它读屏软件读不到
           <span className="font-normal"> · {player === BLACK ? '黑' : '白'}</span>
         )}
       </span>
       {detail !== null && (
         /*
-         * **行动方那一侧不能用 `text-faint`。** 探针量到 4.49:1，比 4.5 的线差 0.01——
-         * 因为这一侧被 `bg-accent-soft` 点亮了，底色比页面底色浅。
-         * 非行动方仍用 faint（那时背景是页面底色，够）。不变量由
+         * 行动方那一侧的难度字跟着名字变强调色（继承 `text-accent`），不用 `text-faint`：
+         * 强调色压在页面底上过 4.5:1，faint 是非行动方的次要色。不变量由
          * `yarn ui:probe` 的 `contrastViolations` 守着。
          */
         <span className={cx('truncate text-xs', !active && 'text-faint')}>{detail}</span>

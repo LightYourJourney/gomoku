@@ -10,8 +10,8 @@ export interface StoneDotProps {
 /**
  * 与棋盘棋子用同一套渐变，面板里的小圆点才不会看起来像另一个东西。
  *
- * 黑子的投影与深色下的浅描边写在 `index.css` 的 `.stone-dot-black` 里，**不在内联样式里**：
- * 内联的 `box-shadow` 优先级高于样式表，会把深色下那道描边盖掉（黑点压在深色面板上只有约 1.2:1，见该处注释）。
+ * 黑子的渐变、投影与深色下的实心中灰盘都写在 `index.css` 的 `.stone-dot-black` 里，**不在内联样式里**：
+ * 内联的 `background` / `box-shadow` 优先级高于样式表，会把深色下那颗盘盖掉（黑点压在深色面板上只有约 1.2:1，见该处注释）。
  */
 export function StoneDot({ player, size = 13, className }: StoneDotProps) {
   return (
@@ -23,7 +23,7 @@ export function StoneDot({ player, size = 13, className }: StoneDotProps) {
         height: size,
         background:
           player === 1
-            ? 'radial-gradient(circle at 35% 30%, var(--c-stone-black-a), var(--c-stone-black-b))'
+            ? undefined
             : 'radial-gradient(circle at 35% 30%, var(--c-stone-white-a), var(--c-stone-white-b))',
         boxShadow:
           player === 1 ? undefined : 'inset 0 0 0 1px rgb(70 56 30 / 0.22), 0 1px 1.5px rgb(0 0 0 / 0.2)',
