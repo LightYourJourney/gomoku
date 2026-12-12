@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const PORT = 5181
+// 可用 E2E_PORT 改端口：几路改动要同时各跑各的 e2e 时，各自的 dev server 不抢同一个端口
+const PORT = Number(process.env.E2E_PORT ?? 5181)
 const BASE_URL = `http://127.0.0.1:${PORT}`
 
 export default defineConfig({
@@ -8,12 +9,13 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   /*
-   * 本机只开 2 个浏览器并发（默认是核数的一半，这台机器上是 4）。别的程序也在忙时，4 个浏览器会把
+   * 本机只开 3 个浏览器并发（默认是核数的一半，这台机器上是 4）。别的程序也在忙时，4 个浏览器会把
    * 整台机器拖卡，自己也不更快：同一组 77 条用例实测，4 并发 229 s、前台最长卡 78 ms，
-   * 2 并发 120 s、最长 20 ms（docs/TEST_REPORT.md〇之四十五）。CI 上不变。临时要改用 `--workers`。
-   * 其余几份本地配置（prod、browsers、browsers-full）同样设 2。
+   * 2 并发 120 s、最长 20 ms；空闲时 2 / 3 / 4 并发都在 52–56 s。所有者在 2 与 4 之间定了 3
+   * （docs/TEST_REPORT.md〇之四十五）。CI 上不变。临时要改用 `--workers`。
+   * 其余几份本地配置（prod、browsers、browsers-full）同样设 3。
    */
-  workers: process.env.CI ? undefined : 2,
+  workers: process.env.CI ? undefined : 3,
   reporter: [['list']],
   use: {
     baseURL: BASE_URL,

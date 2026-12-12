@@ -3715,7 +3715,7 @@ N = 库里预先灌入的棋谱数；入库 = 空盘认输到出现「已存入�
 
 **结论与做法**：
 
-- **本机 Playwright 只开 2 个浏览器**（`playwright.config.ts`、`playwright.prod.config.ts`、`playwright.browsers.config.ts`、`playwright.browsers-full.config.ts` 都设 `workers: process.env.CI ? undefined : 2`）。别的程序也在忙的时候，4 个浏览器不比 2 个快，还会让前台卡顿；机器空闲时两者差不多。
+- **本机 Playwright 开 3 个浏览器**（`playwright.config.ts`、`playwright.prod.config.ts`、`playwright.browsers.config.ts`、`playwright.browsers-full.config.ts` 都设 `workers: process.env.CI ? undefined : 3`）。别的程序也在忙的时候，4 个浏览器不比 2 个快，还会让前台卡顿；机器空闲时 2 / 3 / 4 个都在 52–56 s（77 条）。最初定的是 2，所有者看过读数后改定 3：空闲时全量 344 条 4.8 分钟。
 - **本机 Vitest 只开一半的核**（`vite.config.ts` 的 `maxWorkers: '50%'`）。忙时 8 个 worker 反而慢一倍多。
 - CI 上两项都不变。临时想全开：`yarn e2e --workers=4`、`yarn test --maxWorkers=8`。
 - **试过但没用的**：
