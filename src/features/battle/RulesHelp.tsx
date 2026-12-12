@@ -53,8 +53,18 @@ export function RulesHelp({ onOpenLearn }: RulesHelpProps) {
       setOpen(false)
       swallowNextClick()
     }
+    // Escape 挂在 document 上而不是根节点：Safari 点按钮不给按钮焦点，焦点留在 body，根节点收不到按键
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setOpen(false)
+      rootRef.current?.querySelector('button')?.focus()
+    }
     document.addEventListener('pointerdown', close)
-    return () => document.removeEventListener('pointerdown', close)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('keydown', escape)
+    }
   }, [open])
 
   return (
@@ -65,11 +75,6 @@ export function RulesHelp({ onOpenLearn }: RulesHelpProps) {
       // 焦点离开浮层与按钮（Tab 出去）就收起；`relatedTarget` 在根里（按钮 ↔ 浮层之间）不算离开
       onBlur={(event) => {
         if (open && !rootRef.current?.contains(event.relatedTarget as Node | null)) setOpen(false)
-      }}
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape' || !open) return
-        setOpen(false)
-        rootRef.current?.querySelector('button')?.focus()
       }}
     >
       <InfoButton

@@ -69,7 +69,7 @@ async function resignAndClose(page: Page): Promise<void> {
 }
 
 test.describe('跳到棋盘（F18）', () => {
-  test('进页后第一次 Tab 就是「跳到棋盘」：平时不可见、获得焦点才显示，回车把焦点交给棋盘', async ({ page }) => {
+  test('键盘：进页后第一次 Tab 就是「跳到棋盘」：平时不可见、获得焦点才显示，回车把焦点交给棋盘', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
     const link = page.getByRole('link', { name: '跳到棋盘' })
@@ -101,7 +101,7 @@ test.describe('跳到棋盘（F18）', () => {
     await expect(page).toHaveURL(/\/$/)
   })
 
-  test('第二次 Tab 回到原来的次序：状态条的「?」，再往后是棋盘', async ({ page }) => {
+  test('键盘：第二次 Tab 回到原来的次序：状态条的「?」，再往后是棋盘', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
     await page.keyboard.press('Tab')
@@ -180,7 +180,7 @@ test.describe('状态条的「规则与快捷键」（F8）', () => {
     await expect(page.getByTestId(/^stone-/)).toHaveCount(1)
   })
 
-  test('点在浮层的文字上不收起；Tab 出去（浮层里的「去教学」之后）收起', async ({ page }) => {
+  test('点在浮层的文字上不收起；键盘 Tab 出去（浮层里的「去教学」之后）收起', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
     const trigger = page.getByRole('button', { name: '规则与快捷键' })

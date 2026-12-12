@@ -61,6 +61,17 @@ describe('RulesHelp —— 状态条上的「?」', () => {
     expect(document.activeElement).toBe(trigger())
   })
 
+  it('焦点不在「?」上时 Escape 也收起（Safari 点按钮不给按钮焦点，焦点留在 body）', () => {
+    setup()
+    fireEvent.click(trigger())
+    expect(document.activeElement).toBe(document.body)
+
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+
+    expect(screen.queryByText(/连成五子即胜/)).not.toBeInTheDocument()
+    expect(document.activeElement).toBe(trigger())
+  })
+
   it('点在外面收起；点在里面不收', () => {
     setup()
     fireEvent.click(trigger())
