@@ -4,7 +4,39 @@
 > 以及线上验收的原始读数。与方案/清单分开，避免「计划」和「事实」混写。
 > 最新一次在最上面。
 
-## 0.11.0 · 2026-12-11 UI/UX 第五轮「收边」（当前生产）
+## 0.12.0 · 2026-12-12 UI/UX 第六、七轮「对战页评审整改」（当前生产）
+
+| 项 | 值 |
+| --- | --- |
+| 应用版本 | `0.12.0` |
+| 引擎版本 | `search-2`（未变；Worker 产物与 0.11.0 是同一个文件 `worker-BQcX0XVj.js`） |
+| 提交 / 标签 | `20f2664`（第六、七轮在 `ui-refresh-6`，版本号在 `783e3e7`，CI 修复在 `20f2664`）/ `v0.12.0`（在写本记录之前推送） |
+| 生产部署 | `8d9b9cd7`（https://8d9b9cd7.gomoku-lab.pages.dev） |
+| 生产地址 | **https://gomoku-lab.pages.dev** |
+| 预览部署 | `d989f154`（https://d989f154.gomoku-lab-preview.pages.dev） |
+| 部署时间 | 2026-12-12（UTC+8） |
+| 部署方式 | 同 0.7.0：在 `20f2664` 的独立工作区里构建，`npx wrangler pages deploy dist …` |
+| 回滚目标 | `d96cae13…`（`d62ec2a` / 0.11.0）→ `d8e9699d…`（`162a11e` / 0.10.0）→ … |
+| 产物 | `index-nYiUZ65N.js`（本机 gzip **100,155 B**）、`index-DMLcjwre.css`（gzip 10,846 B）、`title-serif-BX9Drqij.woff2`（44,192 B，未变）、`worker-BQcX0XVj.js`（未变）、`og.jpg`（未变）；无 `.map` |
+| 验收 | 版本号提交 `783e3e7` 的 CI `48979241362` 红了 2 条（见下），修复提交 `20f2664` 在分支上的 CI `48983818436` 六个 job 全绿、合并后 `main` 上的 CI `48986054212` 通过；修复后本机全档在 `20f2664` 上全绿（单测 2411、`e2e` 393、`e2e:prod` 10、八道闸门；本机测试一律单 worker）；预览 `e2e:remote`（`--workers=1`）首轮 **391 / 393**，两条失败各重跑 5 次 10 / 10 通过（见下）；生产 `e2e:remote`（`--workers=1`）**393 / 393** |
+
+- **授权**：2026-12-12 所有者指示「合并发 0.12.0」；CI 红了之后所有者在选择题里定「修真问题后再发」。
+- **内容**：见 `RELEASE_NOTES_0.12.0.md`、`docs/ui-redesign/V6_BATTLE_CRITIQUE.md` 与 `V7_BATTLE_RECRITIQUE.md`。规则、引擎、棋谱与局面的数据格式不变。
+- **数据格式**：IndexedDB 与文件格式不变；多了一项只存本机的偏好 `battleIntroSeen`（不进备份，旧版本忽略它）。
+- **回滚**：回 `d96cae13…`（0.11.0）没有数据代价。
+- **发布提交的 CI 红过一次**：`783e3e7` 合并推送后，`e2e` 与 `browsers-full` 各红 1–2 条。
+  ① 本版新加的「390 宽：边线上有子时两位数行号不被盖住」在 Linux 上差零点几像素（Chrome 出棋盘边 0.66px、WebKit 压棋子影子 1.15px；Linux 的数字字形比 macOS 宽）；
+  ② WebKit 的终局药丸用例里等动画落定的 `settle()` 遇到被取消的动画报 `AbortError`。
+  所有者定「修真问题」：最窄一档行号 0.44 格 / −0.1em 收到 0.42 格 / −0.12em，`settle()` 把被取消的动画当作结束（`20f2664`，断言没动）。
+  当时只合并推送了、还没有部署，生产一直是 0.11.0。细节见 `TEST_REPORT.md`「〇之四十六」。
+- **预览首轮的两条失败**：`layout.spec.ts`「对战页 @768×500：对局没能自动保存的提示条…」45 秒内等不到「本地双人」按钮，
+  `puzzles.spec.ts`「做对之后『下一题』直接换题…」5 秒内等不到「残局挑战」标题——都是页面元素没等到就超时，断言还没走到。
+  对着同一预览各重跑 5 次，10 / 10 通过；本机全量、CI 与生产整轮都没撞上。按偶发的加载超时处理，没有改用例。
+- **生产核对**：meta `app-version=0.12.0`、`engine-version=search-2`、`build-commit=20f2664…`；`/`、`/learn/rules`、`/review`、`/puzzles` 200，`/foo`、`/assets/nope.js` 404，`/og.jpg` 200；
+  CSP、HSTS、`nosniff`、`no-referrer`、`DENY` 都在；入口 `must-revalidate`，`/assets` `immutable`。
+- **没验的**：真机 Safari / iOS；真读屏；比约 406 更矮的横屏棋盘仍不到 320（M-3）。
+
+## 0.11.0 · 2026-12-11 UI/UX 第五轮「收边」（历史）
 
 | 项 | 值 |
 | --- | --- |
