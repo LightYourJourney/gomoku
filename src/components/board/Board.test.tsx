@@ -1373,6 +1373,17 @@ describe('Board —— 焦点环只在键盘聚焦时画（F1）', () => {
 })
 
 describe('Board —— 快捷键（F23）', () => {
+  // H / U 只在焦点于棋盘时生效：`aria-keyshortcuts` 声明在棋盘 grid 上，不在工具栏的按钮上
+  it('收到 onShortcut 且可落子：grid 上有 aria-keyshortcuts="H U"', () => {
+    setup({ interactive: true, onShortcut: vi.fn() })
+    expect(screen.getByRole('grid')).toHaveAttribute('aria-keyshortcuts', 'H U')
+  })
+
+  it('没传 onShortcut：没有（编辑器等不接这两个键）', () => {
+    setup({ interactive: true })
+    expect(screen.getByRole('grid')).not.toHaveAttribute('aria-keyshortcuts')
+  })
+
   it('焦点在棋盘上，H 求提示、U 悔棋（大小写都认）', () => {
     const onShortcut = vi.fn()
     setup({ interactive: true, onShortcut })

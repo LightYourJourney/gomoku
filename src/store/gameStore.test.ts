@@ -750,6 +750,22 @@ describe('resign', () => {
     expect(state().pendingRequestId).toBeNull()
   })
 
+  it('AI 思考中认输：清掉 aiInfo（那份解释是两手之前的，对不上现在的棋盘）', async () => {
+    state().playHuman({ x: 7, y: 7 })
+    engine.reply({ x: 0, y: 0 })
+    await engine.flush()
+    expect(state().aiInfo).not.toBeNull()
+
+    // 玩家再下一手，AI 又在想了；旧的 aiInfo 此刻还留着
+    state().playHuman({ x: 8, y: 8 })
+    expect(state().aiThinking).toBe(true)
+    expect(state().aiInfo).not.toBeNull()
+
+    state().resign()
+    expect(state().aiThinking).toBe(false)
+    expect(state().aiInfo).toBeNull()
+  })
+
   it('悔棋仍然清掉 aiInfo（与认输不同）', async () => {
     state().playHuman({ x: 7, y: 7 })
     engine.reply({ x: 0, y: 0 })

@@ -1,11 +1,17 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RulesHelp } from './RulesHelp'
 
 function setup() {
   const onOpenLearn = vi.fn()
   return { onOpenLearn, ...render(<RulesHelp onOpenLearn={onOpenLearn} />) }
 }
+
+// 点外面关浮层会挂一个「吞下一次 click」的监听（见组件）；用例之间用一次 pointerdown 把它撤掉，免得吞到下一条用例的点击
+afterEach(() => {
+  cleanup() // 先卸载：组件还挂着的话，这一下 pointerdown 会让它自己又装一个
+  fireEvent.pointerDown(document.body)
+})
 
 const trigger = () => screen.getByRole('button', { name: '规则与快捷键' })
 
@@ -77,5 +83,128 @@ describe('RulesHelp —— 状态条上的「?」', () => {
     expect(trigger().className).toContain('pointer-coarse:after:-inset-[9px]')
     expect(trigger().className).toContain('h-7')
     expect(document.getElementById(trigger().getAttribute('aria-controls')!)!.className).toContain('absolute')
+  })
+})
+
+describe('RulesHelp —— 焦点离开时收起', () => {
+  function setupWithOutside() {
+    const onOutsideClick = vi.fn()
+    const view = render(
+      <>
+        <RulesHelp onOpenLearn={vi.fn()} />
+        <button type="button" onClick={onOutsideClick}>
+          外面的键
+        </button>
+      </>,
+    )
+    return { onOutsideClick, ...view }
+  }
+
+  it('焦点移到浮层与按钮之外：收起', () => {
+    setupWithOutside()
+    fireEvent.click(trigger())
+    trigger().focus()
+    expect(screen.getByText(/连成五子即胜/)).toBeInTheDocument()
+
+    act(() => screen.getByRole('button', { name: '外面的键' }).focus())
+    expect(screen.queryByText(/连成五子即胜/)).not.toBeInTheDocument()
+  })
+
+  it('焦点在按钮与浮层之间移动：不收起', () => {
+    setupWithOutside()
+    fireEvent.click(trigger())
+    trigger().focus()
+
+    act(() => screen.getByRole('button', { name: '去教学' }).focus())
+    expect(screen.getByText(/连成五子即胜/)).toBeInTheDocument()
+    act(() => trigger().focus())
+    expect(screen.getByText(/连成五子即胜/)).toBeInTheDocument()
+  })
+
+  it('浮层里点在非控件的文字上（焦点落到浮层本身）：不收起', () => {
+    setupWithOutside()
+    fireEvent.click(trigger())
+    trigger().focus()
+
+    const panel = document.getElementById(trigger().getAttribute('aria-controls')!)!
+    expect(panel).toHaveAttribute('tabindex', '-1')
+    act(() => panel.focus())
+    expect(screen.getByText(/连成五子即胜/)).toBeInTheDocument()
+  })
+})
+
+/*
+ * 点外面关浮层时不能顺手触发被点的那个东西（棋盘上点一下关浮层，不能同时落一子）：
+ * 外部 pointerdown 关闭浮层的同时，吞掉紧随其后的那一次 click；下一次 pointerdown 或一小会儿之后撤掉，
+ * 免得吞掉之后无关的点击。
+ */
+describe('RulesHelp —— 点外面关闭时吞掉紧随其后的那一次 click', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  function setupWithOutside() {
+    const onOutsideClick = vi.fn()
+    render(
+      <>
+        <RulesHelp onOpenLearn={vi.fn()} />
+        <button type="button" onClick={onOutsideClick}>
+          外面的键
+        </button>
+      </>,
+    )
+    fireEvent.click(trigger())
+    return { onOutsideClick, outside: screen.getByRole('button', { name: '外面的键' }) }
+  }
+
+  it('点外面：浮层关了，那一下 click 没有到达被点的元素；再点一次才生效', () => {
+    const { onOutsideClick, outside } = setupWithOutside()
+
+    fireEvent.pointerDown(outside)
+    fireEvent.click(outside)
+    expect(screen.queryByText(/连成五子即胜/)).not.toBeInTheDocument()
+    expect(onOutsideClick).not.toHaveBeenCalled()
+
+    fireEvent.pointerDown(outside)
+    fireEvent.click(outside)
+    expect(onOutsideClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('点在浮层里（不关）：click 照常', () => {
+    const { onOutsideClick } = setupWithOutside()
+
+    fireEvent.pointerDown(screen.getByText(/连成五子即胜/))
+    fireEvent.click(screen.getByRole('button', { name: '去教学' }))
+    expect(screen.getByText(/连成五子即胜/)).toBeInTheDocument()
+    expect(onOutsideClick).not.toHaveBeenCalled()
+  })
+
+  it('只吞一次：紧接着的第二个 click（没有新的 pointerdown，例如键盘回车）不再被吞', () => {
+    const { onOutsideClick, outside } = setupWithOutside()
+
+    fireEvent.pointerDown(outside)
+    fireEvent.click(outside)
+    fireEvent.click(outside)
+    expect(onOutsideClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('这一次点击没有产生 click（拖动、长按）：下一次 pointerdown 就撤掉，之后的点击不受影响', () => {
+    const { onOutsideClick, outside } = setupWithOutside()
+
+    fireEvent.pointerDown(outside)
+    // 没有 click
+    fireEvent.pointerDown(outside)
+    fireEvent.click(outside)
+    expect(onOutsideClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('一直没有 click 也没有新的 pointerdown：过一会儿自己撤掉', () => {
+    vi.useFakeTimers()
+    const { onOutsideClick, outside } = setupWithOutside()
+
+    fireEvent.pointerDown(outside)
+    vi.advanceTimersByTime(1500)
+    fireEvent.click(outside)
+    expect(onOutsideClick).toHaveBeenCalledTimes(1)
   })
 })

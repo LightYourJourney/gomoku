@@ -16,7 +16,8 @@ const TONE_CLASS: Record<StatusTone, string> = {
   playing: 'border-border bg-raised text-fg shadow-panel',
   thinking: 'border-accent/35 bg-accent-soft text-accent',
   // 终局结论不再是近黑实心（第七轮 F19，全页最重的一块）：浅底加标题字体，与终局弹窗里的结论同一副声音
-  result: 'border-border bg-surface-2 font-title font-semibold text-fg',
+  // 标题字体比无衬线宽：窄屏（< 640）收到 12px（行高仍 20px，药丸高度不变），否则 360 宽的双人认输结论会把状态条挤成两行
+  result: 'border-border bg-surface-2 font-title font-semibold text-fg max-sm:text-xs max-sm:leading-5',
 }
 
 export interface StatusPillProps {

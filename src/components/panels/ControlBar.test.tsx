@@ -228,17 +228,28 @@ describe('ControlBar 的 className', () => {
   })
 })
 
-// F9：H / U 只在焦点于棋盘时生效，工具栏上的两颗键把这件事说出来（读屏念快捷键、悬停看提示）
+// F9：H / U 只在焦点于棋盘时生效，工具栏上的两颗键只用悬停提示说出来。
+// `aria-keyshortcuts` 声明的是「焦点在这颗键上时按它」，对这两颗键是假话，改挂在棋盘 grid 上（见 `Board`）。
 describe('ControlBar —— 快捷键可发现（F9）', () => {
-  it('求提示、悔棋带 aria-keyshortcuts 与悬停提示', () => {
+  it('对局中：求提示、悔棋有悬停提示，没有 aria-keyshortcuts', () => {
     setup()
 
-    expect(button('求提示')).toHaveAttribute('aria-keyshortcuts', 'H')
     expect(button('求提示')).toHaveAttribute('title', '求提示（棋盘上按 H）')
-    expect(button('悔棋')).toHaveAttribute('aria-keyshortcuts', 'U')
     expect(button('悔棋')).toHaveAttribute('title', '悔棋（棋盘上按 U）')
+    expect(button('求提示')).not.toHaveAttribute('aria-keyshortcuts')
+    expect(button('悔棋')).not.toHaveAttribute('aria-keyshortcuts')
     // 可访问名仍是按钮自己的字，不被 title 顶掉
     expect(button('求提示')).toHaveAccessibleName('求提示')
+  })
+
+  // 终局后棋盘不接键，「棋盘上按 U」不成立
+  it('终局后：两颗键都没有「棋盘上按…」的提示', () => {
+    setup({ gameOver: true, canHint: false, canUndo: true })
+
+    expect(button('悔棋')).not.toHaveAttribute('title')
+    expect(button('求提示')).not.toHaveAttribute('title')
+    expect(button('悔棋')).not.toHaveAttribute('aria-keyshortcuts')
+    expect(button('求提示')).not.toHaveAttribute('aria-keyshortcuts')
   })
 
   it('重新开始、认输没有快捷键', () => {

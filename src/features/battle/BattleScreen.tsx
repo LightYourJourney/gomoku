@@ -230,7 +230,8 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
   const { navigate } = useNavigationStore.getState()
   const openLearn = () => navigate({ page: 'learn', lesson: null })
   // 横屏右列要说的 AI 那一句（第七轮 F6）；与 AI 面板默认层同一个函数
-  const aiLine = aiInfo === null ? null : describeAiMove(aiInfo, moveShape)
+  // AI 想着下一手或出错时不说：这时 aiInfo 还是上一手的，AI 面板默认层那一刻说的是「正在分析局面…」/ 错误
+  const aiLine = aiInfo === null || aiThinking || aiError !== null ? null : describeAiMove(aiInfo, moveShape)
   /*
    * 终局去复盘（第六轮 F3）。**有可能复盘**就给这颗键，拿到入库编号才启用：
    * - 正在入库（`saving`）：`pending`。弹窗常以这个状态打开，存完才冒出一颗键的话主按钮会在手指下换位；
@@ -252,6 +253,8 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
             },
           }
         : undefined
+  // 悔棋说明（`ResultDialog` 的 `undoNote`）：这局有入库编号（= 上面 `ready` 同一条件）且此刻悔得了棋
+  const undoNote = review?.state === 'ready' && canUndo({ game, mode, humanColor })
   // 主次只由输赢定，不随存档状态变（`ResultDialog` 的 `reviewPrimary` 注释）
   const lostToAi = mode === 'pve' && game.status !== 'playing' && game.winner !== null && game.winner !== humanColor
 
@@ -367,16 +370,19 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
           **不用 `sr-only`**：那是 1×1 的框，探针的命中区判据（§8.3 第 5 条）把它当成一颗太小的控件；
           移到视口之外则保持完整尺寸。`fixed` 不占版面；`href` 是个占位，点击不改地址（路由不吃 hash）。
         */}
-        <a
-          href="#battle-board"
-          className="fixed top-16 left-3 z-50 -translate-y-[300%] rounded-lg border border-border bg-raised px-3 py-2 text-sm font-medium text-fg shadow-panel focus:translate-y-0"
-          onClick={(event) => {
-            event.preventDefault()
-            stageRef.current?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')?.focus()
-          }}
-        >
-          跳到棋盘
-        </a>
+        {/* 只在棋盘可落子时渲染：不可落子（终局、AI 思考中）时棋盘没有 tabindex=0 的格子，链接点了什么也交不出去 */}
+        {interactive && (
+          <a
+            href="#battle-board"
+            className="fixed top-16 left-3 z-50 -translate-y-[300%] rounded-lg border border-border bg-raised px-3 py-2 text-sm font-medium text-fg shadow-panel focus:translate-y-0"
+            onClick={(event) => {
+              event.preventDefault()
+              stageRef.current?.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')?.focus()
+            }}
+          >
+            跳到棋盘
+          </a>
+        )}
         {/*
           左栏**只在宽桌面存在**。窄档把设置并进右栏底部，靠 JS 决定渲染在哪一边，
           而不是 CSS 各写一份——两份 DOM 意味着两组 `radiogroup`，
@@ -544,7 +550,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
             />
           )}
 
-          {/* 终局且没有候选、不在算、没出错时整块不出：那时它只剩一个空标题（求提示说明在终局时已不显示） */}
+          {/* 终局且没有候选、不在算、没出错时整块不出：那时它只剩一个教「求提示」的空状态，而终局后求提示已换成复盘（每条结束对局的路径都先清空提示，所以 `HintPanel` 不需要知道终局） */}
           {(playing || hint !== null || hintThinking || hintError !== null) && (
             <HintPanel
               candidates={hint}
@@ -555,7 +561,6 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
               onClear={clearHint}
               focusAfterClear={hintButtonRef}
               onOpenLesson={(lesson) => navigate({ page: 'learn', lesson })}
-              gameOver={!playing}
             />
           )}
 
@@ -623,6 +628,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
         // 输给 AI 时「复盘这一局」是主按钮（第六轮 F3，所有者定）：最常见的结尾引向「哪里下错了」
         review={review}
         reviewPrimary={lostToAi}
+        undoNote={undoNote}
         focusAfterClose={restartRef}
         beside={() => stageRef.current?.firstElementChild ?? null}
       />

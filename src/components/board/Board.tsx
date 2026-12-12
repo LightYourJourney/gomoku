@@ -610,6 +610,8 @@ export function Board({
       // `board-ink`：盘上标记的颜色跟盘面走，不跟页面主题走（见 `index.css`）
       className="board-ink h-full w-full select-none"
       role={interactive ? 'grid' : 'img'}
+      // H / U 只在焦点于棋盘时生效，快捷键声明在这里（不在工具栏的按钮上）；不接 `onShortcut` 就没有
+      aria-keyshortcuts={interactive && onShortcut !== undefined ? 'H U' : undefined}
       aria-label={
         interactive
           ? editMode

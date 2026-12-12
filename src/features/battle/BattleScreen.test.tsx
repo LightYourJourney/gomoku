@@ -930,6 +930,25 @@ describe('BattleScreen —— 跳到棋盘（F18）', () => {
     expect(window.location.href).toBe(before)
   })
 
+  /*
+   * 棋盘不可落子时没有 tabindex=0 的格子（`Board` 只在可交互时给），点它什么也交不出去——是条死链，不渲染。
+   */
+  it('终局：不渲染', () => {
+    setup(wonByBlack())
+    expect(screen.queryByRole('link', { name: '跳到棋盘' })).not.toBeInTheDocument()
+  })
+
+  it('AI 思考中：不渲染；思考完回到可落子时又出现', () => {
+    setup()
+    expect(screen.getByRole('link', { name: '跳到棋盘' })).toBeInTheDocument()
+
+    act(() => useGameStore.setState({ aiThinking: true }))
+    expect(screen.queryByRole('link', { name: '跳到棋盘' })).not.toBeInTheDocument()
+
+    act(() => useGameStore.setState({ aiThinking: false }))
+    expect(screen.getByRole('link', { name: '跳到棋盘' })).toBeInTheDocument()
+  })
+
   it('DOM 次序不变：它只是在最前面多了一个，其余照旧（状态条仍在棋盘之前）', () => {
     setup()
 
@@ -1041,6 +1060,24 @@ describe('BattleScreen —— 横屏右列的 AI 那一句（F6）', () => {
     expect(screen.queryByTestId('hint-summary')).not.toBeInTheDocument()
   })
 
+  /* 与 `AiPanel` 默认层一致：思考中那里说的是「AI 正在分析局面…」，这一句不能还停在上一手 */
+  it('AI 思考中：不出（那句说的是上一手）', () => {
+    useGameStore.setState({ aiInfo: info })
+    setup(gameOf(AI_THREE))
+    expect(screen.getByTestId('landscape-ai-move')).toBeInTheDocument()
+
+    act(() => useGameStore.setState({ aiThinking: true }))
+    expect(screen.queryByTestId('landscape-ai-move')).not.toBeInTheDocument()
+  })
+
+  it('AI 出错：不出', () => {
+    useGameStore.setState({ aiInfo: info })
+    setup(gameOf(AI_THREE))
+
+    act(() => useGameStore.setState({ aiError: '引擎出错了' }))
+    expect(screen.queryByTestId('landscape-ai-move')).not.toBeInTheDocument()
+  })
+
   it('与提示摘要同在第二行：摘要照旧在，不因此换位', () => {
     useGameStore.setState({
       aiInfo: info,
@@ -1115,8 +1152,8 @@ describe('BattleScreen —— 终局后工具栏的复盘入口（F2）', () => 
 
 /* F3 接线：终局后提示面板空状态不再教求提示。 */
 /*
- * 终局且没有候选时，「AI 提示」整块不出（F3 接线）：第一波在终局时去掉了求提示说明，面板只剩一个空标题（第七轮整合时发现）。
- * 原来那条「终局面板里没有求提示说明」被这条取代——整块都不在了。
+ * 终局且没有候选时，「AI 提示」整块不出（F3 接线）：终局后求提示已换成复盘，面板只剩一个教求提示的空状态（第七轮整合时发现）。
+ * 因此 `HintPanel` 没有 `gameOver` 这个入参：每条结束对局的路径都先清空提示，传进去恒为假。
  */
 describe('BattleScreen —— 终局时的 AI 提示面板', () => {
   it('终局、没有候选：不出「AI 提示」', () => {
@@ -1130,5 +1167,40 @@ describe('BattleScreen —— 终局时的 AI 提示面板', () => {
     act(() => useGameStore.getState().newGame())
     render(<BattleScreen sound={sound} />)
     expect(screen.getByRole('heading', { name: 'AI 提示' })).toBeInTheDocument()
+  })
+})
+
+/*
+ * 终局弹窗里「想重下哪一步可以悔棋……换成新的结果」只在真的成立时说：
+ * 有入库编号（同「复盘这一局」`ready` 的条件）且此刻悔得了棋。
+ */
+describe('BattleScreen —— 终局弹窗的悔棋说明', () => {
+  const NOTE = '想重下哪一步可以悔棋，再下完时棋谱库里这一局会换成新的结果。'
+
+  it.each(['saved', 'session'] as const)('有入库编号（%s）且悔得了棋：显示', (save) => {
+    renderEnded({ save, seq: 7 })
+    expect(screen.getByRole('dialog', { name: '本局结束' })).toHaveTextContent(NOTE)
+  })
+
+  it('刷新恢复出的终局（存档状态 saved 但没有编号）：不显示——悔棋重下会多出一条而不是替换', () => {
+    renderEnded({ save: 'saved', seq: null })
+    expect(screen.getByRole('dialog', { name: '本局结束' })).not.toHaveTextContent('想重下哪一步')
+  })
+
+  it('悔不了棋（执白、AI 只走了第一手你就认输）：不显示', () => {
+    renderEnded({
+      game: resign(gameOf([{ x: 7, y: 7 }]), WHITE),
+      humanColor: WHITE,
+      save: 'saved',
+      seq: 7,
+    })
+    // 前提：这局确实悔不了
+    expect(screen.getByRole('button', { name: '悔棋' })).toBeDisabled()
+    expect(screen.getByRole('dialog', { name: '本局结束' })).not.toHaveTextContent('想重下哪一步')
+  })
+
+  it.each(['saving', 'failed', 'absent', 'idle'] as const)('存档 %s：不显示', (save) => {
+    renderEnded({ save, seq: save === 'saving' ? 7 : null })
+    expect(screen.getByRole('dialog', { name: '本局结束' })).not.toHaveTextContent('想重下哪一步')
   })
 })

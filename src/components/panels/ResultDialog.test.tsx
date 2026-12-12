@@ -248,13 +248,34 @@ describe('ResultDialog 的复盘按钮', () => {
 describe('ResultDialog 的悔棋说明（F17）', () => {
   const NOTE = '想重下哪一步可以悔棋，再下完时棋谱库里这一局会换成新的结果。'
 
-  it.each(['saved', 'session'] as const)('这局存进去了（%s）：说一句悔棋会换掉这局的结果', (state) => {
-    renderDialog(state)
+  /*
+   * 说不说由调用方判（`undoNote`：有入库编号且悔得了棋），不再看存档状态：
+   * 刷新恢复出的终局存档状态是 saved 但没有编号，悔棋重下会多出一条而不是替换，说「换成新的结果」是假话。
+   */
+  function renderWithNote(saveState: Parameters<typeof renderDialog>[0], undoNote?: boolean) {
+    return render(
+      <ResultDialog
+        open
+        status={WIN}
+        moves={9}
+        saveState={saveState}
+        undoNote={undoNote}
+        onRestart={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+  }
+
+  it('调用方说成立（undoNote）：说一句悔棋会换掉这局的结果', () => {
+    renderWithNote('saved', true)
     expect(screen.getByRole('dialog')).toHaveTextContent(NOTE)
   })
 
-  it.each(['idle', 'saving', 'failed', 'absent'] as const)('%s：没有「换成新的结果」可说，不显示', (state) => {
-    renderDialog(state)
-    expect(screen.getByRole('dialog')).not.toHaveTextContent('想重下哪一步')
-  })
+  it.each(['idle', 'saving', 'saved', 'session', 'failed', 'absent'] as const)(
+    '没传 undoNote（存档 %s）：不显示',
+    (state) => {
+      renderWithNote(state)
+      expect(screen.getByRole('dialog')).not.toHaveTextContent('想重下哪一步')
+    },
+  )
 })

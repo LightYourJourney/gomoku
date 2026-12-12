@@ -89,9 +89,9 @@ export function ControlBar({
           onUndo()
         }}
         disabled={!canUndo}
-        // 快捷键只在焦点于棋盘时生效（`Board` 的 `onShortcut`）：键上写明，读屏与悬停都找得到
-        aria-keyshortcuts="U"
-        title="悔棋（棋盘上按 U）"
+        // 快捷键只在焦点于棋盘时生效（`Board` 的 `onShortcut`），所以只用悬停提示说明、不挂 `aria-keyshortcuts`
+        // （那个属性说的是「焦点在这颗键上时按它」；声明在棋盘 grid 上）。终局后棋盘不接键，提示也就不说了
+        title={gameOver ? undefined : '悔棋（棋盘上按 U）'}
       >
         悔棋
       </Button>
@@ -117,8 +117,7 @@ export function ControlBar({
         disabled={reviewing ? review.state === 'pending' : !canHint}
         aria-disabled={(!reviewing && hintThinking) || undefined}
         aria-label={reviewing ? '复盘这一局' : undefined}
-        aria-keyshortcuts={reviewing ? undefined : 'H'}
-        title={reviewing ? undefined : '求提示（棋盘上按 H）'}
+        title={gameOver ? undefined : '求提示（棋盘上按 H）'}
         className="aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
       >
         {reviewing ? (

@@ -67,6 +67,20 @@ describe('StatusPill', () => {
     expect(classes).not.toContain('text-bg')
   })
 
+  // 标题字体比无衬线宽：360 宽、双人认输（「黑方认输，白方获胜」）在 14px 下比对局中多约 11px，状态条折成两行（30 → 62px，压棋盘）。
+  // 窄屏（< 640）收到 12px；真实几何由 `e2e/refresh7-layout.spec.ts`「终局状态条不折行」量。
+  it('终局药丸在窄屏用 12px（max-sm:text-xs），免得 360 宽把状态条挤折行；对局中不动', () => {
+    const { unmount } = render(<StatusPill status={{ tone: 'result', label: '黑方认输，白方获胜', player: 2 }} />)
+    const classes = screen.getByTestId('status-pill').className.split(/\s+/)
+    expect(classes).toContain('max-sm:text-xs')
+    // 行高不跟着缩，药丸仍是 30px，状态条高度不变
+    expect(classes).toContain('max-sm:leading-5')
+    unmount()
+
+    render(<StatusPill status={{ tone: 'playing', label: '轮到你落子', player: 1 }} />)
+    expect(screen.getByTestId('status-pill').className).not.toContain('max-sm:text-xs')
+  })
+
   it('只有终局用标题字体：对局中与思考中仍是无衬线', () => {
     render(<StatusPill status={{ tone: 'playing', label: '轮到你落子', player: 1 }} />)
 

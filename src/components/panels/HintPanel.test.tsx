@@ -481,24 +481,6 @@ describe('HintPanel —— 句号后没有多余的空格', () => {
   })
 })
 
-describe('HintPanel —— 终局不再教求提示（F3）', () => {
-  it('终局且没有候选：不显示「用棋盘下方的求提示…」那段说明', () => {
-    setup({ gameOver: true })
-
-    expect(screen.queryByText(/求提示/)).not.toBeInTheDocument()
-    expect(screen.queryByText(/不会替你落子/)).not.toBeInTheDocument()
-  })
-
-  it('不传 gameOver 时说明照旧；终局不影响已有候选的显示', () => {
-    const { unmount } = setup()
-    expect(screen.getByText(/求提示/)).toBeInTheDocument()
-    unmount()
-
-    setup({ gameOver: true, candidates: SUGGESTIONS, urgency: 'normal', confidence: 'complete' })
-    expect(screen.getAllByTestId(/^hint-candidate-/)).toHaveLength(3)
-  })
-})
-
 describe('HintPanel —— 阅读性文字 14px，标签 12px（F7）', () => {
   it('说明、候选坐标、「?」正文是 text-sm', () => {
     const first = setup()

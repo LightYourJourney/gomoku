@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { seedLongGame } from './helpers/longGame'
+import { LONG_GAME_MOVES, seedLongGame } from './helpers/longGame'
 
 /**
  * UI/UX 第七轮「对战页布局与工具栏」在真实浏览器里才验得了的部分（F2、F6、F8、F9、F15、F18、F20、F21）。
@@ -122,10 +122,7 @@ test.describe('状态条的「规则与快捷键」（F8）', () => {
     test(`${width}×${height}：点开不让状态条变高，棋盘纹丝不动，内容齐全`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       // 摆满手数：「N 手」变宽，是状态条最挤的情形。黑白沿行交替、行间隔一行，互不成五，轮到黑方
-      await loadSession(
-        page,
-        Array.from({ length: 24 }, (_, index) => ({ x: 1 + (index % 12), y: 1 + 2 * Math.floor(index / 12) })),
-      )
+      await loadSession(page, LONG_GAME_MOVES)
       // 三位数的手数是最宽的情形（360 宽时「?」刚好放下）：直接把文字换成「225 手」量，免得为这一条摆 225 手棋
       await page.getByTestId('match-moves').evaluate((el) => (el.textContent = '225 手'))
       const barBefore = await box(page, '[aria-label="对局状态"]')
@@ -166,6 +163,41 @@ test.describe('状态条的「规则与快捷键」（F8）', () => {
     await expect(page).toHaveURL(/\/learn$/)
   })
 
+  test('点棋盘空位关浮层：浮层关了、那一下不落子；再点一次才落子', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    await page.getByRole('radio', { name: '本地双人' }).click()
+    const trigger = page.getByRole('button', { name: '规则与快捷键' })
+    await trigger.click()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+
+    const spot = page.getByTestId('intersection-7-7')
+    await spot.click()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.getByTestId(/^stone-/)).toHaveCount(0)
+
+    await spot.click()
+    await expect(page.getByTestId(/^stone-/)).toHaveCount(1)
+  })
+
+  test('点在浮层的文字上不收起；Tab 出去（浮层里的「去教学」之后）收起', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+    const trigger = page.getByRole('button', { name: '规则与快捷键' })
+    await trigger.click()
+    const panel = page.locator(`#${await trigger.getAttribute('aria-controls')}`)
+    await panel.getByText('方向键移动').click()
+    await expect(panel).toBeVisible()
+
+    await trigger.focus()
+    await page.keyboard.press('Tab')
+    await expect(panel.getByRole('button', { name: '去教学' })).toBeFocused()
+    await expect(panel).toBeVisible()
+    await page.keyboard.press('Tab')
+    await expect(panel).toHaveCount(0)
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  })
+
   test('触屏：点击区 ≥44px（键 28px，外扩 8px），点在离中心 21px 处仍落在这颗键上', async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
     const page = await context.newPage()
@@ -187,16 +219,50 @@ test.describe('状态条的「规则与快捷键」（F8）', () => {
   })
 })
 
+test.describe('终局状态条不折行（360 宽）', () => {
+  test('360×800 本地双人、两位数手数后认输：状态条高度与对局中相同（一行）', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.goto('/')
+    await page.getByRole('radio', { name: '本地双人' }).click()
+    // 黑、白各六手，隔一格下、互不成五；共 12 手（两位数），轮到黑方
+    for (let i = 0; i < 6; i += 1) {
+      await page.getByTestId(`intersection-${2 * i}-1`).click()
+      await page.getByTestId(`intersection-${2 * i}-3`).click()
+    }
+    await expect(page.getByTestId('match-moves')).toHaveText('12 手')
+    const playing = await box(page, '[aria-label="对局状态"]')
+
+    await page.getByRole('button', { name: '认输' }).click()
+    await page.getByRole('button', { name: '确认认输' }).click()
+    await expect(page.getByRole('dialog', { name: '本局结束' })).toBeVisible()
+    // 弹窗里是同一句话；状态条里的药丸是最长的那一句
+    await expect(page.getByRole('region', { name: '对局状态' })).toContainText('认输，')
+    const ended = await box(page, '[aria-label="对局状态"]')
+
+    expect(ended.height).toBe(playing.height)
+    expect(ended.height).toBeLessThanOrEqual(34)
+  })
+})
+
 test.describe('快捷键可发现（F9）', () => {
-  test('求提示与悔棋带 aria-keyshortcuts 与悬停提示', async ({ page }) => {
+  test('求提示与悔棋只有悬停提示、没有 aria-keyshortcuts；H U 声明在棋盘 grid 上；终局后提示去掉', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
     const hint = page.getByRole('button', { name: '求提示' })
     const undo = page.getByRole('button', { name: '悔棋' })
-    await expect(hint).toHaveAttribute('aria-keyshortcuts', 'H')
     await expect(hint).toHaveAttribute('title', '求提示（棋盘上按 H）')
-    await expect(undo).toHaveAttribute('aria-keyshortcuts', 'U')
     await expect(undo).toHaveAttribute('title', '悔棋（棋盘上按 U）')
+    await expect(hint).not.toHaveAttribute('aria-keyshortcuts')
+    await expect(undo).not.toHaveAttribute('aria-keyshortcuts')
+    await expect(page.getByRole('grid')).toHaveAttribute('aria-keyshortcuts', 'H U')
+
+    // 终局后棋盘不接键：「棋盘上按 U」不成立，title 也撤掉；棋盘也不再是 grid
+    await loadSession(page, LONG_GAME_MOVES)
+    await page.getByRole('button', { name: '认输' }).click()
+    await page.getByRole('button', { name: '确认认输' }).click()
+    await expect(page.getByRole('dialog', { name: '本局结束' })).toBeVisible()
+    await expect(page.getByRole('grid')).toHaveCount(0)
+    await expect(undo).not.toHaveAttribute('title')
   })
 })
 
@@ -371,10 +437,7 @@ test.describe('「跳到对局设置」的显隐（F20）', () => {
   test('1280×560 两栏：棋谱把设置顶到折线之下，键在；滚到右栏底部后键隐藏', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 560 })
     // 空盘时右栏很短、设置在首屏里；摆满一个长棋谱把它顶到折线之下
-    await loadSession(
-      page,
-      Array.from({ length: 24 }, (_, index) => ({ x: 1 + (index % 12), y: 1 + 2 * Math.floor(index / 12) })),
-    )
+    await loadSession(page, LONG_GAME_MOVES)
     const jump = page.getByRole('button', { name: '跳到对局设置' })
     await expect(jump).toBeVisible()
     await page.locator('#battle-settings').scrollIntoViewIfNeeded()

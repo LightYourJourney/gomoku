@@ -328,7 +328,9 @@ test.describe('终局时棋盘不压暗', () => {
 
   for (const [width, height] of [
     [1440, 900],
-    [768, 1024],
+    // 768 档视口改矮（原 1024）：第七轮去掉右栏 flex-1、终局不出空的 AI 提示后，768×1024 的终局页面只比视口长约 100px，
+    // 落完子页面已自动滚到底，缩放之后只剩约 30px 可滚（< 下面要求的 40）。
+    [768, 760],
     [390, 844],
   ] as const) {
     test(`${width} 宽：洞压在棋盘上，缩放窗口、滚动页面之后仍然压着`, async ({ page }) => {
@@ -341,6 +343,8 @@ test.describe('终局时棋盘不压暗', () => {
       await expect.poll(() => holeOffset(page), { message: '缩放窗口之后' }).toBeLessThanOrEqual(1)
 
       const before = await page.getByTestId('board').boundingBox()
+      // 鼠标挪到页面左上角空处再滚：矮视口里终局弹窗压在刚点过的棋盘位置上，滚轮停在弹窗上会被它的 overscroll-contain 吃掉
+      await page.mouse.move(4, 4)
       await page.mouse.wheel(0, 160)
       // 单栏布局（768 / 390）里页面比视口长，棋盘必须真的被滚走了一段——否则下面量的还是初始位置
       if (width < 1024) {

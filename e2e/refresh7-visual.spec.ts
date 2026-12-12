@@ -359,23 +359,24 @@ test.describe('终局弹窗不压棋谱（F24）', () => {
   })
 })
 
-test.describe('MatchBar 的 trailing 插槽', () => {
-  test('不传时状态条右侧只有白方与手数，没有多出来的空元素', async ({ page }) => {
+// 「不传 trailing 时没有多余元素」是 `MatchBar.test.tsx` 的单测（对战页总会传）；这里量的是对战页真实的右端：
+test.describe('对战页状态条右端', () => {
+  test('白方、手数、「?」键依次排列，「?」是占了位置的真实元素', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
     const children = await page.getByTestId('match-moves').evaluate((moves) =>
       [...moves.parentElement!.children].map((el) => ({
         testId: el.getAttribute('data-testid'),
+        hasRulesButton: el.querySelector('button[aria-label="规则与快捷键"]') !== null,
         width: el.getBoundingClientRect().width,
         height: el.getBoundingClientRect().height,
       })),
     )
-    // 白方、手数在先；之后若有东西（第二波的「?」键），它必须是占了位置的真实元素，不能是空占位
+    expect(children).toHaveLength(3)
     expect(children[0]!.testId).toBe('match-side-2')
     expect(children[1]!.testId).toBe('match-moves')
-    for (const extra of children.slice(2)) {
-      expect(extra.width).toBeGreaterThan(0)
-      expect(extra.height).toBeGreaterThan(0)
-    }
+    expect(children[2]!.hasRulesButton).toBe(true)
+    expect(children[2]!.width).toBeGreaterThan(0)
+    expect(children[2]!.height).toBeGreaterThan(0)
   })
 })

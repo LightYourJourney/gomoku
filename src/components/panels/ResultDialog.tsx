@@ -35,6 +35,13 @@ export interface ResultDialogProps {
    * 没传 `review` 时不生效。**调用方按输赢定，不要随存档状态变**——主次在手指下换位比晚一点启用更糟。
    */
   reviewPrimary?: boolean
+  /**
+   * 要不要说「想重下哪一步可以悔棋，再下完时棋谱库里这一局会换成新的结果」。**由调用方判**，
+   * 条件是这局拿到了入库编号（与 `review.state === 'ready'` 同一条件）**且**此刻真的悔得了棋——
+   * 只看存档状态会说假话：刷新恢复出的终局是 `saved` 但没有编号（重下会多出一条而不是替换），
+   * 悔不了棋时（执白、AI 只走了第一手你就认输）更没有「想重下哪一步」可言。
+   */
+  undoNote?: boolean
 }
 
 const SAVE_LABELS: Record<Exclude<RecordSaveState, 'idle'>, string> = {
@@ -73,6 +80,7 @@ export function ResultDialog({
   beside,
   review,
   reviewPrimary = false,
+  undoNote = false,
 }: ResultDialogProps) {
   /*
    * 打开那一刻的存档状态。弹窗正文不是 live region：打开时读屏念的是那一刻的描述，
@@ -169,8 +177,8 @@ export function ResultDialog({
         共 {moves} 手。
         {saveState !== 'idle' && <> {SAVE_LABELS[saveState]}</>}
       </p>
-      {/* 只在这局确实入了库时说：没存上就没有「换成新的结果」可言。`session` 也有入库编号，替换照样生效。 */}
-      {(saveState === 'saved' || saveState === 'session') && (
+      {/* 说不说由调用方判（见 `undoNote`）：没存上、不知道编号、悔不了棋，都没有「换成新的结果」可言。 */}
+      {undoNote && (
         <p className="mt-1 text-xs text-faint">想重下哪一步可以悔棋，再下完时棋谱库里这一局会换成新的结果。</p>
       )}
     </Modal>

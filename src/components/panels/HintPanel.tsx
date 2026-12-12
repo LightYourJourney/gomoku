@@ -40,11 +40,6 @@ export interface HintPanelProps {
    * 不传就不渲染按钮——定义照给，只是没有出口。
    */
   onOpenLesson?: (lessonId: string) => void
-  /**
-   * 对局已结束。结束后「求提示」是禁用的，空状态就不再教它怎么用；
-   * 已有的候选照常显示。默认 `false`。
-   */
-  gameOver?: boolean
 }
 
 /** 候选行右侧的来源标签：第 1 个是引擎这次搜索选中的那一手，后两个是按棋型静态分排出的备选。 */
@@ -127,7 +122,6 @@ export function HintPanel({
   onClear,
   focusAfterClear,
   onOpenLesson,
-  gameOver = false,
 }: HintPanelProps) {
   const [showInfo, setShowInfo] = useState(false)
   const handoff = useFocusHandoff()
@@ -192,8 +186,7 @@ export function HintPanel({
       {thinking ? (
         <p className="text-sm text-muted">正在计算提示…</p>
       ) : shown.length === 0 ? (
-        error === null &&
-        !gameOver && <p className="text-sm text-faint">{HOW_TO_HINT}</p>
+        error === null && <p className="text-sm text-faint">{HOW_TO_HINT}</p>
       ) : (
         <ul className="space-y-2">
           {shown.map((suggestion, index) => (
