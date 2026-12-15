@@ -2,7 +2,7 @@ import { createBrowserAiEngine } from '../ai/browserEngine'
 import type { GameState } from '../core/game'
 import type { Difficulty } from '../ai/types'
 import type { GameMode, Player } from '../core/types'
-import { indexedDbGameRecords, saveGameReplacing } from '../persist/gameRecords'
+import { indexedDbGameRecords, resolveRecordSeq, saveGameReplacing } from '../persist/gameRecords'
 import { recordContentKey } from '../persist/recordIdentity'
 import { loadSessionResult, saveSession } from '../persist/storage'
 import { createGameStore, sessionInputOf, type BranchOrigin } from './gameStore'
@@ -21,7 +21,7 @@ export const useGameStore = createGameStore(appEngine, {
   // 替换语义（同一局只留一条，写新与删旧在同一个事务里）在 saveGameReplacing 里。
   onGameEnd: async (input) => {
     const { record, persisted } = await saveGameReplacing(input, input.replacesSeq, {
-      allowContentMatch: input.branchSourceSeq === null,
+      independent: input.branchSourceSeq !== null,
       // 入库时间：这局下完的时间。时钟在这里注入，store 与存储层都不读时钟。
       now: Date.now,
     })
@@ -45,6 +45,14 @@ export const useGameStore = createGameStore(appEngine, {
     )
   },
 })
+
+/** 列表已移除这局，不再显示「已存入」或复盘入口。删除异步返回时也可能已开新局或正在重新入库。 */
+export function forgetDeletedRecord(seq: number): void {
+  const { recordedSeq, recordSaveState } = useGameStore.getState()
+  if (recordSaveState !== 'saved' && recordSaveState !== 'session') return
+  if (recordedSeq === null || resolveRecordSeq(recordedSeq) !== resolveRecordSeq(seq)) return
+  useGameStore.setState({ recordedSeq: null, recordSaveState: 'idle' })
+}
 
 /**
  * 上一次真正落盘的存档载荷。

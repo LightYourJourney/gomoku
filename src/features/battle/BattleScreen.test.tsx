@@ -76,6 +76,21 @@ beforeEach(() => {
   useGameStore.setState({ sessionError: null, sessionSaveFailed: false })
 })
 
+it('恢复探索分支时说明来源是原库编号，不指向当前设备的同号棋谱', () => {
+  useGameStore.getState().restore({
+    schemaVersion: 3, mode: 'pvp', firstPlayer: BLACK, humanColor: BLACK,
+    moves: [{ x: 7, y: 7 }], difficulty: 'easy', resignedBy: null,
+    branch: { sourceSeq: 42, sourceContentKey: 'old-source', sourceMoves: 9, cursor: 1 },
+  })
+  const view = render(<BattleScreen sound={sound} />)
+  try {
+    expect(screen.getByTestId('branch-banner')).toHaveTextContent('原库编号 #42')
+  } finally {
+    view.unmount()
+    useGameStore.getState().newGame({ mode: 'pvp' })
+  }
+})
+
 describe('BattleScreen —— 旧存档提示', () => {
   it('迁移失败时把具体原因说在页面上，而不是静默重开', () => {
     useGameStore.setState({ sessionError: 'v1 存档字段不完整或类型错误' })

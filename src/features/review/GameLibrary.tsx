@@ -16,6 +16,7 @@ import { indexedDbPositions, type PositionStorage } from '../../persist/position
 export interface GameLibraryProps {
   readonly storage: GameRecordsStorage
   readonly onOpen: (record: GameRecord) => void
+  readonly onDeleted?: (seq: number) => void
   /** 空状态那颗主操作。**必须真的切到对战页**——不渲染只会摆样子的按钮。 */
   readonly onStartBattle: () => void
   /** 生产环境注入；测试不传时不渲染数据面板与单盘导出。 */
@@ -115,6 +116,7 @@ export function GameLibrary({
   storage,
   positions,
   onOpen,
+  onDeleted,
   onStartBattle,
   services,
   onOpenEditor,
@@ -168,6 +170,7 @@ export function GameLibrary({
     const neighbour = records[index + 1] ?? records[index - 1]
     try {
       const { persisted } = await storage.delete(seq)
+      onDeleted?.(seq)
       /*
        * 没写进库（降级到内存）时内存里那条**也已经删了**，所以列表照样移除：
        * 留着它的话再点那一行，打开的是一局已经不存在的棋。

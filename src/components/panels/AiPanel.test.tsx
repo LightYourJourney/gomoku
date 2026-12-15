@@ -146,6 +146,7 @@ describe('AiPanel —— 两级信息', () => {
     expect(screen.getByText('42')).toBeInTheDocument()
     expect(screen.getByText('3 ms')).toBeInTheDocument()
     expect(screen.getByText('-700')).toBeInTheDocument()
+    expect(screen.getByText(/评分以 AI 视角/)).toBeInTheDocument()
     expect(screen.getByText('搜索结果')).toBeInTheDocument()
     expect(screen.getByText('搜满档位深度')).toBeInTheDocument()
   })

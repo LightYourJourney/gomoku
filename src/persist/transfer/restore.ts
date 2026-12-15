@@ -140,6 +140,11 @@ export async function restoreImport(plan: RestorePlan, deps: RestoreDeps): Promi
               deps.now,
             )
             existing.add(key)
+            // 读列表和保存之间，另一标签页可能已写入同一局面。
+            if (saved.duplicate) {
+              positionsDuplicates += 1
+              continue
+            }
             positionsImported += 1
             if (!saved.persisted) positionsMemory += 1
           } catch {

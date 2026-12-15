@@ -135,7 +135,7 @@ export function SharePreview({ token, games, positions, now, onExit }: SharePrev
         return
       }
       const result = await positions.save(position, null, now)
-      setSaveState(result.persisted ? 'saved' : 'memory')
+      setSaveState(result.duplicate ? 'duplicate' : result.persisted ? 'saved' : 'memory')
     } catch {
       setSaveState('failed')
     }
