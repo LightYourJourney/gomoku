@@ -546,7 +546,8 @@ export function threatScoreWith(
   countCall('threatScoreWith')
 
   if (fast.five) return WIN_SCORE
-  if (fast.openFour) return SHAPE_VALUE.openFour
+  // 两个不同的成五点同样堵不住，无论来自一个活四还是跨方向的双四。
+  if (fast.winningPoints.length >= 2) return SHAPE_VALUE.openFour
   if (fast.four) return SHAPE_VALUE.four
 
   return shapeScore(analyzeRuns(board, point, player))

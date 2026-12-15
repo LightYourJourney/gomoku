@@ -96,6 +96,20 @@ describe('HintPanel —— 候选', () => {
     expect(screen.getByTestId('hint-urgency')).toHaveTextContent('必胜')
   })
 
+  it('已算出的杀棋标为必胜路线，不把首着说成直接成五', () => {
+    setup({ candidates: SUGGESTIONS.slice(0, 1), urgency: 'win', confidence: 'shortcut' })
+    expect(screen.getByTestId('hint-urgency')).toHaveTextContent('有必胜路线')
+  })
+
+  it('有多个直接威胁时不暗示堵一头就够了', () => {
+    const candidates: MoveSuggestion[] = [
+      { move: { x: 3, y: 7 }, score: 1_000_000, attack: 'none', defense: 'five' },
+      { move: { x: 8, y: 7 }, score: 1_000_000, attack: 'none', defense: 'five' },
+    ]
+    setup({ candidates, urgency: 'mustBlock', confidence: 'shortcut' })
+    expect(screen.getByTestId('hint-urgency')).toHaveTextContent('无法全堵')
+  })
+
   it('必须防守时显示防守徽标', () => {
     setup({ candidates: SUGGESTIONS, urgency: 'mustBlock', confidence: 'complete' })
 

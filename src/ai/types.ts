@@ -78,7 +78,7 @@ export interface MoveSuggestion {
   readonly defense: ThreatKind
 }
 
-/** 当前局面对「该我走」的一方有多紧急。 */
+/** 当前局面对「该我走」的一方有多紧急。win 包括直接成五和已经证实的杀棋。 */
 export type Urgency = 'win' | 'mustBlock' | 'danger' | 'normal'
 
 /**
@@ -123,7 +123,7 @@ export interface SearchResponse {
   readonly confidence: Confidence
   readonly reason: SearchReason
   /**
-   * 按推荐度降序，最多 3 条。
+   * 引擎首选在前，其余按静态分降序，最多 3 条。必防时只列堵点。
    *
    * 必填而非可选：可选会让每个消费点都要处理 `undefined`，而「没有候选」
    * 本来就有「空数组」这个自然表示。`purpose` 为 `play` 时是空数组。

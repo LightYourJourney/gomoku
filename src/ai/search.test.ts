@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createBoard, idx, pointFromIdx } from '../core/board'
+import { applyMove, replay } from '../core/game'
 import { BLACK, WHITE, type Board, type Player } from '../core/types'
 import { boardFromLines, nearlyFullBoard } from '../test/board-fixtures'
 import { startAiCounters, stopAiCounters } from './metrics'
@@ -34,6 +35,53 @@ function ask(
     ...extra,
   })
 }
+
+describe('双四不能被宽度截掉', () => {
+  // F4 D13 G4 E13 J4 F13 H2 D12 H3 E12 H6 D11。白有六个能做活四的点；
+  // 黑 H4 却能同时威胁 I4 和 H5。原来的排序把它当一个冲四，排到第 14。
+  const game = replay([
+    { x: 5, y: 11 }, { x: 3, y: 2 }, { x: 6, y: 11 }, { x: 4, y: 2 },
+    { x: 9, y: 11 }, { x: 5, y: 2 }, { x: 7, y: 13 }, { x: 3, y: 3 },
+    { x: 7, y: 12 }, { x: 4, y: 3 }, { x: 7, y: 9 }, { x: 3, y: 4 },
+  ])
+  const fork = { x: 7, y: 11 }
+
+  it.each(['beginner', 'easy'] as const)('%s 不开算杀也看得到 H4', (difficulty) => {
+    expect(game.version).toBe(12)
+    const result = searchBoard(game.board, game.current, searchOptionsFor(DIFFICULTY_PARAMS[difficulty]), () => 0)
+    expect(result.move).toEqual(fork)
+    expect(result.depth).toBe(DIFFICULTY_PARAMS[difficulty].depth)
+  })
+
+  it('逐个试过白棋全部合法应手，黑都能在 I4 或 H5 成五', () => {
+    const attack = applyMove(game, fork)
+    if (!attack.ok) throw new Error(attack.error)
+    let replies = 0
+    for (let i = 0; i < game.board.length; i++) {
+      const reply = applyMove(attack.state, pointFromIdx(i))
+      if (!reply.ok) continue
+      replies++
+      const wins = [{ x: 8, y: 11 }, { x: 7, y: 10 }].some((point) => {
+        const end = applyMove(reply.state, point)
+        return end.ok && end.state.winner === BLACK
+      })
+      expect(wins).toBe(true)
+    }
+    expect(replies).toBe(212)
+  })
+
+  it('初级不开算杀，选到双四也能直接证明下一手必胜', () => {
+    const result = ask(game.board, BLACK, 'easy', { purpose: 'hint' })
+    expect(result.urgency).toBe('win')
+    expect(result.candidates.map((c) => c.move)).toEqual([fork])
+  })
+
+  it('预算耗尽时也不放弃双四，仍然如实标为兜底', () => {
+    const result = ask(game.board, BLACK, 'easy', { budgetMs: 0 })
+    expect(result.move).toEqual(fork)
+    expect(result.confidence).toBe('fallback')
+  })
+})
 
 describe('chooseMove —— 必胜与必防', () => {
   it('己方有四连时立即补成五', () => {
@@ -635,6 +683,38 @@ describe('searchBoard —— 提示用的候选与紧急度', () => {
 
     expect(result.candidates.length).toBeGreaterThan(0)
     expect(result.urgency).toBe('normal')
+  })
+
+  it('H8 是唯一防点时不再把走了就输的两个活四补进推荐', () => {
+    // C8 D8 D5 E8 E5 F8 F5 G8；C5、G5 虽能做活四，却都挡不住白 H8。
+    const board = boardFromLines(['', '', '', '', '', '', '', '..BWWWW........', '', '', '...BBB.........'])
+    const result = ask(board, BLACK, 'medium', { purpose: 'hint' })
+    expect(result.urgency).toBe('mustBlock')
+    expect(result.candidates.map((candidate) => candidate.move)).toEqual([{ x: 7, y: 7 }])
+  })
+
+  it('对手有两个成五点时只标堵点，不塞第三个无关点', () => {
+    const result = searchBoard(boardFromLines(['....WWWW.......']), BLACK, base, clock)
+    expect(result.candidates).toHaveLength(2)
+    expect(result.candidates.every((c) => c.defense === 'five')).toBe(true)
+  })
+
+  it.each(['......WWW......', 'W....W.......W.'])('算杀已证胜，不能再写危险或无紧急威胁（白 %s）', (white) => {
+    const board = boardFromLines(['', '', '', '', '', '', '', '......BBB......', '', '', white])
+    const result = searchBoard(board, BLACK, { ...base, threatPlies: 5 }, clock)
+    expect(result.reason).toBe('win')
+    expect(result.candidates[0]?.attack).toBe('openFour')
+    expect(result.urgency).toBe('win')
+    expect(result.candidates.every((c) => c.attack === 'openFour')).toBe(true)
+    expect(searchBoard(board, BLACK, { ...base, threatPlies: 5, diagnostics: false }, clock).urgency).toBe('normal')
+  })
+
+  it('双方同时能成五时只推荐己方能直接结束棋局的点', () => {
+    const board = boardFromLines(['...WWWW........', '', '', '...BBBB........'])
+    const result = searchBoard(board, BLACK, base, clock)
+    expect(result.urgency).toBe('win')
+    expect(result.candidates).toHaveLength(2)
+    expect(result.candidates.every((c) => c.attack === 'five')).toBe(true)
   })
 
   it('必防时头号候选就是那个堵点', () => {

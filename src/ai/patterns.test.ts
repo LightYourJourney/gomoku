@@ -725,6 +725,12 @@ describe('doubleThreat —— 双重威胁谓词', () => {
 
   const AT = { x: 7, y: 7 }
 
+  it('双四与活四同样有两个成五点，排序分不能退成单冲四', () => {
+    const openFour = rowBoard('....BBB........')
+    expect(threatAt(DOUBLE_FOUR, AT, BLACK)).toBe(threatAt(openFour, AT, BLACK))
+    expect(threatAt(DOUBLE_FOUR, AT, BLACK)).toBeGreaterThan(threatAt(SINGLE_FOUR, AT, BLACK))
+  })
+
   it('两个方向各一个冲四就是双四', () => {
     expect(doubleThreat(analyzePoint(DOUBLE_FOUR, AT, BLACK))).toEqual({
       doubleFour: true,
