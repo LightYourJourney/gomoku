@@ -4,7 +4,29 @@
 > 以及线上验收的原始读数。与方案/清单分开，避免「计划」和「事实」混写。
 > 最新一次在最上面。
 
-## 0.12.0 · 2026-12-12 UI/UX 第六、七轮「对战页评审整改」（当前生产）
+## d8b8405（0.12.0 标记）· 2026-12-15/16 四路审查整改（PR #1）（当前生产；待随 0.12.1 收口）
+
+| 项 | 值 |
+| --- | --- |
+| 应用版本 | `0.12.0`（页面 meta；本提交未改版本号——`0.12.1` 版本号提交已准备，待批准推送、部署与打标签） |
+| 引擎版本 | `search-3`（`ENGINE_VERSION` 由 `search-2` 递增；Worker 产物换成 `worker-CyVlR_TC.js`，与 0.12.0 的 `worker-BQcX0XVj.js` 不同） |
+| 提交 / 标签 | `d8b8405`（合并 PR #1「fix: address four-way Gomoku audit findings」，分支 8 个提交 `e4b0fc1`…`b907d5e`，2026-12-15 22:20 UTC+8 合并）/ **无标签**（`v0.12.0` 仍指 `20f2664`） |
+| 生产部署 | `7b4e27bf-2295-4a96-ad62-640f5bfd7496`（https://7b4e27bf.gomoku-lab.pages.dev） |
+| 生产地址 | **https://gomoku-lab.pages.dev** |
+| 预览部署 | `1c4818c8-cb6d-4b07-9084-1c2e38f63a46`（https://1c4818c8.gomoku-lab-preview.pages.dev） |
+| 部署时间 | 预览 2026-12-15 22:55:28、生产 2026-12-16 00:08:48（UTC+8） |
+| 部署方式 | 手动：在 `gomoku-deploy-d8b8405` 独立工作区（`d8b8405`）构建后 `npx wrangler@4.172.0 pages deploy dist --project-name gomoku-lab --branch main --commit-hash "$(git rev-parse HEAD)"`，预览项目同命令换 `--project-name gomoku-lab-preview`；Cloudflare Pages `Git Provider: No`，不是自动部署 |
+| 回滚目标 | `8d9b9cd7…`（`20f2664` / `v0.12.0` / `search-2`）→ `d96cae13…`（`d62ec2a` / 0.11.0）→ … |
+| 产物 | `index-ZFLE_6Q1.js`（本机 gzip -9 **100,659 B**；`check:bundle` 入口口径 gzip **114,685 B** ≤ 118,000 B）、`index-jQA0rCs7.css`（gzip 10,863 B）、`title-serif-BX9Drqij.woff2`（44,192 B，未变）、`worker-CyVlR_TC.js`（16,900 B）、`og.jpg`（73,434 B，未变）；全部 JS gzip **169,727 B** ≤ 174,000 B（11 个文件）；无 `.map` |
+| 验收 | 合并提交 `d8b8405` 的 CI `49561506869` 六个 job（`fast` / `e2e` / `browsers` / `browsers-full` / `probe` / `bench`）全绿；生产 meta 实测 `app-version=0.12.0`、`engine-version=search-3`、`build-commit=d8b8405afab112fa490a95fe84d1d2c7712d4eea`；预览项目同为这三项；`/`、`/learn/rules`、`/review`、`/puzzles`、`/og.jpg`、`/robots.txt` 200，`/foo`、`/assets/nope.js` 404；CSP、HSTS、`nosniff`、`no-referrer`、`X-Frame-Options: DENY` 都在；入口 `must-revalidate`，`/assets/index-ZFLE_6Q1.js` `max-age=31536000, immutable` |
+
+- **来源**：PR #1 于 2026-12-15 22:20（UTC+8）合并到 `main`（`d8b8405`）；之后有人用 `wrangler@4.172.0` 从 `gomoku-deploy-d8b8405` 工作区先后部署预览（22:55）与生产（次日 00:08）。部署记录此前没有补进本文件；2026-12-16 独立复核时从 Cloudflare Pages 部署列表、部署命令（shell 历史）、`dist/index.html` 与线上 meta 逐项核实后补记。
+- **为什么还要发 0.12.1**：这批改动已上线但提交没有改应用版本号、也没有标签：线上 meta 仍写 `0.12.0`，而 `v0.12.0` 指向 `20f2664`（`search-2`），二者不是同一份代码。`0.12.1` 只改版本号、生产冒烟断言与文档（资源文件名逐个相同），把已上线的行为变更收进正式发布。
+- **没做的验收**：没有找到这次部署后对预览或生产跑 `e2e:remote` 的记录；没有打标签；真机 Safari / iOS、真读屏未验。
+- **数据格式**：IndexedDB、文件格式、会话格式、`localStorage` 偏好都没有变；引擎语义版本 `search-2 → search-3`，复盘分析缓存按引擎版本重算；导出文件 `source.engineVersion` 写成 `search-3`（旧版本只当字符串读取）。
+- **回滚**：回 `8d9b9cd7…`（`20f2664` / 0.12.0）没有数据代价，引擎退回 `search-2`、分析缓存按版本重算。
+
+## 0.12.0 · 2026-12-12 UI/UX 第六、七轮「对战页评审整改」（历史）
 
 | 项 | 值 |
 | --- | --- |

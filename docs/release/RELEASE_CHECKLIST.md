@@ -3,7 +3,7 @@
 > 用法：每次发布前从第一项开始，逐项打勾；**不允许跳项**。
 > 任何一项失败 → 不发布；已发布则按 [ROLLBACK_PLAN.md](ROLLBACK_PLAN.md) 回滚。
 > 这是下次发布的空白模板，不是已通过的记录。未验证的项目保留空框，列为阻断项。
-> 历史结果见[部署记录](DEPLOYMENT_RECORD.md)：0.12.0 未验真机 Safari / iOS 和真实读屏。
+> 历史结果见[部署记录](DEPLOYMENT_RECORD.md)：0.12.0 及其后手动部署的 `d8b8405` 都未验真机 Safari / iOS 和真实读屏；`d8b8405` 部署后未跑远程 `e2e:remote`。0.12.1 的本地复核读数见 `docs/TEST_REPORT.md`「〇之四十八」。
 
 ## A. 发布前（代码与门禁）
 
@@ -33,7 +33,7 @@
 - [ ] 页面地址的改写规则随产物部署：线上直达 `/learn/rules`、`/review` 与刷新都回到应用，`/assets/不存在.js` 仍是 404（不是 HTML），
       `/foo` 是 404 页（`public/_redirects`，阶段 C）
 - [ ] 子路径部署时：`VITE_BASE=/xxx/ yarn build` 后，HTML/JS/CSS/favicon/Worker 全部带前缀
-- [ ] 产物体积无异常增长（2026-12-12 0.12.0 第六、七轮 UI 后本机实测：入口 JS gzip 114,183 B、全部 JS gzip 168,918 B；`check:bundle` 的预算是入口 JS gzip ≤ 118,000 B、全部 JS gzip ≤ 174,000 B——本机读数比 CI 小约 1 kB，贴线时以 CI 为准）
+- [ ] 产物体积无异常增长（2026-12-16 0.12.1 准备时本机 `check:bundle` 实测：入口 JS gzip 114,685 B、全部 JS gzip 169,727 B；`check:bundle` 的预算是入口 JS gzip ≤ 118,000 B、全部 JS gzip ≤ 174,000 B——本机读数比 CI 小约 1 kB，贴线时以 CI 为准）
 
 ## C. 安全与元数据
 

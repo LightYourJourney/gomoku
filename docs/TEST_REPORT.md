@@ -3778,3 +3778,48 @@ N = 库里预先灌入的棋谱数；入库 = 空盘认输到出现「已存入�
 - **验收边界**：本地 Chromium 不是 iPhone 真机，桌面 Firefox 也不是 Safari。真机 iOS/Safari 和读屏器行为仍列入发布前的人工验收。
 - **整合验证**：Node 26.13.1、Yarn 1.22.22。lint、类型、构建与八道门禁通过；116 个文件、2,440 条单测全过。Chromium 端到端整轮 399/399，生产构建冒烟 13/13；Firefox 编辑器专项 13/13。入口和全部 JS 的 gzip 大小分别为 115,181 B 和 171,049 B，均在原预算内。WebKit 没有跑完，不以 Firefox 代替。
 - **界面探针**：主修复合并后（追加三位数过窄平台适配之前）本地跑 38 个状态、308 条量测，七条量化判据及覆盖棘轮通过，实比 6,344 条控件/标题。追加的三位数适配另由最终整轮 E2E 验证；未改探针基线。
+
+## 〇之四十八、2026-12-16 四路审查整改独立复核与 0.12.1 发布准备
+
+- **独立复核（以仓库、CI 与线上实测为准，不采信旧记录）**：
+  - Git：`main` = `origin/main` = `d8b8405`（PR #1 合并提交，父 `63ac879` + `b907d5e`；PR 于 2026-12-15 22:20 UTC+8 合并，分支 8 个提交 `e4b0fc1`…`b907d5e`，53 个文件 +959/−252，其中测试 +384/−12）。工作区干净。`v0.12.0` 标签仍指 `20f2664`。
+  - 版本：`package.json` 0.12.0（本阶段升 `0.12.1`）；`ENGINE_VERSION` `search-3`；`gh release list` 为空（从未建 GitHub Release）。
+  - 部署（Cloudflare Pages，两个项目 `Git Provider: No`，手动 wrangler）：生产最新部署 `7b4e27bf-2295-4a96-ad62-640f5bfd7496`（Source `d8b8405`，2026-12-16 00:08:48 UTC+8，`wrangler@4.172.0` 从 `gomoku-deploy-d8b8405` 工作区直传）；预览 `1c4818c8-cb6d-4b07-9084-1c2e38f63a46`（Source `d8b8405`，2026-12-15 22:55:28）。线上 `https://gomoku-lab.pages.dev/` 实测 meta：`app-version=0.12.0`、`engine-version=search-3`、`build-commit=d8b8405afab112fa490a95fe84d1d2c7712d4eea`。**结论：`search-3` 已经在生产；生产对应提交 `d8b8405`；该提交没有改版本号也没有标签，所以线上标记的 `0.12.0` 与 `v0.12.0` 标签（`20f2664`，`search-2`）不是同一份代码，需要 0.12.1 收口。**
+  - 线上核对：`/`、`/learn/rules`、`/review`、`/puzzles`、`/og.jpg`、`/robots.txt` 200；`/foo`、`/assets/nope.js` 404；CSP、HSTS、`nosniff`、`no-referrer`、`X-Frame-Options: DENY` 在；入口 `must-revalidate`、`/assets/index-ZFLE_6Q1.js` `immutable`。预览项目同三项 meta。
+  - CI：`d8b8405` 的 `quality` run `49561506869` 六个 job（fast / e2e / browsers / browsers-full / probe / bench）全绿。shell 历史里没有找到 `d8b8405` 部署后对预览或生产跑 `e2e:remote` 的记录（最近一次远程 e2e 是 0.12.0 的）。
+  - 发布阻塞项：未发现 P0/P1 代码缺陷；「0.12.1 正式发布」的剩余步骤都需要所有者批准（推送、部署、标签、上线记录）。
+- **过时文档（已改）**：README 仍写「应用 0.12.0、引擎 search-2、提交 20f2664」；AI_ENGINE 版本表写「线上 0.12.0 仍为 search-2」「构建来源 20f2664 / 8d9b9cd7」且 `search-3` 段缺少复现局面的前导句；ROADMAP 的 2026-12-15 整改行仍写「本地独立分支，未发布」；DEPLOYMENT_RECORD 没有 `d8b8405` 的部署记录、0.12.0 仍标「当前生产」；ROLLBACK_PLAN §4.0 仍以 `8d9b9cd7` 为当前生产；README / CHECKLIST 的未验声明停在 0.12.0；TACTICAL_STRENGTH 还是 16 题（未含 `double-four-race`）。历史审计报告与历史发布记录（`RELEASE_NOTES_0.11.0` 及更早、`audit/`、DEPLOYMENT_RECORD 的 0.12.0 及更早各节）保持原样。
+- **0.12.1 发布准备（只改版本标记与文档，不改行为）**：
+  - `package.json` `version` `0.12.0 → 0.12.1`；`e2e/prod.spec.ts` 断言应用版本 `0.12.1`（引擎仍断言 `search-3`）；应用版本与引擎版本分开记，引擎本轮无代码改动、不递增。
+  - 新增 `docs/release/RELEASE_NOTES_0.12.1.md`（状态如实写「发布准备完成，待批准」）；更新 README、ROADMAP、AI_ENGINE、TACTICAL_STRENGTH §7、DEPLOYMENT_RECORD（新增 `d8b8405` 部署一节，0.12.0 改标历史）、ROLLBACK_PLAN §4.0、RELEASE_CHECKLIST。
+  - 构建可复现：0.12.1 版本标记下 `yarn build` 产出的资源文件名与 `d8b8405` 部署工作区逐个相同（`index-ZFLE_6Q1.js`、`index-jQA0rCs7.css`、`worker-CyVlR_TC.js` 等），只差 `index.html` 的 `build-commit` 标记与 `app-version=0.12.1`。
+- **工程质量复核（七个关注点）**：
+  1. **四三在搜索宽度截断时的正确性**：仍存在且已登记（`AI_ENGINE.md`「已知局限」第 7 条）。`threatScoreWith` 只把 ≥2 个成五点按 120,000 计；四三只有 1 个成五点是 14,000，低于双活三的加成，宽度截断时可能被挤掉；五档都未启用实验预筛。`search-3` 修的是双四/活四与必防点，未改四三。不是本轮引入，P2。
+  2. **专家档搜索时间预算与超时行为**：`expert` 预算 2,600 ms；算杀先占 35%（`THREAT_BUDGET_SHARE = 0.35`），其余留给迭代加深；`hasExpired` 在根节点每个应手前、每层结束与 `negamax` 入口检查，未搜完的那一层整层作废并退回上一层结论（`search.test.ts`「中途超时的那一层整层作废」等）；store 的 `AI_RESPONSE_TIMEOUT_MS = 15,000` 远大于 2,600 ms。已知局限（专家 43% 超时、P90/P95 顶到 2,600 ms）未变。
+  3. **棋谱库 5,000 条**：见下「`bench:library`」实测；`bench/library.probe.mjs` 已按 PR 修正在认输前落一子并覆盖空库与跨首批边界。
+  4. **IndexedDB 降级恢复与分支身份**：`pendingTargets` 同时记 `replacesSeq` 与 `independent`，分支补写不按内容合并、不被同类普通局提前删掉；`resolveRecordSeq` 供路由同步与删除入口共用；PR 新增的 8 条降级/分支用例（`gameRecords.test.ts`、`recordLifecycle.test.tsx`、`useGameStore.test.ts`）全过。
+  5. **棋谱分支元数据**：`PersistedSession` v3（`storage.ts`）与完整备份会话段（`format.ts` `backupSessionOf` / `validate.ts` 校验范围）都带 `branch`；`BRANCH_MODEL.md` 已按实际代码改正；终局入库 `independent: input.branchSourceSeq !== null`。
+  6. **AI 复盘缓存生命周期**：缓存是 `analysisStore` 实例内的 `Map`（不落盘，刷新即空），键 `v2:${ENGINE_VERSION}:${contentKey}:${difficulty}:${budgetMs}`；`search-2 → search-3` 后旧键不再命中、按新引擎重算。同一会话内不按条目淘汰（棋谱很多时 Map 会随分析局数增长），属轻微观察项，本轮不改。
+  7. **Safari / iOS / 无障碍**：未见新 P0/P1；`d8b8405` 的 CI `browsers`（26）与 `browsers-full`（679）全绿；PR 新增的键盘用例（按住回车不连带确认删除、长按回车/空格只预览、空盘重开清预选）与窄屏确认行布局用例覆盖了本次交互改动。真机 Safari / iOS 与真实读屏仍未验收（保持 `KNOWN_ISSUES` / 发布清单 E 的未验状态）。
+- **本机验证**（Node 26.15.0、Yarn 1.22.22；本机为多用户共享机，以下逐项注明负载与重试）：
+  - `yarn lint`、`yarn typecheck`：通过。
+  - `yarn build`：通过；`dist/index.html` meta `app-version=0.12.1`、`engine-version=search-3`；无 `.map`、无 `localhost`/`127.0.0.1`；资源见上。
+  - `yarn test --maxWorkers=2`：116 个文件、**2,440 / 2,440** 通过（5 分 35 秒，负载约 60）。第一次运行在负载约 100 时 1 条属性测试（`patterns.test.ts`「与 analyzeFast().five 在 5,000+ 局面 × 全部点位上逐点相等」，自带 90 s 超时）跑了约 100 s 超时；负载约 55 时单跑 33.6 s 通过，整套重跑全绿。
+  - `yarn gates`：八道全过（循环 0、死码 0、重复 0、测试条数棘轮单测 2440 / e2e 399 / 跳过 0、入口 JS gzip **114,685 B** ≤ 118,000、全部 JS **169,727 B** ≤ 174,000（11 个文件）、分层、类型压制、基线守卫自 `v0.12.0` 起逐提交无放宽）。
+  - `yarn bench:check`：第一次在负载约 90 时 2 项失败（`medium|中盘`、`medium|双三`：基线是搜完的，这次没搜完就超时——属于机器慢，不是算法变重）；负载约 38 时重跑通过：断言行 **19 / 19** 一致、跳过 6 条、不变量 **29 项**一致，未改基线。
+  - `yarn tactics`：五档各 **16 通过 / 0 失败 / 1 必败诊断**（17 题，含新增 `double-four-race`；负载 38.3，26.5 s）；1 ms 预算探针五档都返回合法着法并标 `timeout`（7 / 11 / 45 / 65 / 22 ms）。结果写到 `bench/strength/results/2026-12-15_16-49-31-989-tactics.{json,md}`（该目录不入库）。
+  - `yarn bench:library`（0 / 200 / 1000 / 5000；1 分钟负载 131.9 → 118.5，数字受负载影响）：
+
+    | N | 入库 ms | 打开复盘 ms | 列表行数 | DOM 节点 | 长任务 ms（入库 \| 打开） |
+    | --- | --- | --- | --- | --- | --- |
+    | 0 | 270 | 274 | 1 | 116 | — \| — |
+    | 200 | 313 | 193 | 50 | 5,905 | — \| — |
+    | 1000 | 433 | 529 | 50 | 5,982 | — \| — |
+    | 5000 | 2,114 | 2,103 | 50 | 6,055 | 124 \| 252 |
+
+    空库与跨首批边界行数正确（1 / 50 / 50 / 50）；50 行上限与 DOM 节点有界。与 2026-11-18 负载更低时的读数（5000 条入库 552–578 ms、打开 452–560 ms）相比明显变慢，但当前读数量于负载约 120–130 的共享机，不能据此判定性能回归；大库性能仍需在低负载下复测观察。
+  - `yarn e2e:prod`：在负载约 116 时 12 / 13 通过，第 13 条「棋谱库规模探针」失败——`bench/library.probe.mjs` 的 `execFile` 设了 `timeout: 20_000`，负载高时探针被 20 s 杀掉、stdout 为空，断言只报 `Received string: ""`（真实原因要等），此前的 12 条（含 `app-version=0.12.1` / `engine-version=search-3` / `build-commit` 核对）通过；负载约 42 时单跑该条 38.1 s 通过。CI 上 `d8b8405` 的 `e2e` job 含 `e2e:prod` 13 / 13 全绿。**观察（P3，本轮不改）**：该用例注释写「不对共享机器上的耗时设阈值」，但 `timeout: 20_000` 实际就是墙钟阈值，高负载下会假红且报错不指向超时；建议后续放宽或把超时错误显式转成可读信息。
+  - `yarn e2e`（Chromium 主套件 399 条，`--workers=1`）：在负载约 145–150 时只完成前 12 条（全部通过，约 8–12 s/条，按此速率约需 1 小时），已停止，未跑完；没有在这些条件下继续消耗时间。CI 上 `d8b8405`（主套件代码与本准备提交逐字相同：本阶段对 `e2e/` 的唯一改动是 `prod.spec.ts` 的版本断言，它不在主套件里）的 `e2e` job 399 / 399 全绿。
+  - `yarn e2e:browsers`（Firefox / WebKit 编辑器专项 26 条）：本机缓存被清后缺 `webkit-2370`，先 `yarn playwright install firefox webkit`；重跑 25 / 26（5.7 分钟，负载 60–110），唯一失败是 Firefox「编辑器：打开已存局面 → 清空重摆 → 另存为新局面，两条都在」30 s 用例超时（WebKit 同条 8.9 s 通过）；负载升到 220 时单跑重试 40 s 仍超时。CI 上 `d8b8405` 的 `browsers` job 26 / 26 全绿。
+  - `yarn e2e:browsers:full`（679 条）与 `yarn ui:probe --out ci && yarn check:coverage`：本机未重跑（负载 100–220 的共享机，CI 上 `d8b8405` 的 `browsers-full` 679 / 679 与 `probe` job 全绿）；本轮没有任何界面代码改动。
+- **未验证 / 环境限制**：真机 Safari / iOS、真实读屏；`d8b8405` 部署后的远程 `e2e:remote` 没有历史记录；本机全量 `e2e`、`browsers-full`、`ui:probe` 因共享机负载过高未完成，不作为「已通过」的依据——对应依据是同一份代码在 CI `49561506869` 上的全绿结果（本轮只改版本标记与文档，资源文件名与字节一致）。
