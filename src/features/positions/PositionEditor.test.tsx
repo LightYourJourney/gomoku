@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AiEngine } from '../../ai/engine'
 import type { SearchResponse } from '../../ai/types'
@@ -59,6 +59,51 @@ beforeEach(() => {
 })
 
 describe('PositionEditor —— 导入边界', () => {
+  // 只控制文件读取何时结束，解析、棋盘与撤销都走真实组件。
+  function beginSlowImport() {
+    let finish!: (text: string) => void
+    const pending = new Promise<string>((resolve) => { finish = resolve })
+    const file = new File(['{}'], 'slow.json')
+    Object.defineProperty(file, 'text', { value: () => pending })
+    fireEvent.change(screen.getByTestId('position-file'), { target: { files: [file] } })
+    return async () => {
+      await act(async () => {
+        finish(JSON.stringify(toPositionFile(createPosition(), '迟到的导入', null)))
+        await pending
+      })
+    }
+  }
+
+  it('慢文件读取中落子：保留编辑和撤销历史', async () => {
+    setup()
+    const finish = beginSlowImport()
+    fireEvent.click(screen.getByTestId('intersection-7-7'))
+    await finish()
+    expect(screen.getByTestId('stone-7-7')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: '撤销' }))
+    expect(screen.queryByTestId('stone-7-7')).toBeNull()
+    expect(screen.getByRole('button', { name: '重做' })).toBeEnabled()
+  })
+
+  it('慢文件读取中改名：保留新标题', async () => {
+    setup()
+    const finish = beginSlowImport()
+    fireEvent.change(screen.getByLabelText('局面名称'), { target: { value: '我的局面' } })
+    await finish()
+    expect(screen.getByLabelText('局面名称')).toHaveValue('我的局面')
+  })
+
+  it('后来选的文件超限被拒绝，也要作废先前在读的文件', async () => {
+    setup()
+    const finish = beginSlowImport()
+    const large = new File(['{}'], 'large.json')
+    Object.defineProperty(large, 'size', { value: MAX_IMPORT_BYTES + 1 })
+    fireEvent.change(screen.getByTestId('position-file'), { target: { files: [large] } })
+    await finish()
+    expect(screen.getByTestId('position-error')).toHaveTextContent('文件超过')
+    expect(screen.getByLabelText('局面名称')).not.toHaveValue('迟到的导入')
+  })
+
   it('超过大小上限的文件在读入前就被拒绝', async () => {
     setup()
     const file = new File(['{}'], 'huge.json', { type: 'application/json' })

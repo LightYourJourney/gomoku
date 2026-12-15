@@ -106,6 +106,27 @@ test('编辑器：键盘取消 / 确认删除后焦点不掉到 body', async ({ 
   await expect(page.getByLabel('打开已保存局面')).toBeFocused()
 })
 
+test('编辑器：按住回车不会连带确认删除，刷新后已保存局面仍在', async ({ page }) => {
+  await openEditor(page)
+  await page.getByTestId('intersection-7-7').click()
+  await page.getByLabel('局面名称').fill('保留这一局')
+  await page.getByRole('button', { name: '保存局面', exact: true }).click()
+  await expect(page.getByTestId('position-notice')).toContainText('已保存')
+
+  await page.getByRole('button', { name: '删除已保存局面' }).focus()
+  await page.keyboard.down('Enter')
+  const confirm = page.getByRole('button', { name: '确认删除' })
+  await expect(confirm).toBeFocused()
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await expect(confirm).toBeFocused()
+
+  await page.reload()
+  await page.getByRole('button', { name: '复盘', exact: true }).click()
+  await page.getByRole('button', { name: '局面研究' }).click()
+  await expect(page.getByRole('option', { name: '保留这一局' })).toHaveCount(1)
+})
+
 test('编辑器：从合法棋谱载入第 9 手', async ({ page }) => {
   test.setTimeout(60_000)
   await playNineMoveWin(page)

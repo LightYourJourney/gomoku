@@ -534,6 +534,25 @@ test('点开一局棋谱之后，焦点落在回放页的正文上', async ({ pa
     .toBe(true)
 })
 
+test('棋谱库：按住回车不会连带确认删除，刷新后棋谱仍在', async ({ page }) => {
+  await page.goto('/')
+  await playNineMoveWin(page)
+  await expect(page.getByRole('dialog')).toContainText('已存入')
+  await gotoReview(page)
+  await page.getByRole('button', { name: /^删除棋谱：/ }).focus()
+
+  // 不松手的第二个 keydown 带 repeat，目标已从「删除」换成「确认删除」。
+  await page.keyboard.down('Enter')
+  const confirm = page.getByRole('button', { name: /^确认删除棋谱：/ })
+  await expect(confirm).toBeFocused()
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await expect(confirm).toBeFocused()
+
+  await page.reload()
+  await expect(page.getByTestId(/^record-/)).toHaveCount(1)
+})
+
 test('棋谱库：下完的一局带时间；删除要二次确认，删掉之后刷新也不回来', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('radio', { name: '本地双人' }).click()

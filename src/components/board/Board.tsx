@@ -399,10 +399,9 @@ export function Board({
   if (seenBoard !== board) {
     setSeenBoard(board)
     const removed = removedStones(seenBoard, board)
-    if (removed !== null) {
-      setGhosts(removed)
-      setPendingPoint(null)
-    }
+    if (removed !== null) setGhosts(removed)
+    // 空盘重开时棋子完全相同，但预选只属于上一局，不能沿用。
+    setPendingPoint(null)
   }
   // 开关被关掉、轮到对方、进了编辑模式：预览作废，连状态一起清掉。只是不显示的话，
   // 等棋盘重新可落子时它会原地「复活」，下一次点在那里就成了没看过预览的直接落子。
@@ -495,7 +494,8 @@ export function Board({
 
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
-      handleClick(point)
+      // 长按不能算第二次确认；方向键照常连发。
+      if (!event.repeat) handleClick(point)
       return
     }
 

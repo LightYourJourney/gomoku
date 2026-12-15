@@ -360,6 +360,30 @@ test('局面研究：窄屏触摸放子/擦除，且不横向溢出', async ({ p
 })
 
 
+test('棋谱库：窄屏确认删除时，胜负和难度手数不被导出按钮盖住', async ({ page }) => {
+  await seedGameRecords(page, [{
+    schemaVersion: 1,
+    moves: [{ x: 7, y: 7 }, { x: 8, y: 7 }],
+    firstPlayer: BLACK, mode: 'pve', humanColor: BLACK, difficulty: 'easy', resignedBy: BLACK,
+  }])
+  await page.goto('/review')
+  await page.getByRole('button', { name: /^删除棋谱：/ }).tap()
+  await expect(page.getByRole('button', { name: /^确认删除棋谱：/ })).toBeVisible()
+  const row = page.getByTestId(/^record-/)
+  const exportButton = page.getByRole('button', { name: /^导出棋谱：/ })
+  for (const width of [320, 375, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    const card = (await row.boundingBox())!
+    const action = (await exportButton.boundingBox())!
+    for (const label of ['白方胜（对手认输）', '人机 · 初级 · 2 手']) {
+      const info = (await row.getByText(label, { exact: true }).boundingBox())!
+      const right = info.x + info.width
+      expect(right, `${width}px：${label} 超出棋谱按钮`).toBeLessThanOrEqual(card.x + card.width + 0.5)
+      expect(right <= action.x || info.y + info.height <= action.y, `${width}px：${label} 与导出重叠`).toBe(true)
+    }
+  }
+})
+
 test('棋谱分支：移动端确认框不溢出，能进入探索对战', async ({ page }) => {
   await seedGameRecords(page, [
     {
