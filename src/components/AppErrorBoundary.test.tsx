@@ -59,6 +59,7 @@ describe('AppErrorBoundary', () => {
     )
 
     expect(screen.getByRole('alert')).toHaveTextContent('出了点问题')
+    expect(screen.getByRole('alert')).toHaveTextContent('未保存的内容可能丢失')
     expect(screen.getByRole('button', { name: '重新加载' })).toBeInTheDocument()
     spy.mockRestore()
   })

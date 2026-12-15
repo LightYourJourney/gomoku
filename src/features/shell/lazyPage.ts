@@ -18,10 +18,10 @@ export interface LazyPage<P extends object> {
  * 按需加载的页面。载入失败一律换成 `PageLoadError`，好让 `PageBoundary` 分清
  * 「分块没下来」（它管）与「页面自己渲染出错」（交给外层的 `AppErrorBoundary`）。
  *
- * **先下好再挂载**：分块没到时 lazy 会挂起、亮 `Suspense` 的占位，而 React 揭开占位有约
+ * **快路径先下好再挂载**：分块没到时 lazy 会挂起、亮 `Suspense` 的占位，而 React 揭开占位有约
  * 300 ms 的节流——实测冷启动直达复盘页从改造前的 17–20 ms 变成 307 ms（`yarn bench:navigation`，
- * 生产构建）。所以启动时先下好地址要去的那一页、其余几页随后在后台下（`pages.ts`），
- * 实测回到 8–22 ms。分块已经到了就直接渲染、不经 lazy，连那一次挂起的可能都免掉。
+ * 生产构建）。先下载再挂载当时实测回到 8–22 ms。现在只短暂等首个分块（`main.tsx`），
+ * 已经到了就直接渲染、不经 lazy；没到时先让用户看见顶栏和载入提示。
  * 是否已到在**挂载时**定一次：同一次挂载里从 lazy 换成直接渲染会让页面重挂、丢状态。
  */
 export function lazyPage<P extends object>(load: () => Promise<ComponentType<P>>): LazyPage<P> {

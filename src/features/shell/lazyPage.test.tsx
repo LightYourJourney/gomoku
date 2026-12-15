@@ -40,6 +40,7 @@ describe('按页加载', () => {
     )
 
     expect(await screen.findByRole('alert')).toHaveTextContent('页面没能载入')
+    expect(screen.getByRole('alert')).toHaveTextContent('未保存的内容可能丢失')
     expect(screen.getByRole('button', { name: '刷新重试' })).toBeInTheDocument()
     expect(screen.queryByText('外层接住了')).not.toBeInTheDocument()
   })

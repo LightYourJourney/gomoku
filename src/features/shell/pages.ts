@@ -3,8 +3,7 @@ import { lazyPage } from './lazyPage'
 
 /*
  * 按页加载（评估报告 §4.4）：对战页随入口；教学、残局、复盘（含编辑器、数据管理）与分享预览
- * 各自成块。启动时先下好地址要去的那一页再挂载（`main.tsx`），其余几页随后在后台下——
- * 入口包变小、首屏更快，切页时分块通常已经在了（理由见 `lazyPage.ts`）。
+ * 各自成块。启动时优先下载地址对应的分块（`main.tsx`），视网络情况在空闲时预取其余导航页。
  */
 export const LearnScreen = lazyPage(() => import('../learn/LearnScreen').then((m) => m.LearnScreen))
 export const PuzzleScreen = lazyPage(() => import('../puzzles/PuzzleScreen').then((m) => m.PuzzleScreen))
@@ -23,7 +22,19 @@ export function preloadPage(page: Page | 'share'): Promise<void> {
   )
 }
 
-/** 在后台下好其余所有页面的分块。 */
-export function preloadAllPages(): void {
-  for (const page of ['learn', 'puzzles', 'review', 'share'] as const) void preloadPage(page)
+/** 分享链接才会用到的预览页不预取。网络信息是可选提示；不支持时仍允许空闲预取。 */
+export function schedulePagePrefetch(current: Page): void {
+  function prefetch() {
+    const { connection } = navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string }
+    }
+    if (document.hidden || connection?.saveData) return
+    if (['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '')) return
+    for (const page of ['learn', 'puzzles', 'review'] as const) {
+      if (page !== current) void preloadPage(page)
+    }
+  }
+
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(prefetch)
+  else window.setTimeout(prefetch, 0)
 }

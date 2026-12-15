@@ -56,7 +56,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
         <div style={{ maxWidth: '34rem', margin: '0 auto' }}>
           <h1 style={{ fontSize: '1.25rem', margin: '0 0 0.75rem' }}>出了点问题</h1>
           <p style={{ margin: '0 0 1rem' }}>
-            界面没能画出来。这一局的数据还在本机，重新加载后可以接着下。
+            界面没能画出来。重新加载后，未保存的内容可能丢失。
           </p>
           <pre
             style={{

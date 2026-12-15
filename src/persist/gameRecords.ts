@@ -128,20 +128,14 @@ export interface GameRecordsStorage {
 }
 
 /** 胜负推导：replay 还原盘面，认输时改判认输方的对手获胜。 */
-function deriveWinner(
-  moves: readonly Point[],
-  firstPlayer: Player,
-  resignedBy: Player | null,
-): Player | null {
-  const state = replay(moves, firstPlayer)
-  if (resignedBy !== null) return opponentOf(resignedBy)
-  return state.winner
+function deriveWinner(winner: Player | null, resignedBy: Player | null): Player | null {
+  return resignedBy === null ? winner : opponentOf(resignedBy)
 }
 
 export function createGameRecord(input: GameRecordInput): Omit<GameRecord, 'seq' | 'schemaVersion'> {
   return {
     ...input,
-    winner: deriveWinner(input.moves, input.firstPlayer, input.resignedBy),
+    winner: deriveWinner(replay(input.moves, input.firstPlayer).winner, input.resignedBy),
     createdAt: millisOrNull(input.createdAt),
   }
 }
@@ -184,7 +178,7 @@ function parseRecord(value: unknown): GameRecord | null {
     humanColor: raw.humanColor,
     difficulty: raw.difficulty,
     resignedBy,
-    winner: deriveWinner(moves, raw.firstPlayer, resignedBy),
+    winner: deriveWinner(replayed.state.winner, resignedBy),
     createdAt: millisOrNull(raw.createdAt),
   }
 }
