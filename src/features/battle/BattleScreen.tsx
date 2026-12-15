@@ -535,7 +535,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
             >
               <p className="font-medium">棋谱探索 · 从第 {branch.cursor} 手继续</p>
               <p className="mt-1 text-muted">
-                来源 #{branch.sourceSeq} · 原局 {branch.sourceMoves} 手 · 原棋谱不会被修改
+                原库编号 #{branch.sourceSeq} · 原局 {branch.sourceMoves} 手 · 原棋谱不会被修改
               </p>
             </div>
           )}

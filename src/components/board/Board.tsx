@@ -169,8 +169,8 @@ const MULTI_DIGIT = /^\d{2,}$/
  * （一格约 21.25px，`DESIGN.md` §7.5.2）：
  * - 一、二位：字号 0.51（10.8px）。两位数压到估宽 0.632，字高一半约 0.18 处的弦长 0.80，装得下。
  * - 三位：按 0.51 估宽 0.95，比棋子直径还宽。字号取 0.5（最小支持的 360 视口下一格约 20.4px，
- *   正好 10.2px），整串横向压到 0.74——印刷棋谱里的三位数也是窄体。
- *   数字上下沿那一高度的弦长 0.80，两侧各余 0.03。
+ *   正好 10.2px），整串横向压到 0.72——印刷棋谱里的三位数也是窄体。
+ *   数字上下沿那一高度的弦长约 0.80；给不同系统的字形外伸量留出余量。
  *
  * **怎么压窄**：先用 `textLength` + `lengthAdjust="spacing"` 把这串字钉在估宽上（各家在小字号下自动加的
  * 字距不一样，这一步把它们拉齐，第二轮就是这么做的），再用 `transform` 横向缩到目标宽度。
@@ -180,7 +180,7 @@ const MULTI_DIGIT = /^\d{2,}$/
  */
 const INK_FONT_SIZE = 0.51
 const INK_FONT_SIZE_3 = 0.5
-const INK_WIDTH_3 = 0.74
+const INK_WIDTH_3 = 0.72
 const THREE_DIGITS = /^\d{3,}$/
 
 /**
@@ -399,10 +399,9 @@ export function Board({
   if (seenBoard !== board) {
     setSeenBoard(board)
     const removed = removedStones(seenBoard, board)
-    if (removed !== null) {
-      setGhosts(removed)
-      setPendingPoint(null)
-    }
+    if (removed !== null) setGhosts(removed)
+    // 空盘重开时棋子完全相同，但预选只属于上一局，不能沿用。
+    setPendingPoint(null)
   }
   // 开关被关掉、轮到对方、进了编辑模式：预览作废，连状态一起清掉。只是不显示的话，
   // 等棋盘重新可落子时它会原地「复活」，下一次点在那里就成了没看过预览的直接落子。
@@ -495,7 +494,8 @@ export function Board({
 
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
-      handleClick(point)
+      // 长按不能算第二次确认；方向键照常连发。
+      if (!event.repeat) handleClick(point)
       return
     }
 

@@ -56,7 +56,7 @@ const WHITE_FOUR_MOVES = [
 test.describe('提示摘要写明攻 / 守（F1）', () => {
   test('手机竖屏：摘要里进攻写「成」（accent 色）、防守写「堵」（warn 色）', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    // 黑 H8 I8 J8 成活三，白 D12 D11 D10 也成活三，轮到黑：既有进攻点，也有要堵的点
+    // 双方活三，黑先能做成活四。search-3 证明能赢后只给已证胜手，不能要求混入一个防守候选。
     await loadSession(page, [
       { x: 7, y: 7 },
       { x: 3, y: 3 },
@@ -70,21 +70,21 @@ test.describe('提示摘要写明攻 / 守（F1）', () => {
 
     const summary = page.getByTestId('hint-summary')
     await expect(summary).toBeVisible({ timeout: 20_000 })
-    await expect(summary).toHaveText(/[成堵]\S/)
-    const text = (await summary.textContent()) ?? ''
-    // 旧版只写棋型（「活三」「冲四」），动词只可能来自这次改动
-    expect(text).toMatch(/\d[A-O]\d+[成堵]/)
-    // 这个局面里既有自己的进攻点（成活四），也有对方活三的要点（堵活四）
-    expect(text).toContain('成活四')
-    expect(text).toContain('堵活四')
-    // 动词的颜色与提示面板里「进攻 / 防守」标签同色
-    const verbs = summary.locator('span.text-accent, span.text-warn')
-    expect(await verbs.count()).toBeGreaterThan(0)
-    for (const verb of await verbs.all()) {
-      const word = (await verb.textContent()) ?? ''
-      const cls = (await verb.getAttribute('class')) ?? ''
-      expect(word === '成' ? cls.includes('text-accent') : cls.includes('text-warn')).toBe(true)
-    }
+    await expect(summary).toHaveText(/1[A-O]\d+成活四/)
+    await expect(summary.locator('span.text-accent')).toHaveText('成')
+    await expect(summary.locator('span.text-warn')).toHaveCount(0)
+
+    // 白 D8–G8 的四左端被黑堵，黑只可在 H8 防止白当即成五。
+    await loadSession(page, [
+      { x: 2, y: 7 }, { x: 3, y: 7 },
+      { x: 3, y: 10 }, { x: 4, y: 7 },
+      { x: 4, y: 10 }, { x: 5, y: 7 },
+      { x: 5, y: 10 }, { x: 6, y: 7 },
+    ])
+    await page.getByRole('button', { name: '求提示' }).click()
+    await expect(summary).toHaveText('1H8堵五', { timeout: 20_000 })
+    await expect(summary.locator('span.text-warn')).toHaveText('堵')
+    await expect(summary.locator('span.text-accent')).toHaveCount(0)
   })
 })
 

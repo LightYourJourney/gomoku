@@ -49,7 +49,7 @@ export class PageBoundary extends Component<
         <div role="alert" className="space-y-3">
           <h1 className="font-title text-xl font-semibold text-fg">页面没能载入</h1>
           <p className="text-sm text-muted">
-            可能是网络断了，或者应用刚刚更新过。对局与进度都还在本机，刷新一下就好。
+            可能是网络断了，或者应用刚刚更新过。刷新后，未保存的内容可能丢失。
           </p>
           <Button onClick={() => window.location.reload()}>刷新重试</Button>
         </div>

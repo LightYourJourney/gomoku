@@ -1,4 +1,5 @@
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
+import { promisify } from 'node:util'
 
 import { expect, test } from '@playwright/test'
 
@@ -83,7 +84,7 @@ test('构建版本标识可核对：应用版本、引擎版本与提交号', as
 
   // 版本号是有意的硬编码：升级版本却忘了改这里，说明发布记录也会漏。
   expect(info.app).toBe('0.12.0')
-  expect(info.engine).toBe('search-2')
+  expect(info.engine).toBe('search-3')
 
   // 只验 40 位十六进制不够——插件写死一个合法 SHA 也会通过。直接和当前
   // 检出比对：CI 必须完全相等；本地未提交的工作区允许 -dirty。
@@ -185,4 +186,53 @@ test('页面分块没能载入：给出刷新提示，顶栏还在，换一页�
   await expect(page.locator('header')).toHaveCount(1)
   await page.getByRole('button', { name: '对战', exact: true }).click()
   await expect(page.getByTestId('board')).toBeVisible()
+})
+
+test('慢网直达复盘：不用等分块下载完就能看到顶栏和载入提示', async ({ page }) => {
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => { release = resolve })
+  await page.route(/\/assets\/ReviewScreen-.*\.js$/, async (route) => {
+    await pending
+    await route.continue()
+  })
+
+  try {
+    await page.goto('/review', { waitUntil: 'domcontentloaded' })
+    await expect(page.getByRole('banner')).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: '正在载入…' })).toBeVisible()
+  } finally {
+    release()
+  }
+  await expect(page.getByText('还没有保存的对局')).toBeVisible()
+  await expect(page.getByRole('banner')).toHaveCount(1)
+})
+
+test('省流量时不预取其余页面，点复盘后再下载', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true } })
+  })
+  const chunks: string[] = []
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname
+    if (/\/assets\/(LearnScreen|PuzzleScreen|ReviewScreen|SharePreview)-.*\.js$/.test(path)) chunks.push(path)
+  })
+  await page.goto('/')
+  await expect(page.getByTestId('board')).toBeVisible()
+  await page.evaluate(() => new Promise<void>((resolve) => requestIdleCallback(() => resolve())))
+  expect(chunks).toEqual([])
+
+  await page.getByRole('button', { name: '复盘', exact: true }).click()
+  await expect(page.getByText('还没有保存的对局')).toBeVisible()
+  expect(chunks).toHaveLength(1)
+  expect(chunks[0]).toContain('ReviewScreen-')
+})
+
+test('棋谱库规模探针：新库和跨首批边界都能入库、显示正确行数', async ({ baseURL }) => {
+  // 跑真实入口，避免探针和界面的操作约定再次脱节。只验结果，不对共享机器上的耗时设阈值。
+  const { stdout } = await promisify(execFile)(process.execPath, ['bench/library.probe.mjs'], {
+    env: { ...process.env, BASE: baseURL, SIZES: '0,50' },
+    timeout: 20_000,
+  })
+  expect(stdout).toMatch(/^\s*0\s+\d+\s+\d+\s+1\s+/m)
+  expect(stdout).toMatch(/^\s*50\s+\d+\s+\d+\s+50\s+/m)
 })

@@ -147,6 +147,23 @@ describe('棋谱库 —— 损坏数据', () => {
 })
 
 describe('棋谱库 —— 严格读取', () => {
+  it('列取时严格校验每手一次，直接复用胜负，不再从头重放', async () => {
+    const win = winRecord()
+    const resignation = resignRecord()
+    await indexedDbGameRecords.put(win)
+    await indexedDbGameRecords.put(resignation)
+
+    const rules = await import('../core/rules')
+    const checks = vi.spyOn(rules, 'findWinLine')
+    try {
+      const { records } = await indexedDbGameRecords.list()
+      expect(records.map((record) => record.winner)).toEqual([WHITE, BLACK])
+      expect(checks).toHaveBeenCalledTimes(win.moves.length + resignation.moves.length)
+    } finally {
+      checks.mockRestore()
+    }
+  })
+
   it('非法/重复手顺记录整条跳过并计入 skipped', async () => {
     await indexedDbGameRecords.put(winRecord())
     const db = await new Promise<IDBDatabase>((resolve, reject) => {

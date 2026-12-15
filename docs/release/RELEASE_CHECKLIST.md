@@ -1,8 +1,9 @@
-# 发布检查清单（Phase 09A）
+# 发布检查清单
 
 > 用法：每次发布前从第一项开始，逐项打勾；**不允许跳项**。
 > 任何一项失败 → 不发布；已发布则按 [ROLLBACK_PLAN.md](ROLLBACK_PLAN.md) 回滚。
-> 「本阶段未执行」的项在 Phase 09A 里保持未勾选，这是刻意的。
+> 这是下次发布的空白模板，不是已通过的记录。未验证的项目保留空框，列为阻断项。
+> 历史结果见[部署记录](DEPLOYMENT_RECORD.md)：0.12.0 未验真机 Safari / iOS 和真实读屏。
 
 ## A. 发布前（代码与门禁）
 
@@ -13,18 +14,19 @@
 - [ ] `yarn build` 通过
 - [ ] `yarn e2e` 全过（条数以 `quality/tests.baseline.json` 为准，棘轮只许涨）
 - [ ] `yarn e2e:prod` 全过（条数以 `quality/tests.baseline.json` 为准，棘轮只许涨）
-- [ ] `yarn e2e:browsers` 全过（Firefox / WebKit 各 11 条，基线：22）
+- [ ] `yarn e2e:browsers` 和 `yarn e2e:browsers:full` 都通过（Firefox / WebKit 专项与核心全量，分别核对 [e2eBrowsersTotal / e2eBrowsersFullTotal](../../quality/tests.baseline.json)）
+- [ ] 同一提交的 CI 检查四份 Playwright 报告（主套件、prod、两组跨浏览器）：`yarn check:e2e-skips` 通过，无跳过、预期失败或重试才过的用例
 - [ ] `yarn gates` 通过（循环 / 死码 / 重复 / 测试条数棘轮 / 包体积 / 分层 / 类型压制）
 - [ ] 基线守卫通过（`yarn gates` 的最后一道 `check:baseline`，`quality/baseline-guard.mjs`：自上个 `v*` 标签起逐个提交与父提交比，测试条数、包体预算、探针覆盖、基准基线（`bench/baseline.json`：删行、删不变量、取消断言、改判等期望值）都没有放宽；真要调低时**那个提交**的信息里单独一行 `[baseline-down]` 并写明理由）
 - [ ] `yarn ui:probe --out ci && yarn check:coverage` 通过（棘轮读的是这次探针的产物）
-- [ ] `yarn ui:probe --out <临时目录>` 七条判据全过（基线：38 状态 / 308 张）
-- [ ] `yarn bench:check` 通过（基线：19/19 + 29 项不变量）
-- [ ] 本次改动若涉及规则/引擎/store，新增的失败测试已先写后过
+- [ ] `yarn ui:probe --out <临时目录>` 的全部判据通过，核对覆盖行数与截图并保留本次产物（[覆盖基线](../../quality/coverage.baseline.json)）
+- [ ] `yarn bench:check` 通过（[基准与不变量](../../bench/baseline.json)）
+- [ ] 本次改动若涉及规则/引擎/store/persist，新增的失败测试已先写后过
 - [ ] 本次改动若涉及命中区/响应式，已有 Playwright 用例并在真实浏览器复核
 
 ## B. 构建产物
 
-- [ ] `dist/` 只含预期文件：`index.html`、`assets/*`、`favicon.svg`、`robots.txt`、`404.html`、`_headers`、`_redirects`
+- [ ] `dist/` 只含预期文件：`index.html`、`assets/*`、`favicon.svg`、`og.jpg`、`robots.txt`、`404.html`、`_headers`、`_redirects`
 - [ ] 无 `.map`、无 `.env`、无 `localhost` / `127.0.0.1`
 - [ ] `dist/index.html` 无内联 `<script>`；资源路径带正确的 base
 - [ ] Worker chunk 存在，且被 `index-*.js` 以同源相对路径引用
@@ -47,6 +49,8 @@
 
 ## D. staging 冒烟（真实托管环境）
 
+- [ ] `REMOTE_BASE=<预览站完整地址> yarn e2e:remote` 通过（替换占位符；不传会访问生产站）。这条只跑 Chrome 主套件，不替代本机生产冒烟或下列托管检查
+
 - [ ] 首屏渲染出棋盘，状态条说轮到玩家
 - [ ] AI 应手正常（Worker 在生产路径加载成功）
 - [ ] 落子音效在首次交互后可播放（受浏览器自动播放策略限制）
@@ -65,7 +69,10 @@
 
 - [ ] 用户明确授权发布，并确认域名与公开范围
 - [ ] 已决定是否允许搜索引擎索引（当前 `robots.txt` 为允许）
-- [ ] 真机 Safari / iOS 至少各做一次冒烟（Firefox/WebKit 已由 CI 的 `browsers` / `browsers-full` 覆盖，条数以 `quality/tests.baseline.json` 的 `e2eBrowsersTotal` / `e2eBrowsersFullTotal` 为准，真机与 Safari 官方引擎仍未验）
+- [ ] **Mac Safari**：在预览站直达复盘页、回对战落子，验证 AI 应手及音效；刷新恢复对局，终局后可入库、复盘并打开分享链接
+- [ ] **iPhone Safari 真机**：竖屏、横屏分别落子，试触控确认与取消、悔棋、终局弹窗和页面滚动；切后台返回、刷新后核对已保存的手顺
+- [ ] **真实读屏（如 VoiceOver）**：不看棋盘完成选点和落子，核对坐标、棋色、AI 应手与终局播报；打开、关闭弹窗并切页，焦点不丢、无重复播报
+- [ ] 在 F 栏逐项记录结果。Playwright WebKit、触屏模拟、ARIA 断言不能代替上述实测
 - [ ] 在发布说明中写明：无后端、数据只存本机、换域名/换浏览器不会带走进度
 - [ ] 在发布说明中写明：关闭页面前的最后一次写入是尽力而为，不是保证
 - [ ] 知悉 GitHub Pages 无法落地安全头；若选它，发布说明必须注明
@@ -79,8 +86,13 @@
 | 门禁执行时间 | |
 | staging URL | |
 | 冒烟执行人 / 时间 | |
+| Mac Safari（机型 / 系统与浏览器版本 / 日期 / 结果与证据） | 未验证 |
+| iPhone Safari（机型 / iOS 版本 / 方向 / 日期 / 结果与证据） | 未验证 |
+| 读屏（设备 / 软件版本 / 浏览器 / 日期 / 结果与证据） | 未验证 |
 | 回滚演练结果 | |
-| 公开发布授权 | 未授权（Phase 09A） |
+| 公开发布授权 | 待本次确认 |
+
+## 历史签核摘录（当时的基线与例外，不作为本次验收）
 
 > **Phase 09A 状态**：A–C 已在本地执行并全部通过（见
 > [RELEASE_READINESS.md](RELEASE_READINESS.md) §9）。

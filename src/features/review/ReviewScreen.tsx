@@ -21,7 +21,7 @@ import {
   type BranchStartInput,
   type BranchStartResult,
 } from '../../store/gameStore'
-import { useGameStore } from '../../store/useGameStore'
+import { forgetDeletedRecord, useGameStore } from '../../store/useGameStore'
 import { useLearnStore } from '../../store/learnStore'
 import { useNavigationStore } from '../../store/navigationStore'
 import { useSettingsStore } from '../../store/settingsStore'
@@ -137,8 +137,12 @@ export function ReviewScreen({
     }
     storage.get(seq).then((record) => {
       if (!current) return
-      if (record === null) backToLibrary()
-      else replay.getState().open(record)
+      if (record === null) return backToLibrary()
+      replay.getState().open(record)
+      // 兜底号可能已经补写成正式库号。地址必须同步，否则渲染时的编号校验会一直停在「正在读取」。
+      if (record.seq !== seq) {
+        navigate({ page: 'review', sub: { kind: 'record', seq: record.seq } }, { replace: true })
+      }
     }, backToLibrary)
     return () => {
       current = false
@@ -328,6 +332,7 @@ export function ReviewScreen({
         storage={storage}
         positions={positions ?? indexedDbPositions}
         onOpen={openRecord}
+        onDeleted={forgetDeletedRecord}
         onStartBattle={() => enterPage('battle')}
         services={dataServices}
         onOpenEditor={() => navigate({ page: 'review', sub: { kind: 'editor' } })}

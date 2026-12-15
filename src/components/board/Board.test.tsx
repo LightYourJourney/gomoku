@@ -1092,7 +1092,7 @@ describe('Board —— 印在棋子上的编号（variant: ink）', () => {
     expect(three.getAttribute('transform')).toMatch(/^translate\(9 9\) scale\(0\.\d+ 1\)$/)
     const fontSize = Number(three.getAttribute('font-size'))
     const width = Number(three.getAttribute('textLength')) * Number(three.getAttribute('data-squeeze'))
-    expect(width).toBeCloseTo(0.74, 5)
+    expect(width).toBeCloseTo(0.72, 5)
     // 数字上下沿（约 0.36 em）那一高度的弦长要装得下整串字；棋子半径 0.44
     expect(width / 2).toBeLessThanOrEqual(Math.sqrt(0.44 ** 2 - (0.36 * fontSize) ** 2))
     // 最小支持的 360 视口下一格约 20.4px：不小于 10px

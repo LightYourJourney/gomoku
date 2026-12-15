@@ -6,6 +6,7 @@ import type { GameRecord, GameRecordList, GameRecordsStorage } from '../../persi
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Panel } from '../../components/ui/Panel'
 import { Button } from '../../components/ui/Button'
+import { preventRepeatedEnter } from '../../components/ui/preventRepeatedEnter'
 import { DataManagementPanel, type DataManagementServices } from './DataManagementPanel'
 import { exportFilename, toGameFile } from '../../persist/transfer/format'
 import { downloadJson } from './download'
@@ -15,6 +16,7 @@ import { indexedDbPositions, type PositionStorage } from '../../persist/position
 export interface GameLibraryProps {
   readonly storage: GameRecordsStorage
   readonly onOpen: (record: GameRecord) => void
+  readonly onDeleted?: (seq: number) => void
   /** 空状态那颗主操作。**必须真的切到对战页**——不渲染只会摆样子的按钮。 */
   readonly onStartBattle: () => void
   /** 生产环境注入；测试不传时不渲染数据面板与单盘导出。 */
@@ -114,6 +116,7 @@ export function GameLibrary({
   storage,
   positions,
   onOpen,
+  onDeleted,
   onStartBattle,
   services,
   onOpenEditor,
@@ -167,6 +170,7 @@ export function GameLibrary({
     const neighbour = records[index + 1] ?? records[index - 1]
     try {
       const { persisted } = await storage.delete(seq)
+      onDeleted?.(seq)
       /*
        * 没写进库（降级到内存）时内存里那条**也已经删了**，所以列表照样移除：
        * 留着它的话再点那一行，打开的是一局已经不存在的棋。
@@ -324,7 +328,7 @@ export function GameLibrary({
                   data-testid={`record-${record.seq}`}
                   onClick={() => onOpen(record)}
                   // 焦点环往里收：外面那张卡是 `overflow-hidden`，画在按钮外面的环会被裁掉
-                  className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left transition hover:bg-surface-2 active:brightness-95 focus-visible:-outline-offset-2 sm:px-4"
+                  className="flex min-w-0 flex-[1_1_14rem] items-center gap-3 px-3 py-2 text-left transition hover:bg-surface-2 active:brightness-95 focus-visible:-outline-offset-2 sm:px-4"
                 >
                   <RecordThumb record={record} />
                   <span className="min-w-0 flex-1">
@@ -340,48 +344,52 @@ export function GameLibrary({
                     <span className="mt-1 block text-xs text-faint">{timeLabel(record)}</span>
                   </span>
                 </button>
-                {services !== undefined && (
-                  <Button
-                    aria-label={`导出棋谱${recordName(record, index)}`}
-                    onClick={() => exportRecord(record)}
-                  >
-                    导出
-                  </Button>
-                )}
-                {/* 删除不可撤销：与局面库同一套二次确认，危险色只给「确认删除」那一下。 */}
-                {confirming === record.seq ? (
-                  <>
+                {/* 文字与缩略盘预留 14rem；挤不下时整组操作换行，不让「导出」盖住手数。 */}
+                <div className="ml-auto flex flex-wrap justify-end gap-2 py-2">
+                  {services !== undefined && (
                     <Button
-                      id={focusId('confirm', record.seq)}
-                        variant="danger"
-                      aria-label={`确认删除棋谱${recordName(record, index)}`}
-                      aria-describedby={deleteWarningId}
-                      onClick={() => void deleteRecord(record.seq)}
+                      aria-label={`导出棋谱${recordName(record, index)}`}
+                      onClick={() => exportRecord(record)}
                     >
-                      确认删除
+                      导出
                     </Button>
-                    <Button
+                  )}
+                  {/* 删除不可撤销：与局面库同一套二次确认，危险色只给「确认删除」那一下。 */}
+                  {confirming === record.seq ? (
+                    <>
+                      <Button
+                        id={focusId('confirm', record.seq)}
+                        variant="danger"
+                        aria-label={`确认删除棋谱${recordName(record, index)}`}
+                        aria-describedby={deleteWarningId}
+                        onKeyDown={preventRepeatedEnter}
+                        onClick={() => void deleteRecord(record.seq)}
+                      >
+                        确认删除
+                      </Button>
+                      <Button
                         onClick={() => {
-                        pendingFocus.current = focusId('delete', record.seq)
-                        setConfirming(null)
+                          pendingFocus.current = focusId('delete', record.seq)
+                          setConfirming(null)
+                        }}
+                      >
+                        取消
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      id={focusId('delete', record.seq)}
+                      aria-label={`删除棋谱${recordName(record, index)}`}
+                      onClick={() => {
+                        pendingFocus.current = focusId('confirm', record.seq)
+                        setDeleteNote(null)
+                        setConfirming(record.seq)
                       }}
                     >
-                      取消
+                      删除
                     </Button>
-                  </>
-                ) : (
-                  <Button
-                    id={focusId('delete', record.seq)}
-                    aria-label={`删除棋谱${recordName(record, index)}`}
-                    onClick={() => {
-                      pendingFocus.current = focusId('confirm', record.seq)
-                      setDeleteNote(null)
-                      setConfirming(record.seq)
-                    }}
-                  >
-                    删除
-                  </Button>
-                )}
+                  )}
+                </div>
                 {/*
                   「不能撤销」的警告长在正在确认的这一行里（`basis-full` 另起一行）。
                   它原先渲染在整张列表上方：删第 20 条时离这一行约 1000px、在视口外，

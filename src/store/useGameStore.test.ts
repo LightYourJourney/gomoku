@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BLACK, type Point } from '../core/types'
-import { __setGameRecordsIndexedDbFactory, indexedDbGameRecords } from '../persist/gameRecords'
+import { __setGameRecordsIndexedDbFactory, indexedDbGameRecords, type GameRecord } from '../persist/gameRecords'
 import { loadSessionResult } from '../persist/storage'
 import { toBackupFile } from '../persist/transfer/format'
 import { parseImportText } from '../persist/transfer/validate'
@@ -58,6 +58,106 @@ describe('终局入库的内容匹配', () => {
     await vi.waitFor(() => expect(state().recordSaveState).toBe('saved'))
 
     expect((await records()).map((record) => record.seq)).toContain(source.seq)
+    expect(await records()).toHaveLength(2)
+  })
+})
+
+describe('探索分支的降级与补写', () => {
+  const outage = () => vi.spyOn(indexedDB, 'open').mockImplementation(() => {
+    throw new Error('棋谱库暂时不可用')
+  })
+
+  async function finishBranch(source: GameRecord, last: Point, expected: 'saved' | 'session') {
+    state().startBranch({ source, cursor: 8, mode: 'pvp', humanColor: BLACK, difficulty: 'easy' })
+    state().playHuman(last)
+    await vi.waitFor(() => expect(state().recordSaveState).toBe(expected))
+    return state().recordedSeq!
+  }
+
+  it('分支重走原局，补写后悔棋再下也只替换分支自己', async () => {
+    const { record: source } = await indexedDbGameRecords.put(FINISHED)
+    const down = outage()
+    const alias = await finishBranch(source, WIN[8]!, 'session')
+    down.mockRestore()
+
+    const restored = await records()
+    const branch = await indexedDbGameRecords.get(alias)
+    expect(branch).not.toBeNull()
+    expect(branch?.seq).not.toBe(source.seq)
+    expect(restored).toHaveLength(2)
+
+    state().undoMove()
+    state().playHuman({ x: 2, y: 7 })
+    await vi.waitFor(() => expect(state().recordSaveState).toBe('saved'))
+    expect(await indexedDbGameRecords.get(source.seq)).toEqual(source)
+    expect(await records()).toHaveLength(2)
+    expect((await indexedDbGameRecords.get(alias))?.moves.at(-1)).toEqual({ x: 2, y: 7 })
+  })
+
+  it('分支已有库号，降级期间改走原局手顺：补写只替换分支原有的那一条', async () => {
+    const { record: source } = await indexedDbGameRecords.put(FINISHED)
+    const old = await finishBranch(source, { x: 2, y: 7 }, 'saved')
+
+    const down = outage()
+    state().undoMove()
+    state().playHuman(WIN[8]!)
+    await vi.waitFor(() => expect(state().recordSaveState).toBe('session'))
+    down.mockRestore()
+
+    const restored = await records()
+    expect(restored).toHaveLength(2)
+    expect(restored).toContainEqual(source)
+    expect(restored.every((record) => record.seq !== old)).toBe(true)
+    expect((await indexedDbGameRecords.get(old))?.seq).toBe(restored[0]!.seq)
+  })
+
+  it('分支在内存中悔棋、再终局，同批相同手顺的两个分支也各自独立', async () => {
+    const { record: source } = await indexedDbGameRecords.put(FINISHED)
+    const down = outage()
+    for (let i = 0; i < 2; i++) {
+      await finishBranch(source, WIN[8]!, 'session')
+      state().undoMove()
+      state().playHuman({ x: 2, y: 7 })
+      await vi.waitFor(() => expect(state().recordSaveState).toBe('session'))
+    }
+    down.mockRestore()
+
+    expect(await records()).toHaveLength(3)
+    expect(await indexedDbGameRecords.get(source.seq)).toEqual(source)
+  })
+
+  it('临时分支之后再下一盘同手顺的普通局，不得在内存里提前合并', async () => {
+    const { record: source } = await indexedDbGameRecords.put(FINISHED)
+    const down = outage()
+    const alternate = { x: 2, y: 7 }
+    const branch = await finishBranch(source, alternate, 'session')
+
+    state().newGame({ mode: 'pvp', difficulty: 'easy', humanColor: BLACK })
+    for (const point of [...WIN.slice(0, 8), alternate]) state().playHuman(point)
+    await vi.waitFor(() => expect(state().recordSaveState).toBe('session'))
+    expect(await indexedDbGameRecords.get(branch)).not.toBeNull()
+    down.mockRestore()
+
+    expect(await records()).toHaveLength(3)
+    expect((await indexedDbGameRecords.get(branch))?.seq).not.toBe(
+      (await indexedDbGameRecords.get(state().recordedSeq!))?.seq,
+    )
+  })
+
+  it('库能读但补写失败：同手顺的临时分支也要列出来', async () => {
+    await indexedDbGameRecords.put(FINISHED)
+    const down = outage()
+    const saved = await indexedDbGameRecords.putReplacing(FINISHED, { replacesSeq: null, allowContentMatch: false })
+    down.mockRestore()
+    const add = vi.spyOn(IDBObjectStore.prototype, 'add').mockImplementationOnce(() => {
+      throw new Error('空间不足')
+    })
+
+    const list = await indexedDbGameRecords.list()
+    add.mockRestore()
+    expect(list.degraded).toBe(true)
+    expect(list.records).toContainEqual(saved.record)
+    expect(list.records).toHaveLength(2)
     expect(await records()).toHaveLength(2)
   })
 })

@@ -271,6 +271,21 @@ export const POSITIONS: readonly BenchPosition[] = [
     note: '十字双三：任一端做出活四都是强制胜。',
   },
   {
+    id: 'double-four-race',
+    category: 'double-threat',
+    player: 1,
+    lines: rows([
+      '', '', '...WWW.........', '...WW..........', '...W...........',
+      '', '', '', '', '.......B.......', '', '.....BB..B.....', '.......B.......', '.......B.......',
+    ]),
+    source: '复用 src/ai/search.test.ts 的双四截断反例',
+    expects: [
+      { kind: 'no-immediate-win-for-either' },
+      { kind: 'forced-win', plies: 3 },
+    ],
+    note: '白有多处活三，黑 H4 却可同时威胁 I4 与 H5。不能为了防守而漏掉双四。',
+  },
+  {
     id: 'forced-win-vcf',
     category: 'forced-win',
     player: 1,

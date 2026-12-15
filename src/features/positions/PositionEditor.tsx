@@ -16,6 +16,7 @@ import { useFocusHandoff } from '../../components/ui/useFocusHandoff'
 import { Board } from '../../components/board/Board'
 import { BoardStage } from '../../components/board/BoardStage'
 import { Button } from '../../components/ui/Button'
+import { preventRepeatedEnter } from '../../components/ui/preventRepeatedEnter'
 import { FIELD_CLASS } from '../../components/ui/field'
 import { Panel } from '../../components/ui/Panel'
 import { PageShell, SIDE_PANEL_CLASS } from '../shell/PageShell'
@@ -327,15 +328,21 @@ export function PositionEditor({
   }
 
   async function importPosition(file: File): Promise<void> {
+    // 即使新文件直接被拒绝，也不能让上一次读取在稍后覆盖棋盘或错误提示。
+    const importSeq = ++importSeqRef.current
     if (file.size > MAX_IMPORT_BYTES) {
       fail(`文件超过 ${MAX_IMPORT_BYTES} 字节，拒绝读取`)
       return
     }
-    const importSeq = ++importSeqRef.current
     const startEpoch = selectionEpoch.current
+    const version = editor.getState().version
+    const stillCurrent = () =>
+      importSeq === importSeqRef.current &&
+      selectionEpoch.current === startEpoch &&
+      editor.getState().version === version
     try {
       const text = await file.text()
-      if (importSeq !== importSeqRef.current || selectionEpoch.current !== startEpoch) return
+      if (!stillCurrent()) return
       const parsed = parsePositionText(text)
       if (!parsed.ok) {
         fail(parsed.errors.map((issue) => `${issue.path}：${issue.message}`).join('；'))
@@ -349,7 +356,7 @@ export function PositionEditor({
       setTitle(parsed.title ?? '导入的局面')
       flash('局面文件已导入')
     } catch (err) {
-      if (importSeq !== importSeqRef.current || selectionEpoch.current !== startEpoch) return
+      if (!stillCurrent()) return
       fail(err instanceof Error ? err.message : String(err))
     }
   }
@@ -567,7 +574,11 @@ export function PositionEditor({
             <input
               value={title}
               maxLength={80}
-              onChange={(event) => setTitle(event.target.value)}
+              onChange={(event) => {
+                // 标题不在编辑器的棋盘版本里，手动改名也要作废在途的导入。
+                importSeqRef.current += 1
+                setTitle(event.target.value)
+              }}
               className={cx(FIELD_CLASS, 'mt-1')}
             />
           </label>
@@ -658,6 +669,7 @@ export function PositionEditor({
                   variant={confirmDelete ? 'danger' : 'secondary'}
                   aria-disabled={deleteBlocked || undefined}
                   className="aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+                  onKeyDown={preventRepeatedEnter}
                   onClick={() => void deleteSaved()}
                 >
                   {confirmDelete ? '确认删除' : '删除已保存局面'}

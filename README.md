@@ -2,14 +2,14 @@
 
 一款**纯前端、无需后端**的五子棋 Web 应用：五档真实强度的 AI 对战、提示、互动教学、残局挑战与对局复盘。
 无后端、无账号、无云数据库、不调用任何第三方大模型 API——规则与 AI 全部自研。
-页面加载时从**同源**取静态资源；之后的对局、教学与复盘全部在本机完成（不含 Service Worker，
-断网后刷新页面仍需能访问宿主）。
+页面和分块从**同源**加载，对局、教学与复盘都在本机计算。没有 Service Worker；
+断网时刷新页面或首次进入尚未加载的模块，可能无法打开。
 
 **线上地址：<https://gomoku-lab.pages.dev>**（Cloudflare Pages；应用 `0.12.0`、引擎 `search-2`、提交 `20f2664`，标签 `v0.12.0`）。
 
-**当前进度：Phase 1–5、UI/UX 改版 Phase 00–07、Phase 08 独立审计、Phase 09A/09B 发布与首次上线、Phase 10A–10F AI 评测 / 优化 / 标定 / 审计 / 正式发布、Phase 11A 数据备份与导入导出、Phase 11B 棋盘编辑器与局面研究已正式发布；Phase 11C/11D/11E 已随 `0.5.0` 发布；`0.6.0` 已发布：备份 v2、DB v4、进度失败提示、分支来源持久化与跨浏览器全量；`0.7.0`（重构评估 A–E 合集）、`0.7.1`（复盘分析改中级档）、`0.7.2`（2026-11-25 全量审查整改）、`0.7.3`（2026-11-26 第二次全量审查整改）、`0.7.4`（2026-11-27 第三次全量审查整改）、`0.7.5`（2026-11-30 第四次全量审查整改）、`0.7.6`（2026-12-01 第五次全量审查整改）与 `0.7.7`（2026-12-01 第六次全量审查整改）与 `0.7.8`（2026-12-08 第七次全量审查整改与复核）已发布。**
-键盘与读屏可用、平板与触屏专项验证过、生产构建有独立的冒烟通道、用法有[使用说明](docs/USAGE.md)；
-发布就绪评估与部署方案见 [RELEASE_READINESS.md](docs/release/RELEASE_READINESS.md)；
+发布历史见[路线图](docs/ROADMAP.md)与[部署记录](docs/release/DEPLOYMENT_RECORD.md)，玩法与键位见[使用说明](docs/USAGE.md)。
+项目实现了键盘操作和读屏播报，并用浏览器自动化检查触屏布局。**0.12.0 未在真机 Safari / iOS 或实际读屏软件上验收**；
+自动化覆盖与人工验收项见[发布检查清单](docs/release/RELEASE_CHECKLIST.md)。
 最终审计与残留问题见 [FINAL_AUDIT.md](docs/ui-redesign/FINAL_AUDIT.md) 与 [KNOWN_ISSUES.md](docs/ui-redesign/KNOWN_ISSUES.md)。
 
 ![桌面端浅色主题](docs/screenshots/desktop-light.png)
@@ -37,14 +37,15 @@ yarn dev          # 开发服务器
 | `yarn lint` | oxlint |
 | `yarn e2e` | 端到端测试（Playwright + 本机 Chrome）：桌面 / 移动触屏 / 平板触屏 |
 | `yarn e2e:prod` | 生产构建冒烟：自带一次 `yarn build`，跑在 `dist` 上 |
-| `yarn e2e:remote` | **对线上站点**跑全量 e2e（默认 `https://gomoku-lab.pages.dev`；`REMOTE_BASE=…` 可指向预览部署） |
+| `yarn e2e:browsers` / `yarn e2e:browsers:full` | Playwright 自带 Firefox / WebKit 专项与核心全量；首次先运行 `yarn playwright install firefox webkit` |
+| `yarn e2e:remote` | 对部署站点跑 Chrome 主套件（默认生产站，`REMOTE_BASE=…` 可指向预览部署），不含本机 `prod.spec.ts` |
 | `yarn bench` | 引擎基准（约一两分钟），数字见 [docs/AI_ENGINE.md](docs/AI_ENGINE.md) 的「实测」 |
 | `yarn bench:check` | 引擎基准**数值门禁**：`yarn bench` + 断言。只断言余量充足的行（`bench/baseline.json` 里 `gated` 冻结），跳过的逐行打印原因 |
 | `yarn bench:render` | 首屏与落子成本的浏览器实测，数字见 [docs/TEST_REPORT.md](docs/TEST_REPORT.md) |
 | `yarn bench:learn` | 教学/残局判题与求解的纯函数耗时（CPU 最小值最慢 9.08 ms 求解 / 4.32 ms 判题；空载 wall 4.81–5.15 / 2.39–2.97 ms），写 `bench/learn-last-run.json` |
 | `yarn bench:blocking` | 真实浏览器页内耗时探针：提示点击 → DOM 变更（需先 `yarn preview --port 5192`；数字随机器负载变化） |
 | `yarn bench:queue` | AI 请求在 Worker 里的**排队时间**探针：思考中悔棋再落子、连续悔棋堆积、求提示后落子，以及 Worker 重建代价（需先 `yarn build && yarn preview --port 5192`）。不改产品代码，只在页面里给 Worker 的收发打时间戳 |
-| `yarn bench:library` | 棋谱库**规模**探针：库里有 0 / 200 / 1000 / 5000 条时的入库耗时、打开复盘页耗时、DOM 节点数与长任务（需先起 5192 的预览服务；`SIZES=…` 可自定规模） |
+| `yarn bench:library` | 棋谱库**规模**探针：库里有 0 / 200 / 1000 / 5000 条时的入库耗时、打开复盘页耗时、DOM 节点数与长任务（先 `yarn build && yarn preview --host 127.0.0.1 --port 5192 --strictPort`，另开终端运行；`SIZES=0,50 yarn bench:library` 可快速验证空库与分页） |
 | `yarn bench:navigation` | 导航行为探针：点进子页面后按浏览器后退落在哪里；停在复盘页刷新时先渲染哪一页（需先起 5192 的预览服务） |
 | `yarn bench:review-loss` | 复盘「分差」口径的三项测量：旧公式在引擎自对弈上的偏差（为什么不用它）、随机着法与入门档自对弈下现行口径的有亏损 / 零亏损 / 未算分差各多少手。结果是确定的，与机器负载无关；数字见 [docs/AI_ENGINE.md](docs/AI_ENGINE.md) 的「复盘分差的口径」 |
 | `yarn bench:split` | 按页拆包能省多少的**估算**（各页面独占的应用代码体积）。不是门禁口径，真拆包后以 `yarn check:bundle` 为准 |
@@ -52,7 +53,7 @@ yarn dev          # 开发服务器
 | `yarn profile` | **搜索热点剖析**：V8 采样（固定深度 / 真实预算）、热点单价、增量评估生命周期；结果解读见 [CPU_PROFILE](docs/ai-research/CPU_PROFILE.md) |
 | `yarn strength:bundle` | 把任意源码树（含 `git worktree`）的引擎打成独立包，用于**版本对照** |
 | `yarn gates` | 八道防退化闸门串跑（`check:cycles` + `check:deadcode` + `check:dupes` + `check:tests` + `check:bundle` + `check:layers` + `check:suppressions` + `check:baseline`）。**pre-push 钩子跑的就是它**，见 [AGENTS.md](AGENTS.md) |
-| `yarn check:tests` | 测试条数棘轮：单测/e2e 条数与跳过数只许涨不许跌。删用例、加 `.skip` 都会红，要减就显式改 `quality/tests.baseline.json`。e2e 的跳过有两道：**静态**扫 `e2e/` 下所有 `.ts`（含 `helpers/`），代码里出现 `skip` / `fixme` / `fail` 就算——`playwright --list` 对跳过的用例不打标记；**运行期**由 `yarn check:e2e-skips` 读 Playwright JSON 报告，被跳过或预期失败的用例一条也不许有（CI 的 e2e / browsers / browsers-full 三个 job 跑完就查），别名、helper 里的跳过静态认不出也逃不掉；重试后才通过（flaky）的用例同样判红 |
+| `yarn check:tests` | 测试条数棘轮：单测/e2e 条数不许跌，跳过数不许涨。删用例、加 `.skip` 都会红，要减就显式改 `quality/tests.baseline.json`。e2e 的跳过有两道：**静态**扫 `e2e/` 下所有 `.ts`（含 `helpers/`），代码里出现 `skip` / `fixme` / `fail` 就算——`playwright --list` 对跳过的用例不打标记；**运行期**由 `yarn check:e2e-skips` 读 Playwright JSON 报告，被跳过或预期失败的用例一条也不许有（CI 的 e2e / browsers / browsers-full 三个 job 跑完就查），别名、helper 里的跳过静态认不出也逃不掉；重试后才通过（flaky）的用例同样判红 |
 | `yarn check:coverage` | 覆盖棘轮：探针扫到的状态、每行的控件与棋盘，必须是入库基线的**超集**。**基线**的来源是 `docs/ui-redesign/screenshots/ci/measurements.json`（2026-11-15 重拍，写在 `quality/coverage.baseline.json` 的 `source` 里）。**脚本没有默认值**：必须用 `--current` 指定本次探针产物（`yarn check:coverage` 里固定传 `docs/ui-redesign/screenshots/ci/measurements.json`，与 CI 完全一致）；不给就退出 2 并打印用法——曾经那个默认值指向旧快照，本地跑永远恒绿。**改了界面之后要在 CI 的 probe job 里跑**（本地单跑用的是上一期产物，不是这次的新量测） |
 | `yarn check:bundle` | JS 体积预算：入口（`index.html` 的入口脚本 + `modulepreload`）gzip 后 ≤ **118,000 B**、`dist/assets` 全部 JS gzip 后 ≤ **174,000 B**（`quality/bundle-budget.mjs`）。上限按 2026-11-18 拆包后的实测（入口约 98.5 kB、总量约 147.7 kB）留出约 10% 余量，之后 0.9.0 与第六轮两次经所有者裁定上调（理由写在该文件开头）：真要涨，先说明为什么这笔代码必须进主包 |
 | `yarn check:cycles` | 循环依赖闸门（madge）。**范围只到 `src/`**——`bench/`、`e2e/` 是脚本，循环风险低，但别以为全仓都查过。有环即红并点名环路 |
@@ -81,7 +82,7 @@ yarn dev          # 开发服务器
 跑在 Web Worker 里，不阻塞主线程。棋型识别（窗口枚举，**能看见隔子型**）、候选点生成、Negamax + Alpha-Beta + 迭代加深、Zobrist 置换表、杀手着法、算杀搜索（连续冲四）、时间预算与超时回退；叶子评估走**与全盘评估逐位一致的增量实现**。每个请求绑定棋局版本，过期响应一律丢弃。
 
 **AI 提示**
-用一段固定短预算单独算一遍，给出前三推荐着法与紧急程度（必胜 / 必须防守 / 危险 / 无紧急威胁），棋盘上用 1/2/3 标出。提示走只分析请求：与 AI 正式走子共用引擎但互不挤占预算，**只写提示状态、绝不落子**。结论的来历如实标出（搜满档位深度 / 限时内取已搜完的层 / 一步贪心兜底），不把猜测说成结论。
+用一段固定短预算单独算一遍，给出至多三个推荐着法与紧急程度，棋盘上用 1/2/3 标出。唯一必防只列该点，多处必防会说明「无法全堵」；直接成五与「有必胜路线」分开显示。提示走只分析请求：与 AI 正式走子共用引擎但互不挤占预算，**只写提示状态、绝不落子**。结论的来历如实标出（搜满档位深度 / 限时内取已搜完的层 / 一步贪心兜底），不把猜测说成结论。
 
 ![AI 提示](docs/screenshots/phase2-hint.png)
 
@@ -104,7 +105,7 @@ yarn dev          # 开发服务器
 棋盘是一张 ARIA grid：单一 Tab 停靠点、方向键移动焦点、`Enter` / `空格` 落子，每格的可读名带坐标与状态；对战页里焦点在棋盘上时，`H` 求提示、`U` 悔棋（按住不连发，带修饰键或输入法组合中不触发）。焦点环只在键盘聚焦时画，鼠标点一下落子后不会留在那颗子上。对局状态变化由棋盘播报区这一处 `aria-live` 播报（「AI 正在思考」「最后一手在 H8」……）；例外见 [DESIGN.md](DESIGN.md) §1.2。落子、面板与「思考中」的转圈在系统要求减少动态时自动关闭。见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
 **错误边界与存档**
-顶层错误边界兜住渲染异常，给一个说明与「重新加载」而不是白屏。每步自动存档，刷新即恢复；即使刷新时正轮到 AI，恢复后也会接着走完。存储不可用时（隐私模式等）整体降级为内存态。
+顶层错误边界兜住渲染异常，给一个说明与「重新加载」而不是白屏。每步尝试自动存档，刷新时从最近一次成功写入的存档恢复；轮到 AI 时会继续应手。存储不可用时，未保存的内容可能在刷新或关页后丢失。
 
 ![桌面端深色主题](docs/screenshots/desktop-dark.png)
 
@@ -139,7 +140,7 @@ grep -o '/gomoku/assets/worker-[^`]*' dist/assets/index-*.js
 静态资源（HTML / JS / CSS / 图标与 Worker chunk），不发送任何用户数据。静态资源本身
 当然要走 HTTP/HTTPS，这不是「零网络请求」——准确说法是**零第三方运行时请求、零数据外发**。
 
-`public/_redirects`、`public/_headers`、`404.html` 是原样复制进产物的，**不会**自动加 `VITE_BASE` 前缀；部署到子路径时要按托管平台自己改。页面地址是路径路由（`/learn/…`、`/review/…`），静态托管需要把未知路径回退到 `index.html`。细节见 [docs/release/DEPLOYMENT_PLAN.md](docs/release/DEPLOYMENT_PLAN.md)。
+`public/_redirects`、`public/_headers`、`404.html` 是原样复制进产物的，**不会**自动加 `VITE_BASE` 前缀；部署到子路径时要按托管平台自己改。页面地址是路径路由（`/learn/…`、`/review/…`），静态托管只将应用路由改写到入口，不能把不存在的资源或任意未知路径回退成 HTML。细节见 [docs/release/DEPLOYMENT_PLAN.md](docs/release/DEPLOYMENT_PLAN.md)。
 
 ## 目录结构
 
@@ -159,17 +160,15 @@ src/
 
 docs/          架构、规则、AI、路线图、测试报告、使用说明与截图
 e2e/           Playwright 端到端测试（桌面 / 移动 / 平板 / 生产构建）
-bench/         引擎基准、渲染探针与棋力评测（测量脚本不进常规测试套件；
-               `bench/strength/*.test.ts` 是评测器自测，纳入 `yarn test`）
+bench/         引擎基准、渲染探针与棋力评测；`bench/strength/*.test.ts` 纳入 `yarn test`，
+               棋谱库小规模探针纳入 `yarn e2e:prod`（不对耗时设阈值）
 ```
 
 ## 测试与实测
 
-| 项 | 数量 |
-| --- | --- |
-| 单元 / 组件用例 | **2028**（104 个文件） |
-| 端到端用例 | **247**（桌面 222 + 移动触屏 15 + 平板 10），另有 Firefox/WebKit 编辑器专项 24 条、全量核心 399 条 |
-| 生产构建冒烟 | 9（`yarn e2e:prod`，含构建版本标识核对、分享预览、冷启动直达与分块载入失败） |
+测试条数以[仓库基线](quality/tests.baseline.json)为下限，是否通过请核对[对应提交的 CI](https://github.com/LightYourJourney/gomoku/actions/workflows/quality.yml)。
+单测、Chrome 主套件、本地生产冒烟、Firefox / WebKit 专项与全量分别计数，不把重复跑的场景加在一起。
+本地生产冒烟还会检查版本标识、分享预览、慢网直达、省流量模式、分块加载失败和棋谱库探针。
 
 关键实现都有反向验证记录（改坏实现确认用例会红），详见 [docs/TEST_REPORT.md](docs/TEST_REPORT.md)。
 性能数字全部可复跑：`yarn bench`（引擎）与 `yarn bench:render`

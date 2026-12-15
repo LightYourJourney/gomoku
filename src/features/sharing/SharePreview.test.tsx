@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { BLACK, WHITE, type Point } from '../../core/types'
 import { applyEdit, createPosition } from '../../core/position'
 import { memoryGameRecords } from '../../persist/gameRecords'
-import { memoryPositions } from '../../persist/positions'
+import { inputFromPosition, memoryPositions } from '../../persist/positions'
 import { createGameShare, createPositionShare } from '../../sharing/link'
 import { SharePreview } from './SharePreview'
 
@@ -96,6 +96,20 @@ describe('SharePreview —— 只读预览与显式导入', () => {
     await waitFor(() => expect(screen.getByTestId('share-save-state')).toHaveTextContent('内存兜底'))
     expect((await positions.list()).records).toHaveLength(1)
     expect((await games.list()).records).toHaveLength(0)
+  })
+
+  it('点击保存局面时查重列表已过时：以实际写入返回的重复结果为准', async () => {
+    const positions = memoryPositions()
+    const before = await positions.list()
+    const position = applyEdit(createPosition(), { x: 7, y: 7 }, 'black')
+    await positions.save(inputFromPosition(position, '先保存的局面', null), null, () => 1)
+    vi.spyOn(positions, 'list').mockResolvedValueOnce(before)
+    render(
+      <SharePreview token={positionShare()} games={memoryGameRecords()} positions={positions} now={() => 2} onExit={vi.fn()} />,
+    )
+
+    fireEvent.click(await screen.findByTestId('share-save'))
+    await waitFor(() => expect(screen.getByTestId('share-save-state')).toHaveTextContent('未重复写入'))
   })
 
   it('损坏链接显示错误页，不白屏', () => {

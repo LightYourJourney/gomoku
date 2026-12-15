@@ -126,7 +126,7 @@ export interface SearchOutcome {
   /** 置换表命中次数，用于判断置换表是否真的在起作用。 */
   readonly ttHits: number
   readonly reason: SearchReason
-  /** 按推荐度降序，最多 3 条。未开启 diagnostics 时是空数组。 */
+  /** 引擎首选在前，其余按静态分降序，最多 3 条。未开启 diagnostics 时是空数组。 */
   readonly candidates: readonly MoveSuggestion[]
   /** 未开启 diagnostics 时是 'normal'。 */
   readonly urgency: Urgency
@@ -278,7 +278,7 @@ function roughScore(board: Board, point: Point, player: Player, opponent: Player
 }
 
 /**
- * 排序：置换表里的最佳着法最优先，其次是杀手着法，剩下的按攻防价值排。
+ * 排序：置换表、杀手着法优先，再按攻防价值排；截断时保留必防点或己方的双成五点。
  * alpha-beta 的剪枝效率几乎全靠着法排序。
  *
  * 排序这一遍顺带把「我能不能立刻成五」判掉并返回 null——原来那是一次独立的
@@ -314,24 +314,36 @@ function orderMoves(
   }
 
   const opponent = opponentOf(player)
-  const scored: Array<{ point: Point; score: number }> = []
+  const scored: Array<{ point: Point; score: number; priority: number }> = []
+  let strongest = 0
 
   for (const point of order) {
     countCall('orderCandidates')
     const mine = analyzeFast(board, point, player)
     if (mine.five) return { points: [], winNow: point }
 
+    const theirs = analyzeFast(board, point, opponent)
+    // 单纯给双四加分不够：对手有多个活三时，同分的防点仍能挤掉致胜点。
+    // 对手下一手就能成五则必须先堵，不能抢做自己的活四。
+    const priority = theirs.five ? 2 : mine.winningPoints.length >= 2 ? 1 : 0
     let score = threatScoreWith(board, point, player, mine)
-    score += threatScoreWith(board, point, opponent, analyzeFast(board, point, opponent))
+    score += threatScoreWith(board, point, opponent, theirs)
 
     if (tableMove !== null && point.x === tableMove.x && point.y === tableMove.y) score += 1_000_000
     else if (isKiller(ctx, ply, point)) score += 500_000
 
-    scored.push({ point, score })
+    if (priority > strongest) strongest = priority
+    scored.push({ point, score, priority })
   }
 
   scored.sort((a, b) => b.score - a.score)
-  return { points: scored.slice(0, width).map((entry) => entry.point), winNow: null }
+  const kept = scored.slice(0, width)
+  // 仅当截断会漏掉所有必防点（或没有必防时的全部必胜双威胁）时，替换末位。
+  // 已保留同类着法时，不扰动置换表 / 杀手着法带来的搜索顺序。
+  if (strongest > 0 && kept.length > 0 && !kept.some((entry) => entry.priority === strongest)) {
+    kept[kept.length - 1] = scored.find((entry) => entry.priority === strongest)!
+  }
+  return { points: kept.map((entry) => entry.point), winNow: null }
 }
 
 /** 一个点的提示条目：攻防两边的棋型与静态分。 */
@@ -352,15 +364,20 @@ function suggestionAt(board: Board, point: Point, player: Player): MoveSuggestio
  * 这里**用完整棋型分析**（含精确三判定与隔子型）——它不是搜索热路径，
  * 一次只算几十个点，换取更准的攻防标注是划算的。
  */
-function buildSuggestions(board: Board, player: Player, limit = 3): MoveSuggestion[] {
+function buildSuggestions(board: Board, player: Player, urgency: Urgency): MoveSuggestion[] {
   const scored = candidateMoves(board).map((point) => suggestionAt(board, point, player))
-
-  scored.sort((a, b) => b.score - a.score)
-  return scored.slice(0, limit)
+  // 必须先过滤再截断：双方都能成五时，不能让对手的成五点挤掉自己的胜着。
+  const eligible = scored.filter(({ attack, defense }) => {
+    if (urgency === 'win') return attack === 'five'
+    if (urgency === 'mustBlock') return defense === 'five'
+    return true
+  })
+  eligible.sort((a, b) => b.score - a.score)
+  return eligible.slice(0, 3)
 }
 
 /**
- * 让提示的第一个候选**就是搜索选中的那一手**，其余仍按静态棋型分排。
+ * 首选始终是搜索选中的那一手。补充候选按静态分排，但不能与已确定的胜负、必防矛盾。
  *
  * `confidence` 说的是这次搜索的结论是怎么来的；候选若全来自静态排序，
  * 界面在它们旁边标搜索结论的可靠度就是张冠李戴——第一个候选可能根本不是搜索选的那一手。
@@ -368,10 +385,20 @@ function buildSuggestions(board: Board, player: Player, limit = 3): MoveSuggesti
 function leadWithChosenMove(outcome: SearchOutcome, board: Board, player: Player): SearchOutcome {
   const chosen = outcome.move
   if (chosen === null) return outcome
-  const rest = outcome.candidates.filter((c) => !samePoint(c.move, chosen))
+  const first = suggestionAt(board, chosen, player)
+  // 只在对手不能下一手成五时，双成五点才足以直接证明胜势。不能拿分值猜：
+  // 必防捷径的贪心分也可能是 +WIN_SCORE。
+  const fork = (point: Point) => analyzeFast(board, point, player).winningPoints.length >= 2
+  const won = outcome.reason === 'win' || (outcome.reason !== 'block' && fork(chosen))
+  const rest = outcome.candidates.filter(({ move }) => {
+    if (samePoint(move, chosen)) return false
+    // 只证明了首着的杀棋，不能把未经验证的静态备选也推荐成胜着。
+    return !won || first.attack === 'five' || fork(move)
+  })
   return {
     ...outcome,
-    candidates: [suggestionAt(board, chosen, player), ...rest].slice(0, outcome.candidates.length || 1),
+    urgency: won ? 'win' : outcome.urgency,
+    candidates: [first, ...rest].slice(0, 3),
   }
 }
 
@@ -406,9 +433,12 @@ function bestGreedy(
   let bestScore = -Infinity
 
   for (const point of candidates) {
+    const mine = analyzeFast(board, point, player)
     const score =
-      threatAt(board, point, player) * params.attack +
+      threatScoreWith(board, point, player, mine) * params.attack +
       threatAt(board, point, opponent) * params.defense
+    // 对方能成五时调用方只传堵点；否则保住双四，哪怕连第一层也没来得及搜完。
+    if (mine.winningPoints.length >= 2) return { move: point, score }
     if (score > bestScore) {
       bestScore = score
       best = point
@@ -651,10 +681,11 @@ function runSearch(
   const own = board.slice()
   const opponent = opponentOf(player)
 
-  const diagnostics =
-    options.diagnostics === true
-      ? { candidates: buildSuggestions(own, player), urgency: computeUrgency(own, player) }
-      : { candidates: [] as readonly MoveSuggestion[], urgency: 'normal' as Urgency }
+  const urgency: Urgency = options.diagnostics === true ? computeUrgency(own, player) : 'normal'
+  const diagnostics = {
+    candidates: options.diagnostics === true ? buildSuggestions(own, player, urgency) : [],
+    urgency,
+  }
 
   // 四条捷径（开局、无子可下、一手成五、必防）都不做搜索，因此节点数与置换表命中数都是 0。
   const shortcut = { depth: 0, nodes: 0, ttHits: 0, ...diagnostics } as const

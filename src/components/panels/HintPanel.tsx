@@ -18,11 +18,21 @@ const URGENCY_LABELS: Record<Urgency, { label: string; tone: string }> = {
   normal: { label: '无紧急威胁', tone: 'text-faint' },
 }
 
+function urgencyBadge(urgency: Urgency | null, shown: readonly MoveSuggestion[]) {
+  if (urgency === null) return null
+  const badge = URGENCY_LABELS[urgency]
+  if (urgency === 'win' && shown[0]?.attack !== 'five') return { ...badge, label: '有必胜路线' }
+  if (urgency === 'mustBlock' && shown.filter((c) => c.defense === 'five').length > 1) {
+    return { ...badge, label: '无法全堵' }
+  }
+  return badge
+}
+
 /** 展示多少个候选。与引擎侧的候选上限一致。 */
 const MAX_SHOWN = 3
 
 export interface HintPanelProps {
-  /** 按推荐度降序。null 表示还没求过提示。 */
+  /** 引擎首选在前，补充候选按棋型排序。null 表示还没求过提示。 */
   candidates: readonly MoveSuggestion[] | null
   urgency: Urgency | null
   /** 这份提示（第一个候选）是怎么来的：捷径、搜满、限时内搜完若干层，还是贪心兜底。 */
@@ -49,7 +59,7 @@ const SOURCE_LABELS = { engine: '引擎选择', fallback: '按棋型补充' } as
  * 「怎么求提示」那两句。写成一个字符串而不是 JSX 里两行文字：
  * JSX 把换行折成一个半角空格，句号后就多出「。 」。
  */
-const HOW_TO_HINT = '用棋盘下方的「求提示」让引擎给出三个推荐着法，棋盘上会用编号标出。提示只做分析，不会替你落子。'
+const HOW_TO_HINT = '用棋盘下方的「求提示」让引擎给出至多三个推荐着法，棋盘上会用编号标出。提示只做分析，不会替你落子。'
 
 const CIRCLED_DIGITS = ['①', '②', '③'] as const
 
@@ -127,7 +137,7 @@ export function HintPanel({
   const handoff = useFocusHandoff()
   const infoId = useId()
   const shown = (candidates ?? []).slice(0, MAX_SHOWN)
-  const badge = urgency === null ? null : URGENCY_LABELS[urgency]
+  const badge = urgencyBadge(urgency, shown)
   const showConfidence = confidence !== null && shown.length > 0
   const confidenceNeedsNotice = confidence === 'partial' || confidence === 'fallback'
   const shapes = shapesIn(shown)

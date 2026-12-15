@@ -122,6 +122,36 @@ test.describe('落子前确认', () => {
     await expect(page.getByTestId(/^stone-/)).toHaveCount(2)
   })
 
+  for (const key of ['Enter', 'Space']) {
+    test(`按住 ${key} 只预览，松开再按才落子`, async ({ page }) => {
+      await startLocalGame(page)
+      await page.getByRole('button', { name: /显示与声音/ }).click()
+      await page.getByRole('switch', { name: /落子前确认/ }).click()
+      await at(page, 7, 7).focus()
+
+      await page.keyboard.down(key)
+      await page.keyboard.down(key)
+      await page.keyboard.up(key)
+      await expect(page.getByTestId('pending-stone')).toBeVisible()
+      await expect(page.getByTestId('stone-7-7')).toHaveCount(0)
+      await page.keyboard.press(key)
+      await expect(page.getByTestId('stone-7-7')).toBeVisible()
+    })
+  }
+
+  test('空盘重开不会沿用上一局的预选', async ({ page }) => {
+    await startLocalGame(page)
+    await page.getByRole('button', { name: /显示与声音/ }).click()
+    await page.getByRole('switch', { name: /落子前确认/ }).click()
+    await at(page, 7, 7).click()
+    await expect(page.getByTestId('pending-stone')).toBeVisible()
+    await page.getByRole('button', { name: '重新开始' }).click()
+    await expect(page.getByTestId('pending-stone')).toHaveCount(0)
+    await at(page, 7, 7).click()
+    await expect(page.getByTestId('pending-stone')).toBeVisible()
+    await expect(page.getByTestId('stone-7-7')).toHaveCount(0)
+  })
+
   test('键盘：回车放预览、Esc 取消、两次回车落子', async ({ page }) => {
     await page.addInitScript((key) => {
       window.localStorage.setItem(key, JSON.stringify({ state: { confirmMove: true } }))

@@ -161,6 +161,20 @@ describe('restoreImport —— 局面逐条', () => {
     expect(result).toMatchObject({ ok: true, outcome: { positionsImported: 1, positionsDuplicates: 2 } })
   })
 
+  it('查重后另一标签页先写入：按实际结果计重复，不计新导入或内存写入', async () => {
+    const positions = memoryPositions()
+    const before = await positions.list()
+    await positions.save({ ...position(0), title: '先保存的局面' }, null, () => 1)
+    vi.spyOn(positions, 'list').mockResolvedValueOnce(before)
+
+    const result = await restoreImport(backup({ positions: [position(0)] }), deps({ positions }))
+
+    expect(result).toMatchObject({
+      ok: true, outcome: { positionsImported: 0, positionsDuplicates: 1, positionsMemory: 0, positionsFailed: 0 },
+    })
+    expect((await positions.list()).records[0]?.title).toBe('先保存的局面')
+  })
+
   it('单条写失败只计这一条', async () => {
     const real = memoryPositions()
     let calls = 0
