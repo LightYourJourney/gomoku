@@ -1,14 +1,14 @@
 # Gomoku Lab 0.12.1 发布说明
 
 **版本**：应用 `0.12.1` / 引擎 `search-3`
-**状态**：**发布准备完成，待批准**（2026-12-16）。版本标记、文档与本地验证已就绪；尚未推送到 GitHub、尚未打 `v0.12.1` 标签，`gomoku-lab.pages.dev` 当前仍在服务提交 `d8b8405`（页面 meta 的应用版本标记为 `0.12.0`、引擎 `search-3`，见下）。
+**状态**：已上线（2026-12-16，提交 `f2d69aa` / 标签 `v0.12.1`，生产部署 `9128284a…`；预览部署 `1f4f6c3b…`；CI `49613413855` 六个 job 全绿；预览与生产 `e2e:remote` 均 399 / 399）。
 **基线**：`0.12.0`（`20f2664` / `v0.12.0` / 生产部署 `8d9b9cd7…`，引擎 `search-2`）
 
 ## 1. 本次变化
 
 本版对应 2026-12-15 合并的 PR #1「四路审查整改」（`d8b8405`，8 个提交：`e4b0fc1`…`b907d5e`）。
 
-- **先说明线上状态**：`d8b8405` 合并后已于 2026-12-15 22:55 手动部署到预览项目、2026-12-16 00:08 手动部署到生产（预览 `1c4818c8…`、生产 `7b4e27bf…`，均用 `--commit-hash d8b8405…` 直传）；因为该提交没有改版本号，生产页面 meta 至今标着应用版本 `0.12.0`、引擎 `search-3`、提交 `d8b8405`。`v0.12.0` 标签指向的是 `20f2664`（引擎 `search-2`）。**`0.12.1` 的作用是把这一批已上线的行为变更收进一个带标签、带版本号的正式发布**；0.12.1 自身只改应用版本号、生产冒烟断言与文档，不改行为（资源文件名逐个相同，只有 `index.html` 里的 `build-commit` 标记不同）。
+- **本版与 `d8b8405` 的关系**：PR #1 合并出的 `d8b8405` 曾于 2026-12-15 22:55 手动部署到预览项目、2026-12-16 00:08 手动部署到生产（预览 `1c4818c8…`、生产 `7b4e27bf…`）；因为该提交没有改版本号，当时线上 meta 标着应用版本 `0.12.0`、引擎 `search-3`，而 `v0.12.0` 标签指向 `20f2664`（引擎 `search-2`），二者不是同一份代码。**`0.12.1` 把这一批已上线的行为变更收进带标签、带版本号的正式发布**；0.12.1 自身只改应用版本号、生产冒烟断言与文档，不改行为（资源文件名逐个相同，只有 `index.html` 里的 `build-commit` 与 `app-version` 标记不同）。
 - **防误删与意外落子**：长按回车不再连带确认删除（棋谱库与编辑器）；落子确认忽略回车/空格连发；空盘重开清掉上一局的预选。
 - **编辑器与导入**：文件导入有唯一序号，较晚返回的旧读取不能覆盖较新的编辑、选择或手改标题；导入超限时也作废在途读取。
 - **棋谱库与分支**：窄屏确认删除时按钮不再盖住胜负/难度/手数；探索分支降级补写与再终局保留独立的来源身份（不被同手顺的普通局按内容合并或提前删掉）；补写后的兜底号在复盘路由里同步成正式库号；删除当前棋谱后清掉「已存入」与复盘入口；局面导入按实际写入结果计重复/新导入/内存写入；分支横幅写明来源是「原库编号」。
@@ -29,8 +29,9 @@
 
 ## 3. 回滚
 
+- 从 `0.12.1` 回到 `d8b8405`（生产部署 `7b4e27bf…`）没有数据代价：行为与资源文件相同，只差页面版本标记。
 - 从 `d8b8405` / `0.12.1` 回到 `20f2664`（`0.12.0` / `search-2`）**没有数据代价**：格式都没变，引擎退回 `search-2`，复盘分析缓存按引擎版本重新计算；新版本导出的文件旧版本照样能导入（`engineVersion` 只是字符串）。
-- 生产当前回滚首选 `8d9b9cd7…`（`20f2664` / `v0.12.0`）；更早目标见 `ROLLBACK_PLAN.md` §4.0。
+- 生产当前回滚首选 `7b4e27bf…`（`d8b8405` / `search-3`），再往前 `8d9b9cd7…`（`20f2664` / `v0.12.0`）；更早目标见 `ROLLBACK_PLAN.md` §4.0。
 
 ## 4. 已知的
 
@@ -39,13 +40,13 @@
 - 真机 Safari / iOS 与真实读屏软件仍未验收（只见 Playwright WebKit/Firefox 与自动化 ARIA 断言）；比约 406 更矮的横屏棋盘仍不到 320px（M-3）。
 - 上一版本（0.12.0）已登记的已知问题（`KNOWN_ISSUES` L-15 至 L-20）原样保留。
 
-## 5. 待批准的发布步骤
+## 5. 已执行的发布步骤（2026-12-16）
 
-1. `git push origin main`，等 `quality` CI 六个 job（fast / e2e / browsers / browsers-full / probe / bench）全绿；
-2. 按 `RELEASE_CHECKLIST.md` 在干净工作区构建，部署预览 `gomoku-lab-preview` 并跑 `REMOTE_BASE=https://gomoku-lab-preview.pages.dev yarn e2e:remote`；通过后部署生产 `gomoku-lab` 并跑生产的 `yarn e2e:remote`；
-3. 核对生产 meta：`app-version=0.12.1`、`engine-version=search-3`、`build-commit` 指向发布提交；
-4. 先打标签并推送（`git tag v0.12.1 && git push origin v0.12.1`），再更新 `DEPLOYMENT_RECORD.md` / `ROADMAP.md` / `README.md` 的上线记录并提交推送。
+1. `git push origin main`（`d8b8405..f2d69aa`，经 pre-push 钩子）；`quality` CI run `49613413855` 六个 job（fast / e2e / browsers / browsers-full / probe / bench）全绿；
+2. 在 `~/.gomoku-release-0.12.1` 干净工作区构建后部署预览 `gomoku-lab-preview`（`1f4f6c3b…`，02:40 UTC+8），`REMOTE_BASE=https://gomoku-lab-preview.pages.dev yarn e2e:remote --workers=1` **399 / 399**（11.7 分钟）；随后部署生产 `gomoku-lab`（`9128284a…`，02:52 UTC+8），生产 `yarn e2e:remote --workers=1` **399 / 399**（10.9 分钟）；
+3. 核对生产 meta：`app-version=0.12.1`、`engine-version=search-3`、`build-commit=f2d69aa8081dffeef824e17cc93d62f87afdf2ce`；预览同为这三项；路由与安全/缓存响应头已复核；
+4. 打标签并推送 `v0.12.1`（在 `f2d69aa` 上，经 pre-push 钩子），随后更新 `DEPLOYMENT_RECORD.md` / `ROADMAP.md` / `README.md` / `AI_ENGINE.md` / `ROLLBACK_PLAN.md` / `RELEASE_CHECKLIST.md` / `TEST_REPORT.md` 的上线记录并提交推送。
 
 ## 6. 验证
 
-本机验证与部署核对见 `TEST_REPORT.md`「〇之四十八」与 `DEPLOYMENT_RECORD.md`。工作区在 `d8b8405` + 0.12.1 版本标记上：lint、typecheck、构建、八道闸门（入口 JS gzip 114,685 B / 全部 JS 169,727 B，预算 118,000 / 174,000）通过；单测 2,440 / 2,440；`bench:check` 19 / 19 断言 + 6 跳过 + 29 项不变量；`yarn tactics` 五档各 16 通过 / 0 失败 / 1 诊断；`yarn bench:library` 0 / 200 / 1000 / 5000 条跑通（5,000 条入库 2,114 ms、打开 2,103 ms、首批 50 行、DOM 6,055 节点，读数时负载约 120–130）；生产冒烟 `e2e:prod` 12 条通过（含 0.12.1 / search-3 版本核对），第 13 条棋谱库规模探针在高负载下 20 s 超时、负载约 42 时单跑通过；主套件 `e2e`、`e2e:browsers`（25/26，1 条 Firefox 用例 30 s 超时）、`e2e:browsers:full` 与 `ui:probe` 因本机负载 100–220 未跑完，依据为 CI 上 `d8b8405` 的 `quality` 六个 job 全绿（run `49561506869`，含 e2e 399、e2e:prod 13、browsers 26、browsers-full 679、probe、bench）。
+本机验证与部署核对见 `TEST_REPORT.md`「〇之四十八」与 `DEPLOYMENT_RECORD.md`。发布提交 `f2d69aa` 的 CI `49613413855` 六个 job 全绿（含 e2e 399、e2e:prod 13、browsers 26、browsers-full 679、probe、bench）；本机在 `d8b8405` + 0.12.1 版本标记（与 `f2d69aa` 资源文件相同）：lint、typecheck、构建、八道闸门（入口 JS gzip 114,685 B / 全部 JS 169,727 B，预算 118,000 / 174,000）通过；单测 2,440 / 2,440；`bench:check` 19 / 19 断言 + 6 跳过 + 29 项不变量；`yarn tactics` 五档各 16 通过 / 0 失败 / 1 诊断；`yarn bench:library` 0 / 200 / 1000 / 5000 条跑通（5,000 条入库 2,114 ms、打开 2,103 ms、首批 50 行、DOM 6,055 节点，读数时负载约 120–130）；生产冒烟 `e2e:prod` 12 条通过（含 0.12.1 / search-3 版本核对），第 13 条棋谱库规模探针在高负载下 20 s 超时、负载约 42 时单跑通过；主套件 `e2e`、`e2e:browsers`（25/26，1 条 Firefox 用例 30 s 超时）、`e2e:browsers:full` 与 `ui:probe` 因本机负载 100–220 未跑完，以 CI 全量结果为准；预览与生产 `e2e:remote` 各 399 / 399 通过。

@@ -4,11 +4,34 @@
 > 以及线上验收的原始读数。与方案/清单分开，避免「计划」和「事实」混写。
 > 最新一次在最上面。
 
-## d8b8405（0.12.0 标记）· 2026-12-15/16 四路审查整改（PR #1）（当前生产；待随 0.12.1 收口）
+## 0.12.1 · 2026-12-16 四路审查整改正式收口（当前生产）
 
 | 项 | 值 |
 | --- | --- |
-| 应用版本 | `0.12.0`（页面 meta；本提交未改版本号——`0.12.1` 版本号提交已准备，待批准推送、部署与打标签） |
+| 应用版本 | `0.12.1` |
+| 引擎版本 | `search-3`（未变；Worker 产物与 `d8b8405` 是同一个文件 `worker-CyVlR_TC.js`） |
+| 提交 / 标签 | `f2d69aa`（`9b876ab` 版本号与发布说明 → `f2d69aa` 独立复核与文档；行为与 `d8b8405` 相同）/ `v0.12.1`（轻量标签，打在 `f2d69aa`，先推标签后写本记录） |
+| 生产部署 | `9128284a-dd76-4cff-961d-6ca02170bece`（https://9128284a.gomoku-lab.pages.dev） |
+| 生产地址 | **https://gomoku-lab.pages.dev** |
+| 预览部署 | `1f4f6c3b-388e-4569-85de-355dbb8fe570`（https://1f4f6c3b.gomoku-lab-preview.pages.dev） |
+| 部署时间 | 预览 2026-12-16 02:40、生产 2026-12-16 02:52（UTC+8，wrangler 完成时刻） |
+| 部署方式 | 手动：在 `~/.gomoku-release-0.12.1` 独立工作区（`f2d69aa`，`dist` 的 `build-commit=f2d69aa8081dffeef824e17cc93d62f87afdf2ce`）`yarn build` 后 `npx wrangler@4.172.0 pages deploy dist --project-name gomoku-lab-preview --branch main --commit-hash f2d69aa… --commit-message "release: 0.12.1"`，通过后换成 `--project-name gomoku-lab`；Cloudflare Pages `Git Provider: No`，不是自动部署 |
+| 回滚目标 | `7b4e27bf…`（`d8b8405` / 页面标记 0.12.0 / `search-3`，与 0.12.1 行为相同，无数据代价）→ `8d9b9cd7…`（`20f2664` / `v0.12.0` / `search-2`）→ `d96cae13…`（`d62ec2a` / 0.11.0）→ … |
+| 产物 | `index-ZFLE_6Q1.js`（本机 gzip -9 **100,659 B**；`check:bundle` 入口口径 gzip **114,685 B** ≤ 118,000 B）、`index-jQA0rCs7.css`（gzip 10,863 B）、`title-serif-BX9Drqij.woff2`（44,192 B）、`worker-CyVlR_TC.js`（16,900 B）、`og.jpg`（73,434 B）；全部 JS gzip **169,727 B** ≤ 174,000 B（11 个文件）；无 `.map`；资源文件与 `d8b8405` 部署工作区逐个相同 |
+| 验收 | 发布提交 `f2d69aa` 的 CI `49613413855` 六个 job（`fast` / `e2e` / `browsers` / `browsers-full` / `probe` / `bench`）全绿；预览 `e2e:remote`（`--workers=1`）**399 / 399**（11.7 分钟）；生产 `e2e:remote`（`--workers=1`）**399 / 399**（10.9 分钟）；生产 meta 实测 `app-version=0.12.1`、`engine-version=search-3`、`build-commit=f2d69aa8081dffeef824e17cc93d62f87afdf2ce`（预览同为这三项）；`/`、`/learn/rules`、`/review`、`/puzzles`、`/og.jpg`、`/robots.txt` 200，`/foo`、`/assets/nope.js` 404；CSP、HSTS、`nosniff`、`no-referrer`、`X-Frame-Options: DENY` 都在；入口 `must-revalidate`，`/assets/index-ZFLE_6Q1.js` `max-age=31536000, immutable` |
+
+- **授权**：2026-12-16 所有者指示「推送 main、跑 CI、部署预览与生产并打 v0.12.1 标签」。
+- **内容**：相对 `d8b8405` 只改应用版本号（`package.json`、`e2e/prod.spec.ts`）、发布说明与现行状态文档；规则、引擎、数据格式不变（`RELEASE_NOTES_0.12.1.md`）。
+- **推送**：`main` `d8b8405..f2d69aa` 经 pre-push 钩子（lint / typecheck / test 2440 / build / gates）推送；第一次尝试在钩子跑完后被 GitHub 关闭连接（`Connection to github.com closed by remote host`，exit 141），重试成功。标签 `v0.12.1` 推送同样过 pre-push 钩子。
+- **数据格式**：与 `d8b8405` 相同，无变化。
+- **回滚**：回 `7b4e27bf…`（`d8b8405`）没有数据代价；回 `8d9b9cd7…`（0.12.0）同样没有数据代价，引擎退回 `search-2`、分析缓存按版本重算。
+- **没验的**：真机 Safari / iOS；真读屏；比约 406 更矮的横屏棋盘仍不到 320（M-3）。
+
+## d8b8405（0.12.0 标记）· 2026-12-15/16 四路审查整改（PR #1）（历史；2026-12-16 随 0.12.1 收口）
+
+| 项 | 值 |
+| --- | --- |
+| 应用版本 | `0.12.0`（页面 meta；本提交未改版本号——后由 `f2d69aa` / `v0.12.1` 正式收口，见上） |
 | 引擎版本 | `search-3`（`ENGINE_VERSION` 由 `search-2` 递增；Worker 产物换成 `worker-CyVlR_TC.js`，与 0.12.0 的 `worker-BQcX0XVj.js` 不同） |
 | 提交 / 标签 | `d8b8405`（合并 PR #1「fix: address four-way Gomoku audit findings」，分支 8 个提交 `e4b0fc1`…`b907d5e`，2026-12-15 22:20 UTC+8 合并）/ **无标签**（`v0.12.0` 仍指 `20f2664`） |
 | 生产部署 | `7b4e27bf-2295-4a96-ad62-640f5bfd7496`（https://7b4e27bf.gomoku-lab.pages.dev） |
