@@ -18,6 +18,9 @@ dist-ssr
 bench/last-run.json
 bench/learn-last-run.json
 
+# Phase 13A 评测：原始结果带时间戳写入结果目录，不入库；需要长期保留的另存到 docs/ai-research/phase13a/runs/。
+bench/eval/results/
+
 # AI 强度评测：结果与打包的历史引擎都不入库。
 # 需要长期保留的实验，把摘要手工归档到 docs/ai-research/ 下。
 bench/strength/results/

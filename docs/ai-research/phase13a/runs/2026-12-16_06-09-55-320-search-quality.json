@@ -1,0 +1,5025 @@
+{
+  "meta": {
+    "schemaVersion": "phase13a/eval-1",
+    "kind": "search-quality",
+    "generatedAt": "2026-12-16T06:09:55.282Z",
+    "startedAt": "2026-12-16T06:09:48.834Z",
+    "durationMs": 6448,
+    "command": "EVAL_MODE=search yarn eval",
+    "commit": "546256458f2bb29a9d02ed57cb53a883b2330224",
+    "dirty": true,
+    "engineVersion": "search-3",
+    "node": "v26.15.0",
+    "v8": "14.6.202.34-node.58",
+    "platform": "darwin",
+    "osRelease": "27.2.0",
+    "arch": "arm64",
+    "cpuModel": "Apple M3",
+    "cpuCount": 8,
+    "loadAverage": [
+      27.3681640625,
+      54.3193359375,
+      80.8515625
+    ],
+    "loadStartAverage": [
+      27.57470703125,
+      54.814453125,
+      81.18115234375
+    ],
+    "overloaded": true,
+    "rules": "15×15 自由规则（无禁手/无三三禁手；五连及以上即胜；黑先）",
+    "evaluatorDigest": "18962446d7682e55",
+    "seed": null,
+    "sampleSize": 325,
+    "config": {
+      "depthLadder": {
+        "ids": [
+          "win-open-four-horizontal",
+          "win-over-block",
+          "block-single-horizontal",
+          "open-three-to-open-four",
+          "double-three-cross",
+          "four-three-basic",
+          "four-three-truncation",
+          "double-four-cross",
+          "defend-open-three",
+          "quiet-midgame"
+        ],
+        "depths": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "width": 8,
+        "threatPlies": 0,
+        "transposition": true,
+        "clock": "fixed"
+      },
+      "widthSweeps": [
+        {
+          "depth": 2,
+          "widths": [
+            4,
+            6,
+            8,
+            10,
+            12,
+            14,
+            20,
+            30
+          ],
+          "ids": [
+            "win-open-four-horizontal",
+            "win-rush-four-blocked",
+            "win-broken-four",
+            "win-edge-corner",
+            "win-double-line",
+            "win-over-block",
+            "block-single-horizontal",
+            "block-single-broken",
+            "block-single-edge",
+            "threat-not-win",
+            "open-three-to-open-four",
+            "double-three-cross",
+            "four-three-basic",
+            "four-three-edge",
+            "four-three-truncation",
+            "double-four-cross",
+            "vcf-two-step",
+            "defend-open-three",
+            "four-three-midgame"
+          ]
+        },
+        {
+          "depth": 4,
+          "widths": [
+            6,
+            10,
+            14
+          ],
+          "ids": [
+            "win-open-four-horizontal",
+            "win-over-block",
+            "block-single-horizontal",
+            "open-three-to-open-four",
+            "double-three-cross",
+            "four-three-basic",
+            "four-three-truncation",
+            "double-four-cross",
+            "defend-open-three",
+            "quiet-midgame"
+          ]
+        }
+      ],
+      "ttEffect": {
+        "depth": 4,
+        "width": 10
+      },
+      "threatEffect": [
+        {
+          "maxPlies": 5,
+          "budgetMs": 1000
+        },
+        {
+          "maxPlies": 9,
+          "budgetMs": 1000
+        },
+        {
+          "maxPlies": 13,
+          "budgetMs": 1000
+        }
+      ],
+      "budgetSweep": {
+        "difficulties": [
+          "expert"
+        ],
+        "ids": [
+          "quiet-midgame",
+          "double-three-cross",
+          "four-three-truncation"
+        ],
+        "budgetsMs": [
+          1,
+          10,
+          50,
+          200,
+          1000
+        ]
+      },
+      "rankingProbes": [
+        {
+          "id": "four-three-truncation",
+          "target": "5,7"
+        },
+        {
+          "id": "four-three-basic",
+          "target": "5,7"
+        }
+      ]
+    },
+    "notes": [
+      "固定深度/宽度实验使用确定性时钟；真实时钟部分只有时间预算扫描。",
+      "唯一随机性来自真实时钟；没有随机数抽样。"
+    ],
+    "outputFile": "bench/eval/results/2026-12-16_06-09-55-320-search-quality.json"
+  },
+  "depthLadder": {
+    "ids": [
+      "win-open-four-horizontal",
+      "win-over-block",
+      "block-single-horizontal",
+      "open-three-to-open-four",
+      "double-three-cross",
+      "four-three-basic",
+      "four-three-truncation",
+      "double-four-cross",
+      "defend-open-three",
+      "quiet-midgame"
+    ],
+    "depths": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "config": {
+      "width": 8,
+      "threatPlies": 0,
+      "transposition": true,
+      "clock": "fixed"
+    },
+    "rows": [
+      {
+        "positionId": "win-open-four-horizontal",
+        "formal": true,
+        "depth": 1,
+        "moveKey": "4,7",
+        "correct": true,
+        "score": 1000000,
+        "nodes": 0,
+        "ttHits": 0,
+        "reason": "win",
+        "wallMs": 0.644958000000031,
+        "acceptedMoves": [
+          "4,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "win-open-four-horizontal",
+        "formal": true,
+        "depth": 2,
+        "moveKey": "4,7",
+        "correct": true,
+        "score": 1000000,
+        "nodes": 0,
+        "ttHits": 0,
+        "reason": "win",
+        "wallMs": 0.10966600000000426,
+        "acceptedMoves": [
+          "4,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "win-open-four-horizontal",
+        "formal": true,
+        "depth": 3,
+        "moveKey": "4,7",
+        "correct": true,
+        "score": 1000000,
+        "nodes": 0,
+        "ttHits": 0,
+        "reason": "win",
+        "wallMs": 0.08691700000002811,
+        "acceptedMoves": [
+          "4,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "win-open-four-horizontal",
+        "formal": true,
+        "depth": 4,
+        "moveKey": "4,7",
+        "correct": true,
+        "score": 1000000,
+        "nodes": 0,
+        "ttHits": 0,
+        "reason": "win",
+        "wallMs": 0.09733399999998937,
+        "acceptedMoves": [
+          "4,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "win-open-four-horizontal",
+        "formal": true,
+        "depth": 5,
+        "moveKey": "4,7",
+        "correct": true,
+        "score": 1000000,
+        "nodes": 0,
+        "ttHits": 0,
+        "reason": "win",
+        "wallMs": 0.09562499999998408,
+        "acceptedMoves": [
+          "4,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "win-over-block",
+        "formal": true,
+        "depth": 1,
+        "moveKey": "9,7",
+        "correct": true,
+        "score": 1000000,
+        "nodes": 0,
+        "ttHits": 0,
+        "reason": "win",
+        "wallMs": 0.2708750000000464,
+        "acceptedMoves": [
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "win-over-block",
+        "formal": true,
+        "depth": 2,
+        "moveKey": "9,7",
+        "correct": true,
+        "score": 1000000,
+        "nodes": 0,
+        "ttHits": 0,
+        "reason": "win",
+        "wallMs": 0.2619579999999928,
+        "acceptedMoves": [
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "win-over-block",
+        "formal": true,
+        "depth": 3,
+        "moveKey": "9,7",
+        "correct": true,
+        "score": 1000000,
+        "nodes": 0,
+        "ttHits": 0,
+        "reason": "win",
+        "wallMs": 0.26233300000001236,
+        "acceptedMoves": [
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "win-over-block",
+        "formal": true,
+        "depth": 4,
+        "moveKey": "9,7",
+        "correct": true,
+        "score": 1000000,
+        "nodes": 0,
+        "ttHits": 0,
+        "reason": "win",
+        "wallMs": 0.19120799999996052,
+        "acceptedMoves": [
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "win-over-block",
+        "formal": true,
+        "depth": 5,
+        "moveKey": "9,7",
+        "correct": true,
+        "score": 1000000,
+        "nodes": 0,
+        "ttHits": 0,
+        "reason": "win",
+        "wallMs": 0.36299999999999955,
+        "acceptedMoves": [
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "block-single-horizontal",
+        "formal": true,
+        "depth": 1,
+        "moveKey": "9,7",
+        "correct": true,
+        "score": 1000000,
+        "nodes": 0,
+        "ttHits": 0,
+        "reason": "block",
+        "wallMs": 0.4748329999999896,
+        "acceptedMoves": [
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "block-single-horizontal",
+        "formal": true,
+        "depth": 2,
+        "moveKey": "9,7",
+        "correct": true,
+        "score": 1000000,
+        "nodes": 0,
+        "ttHits": 0,
+        "reason": "block",
+        "wallMs": 0.433290999999997,
+        "acceptedMoves": [
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "block-single-horizontal",
+        "formal": true,
+        "depth": 3,
+        "moveKey": "9,7",
+        "correct": true,
+        "score": 1000000,
+        "nodes": 0,
+        "ttHits": 0,
+        "reason": "block",
+        "wallMs": 0.30595900000002985,
+        "acceptedMoves": [
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "block-single-horizontal",
+        "formal": true,
+        "depth": 4,
+        "moveKey": "9,7",
+        "correct": true,
+        "score": 1000000,
+        "nodes": 0,
+        "ttHits": 0,
+        "reason": "block",
+        "wallMs": 0.20183299999996507,
+        "acceptedMoves": [
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "block-single-horizontal",
+        "formal": true,
+        "depth": 5,
+        "moveKey": "9,7",
+        "correct": true,
+        "score": 1000000,
+        "nodes": 0,
+        "ttHits": 0,
+        "reason": "block",
+        "wallMs": 0.19908299999997325,
+        "acceptedMoves": [
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "open-three-to-open-four",
+        "formal": true,
+        "depth": 1,
+        "moveKey": "5,7",
+        "correct": true,
+        "score": 999998,
+        "nodes": 16,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 1.9640420000000063,
+        "acceptedMoves": [
+          "5,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "open-three-to-open-four",
+        "formal": true,
+        "depth": 2,
+        "moveKey": "5,7",
+        "correct": true,
+        "score": 999998,
+        "nodes": 47,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 3.6582499999999527,
+        "acceptedMoves": [
+          "5,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "open-three-to-open-four",
+        "formal": true,
+        "depth": 3,
+        "moveKey": "5,7",
+        "correct": true,
+        "score": 999998,
+        "nodes": 126,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 8.884500000000003,
+        "acceptedMoves": [
+          "5,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "open-three-to-open-four",
+        "formal": true,
+        "depth": 4,
+        "moveKey": "5,7",
+        "correct": true,
+        "score": 999998,
+        "nodes": 252,
+        "ttHits": 1,
+        "reason": "search",
+        "wallMs": 26.459165999999982,
+        "acceptedMoves": [
+          "5,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "open-three-to-open-four",
+        "formal": true,
+        "depth": 5,
+        "moveKey": "5,7",
+        "correct": true,
+        "score": 999998,
+        "nodes": 738,
+        "ttHits": 4,
+        "reason": "search",
+        "wallMs": 60.26216699999998,
+        "acceptedMoves": [
+          "5,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "double-three-cross",
+        "formal": true,
+        "depth": 1,
+        "moveKey": "7,7",
+        "correct": true,
+        "score": 24000,
+        "nodes": 16,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 0.8907920000000331,
+        "acceptedMoves": [
+          "7,7"
+        ]
+      },
+      {
+        "positionId": "double-three-cross",
+        "formal": true,
+        "depth": 2,
+        "moveKey": "7,7",
+        "correct": true,
+        "score": 12800,
+        "nodes": 47,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 5.367792000000009,
+        "acceptedMoves": [
+          "7,7"
+        ]
+      },
+      {
+        "positionId": "double-three-cross",
+        "formal": true,
+        "depth": 3,
+        "moveKey": "7,7",
+        "correct": true,
+        "score": 999996,
+        "nodes": 150,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 11.405542000000025,
+        "acceptedMoves": [
+          "7,7"
+        ]
+      },
+      {
+        "positionId": "double-three-cross",
+        "formal": true,
+        "depth": 4,
+        "moveKey": "7,7",
+        "correct": true,
+        "score": 999996,
+        "nodes": 376,
+        "ttHits": 3,
+        "reason": "search",
+        "wallMs": 41.06441699999999,
+        "acceptedMoves": [
+          "7,7"
+        ]
+      },
+      {
+        "positionId": "double-three-cross",
+        "formal": true,
+        "depth": 5,
+        "moveKey": "7,7",
+        "correct": true,
+        "score": 999996,
+        "nodes": 1002,
+        "ttHits": 6,
+        "reason": "search",
+        "wallMs": 89.19158300000004,
+        "acceptedMoves": [
+          "7,7"
+        ]
+      },
+      {
+        "positionId": "four-three-basic",
+        "formal": true,
+        "depth": 1,
+        "moveKey": "6,8",
+        "correct": false,
+        "score": 24000,
+        "nodes": 16,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 0.9415000000000191,
+        "acceptedMoves": [
+          "5,7"
+        ]
+      },
+      {
+        "positionId": "four-three-basic",
+        "formal": true,
+        "depth": 2,
+        "moveKey": "6,8",
+        "correct": false,
+        "score": 12000,
+        "nodes": 47,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 3.560292000000004,
+        "acceptedMoves": [
+          "5,7"
+        ]
+      },
+      {
+        "positionId": "four-three-basic",
+        "formal": true,
+        "depth": 3,
+        "moveKey": "5,7",
+        "correct": true,
+        "score": 999996,
+        "nodes": 168,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 12.502540999999951,
+        "acceptedMoves": [
+          "5,7"
+        ]
+      },
+      {
+        "positionId": "four-three-basic",
+        "formal": true,
+        "depth": 4,
+        "moveKey": "5,7",
+        "correct": true,
+        "score": 999996,
+        "nodes": 331,
+        "ttHits": 3,
+        "reason": "search",
+        "wallMs": 38.77154200000007,
+        "acceptedMoves": [
+          "5,7"
+        ]
+      },
+      {
+        "positionId": "four-three-basic",
+        "formal": true,
+        "depth": 5,
+        "moveKey": "5,7",
+        "correct": true,
+        "score": 999996,
+        "nodes": 942,
+        "ttHits": 6,
+        "reason": "search",
+        "wallMs": 120.8448340000001,
+        "acceptedMoves": [
+          "5,7"
+        ]
+      },
+      {
+        "positionId": "four-three-truncation",
+        "formal": true,
+        "depth": 1,
+        "moveKey": "5,6",
+        "correct": false,
+        "score": 11200,
+        "nodes": 16,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 2.7980420000000095,
+        "acceptedMoves": [
+          "5,7"
+        ]
+      },
+      {
+        "positionId": "four-three-truncation",
+        "formal": true,
+        "depth": 2,
+        "moveKey": "5,6",
+        "correct": false,
+        "score": -999997,
+        "nodes": 47,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 9.604000000000042,
+        "acceptedMoves": [
+          "5,7"
+        ]
+      },
+      {
+        "positionId": "four-three-truncation",
+        "formal": true,
+        "depth": 3,
+        "moveKey": "5,6",
+        "correct": false,
+        "score": -999997,
+        "nodes": 149,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 34.552459,
+        "acceptedMoves": [
+          "5,7"
+        ]
+      },
+      {
+        "positionId": "four-three-truncation",
+        "formal": true,
+        "depth": 4,
+        "moveKey": "5,6",
+        "correct": false,
+        "score": -999997,
+        "nodes": 259,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 80.40941699999996,
+        "acceptedMoves": [
+          "5,7"
+        ]
+      },
+      {
+        "positionId": "four-three-truncation",
+        "formal": true,
+        "depth": 5,
+        "moveKey": "5,6",
+        "correct": false,
+        "score": -999997,
+        "nodes": 377,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 124.36258399999997,
+        "acceptedMoves": [
+          "5,7"
+        ]
+      },
+      {
+        "positionId": "double-four-cross",
+        "formal": true,
+        "depth": 1,
+        "moveKey": "7,7",
+        "correct": true,
+        "score": 999998,
+        "nodes": 16,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 0.8364590000001044,
+        "acceptedMoves": [
+          "7,7"
+        ]
+      },
+      {
+        "positionId": "double-four-cross",
+        "formal": true,
+        "depth": 2,
+        "moveKey": "7,7",
+        "correct": true,
+        "score": 999998,
+        "nodes": 47,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 3.8012079999998605,
+        "acceptedMoves": [
+          "7,7"
+        ]
+      },
+      {
+        "positionId": "double-four-cross",
+        "formal": true,
+        "depth": 3,
+        "moveKey": "7,7",
+        "correct": true,
+        "score": 999998,
+        "nodes": 134,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 11.006750000000011,
+        "acceptedMoves": [
+          "7,7"
+        ]
+      },
+      {
+        "positionId": "double-four-cross",
+        "formal": true,
+        "depth": 4,
+        "moveKey": "7,7",
+        "correct": true,
+        "score": 999998,
+        "nodes": 269,
+        "ttHits": 8,
+        "reason": "search",
+        "wallMs": 39.86945800000012,
+        "acceptedMoves": [
+          "7,7"
+        ]
+      },
+      {
+        "positionId": "double-four-cross",
+        "formal": true,
+        "depth": 5,
+        "moveKey": "7,7",
+        "correct": true,
+        "score": 999998,
+        "nodes": 716,
+        "ttHits": 16,
+        "reason": "search",
+        "wallMs": 96.76079200000004,
+        "acceptedMoves": [
+          "7,7"
+        ]
+      },
+      {
+        "positionId": "defend-open-three",
+        "formal": true,
+        "depth": 1,
+        "moveKey": "5,7",
+        "correct": true,
+        "score": -800,
+        "nodes": 16,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 0.755542000000105,
+        "acceptedMoves": [
+          "5,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "defend-open-three",
+        "formal": true,
+        "depth": 2,
+        "moveKey": "5,7",
+        "correct": true,
+        "score": -800,
+        "nodes": 49,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 2.8202499999999873,
+        "acceptedMoves": [
+          "5,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "defend-open-three",
+        "formal": true,
+        "depth": 3,
+        "moveKey": "5,7",
+        "correct": true,
+        "score": 0,
+        "nodes": 151,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 9.474582999999939,
+        "acceptedMoves": [
+          "5,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "defend-open-three",
+        "formal": true,
+        "depth": 4,
+        "moveKey": "5,7",
+        "correct": true,
+        "score": -12000,
+        "nodes": 350,
+        "ttHits": 4,
+        "reason": "search",
+        "wallMs": 31.19745799999987,
+        "acceptedMoves": [
+          "5,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "defend-open-three",
+        "formal": true,
+        "depth": 5,
+        "moveKey": "5,7",
+        "correct": true,
+        "score": -800,
+        "nodes": 864,
+        "ttHits": 17,
+        "reason": "search",
+        "wallMs": 121.6451669999999,
+        "acceptedMoves": [
+          "5,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "quiet-midgame",
+        "formal": false,
+        "depth": 1,
+        "moveKey": "6,5",
+        "correct": null,
+        "score": 0,
+        "nodes": 16,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 1.7629170000000158,
+        "acceptedMoves": []
+      },
+      {
+        "positionId": "quiet-midgame",
+        "formal": false,
+        "depth": 2,
+        "moveKey": "6,5",
+        "correct": null,
+        "score": -12000,
+        "nodes": 48,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 8.364290999999866,
+        "acceptedMoves": []
+      },
+      {
+        "positionId": "quiet-midgame",
+        "formal": false,
+        "depth": 3,
+        "moveKey": "9,8",
+        "correct": null,
+        "score": 0,
+        "nodes": 173,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 27.741917000000058,
+        "acceptedMoves": []
+      },
+      {
+        "positionId": "quiet-midgame",
+        "formal": false,
+        "depth": 4,
+        "moveKey": "9,8",
+        "correct": null,
+        "score": -12800,
+        "nodes": 457,
+        "ttHits": 0,
+        "reason": "search",
+        "wallMs": 75.42724999999996,
+        "acceptedMoves": []
+      },
+      {
+        "positionId": "quiet-midgame",
+        "formal": false,
+        "depth": 5,
+        "moveKey": "9,8",
+        "correct": null,
+        "score": -800,
+        "nodes": 1411,
+        "ttHits": 1,
+        "reason": "search",
+        "wallMs": 213.00966599999992,
+        "acceptedMoves": []
+      }
+    ],
+    "summary": [
+      {
+        "depth": 1,
+        "cases": 10,
+        "formal": 9,
+        "correct": 7,
+        "accuracy": 0.7777777777777778,
+        "sameAsFinal": 8,
+        "changedFromPrevious": 0,
+        "meanNodes": 11.2,
+        "meanTtHits": 0
+      },
+      {
+        "depth": 2,
+        "cases": 10,
+        "formal": 9,
+        "correct": 7,
+        "accuracy": 0.7777777777777778,
+        "sameAsFinal": 8,
+        "changedFromPrevious": 0,
+        "meanNodes": 33.2,
+        "meanTtHits": 0
+      },
+      {
+        "depth": 3,
+        "cases": 10,
+        "formal": 9,
+        "correct": 8,
+        "accuracy": 0.8888888888888888,
+        "sameAsFinal": 10,
+        "changedFromPrevious": 2,
+        "meanNodes": 105.1,
+        "meanTtHits": 0
+      },
+      {
+        "depth": 4,
+        "cases": 10,
+        "formal": 9,
+        "correct": 8,
+        "accuracy": 0.8888888888888888,
+        "sameAsFinal": 10,
+        "changedFromPrevious": 0,
+        "meanNodes": 229.4,
+        "meanTtHits": 1.9
+      },
+      {
+        "depth": 5,
+        "cases": 10,
+        "formal": 9,
+        "correct": 8,
+        "accuracy": 0.8888888888888888,
+        "sameAsFinal": 10,
+        "changedFromPrevious": 0,
+        "meanNodes": 605,
+        "meanTtHits": 5
+      }
+    ]
+  },
+  "widthSweeps": [
+    {
+      "depth": 2,
+      "widths": [
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        20,
+        30
+      ],
+      "ids": [
+        "win-open-four-horizontal",
+        "win-rush-four-blocked",
+        "win-broken-four",
+        "win-edge-corner",
+        "win-double-line",
+        "win-over-block",
+        "block-single-horizontal",
+        "block-single-broken",
+        "block-single-edge",
+        "threat-not-win",
+        "open-three-to-open-four",
+        "double-three-cross",
+        "four-three-basic",
+        "four-three-edge",
+        "four-three-truncation",
+        "double-four-cross",
+        "vcf-two-step",
+        "defend-open-three",
+        "four-three-midgame"
+      ],
+      "rows": [
+        {
+          "positionId": "win-open-four-horizontal",
+          "width": 4,
+          "moveKey": "4,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "4,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-open-four-horizontal",
+          "width": 6,
+          "moveKey": "4,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "4,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-open-four-horizontal",
+          "width": 8,
+          "moveKey": "4,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "4,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-open-four-horizontal",
+          "width": 10,
+          "moveKey": "4,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "4,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-open-four-horizontal",
+          "width": 12,
+          "moveKey": "4,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "4,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-open-four-horizontal",
+          "width": 14,
+          "moveKey": "4,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "4,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-open-four-horizontal",
+          "width": 20,
+          "moveKey": "4,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "4,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-open-four-horizontal",
+          "width": 30,
+          "moveKey": "4,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "4,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-rush-four-blocked",
+          "width": 4,
+          "moveKey": "10,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "10,7"
+          ]
+        },
+        {
+          "positionId": "win-rush-four-blocked",
+          "width": 6,
+          "moveKey": "10,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "10,7"
+          ]
+        },
+        {
+          "positionId": "win-rush-four-blocked",
+          "width": 8,
+          "moveKey": "10,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "10,7"
+          ]
+        },
+        {
+          "positionId": "win-rush-four-blocked",
+          "width": 10,
+          "moveKey": "10,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "10,7"
+          ]
+        },
+        {
+          "positionId": "win-rush-four-blocked",
+          "width": 12,
+          "moveKey": "10,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "10,7"
+          ]
+        },
+        {
+          "positionId": "win-rush-four-blocked",
+          "width": 14,
+          "moveKey": "10,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "10,7"
+          ]
+        },
+        {
+          "positionId": "win-rush-four-blocked",
+          "width": 20,
+          "moveKey": "10,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "10,7"
+          ]
+        },
+        {
+          "positionId": "win-rush-four-blocked",
+          "width": 30,
+          "moveKey": "10,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "10,7"
+          ]
+        },
+        {
+          "positionId": "win-broken-four",
+          "width": 4,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "win-broken-four",
+          "width": 6,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "win-broken-four",
+          "width": 8,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "win-broken-four",
+          "width": 10,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "win-broken-four",
+          "width": 12,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "win-broken-four",
+          "width": 14,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "win-broken-four",
+          "width": 20,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "win-broken-four",
+          "width": 30,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "win-edge-corner",
+          "width": 4,
+          "moveKey": "0,4",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "0,4"
+          ]
+        },
+        {
+          "positionId": "win-edge-corner",
+          "width": 6,
+          "moveKey": "0,4",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "0,4"
+          ]
+        },
+        {
+          "positionId": "win-edge-corner",
+          "width": 8,
+          "moveKey": "0,4",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "0,4"
+          ]
+        },
+        {
+          "positionId": "win-edge-corner",
+          "width": 10,
+          "moveKey": "0,4",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "0,4"
+          ]
+        },
+        {
+          "positionId": "win-edge-corner",
+          "width": 12,
+          "moveKey": "0,4",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "0,4"
+          ]
+        },
+        {
+          "positionId": "win-edge-corner",
+          "width": 14,
+          "moveKey": "0,4",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "0,4"
+          ]
+        },
+        {
+          "positionId": "win-edge-corner",
+          "width": 20,
+          "moveKey": "0,4",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "0,4"
+          ]
+        },
+        {
+          "positionId": "win-edge-corner",
+          "width": 30,
+          "moveKey": "0,4",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "0,4"
+          ]
+        },
+        {
+          "positionId": "win-double-line",
+          "width": 4,
+          "moveKey": "12,6",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "9,7",
+            "12,6"
+          ]
+        },
+        {
+          "positionId": "win-double-line",
+          "width": 6,
+          "moveKey": "12,6",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "9,7",
+            "12,6"
+          ]
+        },
+        {
+          "positionId": "win-double-line",
+          "width": 8,
+          "moveKey": "12,6",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "9,7",
+            "12,6"
+          ]
+        },
+        {
+          "positionId": "win-double-line",
+          "width": 10,
+          "moveKey": "12,6",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "9,7",
+            "12,6"
+          ]
+        },
+        {
+          "positionId": "win-double-line",
+          "width": 12,
+          "moveKey": "12,6",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "9,7",
+            "12,6"
+          ]
+        },
+        {
+          "positionId": "win-double-line",
+          "width": 14,
+          "moveKey": "12,6",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "9,7",
+            "12,6"
+          ]
+        },
+        {
+          "positionId": "win-double-line",
+          "width": 20,
+          "moveKey": "12,6",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "9,7",
+            "12,6"
+          ]
+        },
+        {
+          "positionId": "win-double-line",
+          "width": 30,
+          "moveKey": "12,6",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "9,7",
+            "12,6"
+          ]
+        },
+        {
+          "positionId": "win-over-block",
+          "width": 4,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-over-block",
+          "width": 6,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-over-block",
+          "width": 8,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-over-block",
+          "width": 10,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-over-block",
+          "width": 12,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-over-block",
+          "width": 14,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-over-block",
+          "width": 20,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-over-block",
+          "width": 30,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "block-single-horizontal",
+          "width": 4,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "block-single-horizontal",
+          "width": 6,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "block-single-horizontal",
+          "width": 8,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "block-single-horizontal",
+          "width": 10,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "block-single-horizontal",
+          "width": 12,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "block-single-horizontal",
+          "width": 14,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "block-single-horizontal",
+          "width": 20,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "block-single-horizontal",
+          "width": 30,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "block-single-broken",
+          "width": 4,
+          "moveKey": "7,10",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "7,10"
+          ]
+        },
+        {
+          "positionId": "block-single-broken",
+          "width": 6,
+          "moveKey": "7,10",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "7,10"
+          ]
+        },
+        {
+          "positionId": "block-single-broken",
+          "width": 8,
+          "moveKey": "7,10",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "7,10"
+          ]
+        },
+        {
+          "positionId": "block-single-broken",
+          "width": 10,
+          "moveKey": "7,10",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "7,10"
+          ]
+        },
+        {
+          "positionId": "block-single-broken",
+          "width": 12,
+          "moveKey": "7,10",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "7,10"
+          ]
+        },
+        {
+          "positionId": "block-single-broken",
+          "width": 14,
+          "moveKey": "7,10",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "7,10"
+          ]
+        },
+        {
+          "positionId": "block-single-broken",
+          "width": 20,
+          "moveKey": "7,10",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "7,10"
+          ]
+        },
+        {
+          "positionId": "block-single-broken",
+          "width": 30,
+          "moveKey": "7,10",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "7,10"
+          ]
+        },
+        {
+          "positionId": "block-single-edge",
+          "width": 4,
+          "moveKey": "5,0",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "5,0"
+          ]
+        },
+        {
+          "positionId": "block-single-edge",
+          "width": 6,
+          "moveKey": "5,0",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "5,0"
+          ]
+        },
+        {
+          "positionId": "block-single-edge",
+          "width": 8,
+          "moveKey": "5,0",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "5,0"
+          ]
+        },
+        {
+          "positionId": "block-single-edge",
+          "width": 10,
+          "moveKey": "5,0",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "5,0"
+          ]
+        },
+        {
+          "positionId": "block-single-edge",
+          "width": 12,
+          "moveKey": "5,0",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "5,0"
+          ]
+        },
+        {
+          "positionId": "block-single-edge",
+          "width": 14,
+          "moveKey": "5,0",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "5,0"
+          ]
+        },
+        {
+          "positionId": "block-single-edge",
+          "width": 20,
+          "moveKey": "5,0",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "5,0"
+          ]
+        },
+        {
+          "positionId": "block-single-edge",
+          "width": 30,
+          "moveKey": "5,0",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "5,0"
+          ]
+        },
+        {
+          "positionId": "threat-not-win",
+          "width": 4,
+          "moveKey": "9,5",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "9,5"
+          ]
+        },
+        {
+          "positionId": "threat-not-win",
+          "width": 6,
+          "moveKey": "9,5",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "9,5"
+          ]
+        },
+        {
+          "positionId": "threat-not-win",
+          "width": 8,
+          "moveKey": "9,5",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "9,5"
+          ]
+        },
+        {
+          "positionId": "threat-not-win",
+          "width": 10,
+          "moveKey": "9,5",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "9,5"
+          ]
+        },
+        {
+          "positionId": "threat-not-win",
+          "width": 12,
+          "moveKey": "9,5",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "9,5"
+          ]
+        },
+        {
+          "positionId": "threat-not-win",
+          "width": 14,
+          "moveKey": "9,5",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "9,5"
+          ]
+        },
+        {
+          "positionId": "threat-not-win",
+          "width": 20,
+          "moveKey": "9,5",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "9,5"
+          ]
+        },
+        {
+          "positionId": "threat-not-win",
+          "width": 30,
+          "moveKey": "9,5",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "9,5"
+          ]
+        },
+        {
+          "positionId": "open-three-to-open-four",
+          "width": 4,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 23,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "open-three-to-open-four",
+          "width": 6,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 35,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "open-three-to-open-four",
+          "width": 8,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 47,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "open-three-to-open-four",
+          "width": 10,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 59,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "open-three-to-open-four",
+          "width": 12,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 71,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "open-three-to-open-four",
+          "width": 14,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 83,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "open-three-to-open-four",
+          "width": 20,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 119,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "open-three-to-open-four",
+          "width": 30,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 179,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "double-three-cross",
+          "width": 4,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 23,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "double-three-cross",
+          "width": 6,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 35,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "double-three-cross",
+          "width": 8,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 47,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "double-three-cross",
+          "width": 10,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 59,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "double-three-cross",
+          "width": 12,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 71,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "double-three-cross",
+          "width": 14,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 83,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "double-three-cross",
+          "width": 20,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 119,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "double-three-cross",
+          "width": 30,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 179,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "four-three-basic",
+          "width": 4,
+          "moveKey": "6,8",
+          "correct": false,
+          "nodes": 23,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-basic",
+          "width": 6,
+          "moveKey": "6,8",
+          "correct": false,
+          "nodes": 35,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-basic",
+          "width": 8,
+          "moveKey": "6,8",
+          "correct": false,
+          "nodes": 47,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-basic",
+          "width": 10,
+          "moveKey": "6,8",
+          "correct": false,
+          "nodes": 59,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-basic",
+          "width": 12,
+          "moveKey": "6,8",
+          "correct": false,
+          "nodes": 71,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-basic",
+          "width": 14,
+          "moveKey": "6,8",
+          "correct": false,
+          "nodes": 83,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-basic",
+          "width": 20,
+          "moveKey": "6,8",
+          "correct": false,
+          "nodes": 119,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-basic",
+          "width": 30,
+          "moveKey": "6,8",
+          "correct": false,
+          "nodes": 179,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-edge",
+          "width": 4,
+          "moveKey": "2,2",
+          "correct": false,
+          "nodes": 23,
+          "reason": "search",
+          "acceptedMoves": [
+            "1,1"
+          ]
+        },
+        {
+          "positionId": "four-three-edge",
+          "width": 6,
+          "moveKey": "2,2",
+          "correct": false,
+          "nodes": 35,
+          "reason": "search",
+          "acceptedMoves": [
+            "1,1"
+          ]
+        },
+        {
+          "positionId": "four-three-edge",
+          "width": 8,
+          "moveKey": "2,2",
+          "correct": false,
+          "nodes": 47,
+          "reason": "search",
+          "acceptedMoves": [
+            "1,1"
+          ]
+        },
+        {
+          "positionId": "four-three-edge",
+          "width": 10,
+          "moveKey": "2,2",
+          "correct": false,
+          "nodes": 59,
+          "reason": "search",
+          "acceptedMoves": [
+            "1,1"
+          ]
+        },
+        {
+          "positionId": "four-three-edge",
+          "width": 12,
+          "moveKey": "2,2",
+          "correct": false,
+          "nodes": 71,
+          "reason": "search",
+          "acceptedMoves": [
+            "1,1"
+          ]
+        },
+        {
+          "positionId": "four-three-edge",
+          "width": 14,
+          "moveKey": "2,2",
+          "correct": false,
+          "nodes": 83,
+          "reason": "search",
+          "acceptedMoves": [
+            "1,1"
+          ]
+        },
+        {
+          "positionId": "four-three-edge",
+          "width": 20,
+          "moveKey": "2,2",
+          "correct": false,
+          "nodes": 119,
+          "reason": "search",
+          "acceptedMoves": [
+            "1,1"
+          ]
+        },
+        {
+          "positionId": "four-three-edge",
+          "width": 30,
+          "moveKey": "2,2",
+          "correct": false,
+          "nodes": 179,
+          "reason": "search",
+          "acceptedMoves": [
+            "1,1"
+          ]
+        },
+        {
+          "positionId": "four-three-truncation",
+          "width": 4,
+          "moveKey": "5,6",
+          "correct": false,
+          "nodes": 23,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-truncation",
+          "width": 6,
+          "moveKey": "5,6",
+          "correct": false,
+          "nodes": 35,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-truncation",
+          "width": 8,
+          "moveKey": "5,6",
+          "correct": false,
+          "nodes": 47,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-truncation",
+          "width": 10,
+          "moveKey": "5,6",
+          "correct": false,
+          "nodes": 60,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-truncation",
+          "width": 12,
+          "moveKey": "5,6",
+          "correct": false,
+          "nodes": 72,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-truncation",
+          "width": 14,
+          "moveKey": "5,6",
+          "correct": false,
+          "nodes": 84,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-truncation",
+          "width": 20,
+          "moveKey": "5,10",
+          "correct": false,
+          "nodes": 120,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-truncation",
+          "width": 30,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 238,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "double-four-cross",
+          "width": 4,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 23,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "double-four-cross",
+          "width": 6,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 35,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "double-four-cross",
+          "width": 8,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 47,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "double-four-cross",
+          "width": 10,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 59,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "double-four-cross",
+          "width": 12,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 71,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "double-four-cross",
+          "width": 14,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 83,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "double-four-cross",
+          "width": 20,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 119,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "double-four-cross",
+          "width": 30,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 179,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "vcf-two-step",
+          "width": 4,
+          "moveKey": "10,10",
+          "correct": false,
+          "nodes": 23,
+          "reason": "search",
+          "acceptedMoves": [
+            "9,9"
+          ]
+        },
+        {
+          "positionId": "vcf-two-step",
+          "width": 6,
+          "moveKey": "10,10",
+          "correct": false,
+          "nodes": 35,
+          "reason": "search",
+          "acceptedMoves": [
+            "9,9"
+          ]
+        },
+        {
+          "positionId": "vcf-two-step",
+          "width": 8,
+          "moveKey": "10,10",
+          "correct": false,
+          "nodes": 47,
+          "reason": "search",
+          "acceptedMoves": [
+            "9,9"
+          ]
+        },
+        {
+          "positionId": "vcf-two-step",
+          "width": 10,
+          "moveKey": "10,10",
+          "correct": false,
+          "nodes": 59,
+          "reason": "search",
+          "acceptedMoves": [
+            "9,9"
+          ]
+        },
+        {
+          "positionId": "vcf-two-step",
+          "width": 12,
+          "moveKey": "10,10",
+          "correct": false,
+          "nodes": 71,
+          "reason": "search",
+          "acceptedMoves": [
+            "9,9"
+          ]
+        },
+        {
+          "positionId": "vcf-two-step",
+          "width": 14,
+          "moveKey": "10,10",
+          "correct": false,
+          "nodes": 83,
+          "reason": "search",
+          "acceptedMoves": [
+            "9,9"
+          ]
+        },
+        {
+          "positionId": "vcf-two-step",
+          "width": 20,
+          "moveKey": "10,10",
+          "correct": false,
+          "nodes": 119,
+          "reason": "search",
+          "acceptedMoves": [
+            "9,9"
+          ]
+        },
+        {
+          "positionId": "vcf-two-step",
+          "width": 30,
+          "moveKey": "10,10",
+          "correct": false,
+          "nodes": 179,
+          "reason": "search",
+          "acceptedMoves": [
+            "9,9"
+          ]
+        },
+        {
+          "positionId": "defend-open-three",
+          "width": 4,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 25,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "defend-open-three",
+          "width": 6,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 37,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "defend-open-three",
+          "width": 8,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 49,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "defend-open-three",
+          "width": 10,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 61,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "defend-open-three",
+          "width": 12,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 73,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "defend-open-three",
+          "width": 14,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 85,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "defend-open-three",
+          "width": 20,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 121,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "defend-open-three",
+          "width": 30,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 181,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "four-three-midgame",
+          "width": 4,
+          "moveKey": "6,8",
+          "correct": false,
+          "nodes": 23,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-midgame",
+          "width": 6,
+          "moveKey": "6,8",
+          "correct": false,
+          "nodes": 35,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-midgame",
+          "width": 8,
+          "moveKey": "6,8",
+          "correct": false,
+          "nodes": 47,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-midgame",
+          "width": 10,
+          "moveKey": "6,8",
+          "correct": false,
+          "nodes": 59,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-midgame",
+          "width": 12,
+          "moveKey": "6,8",
+          "correct": false,
+          "nodes": 71,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-midgame",
+          "width": 14,
+          "moveKey": "6,8",
+          "correct": false,
+          "nodes": 83,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-midgame",
+          "width": 20,
+          "moveKey": "6,8",
+          "correct": false,
+          "nodes": 119,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-midgame",
+          "width": 30,
+          "moveKey": "6,8",
+          "correct": false,
+          "nodes": 179,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        }
+      ],
+      "summary": [
+        {
+          "width": 4,
+          "formal": 19,
+          "correct": 14,
+          "accuracy": 0.7368421052631579,
+          "wrongIds": [
+            "four-three-basic",
+            "four-three-edge",
+            "four-three-truncation",
+            "vcf-two-step",
+            "four-three-midgame"
+          ],
+          "errors": 0
+        },
+        {
+          "width": 6,
+          "formal": 19,
+          "correct": 14,
+          "accuracy": 0.7368421052631579,
+          "wrongIds": [
+            "four-three-basic",
+            "four-three-edge",
+            "four-three-truncation",
+            "vcf-two-step",
+            "four-three-midgame"
+          ],
+          "errors": 0
+        },
+        {
+          "width": 8,
+          "formal": 19,
+          "correct": 14,
+          "accuracy": 0.7368421052631579,
+          "wrongIds": [
+            "four-three-basic",
+            "four-three-edge",
+            "four-three-truncation",
+            "vcf-two-step",
+            "four-three-midgame"
+          ],
+          "errors": 0
+        },
+        {
+          "width": 10,
+          "formal": 19,
+          "correct": 14,
+          "accuracy": 0.7368421052631579,
+          "wrongIds": [
+            "four-three-basic",
+            "four-three-edge",
+            "four-three-truncation",
+            "vcf-two-step",
+            "four-three-midgame"
+          ],
+          "errors": 0
+        },
+        {
+          "width": 12,
+          "formal": 19,
+          "correct": 14,
+          "accuracy": 0.7368421052631579,
+          "wrongIds": [
+            "four-three-basic",
+            "four-three-edge",
+            "four-three-truncation",
+            "vcf-two-step",
+            "four-three-midgame"
+          ],
+          "errors": 0
+        },
+        {
+          "width": 14,
+          "formal": 19,
+          "correct": 14,
+          "accuracy": 0.7368421052631579,
+          "wrongIds": [
+            "four-three-basic",
+            "four-three-edge",
+            "four-three-truncation",
+            "vcf-two-step",
+            "four-three-midgame"
+          ],
+          "errors": 0
+        },
+        {
+          "width": 20,
+          "formal": 19,
+          "correct": 14,
+          "accuracy": 0.7368421052631579,
+          "wrongIds": [
+            "four-three-basic",
+            "four-three-edge",
+            "four-three-truncation",
+            "vcf-two-step",
+            "four-three-midgame"
+          ],
+          "errors": 0
+        },
+        {
+          "width": 30,
+          "formal": 19,
+          "correct": 15,
+          "accuracy": 0.7894736842105263,
+          "wrongIds": [
+            "four-three-basic",
+            "four-three-edge",
+            "vcf-two-step",
+            "four-three-midgame"
+          ],
+          "errors": 0
+        }
+      ]
+    },
+    {
+      "depth": 4,
+      "widths": [
+        6,
+        10,
+        14
+      ],
+      "ids": [
+        "win-open-four-horizontal",
+        "win-over-block",
+        "block-single-horizontal",
+        "open-three-to-open-four",
+        "double-three-cross",
+        "four-three-basic",
+        "four-three-truncation",
+        "double-four-cross",
+        "defend-open-three",
+        "quiet-midgame"
+      ],
+      "rows": [
+        {
+          "positionId": "win-open-four-horizontal",
+          "width": 6,
+          "moveKey": "4,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "4,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-open-four-horizontal",
+          "width": 10,
+          "moveKey": "4,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "4,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-open-four-horizontal",
+          "width": 14,
+          "moveKey": "4,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "4,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-over-block",
+          "width": 6,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-over-block",
+          "width": 10,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "win-over-block",
+          "width": 14,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "win",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "block-single-horizontal",
+          "width": 6,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "block-single-horizontal",
+          "width": 10,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "block-single-horizontal",
+          "width": 14,
+          "moveKey": "9,7",
+          "correct": true,
+          "nodes": 0,
+          "reason": "block",
+          "acceptedMoves": [
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "open-three-to-open-four",
+          "width": 6,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 152,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "open-three-to-open-four",
+          "width": 10,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 371,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "open-three-to-open-four",
+          "width": 14,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 668,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "double-three-cross",
+          "width": 6,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 234,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "double-three-cross",
+          "width": 10,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 544,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "double-three-cross",
+          "width": 14,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 951,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "four-three-basic",
+          "width": 6,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 213,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-basic",
+          "width": 10,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 469,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-basic",
+          "width": 14,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 807,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-truncation",
+          "width": 6,
+          "moveKey": "5,6",
+          "correct": false,
+          "nodes": 169,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-truncation",
+          "width": 10,
+          "moveKey": "5,6",
+          "correct": false,
+          "nodes": 366,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "four-three-truncation",
+          "width": 14,
+          "moveKey": "5,6",
+          "correct": false,
+          "nodes": 654,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7"
+          ]
+        },
+        {
+          "positionId": "double-four-cross",
+          "width": 6,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 170,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "double-four-cross",
+          "width": 10,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 392,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "double-four-cross",
+          "width": 14,
+          "moveKey": "7,7",
+          "correct": true,
+          "nodes": 682,
+          "reason": "search",
+          "acceptedMoves": [
+            "7,7"
+          ]
+        },
+        {
+          "positionId": "defend-open-three",
+          "width": 6,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 226,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "defend-open-three",
+          "width": 10,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 498,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "defend-open-three",
+          "width": 14,
+          "moveKey": "5,7",
+          "correct": true,
+          "nodes": 866,
+          "reason": "search",
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ]
+        },
+        {
+          "positionId": "quiet-midgame",
+          "width": 6,
+          "moveKey": "6,5",
+          "correct": null,
+          "nodes": 302,
+          "reason": "search",
+          "acceptedMoves": []
+        },
+        {
+          "positionId": "quiet-midgame",
+          "width": 10,
+          "moveKey": "5,8",
+          "correct": null,
+          "nodes": 626,
+          "reason": "search",
+          "acceptedMoves": []
+        },
+        {
+          "positionId": "quiet-midgame",
+          "width": 14,
+          "moveKey": "5,8",
+          "correct": null,
+          "nodes": 1099,
+          "reason": "search",
+          "acceptedMoves": []
+        }
+      ],
+      "summary": [
+        {
+          "width": 6,
+          "formal": 9,
+          "correct": 8,
+          "accuracy": 0.8888888888888888,
+          "wrongIds": [
+            "four-three-truncation"
+          ],
+          "errors": 0
+        },
+        {
+          "width": 10,
+          "formal": 9,
+          "correct": 8,
+          "accuracy": 0.8888888888888888,
+          "wrongIds": [
+            "four-three-truncation"
+          ],
+          "errors": 0
+        },
+        {
+          "width": 14,
+          "formal": 9,
+          "correct": 8,
+          "accuracy": 0.8888888888888888,
+          "wrongIds": [
+            "four-three-truncation"
+          ],
+          "errors": 0
+        }
+      ]
+    }
+  ],
+  "ttEffect": {
+    "depth": 4,
+    "width": 10,
+    "rows": [
+      {
+        "positionId": "open-three-to-open-four",
+        "transposition": true,
+        "moveKey": "5,7",
+        "nodes": 371,
+        "ttHits": 6,
+        "wallMs": 33.28029199999992,
+        "reason": "search"
+      },
+      {
+        "positionId": "open-three-to-open-four",
+        "transposition": false,
+        "moveKey": "5,7",
+        "nodes": 377,
+        "ttHits": 0,
+        "wallMs": 31.307000000000244,
+        "reason": "search"
+      },
+      {
+        "positionId": "double-three-cross",
+        "transposition": true,
+        "moveKey": "7,7",
+        "nodes": 544,
+        "ttHits": 11,
+        "wallMs": 47.661625000000186,
+        "reason": "search"
+      },
+      {
+        "positionId": "double-three-cross",
+        "transposition": false,
+        "moveKey": "7,7",
+        "nodes": 554,
+        "ttHits": 0,
+        "wallMs": 62.33058299999993,
+        "reason": "search"
+      },
+      {
+        "positionId": "four-three-truncation",
+        "transposition": true,
+        "moveKey": "5,6",
+        "nodes": 366,
+        "ttHits": 0,
+        "wallMs": 98.93129199999976,
+        "reason": "search"
+      },
+      {
+        "positionId": "four-three-truncation",
+        "transposition": false,
+        "moveKey": "5,6",
+        "nodes": 366,
+        "ttHits": 0,
+        "wallMs": 111.30308400000013,
+        "reason": "search"
+      },
+      {
+        "positionId": "defend-open-three",
+        "transposition": true,
+        "moveKey": "5,7",
+        "nodes": 498,
+        "ttHits": 4,
+        "wallMs": 42.42450000000008,
+        "reason": "search"
+      },
+      {
+        "positionId": "defend-open-three",
+        "transposition": false,
+        "moveKey": "5,7",
+        "nodes": 530,
+        "ttHits": 0,
+        "wallMs": 43.30937500000027,
+        "reason": "search"
+      },
+      {
+        "positionId": "quiet-midgame",
+        "transposition": true,
+        "moveKey": "5,8",
+        "nodes": 626,
+        "ttHits": 7,
+        "wallMs": 82.69045800000004,
+        "reason": "search"
+      },
+      {
+        "positionId": "quiet-midgame",
+        "transposition": false,
+        "moveKey": "5,8",
+        "nodes": 650,
+        "ttHits": 0,
+        "wallMs": 74.67429099999981,
+        "reason": "search"
+      }
+    ],
+    "summary": [
+      {
+        "positionId": "open-three-to-open-four",
+        "sameMove": true,
+        "nodesOn": 371,
+        "nodesOff": 377,
+        "nodeRatio": 0.9840848806366048,
+        "ttHitsOn": 6
+      },
+      {
+        "positionId": "double-three-cross",
+        "sameMove": true,
+        "nodesOn": 544,
+        "nodesOff": 554,
+        "nodeRatio": 0.9819494584837545,
+        "ttHitsOn": 11
+      },
+      {
+        "positionId": "four-three-truncation",
+        "sameMove": true,
+        "nodesOn": 366,
+        "nodesOff": 366,
+        "nodeRatio": 1,
+        "ttHitsOn": 0
+      },
+      {
+        "positionId": "defend-open-three",
+        "sameMove": true,
+        "nodesOn": 498,
+        "nodesOff": 530,
+        "nodeRatio": 0.939622641509434,
+        "ttHitsOn": 4
+      },
+      {
+        "positionId": "quiet-midgame",
+        "sameMove": true,
+        "nodesOn": 626,
+        "nodesOff": 650,
+        "nodeRatio": 0.963076923076923,
+        "ttHitsOn": 7
+      }
+    ]
+  },
+  "threatEffect": {
+    "configs": [
+      {
+        "maxPlies": 5,
+        "budgetMs": 1000
+      },
+      {
+        "maxPlies": 9,
+        "budgetMs": 1000
+      },
+      {
+        "maxPlies": 13,
+        "budgetMs": 1000
+      }
+    ],
+    "rows": [
+      {
+        "positionId": "win-open-four-horizontal",
+        "formal": true,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "4,7",
+        "plies": 1,
+        "nodes": 1,
+        "elapsedMs": 0.14274999999997817,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "4,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "win-open-four-horizontal",
+        "formal": true,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "4,7",
+        "plies": 1,
+        "nodes": 1,
+        "elapsedMs": 0.05095800000026429,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "4,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "win-open-four-horizontal",
+        "formal": true,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "4,7",
+        "plies": 1,
+        "nodes": 1,
+        "elapsedMs": 0.039584000000104425,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "4,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "win-rush-four-blocked",
+        "formal": true,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "10,7",
+        "plies": 1,
+        "nodes": 1,
+        "elapsedMs": 0.038624999999683496,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "10,7"
+        ]
+      },
+      {
+        "positionId": "win-rush-four-blocked",
+        "formal": true,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "10,7",
+        "plies": 1,
+        "nodes": 1,
+        "elapsedMs": 0.03666600000042308,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "10,7"
+        ]
+      },
+      {
+        "positionId": "win-rush-four-blocked",
+        "formal": true,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "10,7",
+        "plies": 1,
+        "nodes": 1,
+        "elapsedMs": 0.038082999999915046,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "10,7"
+        ]
+      },
+      {
+        "positionId": "win-broken-four",
+        "formal": true,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "7,7",
+        "plies": 1,
+        "nodes": 1,
+        "elapsedMs": 0.0538339999998243,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "7,7"
+        ]
+      },
+      {
+        "positionId": "win-broken-four",
+        "formal": true,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "7,7",
+        "plies": 1,
+        "nodes": 1,
+        "elapsedMs": 0.03929100000004837,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "7,7"
+        ]
+      },
+      {
+        "positionId": "win-broken-four",
+        "formal": true,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "7,7",
+        "plies": 1,
+        "nodes": 1,
+        "elapsedMs": 0.040042000000084954,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "7,7"
+        ]
+      },
+      {
+        "positionId": "win-edge-corner",
+        "formal": true,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "0,4",
+        "plies": 1,
+        "nodes": 1,
+        "elapsedMs": 0.0213330000001406,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "0,4"
+        ]
+      },
+      {
+        "positionId": "win-edge-corner",
+        "formal": true,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "0,4",
+        "plies": 1,
+        "nodes": 1,
+        "elapsedMs": 0.02095899999994799,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "0,4"
+        ]
+      },
+      {
+        "positionId": "win-edge-corner",
+        "formal": true,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "0,4",
+        "plies": 1,
+        "nodes": 1,
+        "elapsedMs": 0.015582999999878666,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "0,4"
+        ]
+      },
+      {
+        "positionId": "win-double-line",
+        "formal": true,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "12,6",
+        "plies": 1,
+        "nodes": 1,
+        "elapsedMs": 0.056125000000065484,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "9,7",
+          "12,6"
+        ]
+      },
+      {
+        "positionId": "win-double-line",
+        "formal": true,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "12,6",
+        "plies": 1,
+        "nodes": 1,
+        "elapsedMs": 0.054457999999613094,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "9,7",
+          "12,6"
+        ]
+      },
+      {
+        "positionId": "win-double-line",
+        "formal": true,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "12,6",
+        "plies": 1,
+        "nodes": 1,
+        "elapsedMs": 0.05329200000005585,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "9,7",
+          "12,6"
+        ]
+      },
+      {
+        "positionId": "win-over-block",
+        "formal": true,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "9,7",
+        "plies": 1,
+        "nodes": 1,
+        "elapsedMs": 0.055416000000150234,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "win-over-block",
+        "formal": true,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "9,7",
+        "plies": 1,
+        "nodes": 1,
+        "elapsedMs": 0.05491699999993216,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "win-over-block",
+        "formal": true,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "9,7",
+        "plies": 1,
+        "nodes": 1,
+        "elapsedMs": 0.05458299999963856,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "block-single-horizontal",
+        "formal": true,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.25012500000002547,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": [
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "block-single-horizontal",
+        "formal": true,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.10354199999983393,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": [
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "block-single-horizontal",
+        "formal": true,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.10120800000004238,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": [
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "block-single-broken",
+        "formal": true,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.12329099999988102,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": [
+          "7,10"
+        ]
+      },
+      {
+        "positionId": "block-single-broken",
+        "formal": true,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.1089999999999236,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": [
+          "7,10"
+        ]
+      },
+      {
+        "positionId": "block-single-broken",
+        "formal": true,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.10875000000032742,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": [
+          "7,10"
+        ]
+      },
+      {
+        "positionId": "block-single-edge",
+        "formal": true,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.040165999999771884,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": [
+          "5,0"
+        ]
+      },
+      {
+        "positionId": "block-single-edge",
+        "formal": true,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.03883300000006784,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": [
+          "5,0"
+        ]
+      },
+      {
+        "positionId": "block-single-edge",
+        "formal": true,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.04087500000014188,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": [
+          "5,0"
+        ]
+      },
+      {
+        "positionId": "block-open-four-lost",
+        "formal": false,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.09508399999958783,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": []
+      },
+      {
+        "positionId": "block-open-four-lost",
+        "formal": false,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.09004099999992832,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": []
+      },
+      {
+        "positionId": "block-open-four-lost",
+        "formal": false,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.08891700000003766,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": []
+      },
+      {
+        "positionId": "block-double-four-lost",
+        "formal": false,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.16204199999992852,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": []
+      },
+      {
+        "positionId": "block-double-four-lost",
+        "formal": false,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.1615830000000642,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": []
+      },
+      {
+        "positionId": "block-double-four-lost",
+        "formal": false,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.1614159999999174,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": []
+      },
+      {
+        "positionId": "threat-not-win",
+        "formal": true,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.3362090000000535,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": [
+          "9,5"
+        ]
+      },
+      {
+        "positionId": "threat-not-win",
+        "formal": true,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.3170000000000073,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": [
+          "9,5"
+        ]
+      },
+      {
+        "positionId": "threat-not-win",
+        "formal": true,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.3159169999998994,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": [
+          "9,5"
+        ]
+      },
+      {
+        "positionId": "open-three-to-open-four",
+        "formal": true,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "5,7",
+        "plies": 3,
+        "nodes": 4,
+        "elapsedMs": 0.5789170000002741,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "5,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "open-three-to-open-four",
+        "formal": true,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "5,7",
+        "plies": 3,
+        "nodes": 4,
+        "elapsedMs": 0.5809159999998883,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "5,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "open-three-to-open-four",
+        "formal": true,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "5,7",
+        "plies": 3,
+        "nodes": 4,
+        "elapsedMs": 0.5695409999998446,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "5,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "double-three-cross",
+        "formal": true,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.11491699999987759,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": [
+          "7,7"
+        ]
+      },
+      {
+        "positionId": "double-three-cross",
+        "formal": true,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.11358299999983501,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": [
+          "7,7"
+        ]
+      },
+      {
+        "positionId": "double-three-cross",
+        "formal": true,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.11349999999993088,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": [
+          "7,7"
+        ]
+      },
+      {
+        "positionId": "four-three-basic",
+        "formal": true,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "5,7",
+        "plies": 5,
+        "nodes": 3,
+        "elapsedMs": 0.6069579999998496,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "5,7"
+        ]
+      },
+      {
+        "positionId": "four-three-basic",
+        "formal": true,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "5,7",
+        "plies": 5,
+        "nodes": 5,
+        "elapsedMs": 1.090458000000126,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "5,7"
+        ]
+      },
+      {
+        "positionId": "four-three-basic",
+        "formal": true,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "5,7",
+        "plies": 5,
+        "nodes": 5,
+        "elapsedMs": 1.078958000000057,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "5,7"
+        ]
+      },
+      {
+        "positionId": "four-three-edge",
+        "formal": true,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "1,1",
+        "plies": 5,
+        "nodes": 3,
+        "elapsedMs": 0.349083999999948,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "1,1"
+        ]
+      },
+      {
+        "positionId": "four-three-edge",
+        "formal": true,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "1,1",
+        "plies": 5,
+        "nodes": 3,
+        "elapsedMs": 0.33670900000015536,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "1,1"
+        ]
+      },
+      {
+        "positionId": "four-three-edge",
+        "formal": true,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "1,1",
+        "plies": 5,
+        "nodes": 3,
+        "elapsedMs": 0.3374170000001868,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "1,1"
+        ]
+      },
+      {
+        "positionId": "four-three-truncation",
+        "formal": true,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "5,7",
+        "plies": 5,
+        "nodes": 4,
+        "elapsedMs": 2.34570900000017,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "5,7"
+        ]
+      },
+      {
+        "positionId": "four-three-truncation",
+        "formal": true,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "5,7",
+        "plies": 5,
+        "nodes": 4,
+        "elapsedMs": 2.6793330000000424,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "5,7"
+        ]
+      },
+      {
+        "positionId": "four-three-truncation",
+        "formal": true,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "5,7",
+        "plies": 5,
+        "nodes": 4,
+        "elapsedMs": 2.7522500000004584,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "5,7"
+        ]
+      },
+      {
+        "positionId": "double-four-cross",
+        "formal": true,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "7,7",
+        "plies": 3,
+        "nodes": 1,
+        "elapsedMs": 0.19733399999950052,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "7,7"
+        ]
+      },
+      {
+        "positionId": "double-four-cross",
+        "formal": true,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "7,7",
+        "plies": 3,
+        "nodes": 1,
+        "elapsedMs": 0.1961670000000595,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "7,7"
+        ]
+      },
+      {
+        "positionId": "double-four-cross",
+        "formal": true,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "7,7",
+        "plies": 3,
+        "nodes": 1,
+        "elapsedMs": 0.1946250000000873,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "7,7"
+        ]
+      },
+      {
+        "positionId": "vcf-two-step",
+        "formal": true,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "9,9",
+        "plies": 5,
+        "nodes": 3,
+        "elapsedMs": 0.5240830000002461,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "9,9"
+        ]
+      },
+      {
+        "positionId": "vcf-two-step",
+        "formal": true,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "9,9",
+        "plies": 5,
+        "nodes": 5,
+        "elapsedMs": 0.9296669999994265,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "9,9"
+        ]
+      },
+      {
+        "positionId": "vcf-two-step",
+        "formal": true,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "9,9",
+        "plies": 5,
+        "nodes": 5,
+        "elapsedMs": 0.9284170000000813,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "9,9"
+        ]
+      },
+      {
+        "positionId": "defend-open-three",
+        "formal": true,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.08204200000000128,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": [
+          "5,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "defend-open-three",
+        "formal": true,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.0812500000001819,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": [
+          "5,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "defend-open-three",
+        "formal": true,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.08254099999976461,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": [
+          "5,7",
+          "9,7"
+        ]
+      },
+      {
+        "positionId": "four-three-midgame",
+        "formal": true,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "5,7",
+        "plies": 5,
+        "nodes": 3,
+        "elapsedMs": 1.1847079999997732,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "5,7"
+        ]
+      },
+      {
+        "positionId": "four-three-midgame",
+        "formal": true,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "5,7",
+        "plies": 5,
+        "nodes": 5,
+        "elapsedMs": 2.0227500000000873,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "5,7"
+        ]
+      },
+      {
+        "positionId": "four-three-midgame",
+        "formal": true,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": true,
+        "outcome": "found",
+        "moveKey": "5,7",
+        "plies": 5,
+        "nodes": 5,
+        "elapsedMs": 2.041707999999744,
+        "hitDeadline": false,
+        "inDerivedAccepted": true,
+        "proverConfirmed": true,
+        "proverLimited": false,
+        "derivedAccepted": [
+          "5,7"
+        ]
+      },
+      {
+        "positionId": "quiet-midgame",
+        "formal": false,
+        "maxPlies": 5,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.19987500000024738,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": []
+      },
+      {
+        "positionId": "quiet-midgame",
+        "formal": false,
+        "maxPlies": 9,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.1985420000000886,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": []
+      },
+      {
+        "positionId": "quiet-midgame",
+        "formal": false,
+        "maxPlies": 13,
+        "budgetMs": 1000,
+        "found": false,
+        "outcome": "not-found",
+        "moveKey": null,
+        "plies": 0,
+        "nodes": 1,
+        "elapsedMs": 0.198790999999801,
+        "hitDeadline": false,
+        "inDerivedAccepted": null,
+        "proverConfirmed": null,
+        "proverLimited": null,
+        "derivedAccepted": []
+      }
+    ]
+  },
+  "budgetSweep": {
+    "ids": [
+      "quiet-midgame",
+      "double-three-cross",
+      "four-three-truncation"
+    ],
+    "budgets": [
+      1,
+      10,
+      50,
+      200,
+      1000
+    ],
+    "rows": [
+      {
+        "difficulty": "expert",
+        "positionId": "quiet-midgame",
+        "budgetMs": 1,
+        "moveKey": "6,5",
+        "legal": true,
+        "reason": "timeout",
+        "depth": 0,
+        "nodes": 0,
+        "elapsedMs": 1,
+        "timeoutClass": "timeout-fallback-depth0",
+        "verdict": "diagnostic",
+        "passed": null
+      },
+      {
+        "difficulty": "expert",
+        "positionId": "quiet-midgame",
+        "budgetMs": 10,
+        "moveKey": "6,5",
+        "legal": true,
+        "reason": "timeout",
+        "depth": 2,
+        "nodes": 118,
+        "elapsedMs": 10,
+        "timeoutClass": "timeout-completed-depth",
+        "verdict": "diagnostic",
+        "passed": null
+      },
+      {
+        "difficulty": "expert",
+        "positionId": "quiet-midgame",
+        "budgetMs": 50,
+        "moveKey": "5,8",
+        "legal": true,
+        "reason": "timeout",
+        "depth": 3,
+        "nodes": 725,
+        "elapsedMs": 50,
+        "timeoutClass": "timeout-completed-depth",
+        "verdict": "diagnostic",
+        "passed": null
+      },
+      {
+        "difficulty": "expert",
+        "positionId": "quiet-midgame",
+        "budgetMs": 200,
+        "moveKey": "5,8",
+        "legal": true,
+        "reason": "timeout",
+        "depth": 4,
+        "nodes": 1761,
+        "elapsedMs": 200,
+        "timeoutClass": "timeout-completed-depth",
+        "verdict": "diagnostic",
+        "passed": null
+      },
+      {
+        "difficulty": "expert",
+        "positionId": "quiet-midgame",
+        "budgetMs": 1000,
+        "moveKey": "5,8",
+        "legal": true,
+        "reason": "timeout",
+        "depth": 5,
+        "nodes": 11364,
+        "elapsedMs": 1000,
+        "timeoutClass": "timeout-completed-depth",
+        "verdict": "diagnostic",
+        "passed": null
+      },
+      {
+        "difficulty": "expert",
+        "positionId": "double-three-cross",
+        "budgetMs": 1,
+        "moveKey": "7,7",
+        "legal": true,
+        "reason": "timeout",
+        "depth": 0,
+        "nodes": 2,
+        "elapsedMs": 1,
+        "timeoutClass": "timeout-fallback-depth0",
+        "verdict": "pass",
+        "passed": true
+      },
+      {
+        "difficulty": "expert",
+        "positionId": "double-three-cross",
+        "budgetMs": 10,
+        "moveKey": "7,7",
+        "legal": true,
+        "reason": "timeout",
+        "depth": 2,
+        "nodes": 215,
+        "elapsedMs": 10,
+        "timeoutClass": "timeout-completed-depth",
+        "verdict": "pass",
+        "passed": true
+      },
+      {
+        "difficulty": "expert",
+        "positionId": "double-three-cross",
+        "budgetMs": 50,
+        "moveKey": "7,7",
+        "legal": true,
+        "reason": "timeout",
+        "depth": 3,
+        "nodes": 824,
+        "elapsedMs": 50,
+        "timeoutClass": "timeout-completed-depth",
+        "verdict": "pass",
+        "passed": true
+      },
+      {
+        "difficulty": "expert",
+        "positionId": "double-three-cross",
+        "budgetMs": 200,
+        "moveKey": "7,7",
+        "legal": true,
+        "reason": "timeout",
+        "depth": 5,
+        "nodes": 3515,
+        "elapsedMs": 200,
+        "timeoutClass": "timeout-completed-depth",
+        "verdict": "pass",
+        "passed": true
+      },
+      {
+        "difficulty": "expert",
+        "positionId": "double-three-cross",
+        "budgetMs": 1000,
+        "moveKey": "7,7",
+        "legal": true,
+        "reason": "timeout",
+        "depth": 5,
+        "nodes": 7073,
+        "elapsedMs": 1000,
+        "timeoutClass": "timeout-completed-depth",
+        "verdict": "pass",
+        "passed": true
+      },
+      {
+        "difficulty": "expert",
+        "positionId": "four-three-truncation",
+        "budgetMs": 1,
+        "moveKey": "5,6",
+        "legal": true,
+        "reason": "timeout",
+        "depth": 0,
+        "nodes": 0,
+        "elapsedMs": 3,
+        "timeoutClass": "timeout-fallback-depth0",
+        "verdict": "fail",
+        "passed": false
+      },
+      {
+        "difficulty": "expert",
+        "positionId": "four-three-truncation",
+        "budgetMs": 10,
+        "moveKey": "5,6",
+        "legal": true,
+        "reason": "timeout",
+        "depth": 1,
+        "nodes": 69,
+        "elapsedMs": 10,
+        "timeoutClass": "timeout-completed-depth",
+        "verdict": "fail",
+        "passed": false
+      },
+      {
+        "difficulty": "expert",
+        "positionId": "four-three-truncation",
+        "budgetMs": 50,
+        "moveKey": "5,7",
+        "legal": true,
+        "reason": "win",
+        "depth": 0,
+        "nodes": 4,
+        "elapsedMs": 5,
+        "timeoutClass": "shortcut",
+        "verdict": "pass",
+        "passed": true
+      },
+      {
+        "difficulty": "expert",
+        "positionId": "four-three-truncation",
+        "budgetMs": 200,
+        "moveKey": "5,7",
+        "legal": true,
+        "reason": "win",
+        "depth": 0,
+        "nodes": 4,
+        "elapsedMs": 4,
+        "timeoutClass": "shortcut",
+        "verdict": "pass",
+        "passed": true
+      },
+      {
+        "difficulty": "expert",
+        "positionId": "four-three-truncation",
+        "budgetMs": 1000,
+        "moveKey": "5,7",
+        "legal": true,
+        "reason": "win",
+        "depth": 0,
+        "nodes": 4,
+        "elapsedMs": 5,
+        "timeoutClass": "shortcut",
+        "verdict": "pass",
+        "passed": true
+      }
+    ]
+  },
+  "rankingProbes": [
+    {
+      "positionId": "four-three-truncation",
+      "player": 1,
+      "targetKey": "5,7",
+      "targetScore": 14080,
+      "targetOwnScore": 14000,
+      "targetOpponentScore": 80,
+      "candidateCount": 174,
+      "rank": 22,
+      "aboveCount": 20,
+      "widths": [
+        6,
+        10,
+        12,
+        14,
+        20,
+        30,
+        40
+      ],
+      "inWidth": {
+        "6": false,
+        "10": false,
+        "12": false,
+        "14": false,
+        "20": false,
+        "30": true,
+        "40": true
+      },
+      "top": [
+        {
+          "moveKey": "5,6",
+          "score": 120500
+        },
+        {
+          "moveKey": "3,2",
+          "score": 120000
+        },
+        {
+          "moveKey": "4,3",
+          "score": 120000
+        },
+        {
+          "moveKey": "6,2",
+          "score": 120000
+        },
+        {
+          "moveKey": "8,2",
+          "score": 120000
+        },
+        {
+          "moveKey": "10,2",
+          "score": 120000
+        },
+        {
+          "moveKey": "11,4",
+          "score": 120000
+        },
+        {
+          "moveKey": "10,5",
+          "score": 120000
+        },
+        {
+          "moveKey": "3,9",
+          "score": 120000
+        },
+        {
+          "moveKey": "1,10",
+          "score": 120000
+        }
+      ]
+    },
+    {
+      "positionId": "four-three-basic",
+      "player": 1,
+      "targetKey": "5,7",
+      "targetScore": 14080,
+      "targetOwnScore": 14000,
+      "targetOpponentScore": 80,
+      "candidateCount": 58,
+      "rank": 1,
+      "aboveCount": 0,
+      "widths": [
+        6,
+        10,
+        12,
+        14,
+        20,
+        30,
+        40
+      ],
+      "inWidth": {
+        "6": true,
+        "10": true,
+        "12": true,
+        "14": true,
+        "20": true,
+        "30": true,
+        "40": true
+      },
+      "top": [
+        {
+          "moveKey": "5,7",
+          "score": 14080
+        },
+        {
+          "moveKey": "9,7",
+          "score": 14080
+        },
+        {
+          "moveKey": "6,8",
+          "score": 11000
+        },
+        {
+          "moveKey": "7,6",
+          "score": 11000
+        },
+        {
+          "moveKey": "4,9",
+          "score": 10500
+        },
+        {
+          "moveKey": "5,10",
+          "score": 10000
+        },
+        {
+          "moveKey": "4,8",
+          "score": 1500
+        },
+        {
+          "moveKey": "7,8",
+          "score": 1500
+        },
+        {
+          "moveKey": "5,6",
+          "score": 1000
+        },
+        {
+          "moveKey": "6,6",
+          "score": 1000
+        }
+      ]
+    }
+  ]
+}

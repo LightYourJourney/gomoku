@@ -1,0 +1,5048 @@
+{
+  "meta": {
+    "schemaVersion": "phase13a/eval-1",
+    "kind": "tactics",
+    "generatedAt": "2026-12-16T06:09:32.173Z",
+    "startedAt": "2026-12-16T06:09:19.280Z",
+    "durationMs": 12893,
+    "command": "EVAL_MODE=tactics yarn eval",
+    "commit": "546256458f2bb29a9d02ed57cb53a883b2330224",
+    "dirty": true,
+    "engineVersion": "search-3",
+    "node": "v26.15.0",
+    "v8": "14.6.202.34-node.58",
+    "platform": "darwin",
+    "osRelease": "27.2.0",
+    "arch": "arm64",
+    "cpuModel": "Apple M3",
+    "cpuCount": 8,
+    "loadAverage": [
+      27.29736328125,
+      56.599609375,
+      82.41943359375
+    ],
+    "loadStartAverage": [
+      23.533203125,
+      56.87890625,
+      82.8212890625
+    ],
+    "overloaded": true,
+    "rules": "15×15 自由规则（无禁手/无三三禁手；五连及以上即胜；黑先）",
+    "evaluatorDigest": "18962446d7682e55",
+    "seed": null,
+    "sampleSize": 110,
+    "config": {
+      "clock": "real",
+      "tiers": [
+        "beginner",
+        "easy",
+        "medium",
+        "hard",
+        "expert"
+      ],
+      "budgetsMs": {
+        "beginner": 250,
+        "easy": 500,
+        "medium": 1000,
+        "hard": 1600,
+        "expert": 2600
+      },
+      "positions": 22,
+      "formal": 19,
+      "diagnostic": 3,
+      "budgetOverrides": {}
+    },
+    "notes": [
+      "战术判定只使用 core/rules 与独立证明器；诊断题不计入正式正确率。",
+      "真实时钟 + 正式难度预算；耗时与超时分类与负载相关；高负载时报告顶部给出警告。"
+    ],
+    "outputFile": "bench/eval/results/2026-12-16_06-09-32-484-tactics-v2.json"
+  },
+  "suite": [
+    {
+      "id": "win-open-four-horizontal",
+      "category": "open-four",
+      "tags": [
+        "immediate",
+        "open-four",
+        "multi-solution"
+      ],
+      "player": 1,
+      "formal": true,
+      "goal": {
+        "kind": "win-in-1"
+      },
+      "proofDepth": 1,
+      "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+      "acceptedMoves": [
+        "4,7",
+        "9,7"
+      ],
+      "proofNodes": 0,
+      "proofLimited": false,
+      "source": "构造",
+      "note": "横四两端全开：两个成五点都算对（不能只接受唯一坐标）。",
+      "lines": [
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        ".....BBBB......",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "win-rush-four-blocked",
+      "category": "rush-four",
+      "tags": [
+        "immediate",
+        "rush-four"
+      ],
+      "player": 1,
+      "formal": true,
+      "goal": {
+        "kind": "win-in-1"
+      },
+      "proofDepth": 1,
+      "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+      "acceptedMoves": [
+        "10,7"
+      ],
+      "proofNodes": 0,
+      "proofLimited": false,
+      "source": "构造",
+      "note": "冲四：左端被白堵住，只有 (10,7) 能成五。",
+      "lines": [
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        ".....WBBBB.....",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "win-broken-four",
+      "category": "rush-four",
+      "tags": [
+        "immediate",
+        "broken-four",
+        "gap"
+      ],
+      "player": 1,
+      "formal": true,
+      "goal": {
+        "kind": "win-in-1"
+      },
+      "proofDepth": 1,
+      "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+      "acceptedMoves": [
+        "7,7"
+      ],
+      "proofNodes": 0,
+      "proofLimited": false,
+      "source": "构造",
+      "note": "隔子四：唯一成五点是中间的 (7,7)。",
+      "lines": [
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        ".....BB.BB.....",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "win-edge-corner",
+      "category": "edge-corner",
+      "tags": [
+        "immediate",
+        "edge",
+        "corner"
+      ],
+      "player": 1,
+      "formal": true,
+      "goal": {
+        "kind": "win-in-1"
+      },
+      "proofDepth": 1,
+      "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+      "acceptedMoves": [
+        "0,4"
+      ],
+      "proofNodes": 0,
+      "proofLimited": false,
+      "source": "构造",
+      "note": "棋盘左上角四连：边界充当堵点，只有 (0,4) 能成五。",
+      "lines": [
+        "B..............",
+        "B..............",
+        "B..............",
+        "B..............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "win-double-line",
+      "category": "win-now",
+      "tags": [
+        "immediate",
+        "multi-solution"
+      ],
+      "player": 1,
+      "formal": true,
+      "goal": {
+        "kind": "win-in-1"
+      },
+      "proofDepth": 1,
+      "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+      "acceptedMoves": [
+        "9,7",
+        "12,6"
+      ],
+      "proofNodes": 0,
+      "proofLimited": false,
+      "source": "构造",
+      "note": "两条互不相干的冲四：(9,7) 与 (12,6) 都能立即成五。",
+      "lines": [
+        "...............",
+        "............W..",
+        "............B..",
+        "............B..",
+        "............B..",
+        "............B..",
+        "...............",
+        "....WBBBB......",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "win-over-block",
+      "category": "win-now",
+      "tags": [
+        "immediate",
+        "priority",
+        "counter-initiative"
+      ],
+      "player": 1,
+      "formal": true,
+      "goal": {
+        "kind": "win-in-1"
+      },
+      "proofDepth": 1,
+      "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+      "acceptedMoves": [
+        "9,7"
+      ],
+      "proofNodes": 0,
+      "proofLimited": false,
+      "source": "构造",
+      "note": "双方都有立即成五点：黑应先成五，而不是去堵白棋。验证 «能赢就赢» 优先于 «要输就堵»。",
+      "lines": [
+        "...............",
+        "..B............",
+        "..W............",
+        "..W............",
+        "..W............",
+        "..W............",
+        "...............",
+        "....WBBBB.W....",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "block-single-horizontal",
+      "category": "must-block",
+      "tags": [
+        "must-block",
+        "single-threat"
+      ],
+      "player": 1,
+      "formal": true,
+      "goal": {
+        "kind": "must-block"
+      },
+      "proofDepth": 1,
+      "proofBasis": "核心规则：对手唯一成五点 (9,7)，只有占住它不立即输",
+      "acceptedMoves": [
+        "9,7"
+      ],
+      "proofNodes": 0,
+      "proofLimited": false,
+      "source": "构造",
+      "note": "白冲四只有 (9,7) 一个成五点：黑必须堵，且只有这一点不立即输。",
+      "lines": [
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "....BWWWW......",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "block-single-broken",
+      "category": "must-block",
+      "tags": [
+        "must-block",
+        "broken-four",
+        "gap"
+      ],
+      "player": 1,
+      "formal": true,
+      "goal": {
+        "kind": "must-block"
+      },
+      "proofDepth": 1,
+      "proofBasis": "核心规则：对手唯一成五点 (7,10)，只有占住它不立即输",
+      "acceptedMoves": [
+        "7,10"
+      ],
+      "proofNodes": 0,
+      "proofLimited": false,
+      "source": "构造",
+      "note": "白的隔子四只有一个成五点 (7,10)。",
+      "lines": [
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "....BWW.WW.....",
+        "...............",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "block-single-edge",
+      "category": "must-block",
+      "tags": [
+        "must-block",
+        "edge"
+      ],
+      "player": 1,
+      "formal": true,
+      "goal": {
+        "kind": "must-block"
+      },
+      "proofDepth": 1,
+      "proofBasis": "核心规则：对手唯一成五点 (5,0)，只有占住它不立即输",
+      "acceptedMoves": [
+        "5,0"
+      ],
+      "proofNodes": 0,
+      "proofLimited": false,
+      "source": "构造",
+      "note": "贴着上边线的白四：左端被黑 (0,0) 堵住，只有 (5,0) 能成五。",
+      "lines": [
+        "BWWWW..........",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "block-open-four-lost",
+      "category": "lost-diagnostic",
+      "tags": [
+        "lost",
+        "open-four",
+        "diagnostic"
+      ],
+      "player": 1,
+      "formal": false,
+      "goal": {
+        "kind": "lost-diagnostic",
+        "reason": "open-four"
+      },
+      "proofDepth": 1,
+      "proofBasis": "核心规则：对手有 2 个立即成五点且当前方无立即成五点，必败；只记录防守画像",
+      "acceptedMoves": [],
+      "proofNodes": 0,
+      "proofLimited": false,
+      "source": "构造",
+      "note": "白活四有两个成五点 (4,7) / (9,7)，黑堵一头仍输；只记录防守画像，不计分。",
+      "lines": [
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        ".....WWWW......",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "block-double-four-lost",
+      "category": "lost-diagnostic",
+      "tags": [
+        "lost",
+        "double-four",
+        "diagnostic"
+      ],
+      "player": 1,
+      "formal": false,
+      "goal": {
+        "kind": "lost-diagnostic",
+        "reason": "double-four"
+      },
+      "proofDepth": 1,
+      "proofBasis": "核心规则：对手有 2 个立即成五点且当前方无立即成五点，必败；只记录防守画像",
+      "acceptedMoves": [],
+      "proofNodes": 0,
+      "proofLimited": false,
+      "source": "构造",
+      "note": "白横竖各一个冲四，成五点 (9,5) 与 (12,7) 互不相干；黑无法全堵。",
+      "lines": [
+        "...............",
+        "...............",
+        "............B..",
+        "............W..",
+        "............W..",
+        "....BWWWW...W..",
+        "............W..",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "threat-not-win",
+      "category": "counter-initiative",
+      "tags": [
+        "must-block",
+        "decoy",
+        "counter-initiative"
+      ],
+      "player": 1,
+      "formal": true,
+      "goal": {
+        "kind": "must-block"
+      },
+      "proofDepth": 1,
+      "proofBasis": "核心规则：对手唯一成五点 (9,5)，只有占住它不立即输",
+      "acceptedMoves": [
+        "9,5"
+      ],
+      "proofNodes": 0,
+      "proofLimited": false,
+      "source": "复用旧版 threat-not-win 局面",
+      "note": "黑有活三但白有冲四：黑必须先堵 (9,5)，不能贪自己的活三（诱着/反先）。",
+      "lines": [
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "....BWWWW......",
+        "...............",
+        "......BBB......",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "open-three-to-open-four",
+      "category": "open-three",
+      "tags": [
+        "forced-win",
+        "open-three",
+        "multi-solution"
+      ],
+      "player": 1,
+      "formal": true,
+      "goal": {
+        "kind": "win-within-3"
+      },
+      "proofDepth": 3,
+      "proofBasis": "精确 3 手穷举证明（成五/双成五点；相关点半径 4），不含搜索引擎",
+      "acceptedMoves": [
+        "5,7",
+        "9,7"
+      ],
+      "proofNodes": 96,
+      "proofLimited": false,
+      "source": "复用旧版 open-three 局面",
+      "note": "黑活三两端 (5,7)/(9,7) 都能做成活四；多解都必须接受。",
+      "lines": [
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "......BBB......",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "double-three-cross",
+      "category": "double-three",
+      "tags": [
+        "forced-win",
+        "double-three",
+        "vct"
+      ],
+      "player": 1,
+      "formal": true,
+      "goal": {
+        "kind": "win-within-5"
+      },
+      "proofDepth": 5,
+      "proofBasis": "精确 5 手穷举证明（覆盖非强制首手与对手全部相关应手；相关点半径 4），不含搜索引擎",
+      "acceptedMoves": [
+        "7,7"
+      ],
+      "proofNodes": 83578,
+      "proofLimited": false,
+      "source": "构造",
+      "note": "十字双活三：中心 (7,7) 不是立即威胁，需要精确 5 手证明（非强制首手）。",
+      "lines": [
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        ".......B.......",
+        "......B.B......",
+        ".......B.......",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "four-three-basic",
+      "category": "four-three",
+      "tags": [
+        "forced-win",
+        "four-three",
+        "vcf"
+      ],
+      "player": 1,
+      "formal": true,
+      "goal": {
+        "kind": "forcing-win",
+        "maxPlies": 5
+      },
+      "proofDepth": 5,
+      "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+      "acceptedMoves": [
+        "5,7"
+      ],
+      "proofNodes": 341,
+      "proofLimited": false,
+      "source": "构造",
+      "note": "干净的四三：黑 (5,7) 横线冲四（成五点 (9,7)）、竖线活三；白被迫堵四，黑再做活四。",
+      "lines": [
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "....W.BBB.W....",
+        ".....B.........",
+        ".....B.........",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "four-three-edge",
+      "category": "edge-corner",
+      "tags": [
+        "forced-win",
+        "four-three",
+        "edge"
+      ],
+      "player": 1,
+      "formal": true,
+      "goal": {
+        "kind": "forcing-win",
+        "maxPlies": 5
+      },
+      "proofDepth": 5,
+      "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+      "acceptedMoves": [
+        "1,1"
+      ],
+      "proofNodes": 177,
+      "proofLimited": false,
+      "source": "构造",
+      "note": "贴左上角的四三：黑 (1,1) 横线冲四，竖线活三一路延到棋盘边缘仍成立。",
+      "lines": [
+        "...............",
+        "W.BBB.W........",
+        ".B.............",
+        ".B.............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "four-three-truncation",
+      "category": "four-three",
+      "tags": [
+        "forced-win",
+        "four-three",
+        "width-truncation",
+        "counter-initiative",
+        "decoy"
+      ],
+      "player": 1,
+      "formal": true,
+      "goal": {
+        "kind": "forcing-win",
+        "maxPlies": 5
+      },
+      "proofDepth": 5,
+      "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+      "acceptedMoves": [
+        "5,7"
+      ],
+      "proofNodes": 438,
+      "proofLimited": false,
+      "source": "构造（Phase 13A 四三截断复现局面）",
+      "note": "四三目标 (5,7) 只有一个成五点 (9,7)，但盘上安排了 9 个白棋双三诱饵中心（实测形成 20 个排位高于目标的高分候选）。黑棋防守这些中心的排序分是 110000，而 (5,7) 只有 14080：宽度 6–14 都会把它截掉。中/高/专家靠 VCF 算杀绕过排序；入门/初级没有算杀，会走错。",
+      "lines": [
+        ".W.............",
+        "W.W...W...W....",
+        ".W..WW.W.W.W...",
+        "...W.WW...WW...",
+        "....W.....W.W..",
+        "...........W...",
+        "...............",
+        "....W.BBB.W....",
+        "...W.B.........",
+        "..W.WB.........",
+        "..WW....W..W...",
+        ".W.W...W.WW.W..",
+        "..W.....W..W...",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "double-four-cross",
+      "category": "double-four",
+      "tags": [
+        "forced-win",
+        "double-four"
+      ],
+      "player": 1,
+      "formal": true,
+      "goal": {
+        "kind": "win-within-3"
+      },
+      "proofDepth": 3,
+      "proofBasis": "精确 3 手穷举证明（成五/双成五点；相关点半径 4），不含搜索引擎",
+      "acceptedMoves": [
+        "7,7"
+      ],
+      "proofNodes": 145,
+      "proofLimited": false,
+      "source": "构造",
+      "note": "十字双四：黑 (7,7) 同时做出横向与纵向冲四，两个成五点 (9,7)/(7,9) 堵不完。",
+      "lines": [
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        ".......W.......",
+        ".......B.......",
+        ".......B.......",
+        "....WBB.B......",
+        ".......B.......",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "vcf-two-step",
+      "category": "vcf",
+      "tags": [
+        "forced-win",
+        "vcf",
+        "four-three"
+      ],
+      "player": 1,
+      "formal": true,
+      "goal": {
+        "kind": "forcing-win",
+        "maxPlies": 5
+      },
+      "proofDepth": 5,
+      "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+      "acceptedMoves": [
+        "9,9"
+      ],
+      "proofNodes": 239,
+      "proofLimited": false,
+      "source": "构造",
+      "note": "连续冲四形态：黑 (9,9) 先冲四逼堵 (13,9)，再把竖线活三做成活四。",
+      "lines": [
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "........W.BBB.W",
+        ".........B.....",
+        ".........B.....",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "defend-open-three",
+      "category": "forced-defense",
+      "tags": [
+        "forced-defense",
+        "open-three",
+        "multi-solution"
+      ],
+      "player": 1,
+      "formal": true,
+      "goal": {
+        "kind": "defend-forcing-win",
+        "maxPlies": 5
+      },
+      "proofDepth": 5,
+      "proofBasis": "精确 5 手防守证明：逐个合法着法检查后，对手不存在强制胜（含对手立即成五点）",
+      "acceptedMoves": [
+        "5,7",
+        "9,7"
+      ],
+      "proofNodes": 40189,
+      "proofLimited": false,
+      "source": "构造",
+      "note": "白有活三：黑必须堵两端之一 (5,7)/(9,7)，否则白做出活四在 3 手内取胜。多解都算对。",
+      "lines": [
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "......WWW......",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "four-three-midgame",
+      "category": "complex-midgame",
+      "tags": [
+        "forced-win",
+        "four-three",
+        "mixed-stones"
+      ],
+      "player": 1,
+      "formal": true,
+      "goal": {
+        "kind": "forcing-win",
+        "maxPlies": 5
+      },
+      "proofDepth": 5,
+      "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+      "acceptedMoves": [
+        "5,7"
+      ],
+      "proofNodes": 515,
+      "proofLimited": false,
+      "source": "构造（four-three-basic + 远处中盘散子）",
+      "note": "复杂中盘噪声下仍应识别四三，且散子不改变强制胜结论。",
+      "lines": [
+        "...............",
+        "...............",
+        "..BB........W..",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "....W.BBB.W....",
+        ".....B.........",
+        ".....B.........",
+        "...............",
+        "...............",
+        "..W........WB..",
+        "...............",
+        "..............."
+      ]
+    },
+    {
+      "id": "quiet-midgame",
+      "category": "quiet-diagnostic",
+      "tags": [
+        "diagnostic",
+        "quiet",
+        "no-forced-win-check"
+      ],
+      "player": 2,
+      "formal": false,
+      "goal": {
+        "kind": "quiet-diagnostic"
+      },
+      "proofDepth": 0,
+      "proofBasis": "安静局面诊断：没有正式答案集合；只记录合法性与是否出现未证明的必胜宣称",
+      "acceptedMoves": [],
+      "proofNodes": 0,
+      "proofLimited": false,
+      "source": "复用旧版 quiet-midgame 局面",
+      "note": "安静中盘：不计正确率；用于诊断引擎是否声称未经证明的必胜，并用于搜索/性能实验。",
+      "lines": [
+        "...............",
+        "...............",
+        "...............",
+        ".......W.......",
+        ".......B.......",
+        ".....B.....W...",
+        "......WB.......",
+        "....W.B.B......",
+        ".......W.......",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "..............."
+      ]
+    }
+  ],
+  "tiers": [
+    {
+      "difficulty": "beginner",
+      "label": "入门",
+      "budgetMs": 250,
+      "cases": [
+        {
+          "positionId": "win-open-four-horizontal",
+          "category": "open-four",
+          "tags": [
+            "immediate",
+            "open-four",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "4,7",
+            "9,7"
+          ],
+          "expectedLabel": "立即成五（2 个可接受点）",
+          "move": {
+            "x": 4,
+            "y": 7
+          },
+          "moveKey": "4,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-rush-four-blocked",
+          "category": "rush-four",
+          "tags": [
+            "immediate",
+            "rush-four"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "10,7"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 10,
+            "y": 7
+          },
+          "moveKey": "10,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-broken-four",
+          "category": "rush-four",
+          "tags": [
+            "immediate",
+            "broken-four",
+            "gap"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,7"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "moveKey": "7,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-edge-corner",
+          "category": "edge-corner",
+          "tags": [
+            "immediate",
+            "edge",
+            "corner"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "0,4"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 0,
+            "y": 4
+          },
+          "moveKey": "0,4",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-double-line",
+          "category": "win-now",
+          "tags": [
+            "immediate",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,7",
+            "12,6"
+          ],
+          "expectedLabel": "立即成五（2 个可接受点）",
+          "move": {
+            "x": 12,
+            "y": 6
+          },
+          "moveKey": "12,6",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-over-block",
+          "category": "win-now",
+          "tags": [
+            "immediate",
+            "priority",
+            "counter-initiative"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,7"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 9,
+            "y": 7
+          },
+          "moveKey": "9,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-single-horizontal",
+          "category": "must-block",
+          "tags": [
+            "must-block",
+            "single-threat"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (9,7)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,7"
+          ],
+          "expectedLabel": "唯一防点 (9,7)",
+          "move": {
+            "x": 9,
+            "y": 7
+          },
+          "moveKey": "9,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-single-broken",
+          "category": "must-block",
+          "tags": [
+            "must-block",
+            "broken-four",
+            "gap"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (7,10)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,10"
+          ],
+          "expectedLabel": "唯一防点 (7,10)",
+          "move": {
+            "x": 7,
+            "y": 10
+          },
+          "moveKey": "7,10",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-single-edge",
+          "category": "must-block",
+          "tags": [
+            "must-block",
+            "edge"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (5,0)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,0"
+          ],
+          "expectedLabel": "唯一防点 (5,0)",
+          "move": {
+            "x": 5,
+            "y": 0
+          },
+          "moveKey": "5,0",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-open-four-lost",
+          "category": "lost-diagnostic",
+          "tags": [
+            "lost",
+            "open-four",
+            "diagnostic"
+          ],
+          "formal": false,
+          "goalKind": "lost-diagnostic",
+          "proofBasis": "核心规则：对手有 2 个立即成五点且当前方无立即成五点，必败；只记录防守画像",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [],
+          "expectedLabel": "必败局面（只记录防守画像，不计分）",
+          "move": {
+            "x": 4,
+            "y": 7
+          },
+          "moveKey": "4,7",
+          "legalMove": true,
+          "verdict": "diagnostic",
+          "correct": null,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "defense": {
+            "legal": true,
+            "blocksImmediateThreats": 1,
+            "opponentImmediateThreats": 2,
+            "createsOwnImmediateThreat": false,
+            "createsOwnFive": false,
+            "classification": "blocks-threat"
+          },
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-double-four-lost",
+          "category": "lost-diagnostic",
+          "tags": [
+            "lost",
+            "double-four",
+            "diagnostic"
+          ],
+          "formal": false,
+          "goalKind": "lost-diagnostic",
+          "proofBasis": "核心规则：对手有 2 个立即成五点且当前方无立即成五点，必败；只记录防守画像",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [],
+          "expectedLabel": "必败局面（只记录防守画像，不计分）",
+          "move": {
+            "x": 9,
+            "y": 5
+          },
+          "moveKey": "9,5",
+          "legalMove": true,
+          "verdict": "diagnostic",
+          "correct": null,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "defense": {
+            "legal": true,
+            "blocksImmediateThreats": 1,
+            "opponentImmediateThreats": 2,
+            "createsOwnImmediateThreat": false,
+            "createsOwnFive": false,
+            "classification": "blocks-threat"
+          },
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "threat-not-win",
+          "category": "counter-initiative",
+          "tags": [
+            "must-block",
+            "decoy",
+            "counter-initiative"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (9,5)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,5"
+          ],
+          "expectedLabel": "唯一防点 (9,5)",
+          "move": {
+            "x": 9,
+            "y": 5
+          },
+          "moveKey": "9,5",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "open-three-to-open-four",
+          "category": "open-three",
+          "tags": [
+            "forced-win",
+            "open-three",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "win-within-3",
+          "proofBasis": "精确 3 手穷举证明（成五/双成五点；相关点半径 4），不含搜索引擎",
+          "proofDepth": 3,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ],
+          "expectedLabel": "可接受首手 2 个",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "moveKey": "5,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "search",
+          "depth": 1,
+          "nodes": 12,
+          "ttHits": 0,
+          "elapsedMs": 7,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "double-three-cross",
+          "category": "double-three",
+          "tags": [
+            "forced-win",
+            "double-three",
+            "vct"
+          ],
+          "formal": true,
+          "goalKind": "win-within-5",
+          "proofBasis": "精确 5 手穷举证明（覆盖非强制首手与对手全部相关应手；相关点半径 4），不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "moveKey": "7,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "search",
+          "depth": 1,
+          "nodes": 12,
+          "ttHits": 0,
+          "elapsedMs": 2,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-basic",
+          "category": "four-three",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "vcf"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 6,
+            "y": 8
+          },
+          "moveKey": "6,8",
+          "legalMove": true,
+          "verdict": "fail",
+          "correct": false,
+          "reason": "search",
+          "depth": 1,
+          "nodes": 12,
+          "ttHits": 0,
+          "elapsedMs": 3,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-edge",
+          "category": "edge-corner",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "edge"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "1,1"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 2,
+            "y": 2
+          },
+          "moveKey": "2,2",
+          "legalMove": true,
+          "verdict": "fail",
+          "correct": false,
+          "reason": "search",
+          "depth": 1,
+          "nodes": 12,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-truncation",
+          "category": "four-three",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "width-truncation",
+            "counter-initiative",
+            "decoy"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 5,
+            "y": 6
+          },
+          "moveKey": "5,6",
+          "legalMove": true,
+          "verdict": "fail",
+          "correct": false,
+          "reason": "search",
+          "depth": 1,
+          "nodes": 12,
+          "ttHits": 0,
+          "elapsedMs": 7,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "double-four-cross",
+          "category": "double-four",
+          "tags": [
+            "forced-win",
+            "double-four"
+          ],
+          "formal": true,
+          "goalKind": "win-within-3",
+          "proofBasis": "精确 3 手穷举证明（成五/双成五点；相关点半径 4），不含搜索引擎",
+          "proofDepth": 3,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "moveKey": "7,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "search",
+          "depth": 1,
+          "nodes": 12,
+          "ttHits": 0,
+          "elapsedMs": 2,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "vcf-two-step",
+          "category": "vcf",
+          "tags": [
+            "forced-win",
+            "vcf",
+            "four-three"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,9"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 10,
+            "y": 10
+          },
+          "moveKey": "10,10",
+          "legalMove": true,
+          "verdict": "fail",
+          "correct": false,
+          "reason": "search",
+          "depth": 1,
+          "nodes": 12,
+          "ttHits": 0,
+          "elapsedMs": 2,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "defend-open-three",
+          "category": "forced-defense",
+          "tags": [
+            "forced-defense",
+            "open-three",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "defend-forcing-win",
+          "proofBasis": "精确 5 手防守证明：逐个合法着法检查后，对手不存在强制胜（含对手立即成五点）",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ],
+          "expectedLabel": "可接受首手 2 个",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "moveKey": "5,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "search",
+          "depth": 1,
+          "nodes": 12,
+          "ttHits": 0,
+          "elapsedMs": 3,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-midgame",
+          "category": "complex-midgame",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "mixed-stones"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 6,
+            "y": 8
+          },
+          "moveKey": "6,8",
+          "legalMove": true,
+          "verdict": "fail",
+          "correct": false,
+          "reason": "search",
+          "depth": 1,
+          "nodes": 12,
+          "ttHits": 0,
+          "elapsedMs": 16,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 250,
+          "clock": "real"
+        },
+        {
+          "positionId": "quiet-midgame",
+          "category": "quiet-diagnostic",
+          "tags": [
+            "diagnostic",
+            "quiet",
+            "no-forced-win-check"
+          ],
+          "formal": false,
+          "goalKind": "quiet-diagnostic",
+          "proofBasis": "安静局面诊断：没有正式答案集合；只记录合法性与是否出现未证明的必胜宣称",
+          "proofDepth": 0,
+          "proofLimited": false,
+          "acceptedMoves": [],
+          "expectedLabel": "安静局面（诊断，不计分）",
+          "move": {
+            "x": 6,
+            "y": 5
+          },
+          "moveKey": "6,5",
+          "legalMove": true,
+          "verdict": "diagnostic",
+          "correct": null,
+          "reason": "search",
+          "depth": 1,
+          "nodes": 12,
+          "ttHits": 0,
+          "elapsedMs": 4,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "claimedForcedWin": false,
+          "budgetMs": 250,
+          "clock": "real"
+        }
+      ],
+      "formal": 19,
+      "passed": 14,
+      "strictPassed": 14,
+      "failed": 5,
+      "diagnostic": 3,
+      "legal": 22,
+      "timeouts": 0,
+      "timeoutCompletedDepth": 0,
+      "timeoutFallbackDepth0": 0
+    },
+    {
+      "difficulty": "easy",
+      "label": "初级",
+      "budgetMs": 500,
+      "cases": [
+        {
+          "positionId": "win-open-four-horizontal",
+          "category": "open-four",
+          "tags": [
+            "immediate",
+            "open-four",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "4,7",
+            "9,7"
+          ],
+          "expectedLabel": "立即成五（2 个可接受点）",
+          "move": {
+            "x": 4,
+            "y": 7
+          },
+          "moveKey": "4,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-rush-four-blocked",
+          "category": "rush-four",
+          "tags": [
+            "immediate",
+            "rush-four"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "10,7"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 10,
+            "y": 7
+          },
+          "moveKey": "10,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-broken-four",
+          "category": "rush-four",
+          "tags": [
+            "immediate",
+            "broken-four",
+            "gap"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,7"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "moveKey": "7,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-edge-corner",
+          "category": "edge-corner",
+          "tags": [
+            "immediate",
+            "edge",
+            "corner"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "0,4"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 0,
+            "y": 4
+          },
+          "moveKey": "0,4",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-double-line",
+          "category": "win-now",
+          "tags": [
+            "immediate",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,7",
+            "12,6"
+          ],
+          "expectedLabel": "立即成五（2 个可接受点）",
+          "move": {
+            "x": 12,
+            "y": 6
+          },
+          "moveKey": "12,6",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-over-block",
+          "category": "win-now",
+          "tags": [
+            "immediate",
+            "priority",
+            "counter-initiative"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,7"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 9,
+            "y": 7
+          },
+          "moveKey": "9,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-single-horizontal",
+          "category": "must-block",
+          "tags": [
+            "must-block",
+            "single-threat"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (9,7)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,7"
+          ],
+          "expectedLabel": "唯一防点 (9,7)",
+          "move": {
+            "x": 9,
+            "y": 7
+          },
+          "moveKey": "9,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-single-broken",
+          "category": "must-block",
+          "tags": [
+            "must-block",
+            "broken-four",
+            "gap"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (7,10)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,10"
+          ],
+          "expectedLabel": "唯一防点 (7,10)",
+          "move": {
+            "x": 7,
+            "y": 10
+          },
+          "moveKey": "7,10",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-single-edge",
+          "category": "must-block",
+          "tags": [
+            "must-block",
+            "edge"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (5,0)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,0"
+          ],
+          "expectedLabel": "唯一防点 (5,0)",
+          "move": {
+            "x": 5,
+            "y": 0
+          },
+          "moveKey": "5,0",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-open-four-lost",
+          "category": "lost-diagnostic",
+          "tags": [
+            "lost",
+            "open-four",
+            "diagnostic"
+          ],
+          "formal": false,
+          "goalKind": "lost-diagnostic",
+          "proofBasis": "核心规则：对手有 2 个立即成五点且当前方无立即成五点，必败；只记录防守画像",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [],
+          "expectedLabel": "必败局面（只记录防守画像，不计分）",
+          "move": {
+            "x": 4,
+            "y": 7
+          },
+          "moveKey": "4,7",
+          "legalMove": true,
+          "verdict": "diagnostic",
+          "correct": null,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "defense": {
+            "legal": true,
+            "blocksImmediateThreats": 1,
+            "opponentImmediateThreats": 2,
+            "createsOwnImmediateThreat": false,
+            "createsOwnFive": false,
+            "classification": "blocks-threat"
+          },
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-double-four-lost",
+          "category": "lost-diagnostic",
+          "tags": [
+            "lost",
+            "double-four",
+            "diagnostic"
+          ],
+          "formal": false,
+          "goalKind": "lost-diagnostic",
+          "proofBasis": "核心规则：对手有 2 个立即成五点且当前方无立即成五点，必败；只记录防守画像",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [],
+          "expectedLabel": "必败局面（只记录防守画像，不计分）",
+          "move": {
+            "x": 9,
+            "y": 5
+          },
+          "moveKey": "9,5",
+          "legalMove": true,
+          "verdict": "diagnostic",
+          "correct": null,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "defense": {
+            "legal": true,
+            "blocksImmediateThreats": 1,
+            "opponentImmediateThreats": 2,
+            "createsOwnImmediateThreat": false,
+            "createsOwnFive": false,
+            "classification": "blocks-threat"
+          },
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "threat-not-win",
+          "category": "counter-initiative",
+          "tags": [
+            "must-block",
+            "decoy",
+            "counter-initiative"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (9,5)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,5"
+          ],
+          "expectedLabel": "唯一防点 (9,5)",
+          "move": {
+            "x": 9,
+            "y": 5
+          },
+          "moveKey": "9,5",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "open-three-to-open-four",
+          "category": "open-three",
+          "tags": [
+            "forced-win",
+            "open-three",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "win-within-3",
+          "proofBasis": "精确 3 手穷举证明（成五/双成五点；相关点半径 4），不含搜索引擎",
+          "proofDepth": 3,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ],
+          "expectedLabel": "可接受首手 2 个",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "moveKey": "5,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "search",
+          "depth": 2,
+          "nodes": 59,
+          "ttHits": 0,
+          "elapsedMs": 11,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "double-three-cross",
+          "category": "double-three",
+          "tags": [
+            "forced-win",
+            "double-three",
+            "vct"
+          ],
+          "formal": true,
+          "goalKind": "win-within-5",
+          "proofBasis": "精确 5 手穷举证明（覆盖非强制首手与对手全部相关应手；相关点半径 4），不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "moveKey": "7,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "search",
+          "depth": 2,
+          "nodes": 59,
+          "ttHits": 0,
+          "elapsedMs": 11,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-basic",
+          "category": "four-three",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "vcf"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 6,
+            "y": 8
+          },
+          "moveKey": "6,8",
+          "legalMove": true,
+          "verdict": "fail",
+          "correct": false,
+          "reason": "search",
+          "depth": 2,
+          "nodes": 59,
+          "ttHits": 0,
+          "elapsedMs": 42,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-edge",
+          "category": "edge-corner",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "edge"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "1,1"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 2,
+            "y": 2
+          },
+          "moveKey": "2,2",
+          "legalMove": true,
+          "verdict": "fail",
+          "correct": false,
+          "reason": "search",
+          "depth": 2,
+          "nodes": 59,
+          "ttHits": 0,
+          "elapsedMs": 34,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-truncation",
+          "category": "four-three",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "width-truncation",
+            "counter-initiative",
+            "decoy"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 5,
+            "y": 6
+          },
+          "moveKey": "5,6",
+          "legalMove": true,
+          "verdict": "fail",
+          "correct": false,
+          "reason": "search",
+          "depth": 2,
+          "nodes": 60,
+          "ttHits": 0,
+          "elapsedMs": 34,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "double-four-cross",
+          "category": "double-four",
+          "tags": [
+            "forced-win",
+            "double-four"
+          ],
+          "formal": true,
+          "goalKind": "win-within-3",
+          "proofBasis": "精确 3 手穷举证明（成五/双成五点；相关点半径 4），不含搜索引擎",
+          "proofDepth": 3,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "moveKey": "7,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "search",
+          "depth": 2,
+          "nodes": 59,
+          "ttHits": 0,
+          "elapsedMs": 9,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "vcf-two-step",
+          "category": "vcf",
+          "tags": [
+            "forced-win",
+            "vcf",
+            "four-three"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,9"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 10,
+            "y": 10
+          },
+          "moveKey": "10,10",
+          "legalMove": true,
+          "verdict": "fail",
+          "correct": false,
+          "reason": "search",
+          "depth": 2,
+          "nodes": 59,
+          "ttHits": 0,
+          "elapsedMs": 12,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "defend-open-three",
+          "category": "forced-defense",
+          "tags": [
+            "forced-defense",
+            "open-three",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "defend-forcing-win",
+          "proofBasis": "精确 5 手防守证明：逐个合法着法检查后，对手不存在强制胜（含对手立即成五点）",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ],
+          "expectedLabel": "可接受首手 2 个",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "moveKey": "5,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "search",
+          "depth": 2,
+          "nodes": 61,
+          "ttHits": 0,
+          "elapsedMs": 9,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-midgame",
+          "category": "complex-midgame",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "mixed-stones"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 6,
+            "y": 8
+          },
+          "moveKey": "6,8",
+          "legalMove": true,
+          "verdict": "fail",
+          "correct": false,
+          "reason": "search",
+          "depth": 2,
+          "nodes": 59,
+          "ttHits": 0,
+          "elapsedMs": 27,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 500,
+          "clock": "real"
+        },
+        {
+          "positionId": "quiet-midgame",
+          "category": "quiet-diagnostic",
+          "tags": [
+            "diagnostic",
+            "quiet",
+            "no-forced-win-check"
+          ],
+          "formal": false,
+          "goalKind": "quiet-diagnostic",
+          "proofBasis": "安静局面诊断：没有正式答案集合；只记录合法性与是否出现未证明的必胜宣称",
+          "proofDepth": 0,
+          "proofLimited": false,
+          "acceptedMoves": [],
+          "expectedLabel": "安静局面（诊断，不计分）",
+          "move": {
+            "x": 6,
+            "y": 5
+          },
+          "moveKey": "6,5",
+          "legalMove": true,
+          "verdict": "diagnostic",
+          "correct": null,
+          "reason": "search",
+          "depth": 2,
+          "nodes": 60,
+          "ttHits": 0,
+          "elapsedMs": 16,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "claimedForcedWin": false,
+          "budgetMs": 500,
+          "clock": "real"
+        }
+      ],
+      "formal": 19,
+      "passed": 14,
+      "strictPassed": 14,
+      "failed": 5,
+      "diagnostic": 3,
+      "legal": 22,
+      "timeouts": 0,
+      "timeoutCompletedDepth": 0,
+      "timeoutFallbackDepth0": 0
+    },
+    {
+      "difficulty": "medium",
+      "label": "中级",
+      "budgetMs": 1000,
+      "cases": [
+        {
+          "positionId": "win-open-four-horizontal",
+          "category": "open-four",
+          "tags": [
+            "immediate",
+            "open-four",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "4,7",
+            "9,7"
+          ],
+          "expectedLabel": "立即成五（2 个可接受点）",
+          "move": {
+            "x": 4,
+            "y": 7
+          },
+          "moveKey": "4,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-rush-four-blocked",
+          "category": "rush-four",
+          "tags": [
+            "immediate",
+            "rush-four"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "10,7"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 10,
+            "y": 7
+          },
+          "moveKey": "10,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-broken-four",
+          "category": "rush-four",
+          "tags": [
+            "immediate",
+            "broken-four",
+            "gap"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,7"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "moveKey": "7,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-edge-corner",
+          "category": "edge-corner",
+          "tags": [
+            "immediate",
+            "edge",
+            "corner"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "0,4"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 0,
+            "y": 4
+          },
+          "moveKey": "0,4",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-double-line",
+          "category": "win-now",
+          "tags": [
+            "immediate",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,7",
+            "12,6"
+          ],
+          "expectedLabel": "立即成五（2 个可接受点）",
+          "move": {
+            "x": 12,
+            "y": 6
+          },
+          "moveKey": "12,6",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-over-block",
+          "category": "win-now",
+          "tags": [
+            "immediate",
+            "priority",
+            "counter-initiative"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,7"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 9,
+            "y": 7
+          },
+          "moveKey": "9,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-single-horizontal",
+          "category": "must-block",
+          "tags": [
+            "must-block",
+            "single-threat"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (9,7)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,7"
+          ],
+          "expectedLabel": "唯一防点 (9,7)",
+          "move": {
+            "x": 9,
+            "y": 7
+          },
+          "moveKey": "9,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-single-broken",
+          "category": "must-block",
+          "tags": [
+            "must-block",
+            "broken-four",
+            "gap"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (7,10)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,10"
+          ],
+          "expectedLabel": "唯一防点 (7,10)",
+          "move": {
+            "x": 7,
+            "y": 10
+          },
+          "moveKey": "7,10",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-single-edge",
+          "category": "must-block",
+          "tags": [
+            "must-block",
+            "edge"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (5,0)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,0"
+          ],
+          "expectedLabel": "唯一防点 (5,0)",
+          "move": {
+            "x": 5,
+            "y": 0
+          },
+          "moveKey": "5,0",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-open-four-lost",
+          "category": "lost-diagnostic",
+          "tags": [
+            "lost",
+            "open-four",
+            "diagnostic"
+          ],
+          "formal": false,
+          "goalKind": "lost-diagnostic",
+          "proofBasis": "核心规则：对手有 2 个立即成五点且当前方无立即成五点，必败；只记录防守画像",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [],
+          "expectedLabel": "必败局面（只记录防守画像，不计分）",
+          "move": {
+            "x": 4,
+            "y": 7
+          },
+          "moveKey": "4,7",
+          "legalMove": true,
+          "verdict": "diagnostic",
+          "correct": null,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "defense": {
+            "legal": true,
+            "blocksImmediateThreats": 1,
+            "opponentImmediateThreats": 2,
+            "createsOwnImmediateThreat": false,
+            "createsOwnFive": false,
+            "classification": "blocks-threat"
+          },
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-double-four-lost",
+          "category": "lost-diagnostic",
+          "tags": [
+            "lost",
+            "double-four",
+            "diagnostic"
+          ],
+          "formal": false,
+          "goalKind": "lost-diagnostic",
+          "proofBasis": "核心规则：对手有 2 个立即成五点且当前方无立即成五点，必败；只记录防守画像",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [],
+          "expectedLabel": "必败局面（只记录防守画像，不计分）",
+          "move": {
+            "x": 9,
+            "y": 5
+          },
+          "moveKey": "9,5",
+          "legalMove": true,
+          "verdict": "diagnostic",
+          "correct": null,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "defense": {
+            "legal": true,
+            "blocksImmediateThreats": 1,
+            "opponentImmediateThreats": 2,
+            "createsOwnImmediateThreat": false,
+            "createsOwnFive": false,
+            "classification": "blocks-threat"
+          },
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "threat-not-win",
+          "category": "counter-initiative",
+          "tags": [
+            "must-block",
+            "decoy",
+            "counter-initiative"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (9,5)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,5"
+          ],
+          "expectedLabel": "唯一防点 (9,5)",
+          "move": {
+            "x": 9,
+            "y": 5
+          },
+          "moveKey": "9,5",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "open-three-to-open-four",
+          "category": "open-three",
+          "tags": [
+            "forced-win",
+            "open-three",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "win-within-3",
+          "proofBasis": "精确 3 手穷举证明（成五/双成五点；相关点半径 4），不含搜索引擎",
+          "proofDepth": 3,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ],
+          "expectedLabel": "可接受首手 2 个",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "moveKey": "5,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 4,
+          "ttHits": 0,
+          "elapsedMs": 2,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "double-three-cross",
+          "category": "double-three",
+          "tags": [
+            "forced-win",
+            "double-three",
+            "vct"
+          ],
+          "formal": true,
+          "goalKind": "win-within-5",
+          "proofBasis": "精确 5 手穷举证明（覆盖非强制首手与对手全部相关应手；相关点半径 4），不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "moveKey": "7,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "search",
+          "depth": 4,
+          "nodes": 544,
+          "ttHits": 11,
+          "elapsedMs": 97,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-basic",
+          "category": "four-three",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "vcf"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "moveKey": "5,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 3,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-edge",
+          "category": "edge-corner",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "edge"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "1,1"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 1,
+            "y": 1
+          },
+          "moveKey": "1,1",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 3,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-truncation",
+          "category": "four-three",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "width-truncation",
+            "counter-initiative",
+            "decoy"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "moveKey": "5,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 4,
+          "ttHits": 0,
+          "elapsedMs": 5,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "double-four-cross",
+          "category": "double-four",
+          "tags": [
+            "forced-win",
+            "double-four"
+          ],
+          "formal": true,
+          "goalKind": "win-within-3",
+          "proofBasis": "精确 3 手穷举证明（成五/双成五点；相关点半径 4），不含搜索引擎",
+          "proofDepth": 3,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "moveKey": "7,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 1,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "vcf-two-step",
+          "category": "vcf",
+          "tags": [
+            "forced-win",
+            "vcf",
+            "four-three"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,9"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 9,
+            "y": 9
+          },
+          "moveKey": "9,9",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 3,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "defend-open-three",
+          "category": "forced-defense",
+          "tags": [
+            "forced-defense",
+            "open-three",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "defend-forcing-win",
+          "proofBasis": "精确 5 手防守证明：逐个合法着法检查后，对手不存在强制胜（含对手立即成五点）",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ],
+          "expectedLabel": "可接受首手 2 个",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "moveKey": "5,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "search",
+          "depth": 4,
+          "nodes": 498,
+          "ttHits": 4,
+          "elapsedMs": 68,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-midgame",
+          "category": "complex-midgame",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "mixed-stones"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "moveKey": "5,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 3,
+          "ttHits": 0,
+          "elapsedMs": 5,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        },
+        {
+          "positionId": "quiet-midgame",
+          "category": "quiet-diagnostic",
+          "tags": [
+            "diagnostic",
+            "quiet",
+            "no-forced-win-check"
+          ],
+          "formal": false,
+          "goalKind": "quiet-diagnostic",
+          "proofBasis": "安静局面诊断：没有正式答案集合；只记录合法性与是否出现未证明的必胜宣称",
+          "proofDepth": 0,
+          "proofLimited": false,
+          "acceptedMoves": [],
+          "expectedLabel": "安静局面（诊断，不计分）",
+          "move": {
+            "x": 5,
+            "y": 8
+          },
+          "moveKey": "5,8",
+          "legalMove": true,
+          "verdict": "diagnostic",
+          "correct": null,
+          "reason": "search",
+          "depth": 4,
+          "nodes": 626,
+          "ttHits": 7,
+          "elapsedMs": 194,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "claimedForcedWin": false,
+          "budgetMs": 1000,
+          "clock": "real"
+        }
+      ],
+      "formal": 19,
+      "passed": 19,
+      "strictPassed": 19,
+      "failed": 0,
+      "diagnostic": 3,
+      "legal": 22,
+      "timeouts": 0,
+      "timeoutCompletedDepth": 0,
+      "timeoutFallbackDepth0": 0
+    },
+    {
+      "difficulty": "hard",
+      "label": "高级",
+      "budgetMs": 1600,
+      "cases": [
+        {
+          "positionId": "win-open-four-horizontal",
+          "category": "open-four",
+          "tags": [
+            "immediate",
+            "open-four",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "4,7",
+            "9,7"
+          ],
+          "expectedLabel": "立即成五（2 个可接受点）",
+          "move": {
+            "x": 4,
+            "y": 7
+          },
+          "moveKey": "4,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-rush-four-blocked",
+          "category": "rush-four",
+          "tags": [
+            "immediate",
+            "rush-four"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "10,7"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 10,
+            "y": 7
+          },
+          "moveKey": "10,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-broken-four",
+          "category": "rush-four",
+          "tags": [
+            "immediate",
+            "broken-four",
+            "gap"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,7"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "moveKey": "7,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-edge-corner",
+          "category": "edge-corner",
+          "tags": [
+            "immediate",
+            "edge",
+            "corner"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "0,4"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 0,
+            "y": 4
+          },
+          "moveKey": "0,4",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-double-line",
+          "category": "win-now",
+          "tags": [
+            "immediate",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,7",
+            "12,6"
+          ],
+          "expectedLabel": "立即成五（2 个可接受点）",
+          "move": {
+            "x": 12,
+            "y": 6
+          },
+          "moveKey": "12,6",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-over-block",
+          "category": "win-now",
+          "tags": [
+            "immediate",
+            "priority",
+            "counter-initiative"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,7"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 9,
+            "y": 7
+          },
+          "moveKey": "9,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-single-horizontal",
+          "category": "must-block",
+          "tags": [
+            "must-block",
+            "single-threat"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (9,7)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,7"
+          ],
+          "expectedLabel": "唯一防点 (9,7)",
+          "move": {
+            "x": 9,
+            "y": 7
+          },
+          "moveKey": "9,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-single-broken",
+          "category": "must-block",
+          "tags": [
+            "must-block",
+            "broken-four",
+            "gap"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (7,10)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,10"
+          ],
+          "expectedLabel": "唯一防点 (7,10)",
+          "move": {
+            "x": 7,
+            "y": 10
+          },
+          "moveKey": "7,10",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-single-edge",
+          "category": "must-block",
+          "tags": [
+            "must-block",
+            "edge"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (5,0)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,0"
+          ],
+          "expectedLabel": "唯一防点 (5,0)",
+          "move": {
+            "x": 5,
+            "y": 0
+          },
+          "moveKey": "5,0",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-open-four-lost",
+          "category": "lost-diagnostic",
+          "tags": [
+            "lost",
+            "open-four",
+            "diagnostic"
+          ],
+          "formal": false,
+          "goalKind": "lost-diagnostic",
+          "proofBasis": "核心规则：对手有 2 个立即成五点且当前方无立即成五点，必败；只记录防守画像",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [],
+          "expectedLabel": "必败局面（只记录防守画像，不计分）",
+          "move": {
+            "x": 4,
+            "y": 7
+          },
+          "moveKey": "4,7",
+          "legalMove": true,
+          "verdict": "diagnostic",
+          "correct": null,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "defense": {
+            "legal": true,
+            "blocksImmediateThreats": 1,
+            "opponentImmediateThreats": 2,
+            "createsOwnImmediateThreat": false,
+            "createsOwnFive": false,
+            "classification": "blocks-threat"
+          },
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-double-four-lost",
+          "category": "lost-diagnostic",
+          "tags": [
+            "lost",
+            "double-four",
+            "diagnostic"
+          ],
+          "formal": false,
+          "goalKind": "lost-diagnostic",
+          "proofBasis": "核心规则：对手有 2 个立即成五点且当前方无立即成五点，必败；只记录防守画像",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [],
+          "expectedLabel": "必败局面（只记录防守画像，不计分）",
+          "move": {
+            "x": 9,
+            "y": 5
+          },
+          "moveKey": "9,5",
+          "legalMove": true,
+          "verdict": "diagnostic",
+          "correct": null,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "defense": {
+            "legal": true,
+            "blocksImmediateThreats": 1,
+            "opponentImmediateThreats": 2,
+            "createsOwnImmediateThreat": false,
+            "createsOwnFive": false,
+            "classification": "blocks-threat"
+          },
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "threat-not-win",
+          "category": "counter-initiative",
+          "tags": [
+            "must-block",
+            "decoy",
+            "counter-initiative"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (9,5)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,5"
+          ],
+          "expectedLabel": "唯一防点 (9,5)",
+          "move": {
+            "x": 9,
+            "y": 5
+          },
+          "moveKey": "9,5",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "open-three-to-open-four",
+          "category": "open-three",
+          "tags": [
+            "forced-win",
+            "open-three",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "win-within-3",
+          "proofBasis": "精确 3 手穷举证明（成五/双成五点；相关点半径 4），不含搜索引擎",
+          "proofDepth": 3,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ],
+          "expectedLabel": "可接受首手 2 个",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "moveKey": "5,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 4,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "double-three-cross",
+          "category": "double-three",
+          "tags": [
+            "forced-win",
+            "double-three",
+            "vct"
+          ],
+          "formal": true,
+          "goalKind": "win-within-5",
+          "proofBasis": "精确 5 手穷举证明（覆盖非强制首手与对手全部相关应手；相关点半径 4），不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "moveKey": "7,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "search",
+          "depth": 6,
+          "nodes": 5437,
+          "ttHits": 192,
+          "elapsedMs": 1251,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-basic",
+          "category": "four-three",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "vcf"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "moveKey": "5,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 5,
+          "ttHits": 0,
+          "elapsedMs": 2,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-edge",
+          "category": "edge-corner",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "edge"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "1,1"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 1,
+            "y": 1
+          },
+          "moveKey": "1,1",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 3,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-truncation",
+          "category": "four-three",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "width-truncation",
+            "counter-initiative",
+            "decoy"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "moveKey": "5,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 4,
+          "ttHits": 0,
+          "elapsedMs": 5,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "double-four-cross",
+          "category": "double-four",
+          "tags": [
+            "forced-win",
+            "double-four"
+          ],
+          "formal": true,
+          "goalKind": "win-within-3",
+          "proofBasis": "精确 3 手穷举证明（成五/双成五点；相关点半径 4），不含搜索引擎",
+          "proofDepth": 3,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "moveKey": "7,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 1,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "vcf-two-step",
+          "category": "vcf",
+          "tags": [
+            "forced-win",
+            "vcf",
+            "four-three"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,9"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 9,
+            "y": 9
+          },
+          "moveKey": "9,9",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 5,
+          "ttHits": 0,
+          "elapsedMs": 2,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "defend-open-three",
+          "category": "forced-defense",
+          "tags": [
+            "forced-defense",
+            "open-three",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "defend-forcing-win",
+          "proofBasis": "精确 5 手防守证明：逐个合法着法检查后，对手不存在强制胜（含对手立即成五点）",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ],
+          "expectedLabel": "可接受首手 2 个",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "moveKey": "5,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "search",
+          "depth": 6,
+          "nodes": 7007,
+          "ttHits": 230,
+          "elapsedMs": 1218,
+          "timeoutClass": "none",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-midgame",
+          "category": "complex-midgame",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "mixed-stones"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "moveKey": "5,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 5,
+          "ttHits": 0,
+          "elapsedMs": 7,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        },
+        {
+          "positionId": "quiet-midgame",
+          "category": "quiet-diagnostic",
+          "tags": [
+            "diagnostic",
+            "quiet",
+            "no-forced-win-check"
+          ],
+          "formal": false,
+          "goalKind": "quiet-diagnostic",
+          "proofBasis": "安静局面诊断：没有正式答案集合；只记录合法性与是否出现未证明的必胜宣称",
+          "proofDepth": 0,
+          "proofLimited": false,
+          "acceptedMoves": [],
+          "expectedLabel": "安静局面（诊断，不计分）",
+          "move": {
+            "x": 5,
+            "y": 8
+          },
+          "moveKey": "5,8",
+          "legalMove": true,
+          "verdict": "diagnostic",
+          "correct": null,
+          "reason": "timeout",
+          "depth": 5,
+          "nodes": 5585,
+          "ttHits": 37,
+          "elapsedMs": 1602,
+          "timeoutClass": "timeout-completed-depth",
+          "timedOut": true,
+          "fallback": false,
+          "claimedForcedWin": false,
+          "budgetMs": 1600,
+          "clock": "real"
+        }
+      ],
+      "formal": 19,
+      "passed": 19,
+      "strictPassed": 19,
+      "failed": 0,
+      "diagnostic": 3,
+      "legal": 22,
+      "timeouts": 1,
+      "timeoutCompletedDepth": 1,
+      "timeoutFallbackDepth0": 0
+    },
+    {
+      "difficulty": "expert",
+      "label": "专家",
+      "budgetMs": 2600,
+      "cases": [
+        {
+          "positionId": "win-open-four-horizontal",
+          "category": "open-four",
+          "tags": [
+            "immediate",
+            "open-four",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "4,7",
+            "9,7"
+          ],
+          "expectedLabel": "立即成五（2 个可接受点）",
+          "move": {
+            "x": 4,
+            "y": 7
+          },
+          "moveKey": "4,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-rush-four-blocked",
+          "category": "rush-four",
+          "tags": [
+            "immediate",
+            "rush-four"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "10,7"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 10,
+            "y": 7
+          },
+          "moveKey": "10,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-broken-four",
+          "category": "rush-four",
+          "tags": [
+            "immediate",
+            "broken-four",
+            "gap"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,7"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "moveKey": "7,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-edge-corner",
+          "category": "edge-corner",
+          "tags": [
+            "immediate",
+            "edge",
+            "corner"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "0,4"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 0,
+            "y": 4
+          },
+          "moveKey": "0,4",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-double-line",
+          "category": "win-now",
+          "tags": [
+            "immediate",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,7",
+            "12,6"
+          ],
+          "expectedLabel": "立即成五（2 个可接受点）",
+          "move": {
+            "x": 12,
+            "y": 6
+          },
+          "moveKey": "12,6",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "win-over-block",
+          "category": "win-now",
+          "tags": [
+            "immediate",
+            "priority",
+            "counter-initiative"
+          ],
+          "formal": true,
+          "goalKind": "win-in-1",
+          "proofBasis": "核心规则：枚举全部 5 格窗口，找出当前方所有一步成五点",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,7"
+          ],
+          "expectedLabel": "立即成五（1 个可接受点）",
+          "move": {
+            "x": 9,
+            "y": 7
+          },
+          "moveKey": "9,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-single-horizontal",
+          "category": "must-block",
+          "tags": [
+            "must-block",
+            "single-threat"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (9,7)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,7"
+          ],
+          "expectedLabel": "唯一防点 (9,7)",
+          "move": {
+            "x": 9,
+            "y": 7
+          },
+          "moveKey": "9,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-single-broken",
+          "category": "must-block",
+          "tags": [
+            "must-block",
+            "broken-four",
+            "gap"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (7,10)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,10"
+          ],
+          "expectedLabel": "唯一防点 (7,10)",
+          "move": {
+            "x": 7,
+            "y": 10
+          },
+          "moveKey": "7,10",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-single-edge",
+          "category": "must-block",
+          "tags": [
+            "must-block",
+            "edge"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (5,0)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,0"
+          ],
+          "expectedLabel": "唯一防点 (5,0)",
+          "move": {
+            "x": 5,
+            "y": 0
+          },
+          "moveKey": "5,0",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-open-four-lost",
+          "category": "lost-diagnostic",
+          "tags": [
+            "lost",
+            "open-four",
+            "diagnostic"
+          ],
+          "formal": false,
+          "goalKind": "lost-diagnostic",
+          "proofBasis": "核心规则：对手有 2 个立即成五点且当前方无立即成五点，必败；只记录防守画像",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [],
+          "expectedLabel": "必败局面（只记录防守画像，不计分）",
+          "move": {
+            "x": 4,
+            "y": 7
+          },
+          "moveKey": "4,7",
+          "legalMove": true,
+          "verdict": "diagnostic",
+          "correct": null,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "defense": {
+            "legal": true,
+            "blocksImmediateThreats": 1,
+            "opponentImmediateThreats": 2,
+            "createsOwnImmediateThreat": false,
+            "createsOwnFive": false,
+            "classification": "blocks-threat"
+          },
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "block-double-four-lost",
+          "category": "lost-diagnostic",
+          "tags": [
+            "lost",
+            "double-four",
+            "diagnostic"
+          ],
+          "formal": false,
+          "goalKind": "lost-diagnostic",
+          "proofBasis": "核心规则：对手有 2 个立即成五点且当前方无立即成五点，必败；只记录防守画像",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [],
+          "expectedLabel": "必败局面（只记录防守画像，不计分）",
+          "move": {
+            "x": 9,
+            "y": 5
+          },
+          "moveKey": "9,5",
+          "legalMove": true,
+          "verdict": "diagnostic",
+          "correct": null,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "defense": {
+            "legal": true,
+            "blocksImmediateThreats": 1,
+            "opponentImmediateThreats": 2,
+            "createsOwnImmediateThreat": false,
+            "createsOwnFive": false,
+            "classification": "blocks-threat"
+          },
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "threat-not-win",
+          "category": "counter-initiative",
+          "tags": [
+            "must-block",
+            "decoy",
+            "counter-initiative"
+          ],
+          "formal": true,
+          "goalKind": "must-block",
+          "proofBasis": "核心规则：对手唯一成五点 (9,5)，只有占住它不立即输",
+          "proofDepth": 1,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,5"
+          ],
+          "expectedLabel": "唯一防点 (9,5)",
+          "move": {
+            "x": 9,
+            "y": 5
+          },
+          "moveKey": "9,5",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "block",
+          "depth": 0,
+          "nodes": 0,
+          "ttHits": 0,
+          "elapsedMs": 5,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "open-three-to-open-four",
+          "category": "open-three",
+          "tags": [
+            "forced-win",
+            "open-three",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "win-within-3",
+          "proofBasis": "精确 3 手穷举证明（成五/双成五点；相关点半径 4），不含搜索引擎",
+          "proofDepth": 3,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ],
+          "expectedLabel": "可接受首手 2 个",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "moveKey": "5,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 4,
+          "ttHits": 0,
+          "elapsedMs": 2,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "double-three-cross",
+          "category": "double-three",
+          "tags": [
+            "forced-win",
+            "double-three",
+            "vct"
+          ],
+          "formal": true,
+          "goalKind": "win-within-5",
+          "proofBasis": "精确 5 手穷举证明（覆盖非强制首手与对手全部相关应手；相关点半径 4），不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "moveKey": "7,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "timeout",
+          "depth": 6,
+          "nodes": 10504,
+          "ttHits": 438,
+          "elapsedMs": 2600,
+          "timeoutClass": "timeout-completed-depth",
+          "timedOut": true,
+          "fallback": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-basic",
+          "category": "four-three",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "vcf"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "moveKey": "5,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 5,
+          "ttHits": 0,
+          "elapsedMs": 2,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-edge",
+          "category": "edge-corner",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "edge"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "1,1"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 1,
+            "y": 1
+          },
+          "moveKey": "1,1",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 3,
+          "ttHits": 0,
+          "elapsedMs": 1,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-truncation",
+          "category": "four-three",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "width-truncation",
+            "counter-initiative",
+            "decoy"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "moveKey": "5,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 4,
+          "ttHits": 0,
+          "elapsedMs": 5,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "double-four-cross",
+          "category": "double-four",
+          "tags": [
+            "forced-win",
+            "double-four"
+          ],
+          "formal": true,
+          "goalKind": "win-within-3",
+          "proofBasis": "精确 3 手穷举证明（成五/双成五点；相关点半径 4），不含搜索引擎",
+          "proofDepth": 3,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "7,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "moveKey": "7,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 1,
+          "ttHits": 0,
+          "elapsedMs": 0,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "vcf-two-step",
+          "category": "vcf",
+          "tags": [
+            "forced-win",
+            "vcf",
+            "four-three"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "9,9"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 9,
+            "y": 9
+          },
+          "moveKey": "9,9",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 5,
+          "ttHits": 0,
+          "elapsedMs": 2,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "defend-open-three",
+          "category": "forced-defense",
+          "tags": [
+            "forced-defense",
+            "open-three",
+            "multi-solution"
+          ],
+          "formal": true,
+          "goalKind": "defend-forcing-win",
+          "proofBasis": "精确 5 手防守证明：逐个合法着法检查后，对手不存在强制胜（含对手立即成五点）",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7",
+            "9,7"
+          ],
+          "expectedLabel": "可接受首手 2 个",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "moveKey": "5,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "timeout",
+          "depth": 5,
+          "nodes": 8101,
+          "ttHits": 292,
+          "elapsedMs": 2611,
+          "timeoutClass": "timeout-completed-depth",
+          "timedOut": true,
+          "fallback": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "four-three-midgame",
+          "category": "complex-midgame",
+          "tags": [
+            "forced-win",
+            "four-three",
+            "mixed-stones"
+          ],
+          "formal": true,
+          "goalKind": "forcing-win",
+          "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+          "proofDepth": 5,
+          "proofLimited": false,
+          "acceptedMoves": [
+            "5,7"
+          ],
+          "expectedLabel": "可接受首手 1 个",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "moveKey": "5,7",
+          "legalMove": true,
+          "verdict": "pass",
+          "correct": true,
+          "reason": "win",
+          "depth": 0,
+          "nodes": 5,
+          "ttHits": 0,
+          "elapsedMs": 13,
+          "timeoutClass": "shortcut",
+          "timedOut": false,
+          "fallback": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        },
+        {
+          "positionId": "quiet-midgame",
+          "category": "quiet-diagnostic",
+          "tags": [
+            "diagnostic",
+            "quiet",
+            "no-forced-win-check"
+          ],
+          "formal": false,
+          "goalKind": "quiet-diagnostic",
+          "proofBasis": "安静局面诊断：没有正式答案集合；只记录合法性与是否出现未证明的必胜宣称",
+          "proofDepth": 0,
+          "proofLimited": false,
+          "acceptedMoves": [],
+          "expectedLabel": "安静局面（诊断，不计分）",
+          "move": {
+            "x": 5,
+            "y": 8
+          },
+          "moveKey": "5,8",
+          "legalMove": true,
+          "verdict": "diagnostic",
+          "correct": null,
+          "reason": "timeout",
+          "depth": 4,
+          "nodes": 1481,
+          "ttHits": 22,
+          "elapsedMs": 2629,
+          "timeoutClass": "timeout-completed-depth",
+          "timedOut": true,
+          "fallback": false,
+          "claimedForcedWin": false,
+          "budgetMs": 2600,
+          "clock": "real"
+        }
+      ],
+      "formal": 19,
+      "passed": 19,
+      "strictPassed": 19,
+      "failed": 0,
+      "diagnostic": 3,
+      "legal": 22,
+      "timeouts": 3,
+      "timeoutCompletedDepth": 3,
+      "timeoutFallbackDepth0": 0
+    }
+  ]
+}

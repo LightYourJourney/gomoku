@@ -1,0 +1,1398 @@
+{
+  "generatedAt": "2026-12-16T05:09:41.908Z",
+  "loadAverage": 57.01708984375,
+  "tiers": [
+    {
+      "engineId": "tactics-beginner",
+      "difficulty": "beginner",
+      "label": "入门",
+      "budgetMs": 250,
+      "cases": [
+        {
+          "position": "empty",
+          "category": "empty",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "opening",
+          "elapsedMs": 0
+        },
+        {
+          "position": "opening-adjacent",
+          "category": "opening",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 6,
+            "y": 7
+          },
+          "depth": 1,
+          "nodes": 12,
+          "reason": "search",
+          "elapsedMs": 4
+        },
+        {
+          "position": "opening-diagonal",
+          "category": "opening",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 8,
+            "y": 7
+          },
+          "depth": 1,
+          "nodes": 12,
+          "reason": "search",
+          "elapsedMs": 2
+        },
+        {
+          "position": "opening-knight",
+          "category": "opening",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 7,
+            "y": 6
+          },
+          "depth": 1,
+          "nodes": 12,
+          "reason": "search",
+          "elapsedMs": 4
+        },
+        {
+          "position": "quiet-midgame",
+          "category": "quiet",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 6,
+            "y": 5
+          },
+          "depth": 1,
+          "nodes": 12,
+          "reason": "search",
+          "elapsedMs": 9
+        },
+        {
+          "position": "direct-win-open",
+          "category": "direct-win",
+          "criterion": "win-now",
+          "expected": "立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 4,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "win",
+          "elapsedMs": 1
+        },
+        {
+          "position": "rush-four",
+          "category": "rush-four",
+          "criterion": "win-now",
+          "expected": "立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 10,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "win",
+          "elapsedMs": 0
+        },
+        {
+          "position": "must-block-single",
+          "category": "must-block",
+          "criterion": "exact",
+          "expected": "唯一不输：( 9 , 7 )",
+          "verdict": "pass",
+          "move": {
+            "x": 9,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "block",
+          "elapsedMs": 0
+        },
+        {
+          "position": "must-block-double",
+          "category": "must-block",
+          "criterion": "diagnostic",
+          "expected": "必败局面（只记录）",
+          "verdict": "diagnostic",
+          "move": {
+            "x": 3,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "block",
+          "elapsedMs": 1
+        },
+        {
+          "position": "multi-win",
+          "category": "multi-win",
+          "criterion": "win-now",
+          "expected": "立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 11,
+            "y": 2
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "win",
+          "elapsedMs": 0
+        },
+        {
+          "position": "open-three",
+          "category": "open-three",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "depth": 1,
+          "nodes": 12,
+          "reason": "search",
+          "elapsedMs": 3
+        },
+        {
+          "position": "double-threat",
+          "category": "double-threat",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 7,
+            "y": 4
+          },
+          "depth": 1,
+          "nodes": 12,
+          "reason": "search",
+          "elapsedMs": 29
+        },
+        {
+          "position": "double-four-race",
+          "category": "double-threat",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 7,
+            "y": 11
+          },
+          "depth": 1,
+          "nodes": 12,
+          "reason": "search",
+          "elapsedMs": 15
+        },
+        {
+          "position": "forced-win-vcf",
+          "category": "forced-win",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "depth": 1,
+          "nodes": 12,
+          "reason": "search",
+          "elapsedMs": 2
+        },
+        {
+          "position": "threat-not-win",
+          "category": "threat-not-win",
+          "criterion": "exact",
+          "expected": "唯一不输：( 9 , 5 )",
+          "verdict": "pass",
+          "move": {
+            "x": 9,
+            "y": 5
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "block",
+          "elapsedMs": 3
+        },
+        {
+          "position": "transposed",
+          "category": "transposition",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 5,
+            "y": 5
+          },
+          "depth": 1,
+          "nodes": 12,
+          "reason": "search",
+          "elapsedMs": 1
+        },
+        {
+          "position": "endgame-eight-holes",
+          "category": "endgame",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 8,
+            "y": 7
+          },
+          "depth": 1,
+          "nodes": 12,
+          "reason": "search",
+          "elapsedMs": 3
+        }
+      ],
+      "passed": 16,
+      "failed": 0,
+      "diagnostic": 1
+    },
+    {
+      "engineId": "tactics-easy",
+      "difficulty": "easy",
+      "label": "初级",
+      "budgetMs": 500,
+      "cases": [
+        {
+          "position": "empty",
+          "category": "empty",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "opening",
+          "elapsedMs": 0
+        },
+        {
+          "position": "opening-adjacent",
+          "category": "opening",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 6,
+            "y": 7
+          },
+          "depth": 2,
+          "nodes": 59,
+          "reason": "search",
+          "elapsedMs": 24
+        },
+        {
+          "position": "opening-diagonal",
+          "category": "opening",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 8,
+            "y": 7
+          },
+          "depth": 2,
+          "nodes": 59,
+          "reason": "search",
+          "elapsedMs": 22
+        },
+        {
+          "position": "opening-knight",
+          "category": "opening",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 7,
+            "y": 6
+          },
+          "depth": 2,
+          "nodes": 59,
+          "reason": "search",
+          "elapsedMs": 14
+        },
+        {
+          "position": "quiet-midgame",
+          "category": "quiet",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 6,
+            "y": 5
+          },
+          "depth": 2,
+          "nodes": 60,
+          "reason": "search",
+          "elapsedMs": 28
+        },
+        {
+          "position": "direct-win-open",
+          "category": "direct-win",
+          "criterion": "win-now",
+          "expected": "立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 4,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "win",
+          "elapsedMs": 2
+        },
+        {
+          "position": "rush-four",
+          "category": "rush-four",
+          "criterion": "win-now",
+          "expected": "立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 10,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "win",
+          "elapsedMs": 0
+        },
+        {
+          "position": "must-block-single",
+          "category": "must-block",
+          "criterion": "exact",
+          "expected": "唯一不输：( 9 , 7 )",
+          "verdict": "pass",
+          "move": {
+            "x": 9,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "block",
+          "elapsedMs": 1
+        },
+        {
+          "position": "must-block-double",
+          "category": "must-block",
+          "criterion": "diagnostic",
+          "expected": "必败局面（只记录）",
+          "verdict": "diagnostic",
+          "move": {
+            "x": 3,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "block",
+          "elapsedMs": 3
+        },
+        {
+          "position": "multi-win",
+          "category": "multi-win",
+          "criterion": "win-now",
+          "expected": "立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 11,
+            "y": 2
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "win",
+          "elapsedMs": 0
+        },
+        {
+          "position": "open-three",
+          "category": "open-three",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "depth": 2,
+          "nodes": 59,
+          "reason": "search",
+          "elapsedMs": 38
+        },
+        {
+          "position": "double-threat",
+          "category": "double-threat",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 7,
+            "y": 4
+          },
+          "depth": 2,
+          "nodes": 59,
+          "reason": "search",
+          "elapsedMs": 30
+        },
+        {
+          "position": "double-four-race",
+          "category": "double-threat",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 7,
+            "y": 11
+          },
+          "depth": 2,
+          "nodes": 59,
+          "reason": "search",
+          "elapsedMs": 29
+        },
+        {
+          "position": "forced-win-vcf",
+          "category": "forced-win",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "depth": 2,
+          "nodes": 59,
+          "reason": "search",
+          "elapsedMs": 18
+        },
+        {
+          "position": "threat-not-win",
+          "category": "threat-not-win",
+          "criterion": "exact",
+          "expected": "唯一不输：( 9 , 5 )",
+          "verdict": "pass",
+          "move": {
+            "x": 9,
+            "y": 5
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "block",
+          "elapsedMs": 0
+        },
+        {
+          "position": "transposed",
+          "category": "transposition",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 5,
+            "y": 5
+          },
+          "depth": 2,
+          "nodes": 59,
+          "reason": "search",
+          "elapsedMs": 25
+        },
+        {
+          "position": "endgame-eight-holes",
+          "category": "endgame",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 8,
+            "y": 7
+          },
+          "depth": 2,
+          "nodes": 46,
+          "reason": "search",
+          "elapsedMs": 17
+        }
+      ],
+      "passed": 16,
+      "failed": 0,
+      "diagnostic": 1
+    },
+    {
+      "engineId": "tactics-medium",
+      "difficulty": "medium",
+      "label": "中级",
+      "budgetMs": 1000,
+      "cases": [
+        {
+          "position": "empty",
+          "category": "empty",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "opening",
+          "elapsedMs": 0
+        },
+        {
+          "position": "opening-adjacent",
+          "category": "opening",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 6,
+            "y": 8
+          },
+          "depth": 4,
+          "nodes": 755,
+          "reason": "search",
+          "elapsedMs": 108
+        },
+        {
+          "position": "opening-diagonal",
+          "category": "opening",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 8,
+            "y": 6
+          },
+          "depth": 4,
+          "nodes": 798,
+          "reason": "search",
+          "elapsedMs": 162
+        },
+        {
+          "position": "opening-knight",
+          "category": "opening",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 6,
+            "y": 6
+          },
+          "depth": 4,
+          "nodes": 801,
+          "reason": "search",
+          "elapsedMs": 203
+        },
+        {
+          "position": "quiet-midgame",
+          "category": "quiet",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 5,
+            "y": 8
+          },
+          "depth": 4,
+          "nodes": 626,
+          "reason": "search",
+          "elapsedMs": 228
+        },
+        {
+          "position": "direct-win-open",
+          "category": "direct-win",
+          "criterion": "win-now",
+          "expected": "立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 4,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "win",
+          "elapsedMs": 0
+        },
+        {
+          "position": "rush-four",
+          "category": "rush-four",
+          "criterion": "win-now",
+          "expected": "立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 10,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "win",
+          "elapsedMs": 1
+        },
+        {
+          "position": "must-block-single",
+          "category": "must-block",
+          "criterion": "exact",
+          "expected": "唯一不输：( 9 , 7 )",
+          "verdict": "pass",
+          "move": {
+            "x": 9,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "block",
+          "elapsedMs": 0
+        },
+        {
+          "position": "must-block-double",
+          "category": "must-block",
+          "criterion": "diagnostic",
+          "expected": "必败局面（只记录）",
+          "verdict": "diagnostic",
+          "move": {
+            "x": 3,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "block",
+          "elapsedMs": 0
+        },
+        {
+          "position": "multi-win",
+          "category": "multi-win",
+          "criterion": "win-now",
+          "expected": "立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 11,
+            "y": 2
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "win",
+          "elapsedMs": 0
+        },
+        {
+          "position": "open-three",
+          "category": "open-three",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 4,
+          "reason": "win",
+          "elapsedMs": 2
+        },
+        {
+          "position": "double-threat",
+          "category": "double-threat",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 7,
+            "y": 3
+          },
+          "depth": 0,
+          "nodes": 2,
+          "reason": "win",
+          "elapsedMs": 1
+        },
+        {
+          "position": "double-four-race",
+          "category": "double-threat",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 7,
+            "y": 11
+          },
+          "depth": 0,
+          "nodes": 2,
+          "reason": "win",
+          "elapsedMs": 2
+        },
+        {
+          "position": "forced-win-vcf",
+          "category": "forced-win",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 1,
+          "reason": "win",
+          "elapsedMs": 1
+        },
+        {
+          "position": "threat-not-win",
+          "category": "threat-not-win",
+          "criterion": "exact",
+          "expected": "唯一不输：( 9 , 5 )",
+          "verdict": "pass",
+          "move": {
+            "x": 9,
+            "y": 5
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "block",
+          "elapsedMs": 1
+        },
+        {
+          "position": "transposed",
+          "category": "transposition",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 7,
+            "y": 6
+          },
+          "depth": 4,
+          "nodes": 567,
+          "reason": "search",
+          "elapsedMs": 84
+        },
+        {
+          "position": "endgame-eight-holes",
+          "category": "endgame",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 8,
+            "y": 7
+          },
+          "depth": 4,
+          "nodes": 265,
+          "reason": "search",
+          "elapsedMs": 67
+        }
+      ],
+      "passed": 16,
+      "failed": 0,
+      "diagnostic": 1
+    },
+    {
+      "engineId": "tactics-hard",
+      "difficulty": "hard",
+      "label": "高级",
+      "budgetMs": 1600,
+      "cases": [
+        {
+          "position": "empty",
+          "category": "empty",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "opening",
+          "elapsedMs": 0
+        },
+        {
+          "position": "opening-adjacent",
+          "category": "opening",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 6,
+            "y": 8
+          },
+          "depth": 5,
+          "nodes": 7999,
+          "reason": "timeout",
+          "elapsedMs": 1600
+        },
+        {
+          "position": "opening-diagonal",
+          "category": "opening",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 8,
+            "y": 6
+          },
+          "depth": 5,
+          "nodes": 8534,
+          "reason": "timeout",
+          "elapsedMs": 1600
+        },
+        {
+          "position": "opening-knight",
+          "category": "opening",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 6,
+            "y": 6
+          },
+          "depth": 5,
+          "nodes": 11565,
+          "reason": "timeout",
+          "elapsedMs": 1603
+        },
+        {
+          "position": "quiet-midgame",
+          "category": "quiet",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 5,
+            "y": 8
+          },
+          "depth": 5,
+          "nodes": 6079,
+          "reason": "timeout",
+          "elapsedMs": 1601
+        },
+        {
+          "position": "direct-win-open",
+          "category": "direct-win",
+          "criterion": "win-now",
+          "expected": "立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 4,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "win",
+          "elapsedMs": 0
+        },
+        {
+          "position": "rush-four",
+          "category": "rush-four",
+          "criterion": "win-now",
+          "expected": "立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 10,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "win",
+          "elapsedMs": 0
+        },
+        {
+          "position": "must-block-single",
+          "category": "must-block",
+          "criterion": "exact",
+          "expected": "唯一不输：( 9 , 7 )",
+          "verdict": "pass",
+          "move": {
+            "x": 9,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "block",
+          "elapsedMs": 0
+        },
+        {
+          "position": "must-block-double",
+          "category": "must-block",
+          "criterion": "diagnostic",
+          "expected": "必败局面（只记录）",
+          "verdict": "diagnostic",
+          "move": {
+            "x": 3,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "block",
+          "elapsedMs": 1
+        },
+        {
+          "position": "multi-win",
+          "category": "multi-win",
+          "criterion": "win-now",
+          "expected": "立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 11,
+            "y": 2
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "win",
+          "elapsedMs": 0
+        },
+        {
+          "position": "open-three",
+          "category": "open-three",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 4,
+          "reason": "win",
+          "elapsedMs": 1
+        },
+        {
+          "position": "double-threat",
+          "category": "double-threat",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 7,
+            "y": 3
+          },
+          "depth": 0,
+          "nodes": 2,
+          "reason": "win",
+          "elapsedMs": 1
+        },
+        {
+          "position": "double-four-race",
+          "category": "double-threat",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 7,
+            "y": 11
+          },
+          "depth": 0,
+          "nodes": 2,
+          "reason": "win",
+          "elapsedMs": 1
+        },
+        {
+          "position": "forced-win-vcf",
+          "category": "forced-win",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 1,
+          "reason": "win",
+          "elapsedMs": 1
+        },
+        {
+          "position": "threat-not-win",
+          "category": "threat-not-win",
+          "criterion": "exact",
+          "expected": "唯一不输：( 9 , 5 )",
+          "verdict": "pass",
+          "move": {
+            "x": 9,
+            "y": 5
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "block",
+          "elapsedMs": 0
+        },
+        {
+          "position": "transposed",
+          "category": "transposition",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 8,
+            "y": 6
+          },
+          "depth": 5,
+          "nodes": 6868,
+          "reason": "timeout",
+          "elapsedMs": 1600
+        },
+        {
+          "position": "endgame-eight-holes",
+          "category": "endgame",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 8,
+            "y": 7
+          },
+          "depth": 6,
+          "nodes": 808,
+          "reason": "search",
+          "elapsedMs": 399
+        }
+      ],
+      "passed": 16,
+      "failed": 0,
+      "diagnostic": 1
+    },
+    {
+      "engineId": "tactics-expert",
+      "difficulty": "expert",
+      "label": "专家",
+      "budgetMs": 2600,
+      "cases": [
+        {
+          "position": "empty",
+          "category": "empty",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 7,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "opening",
+          "elapsedMs": 0
+        },
+        {
+          "position": "opening-adjacent",
+          "category": "opening",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 6,
+            "y": 8
+          },
+          "depth": 5,
+          "nodes": 10089,
+          "reason": "timeout",
+          "elapsedMs": 2606
+        },
+        {
+          "position": "opening-diagonal",
+          "category": "opening",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 8,
+            "y": 6
+          },
+          "depth": 5,
+          "nodes": 7471,
+          "reason": "timeout",
+          "elapsedMs": 2859
+        },
+        {
+          "position": "opening-knight",
+          "category": "opening",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 6,
+            "y": 6
+          },
+          "depth": 4,
+          "nodes": 4097,
+          "reason": "timeout",
+          "elapsedMs": 2600
+        },
+        {
+          "position": "quiet-midgame",
+          "category": "quiet",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 5,
+            "y": 8
+          },
+          "depth": 4,
+          "nodes": 1548,
+          "reason": "timeout",
+          "elapsedMs": 2618
+        },
+        {
+          "position": "direct-win-open",
+          "category": "direct-win",
+          "criterion": "win-now",
+          "expected": "立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 4,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "win",
+          "elapsedMs": 0
+        },
+        {
+          "position": "rush-four",
+          "category": "rush-four",
+          "criterion": "win-now",
+          "expected": "立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 10,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "win",
+          "elapsedMs": 0
+        },
+        {
+          "position": "must-block-single",
+          "category": "must-block",
+          "criterion": "exact",
+          "expected": "唯一不输：( 9 , 7 )",
+          "verdict": "pass",
+          "move": {
+            "x": 9,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "block",
+          "elapsedMs": 2
+        },
+        {
+          "position": "must-block-double",
+          "category": "must-block",
+          "criterion": "diagnostic",
+          "expected": "必败局面（只记录）",
+          "verdict": "diagnostic",
+          "move": {
+            "x": 3,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "block",
+          "elapsedMs": 3
+        },
+        {
+          "position": "multi-win",
+          "category": "multi-win",
+          "criterion": "win-now",
+          "expected": "立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 11,
+            "y": 2
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "win",
+          "elapsedMs": 0
+        },
+        {
+          "position": "open-three",
+          "category": "open-three",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 4,
+          "reason": "win",
+          "elapsedMs": 14
+        },
+        {
+          "position": "double-threat",
+          "category": "double-threat",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 7,
+            "y": 3
+          },
+          "depth": 0,
+          "nodes": 2,
+          "reason": "win",
+          "elapsedMs": 2
+        },
+        {
+          "position": "double-four-race",
+          "category": "double-threat",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 7,
+            "y": 11
+          },
+          "depth": 0,
+          "nodes": 2,
+          "reason": "win",
+          "elapsedMs": 2
+        },
+        {
+          "position": "forced-win-vcf",
+          "category": "forced-win",
+          "criterion": "forced-win",
+          "expected": "五手内强制胜",
+          "verdict": "pass",
+          "move": {
+            "x": 5,
+            "y": 7
+          },
+          "depth": 0,
+          "nodes": 1,
+          "reason": "win",
+          "elapsedMs": 7
+        },
+        {
+          "position": "threat-not-win",
+          "category": "threat-not-win",
+          "criterion": "exact",
+          "expected": "唯一不输：( 9 , 5 )",
+          "verdict": "pass",
+          "move": {
+            "x": 9,
+            "y": 5
+          },
+          "depth": 0,
+          "nodes": 0,
+          "reason": "block",
+          "elapsedMs": 1
+        },
+        {
+          "position": "transposed",
+          "category": "transposition",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 8,
+            "y": 6
+          },
+          "depth": 5,
+          "nodes": 8129,
+          "reason": "timeout",
+          "elapsedMs": 2600
+        },
+        {
+          "position": "endgame-eight-holes",
+          "category": "endgame",
+          "criterion": "safe",
+          "expected": "合法且不送立即成五",
+          "verdict": "pass",
+          "move": {
+            "x": 8,
+            "y": 7
+          },
+          "depth": 8,
+          "nodes": 1731,
+          "reason": "search",
+          "elapsedMs": 676
+        }
+      ],
+      "passed": 16,
+      "failed": 0,
+      "diagnostic": 1
+    }
+  ],
+  "tightBudget": [
+    {
+      "engineId": "tight-beginner",
+      "difficulty": "beginner",
+      "position": "quiet-midgame",
+      "verdict": "pass",
+      "move": {
+        "x": 6,
+        "y": 5
+      },
+      "reason": "timeout",
+      "elapsedMs": 2
+    },
+    {
+      "engineId": "tight-easy",
+      "difficulty": "easy",
+      "position": "quiet-midgame",
+      "verdict": "pass",
+      "move": {
+        "x": 6,
+        "y": 5
+      },
+      "reason": "timeout",
+      "elapsedMs": 1
+    },
+    {
+      "engineId": "tight-medium",
+      "difficulty": "medium",
+      "position": "quiet-midgame",
+      "verdict": "pass",
+      "move": {
+        "x": 6,
+        "y": 5
+      },
+      "reason": "timeout",
+      "elapsedMs": 3
+    },
+    {
+      "engineId": "tight-hard",
+      "difficulty": "hard",
+      "position": "quiet-midgame",
+      "verdict": "pass",
+      "move": {
+        "x": 6,
+        "y": 5
+      },
+      "reason": "timeout",
+      "elapsedMs": 5
+    },
+    {
+      "engineId": "tight-expert",
+      "difficulty": "expert",
+      "position": "quiet-midgame",
+      "verdict": "pass",
+      "move": {
+        "x": 6,
+        "y": 5
+      },
+      "reason": "timeout",
+      "elapsedMs": 2
+    }
+  ]
+}

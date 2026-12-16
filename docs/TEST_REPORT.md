@@ -3824,3 +3824,26 @@ N = 库里预先灌入的棋谱数；入库 = 空盘认输到出现「已存入�
   - `yarn e2e:browsers:full`（679 条）与 `yarn ui:probe --out ci && yarn check:coverage`：本机未重跑（负载 100–220 的共享机，CI 上 `d8b8405` 的 `browsers-full` 679 / 679 与 `probe` job 全绿）；本轮没有任何界面代码改动。
 - **未验证 / 环境限制**：真机 Safari / iOS、真实读屏；`d8b8405` 部署后的远程 `e2e:remote` 没有历史记录；本机全量 `e2e`、`browsers-full`、`ui:probe` 因共享机负载过高未完成，不作为「已通过」的依据——对应依据是同一份代码在 CI `49561506869` 上的全绿结果（本轮只改版本标记与文档，资源文件名与字节一致）。
 - **发布执行（2026-12-16，所有者批准后）**：`9b876ab`、`f2d69aa` 推送到 `origin/main`（pre-push 钩子通过；第一次推送在钩子跑完后被 GitHub 关闭连接，重试成功），CI run `49613413855` 六个 job 全绿；在 `~/.gomoku-release-0.12.1`（`f2d69aa`）构建并部署预览 `1f4f6c3b-388e-4569-85de-355dbb8fe570`（02:40 UTC+8）与生产 `9128284a-dd76-4cff-961d-6ca02170bece`（02:52 UTC+8）；预览 `e2e:remote --workers=1` **399 / 399**（11.7 分钟）、生产 `e2e:remote --workers=1` **399 / 399**（10.9 分钟）；生产 meta `app-version=0.12.1`、`engine-version=search-3`、`build-commit=f2d69aa8081dffeef824e17cc93d62f87afdf2ce`，路由与安全/缓存响应头复核通过；标签 `v0.12.1` 打在 `f2d69aa` 并推送（过 pre-push 钩子）。上线记录见 `DEPLOYMENT_RECORD.md` 顶部 0.12.1 一节。
+
+## 〇之四十九、Phase 13A · AI 评测体系 2.0（2026-12-16）
+
+**范围**：只新增评测体系 `bench/eval/`、配置与文档，不修改搜索算法/难度参数/`ENGINE_VERSION`/UI/公开接口；不部署、不推送、不发布。旧 `bench/strength/` 与历史归档原样保留。
+
+- **新增交付**：独立证明器（仅依赖 `src/core`，支持 1/3/5 手精确证明、连续冲四 ≤9 手、多解/防守答案集合、节点上限截断响亮失败并拒绝正式判定）、22 题标准战术集（19 正式 + 3 诊断）、判定与超时分类/严格通过率、搜索质量/性能/配对赛模块、12 条开局与固定种子随机开局 CLI、统一元数据（评测器代码指纹、开始/结束负载、`overloaded` 警告、仓库相对输出路径、不覆盖写入）与带时间戳 JSON/Markdown 输出；入口 `yarn eval`（`EVAL_MODE=tactics|search|perf|matches|all`，`all` 不含 matches）。
+- **文档**：新增 `docs/ai-research/phase13a/{REPORT,EVAL_SYSTEM,TACTICS,PROVER,RESULTS}.md` 与 `runs/`（7 份最终原始实验 JSON+MD 与索引）；同步 `docs/AI_ENGINE.md`（Phase 13A 一节与已知局限第 7 条）、`docs/ROADMAP.md`（阶段行与 13B 计划）、本报告。
+- **门禁与配置改动**：`package.json` 增加 `eval` 脚本；新增 `vitest.eval.config.ts` 并纳入 `tsconfig.bench.json`；`vite.config.ts` 测试 `include` 增加 `bench/eval/**/*.test.ts`（扩大不缩小）；`.gitignore` 忽略 `bench/eval/results/`；`quality/tests.baseline.json` 单测基线 2440 → 2480（+40 条评测器自测，e2e 不变）；`quality/tests.ratchet.mjs` 的 `.fails` 扫描根增加 `bench/eval`（防止新测试树关闭断言）。未改 CI 工作流、未放宽任何门禁。
+
+**已运行验证**（最终一轮 2026-12-16 06:09–06:12 UTC；引擎 `search-3`，规则 15×15 自由规则；8 核共享机，1 分钟负载约 20–28、5/15 分钟约 45–82，报告 `overloaded=true` 并带警告）：
+
+- `yarn lint`：通过；`yarn typecheck`（app/e2e/bench/pure）：通过；`yarn build`：通过（产物哈希仍为 `index-ZFLE_6Q1.js` 等，与 0.12.1 发布产物一致，未改产品代码）。
+- `yarn vitest run bench/eval`：4 个文件、40/40 通过（约 4–9 秒）。
+- `yarn test`（全量）：120 个文件、**2,480 / 2,480** 通过（66 秒）；`node quality/tests.ratchet.mjs` 通过（单测 2480、e2e 399、跳过 0、`.fails` 0）。
+- `yarn gates`：八道全过（0 环 / 死码 0 / 克隆 0 / 测试条数棘轮 2480 / 包体预算未变 / 分层 / 类型压制 / 基线守卫）；`yarn check:cycles`、`knip` 等均通过。
+- `yarn tactics`（旧版基线）：五档 16 通过 / 0 失败 / 1 诊断；归档 `runs/2026-12-16_05-10-09-073-tactics-baseline.{json,md}`（负载约 57）。
+- `EVAL_MODE=tactics yarn eval`：新版 22 题五档通过 **14 / 14 / 19 / 19 / 19**（严格通过同，零层兜底 0；另 3 诊断不计分），全部 110 个样本合法；高/专家分别 1/3 次超时均为 `timeout-completed-depth`。三组失败均为四三/VCF 类 5 题。
+- `EVAL_MODE=search yarn eval`：样本量 325；深度阶梯（10 题子集）7/9 → 8/9（深度 3 起稳定）；宽度扫描深度 2 宽度 30 时四三截断题从错转对（14/19→15/19）；置换表节点比 0.94–1.00；算杀上界 5/9/13 手各用 1000 ms 预算均 13/22 命中、全部被独立证明器证实、0 误报、0 达预算边界；排序诊断：`four-three-truncation` 目标 14,080、第 22/174、宽度 6–20 截断/30–40 包含，`four-three-basic` 并列第 1 全部包含。
+- `EVAL_MODE=perf EVAL_PERF_REPEATS=3 yarn eval`：90 次主搜索 + 30 次算杀探针（`sampleSize=120`）；合法率 100%；延迟/节点/深度只统计搜索样本；专家 P50/P90/P95 = **2600/2600/2600 ms**、搜索超时率 75.0%（9/12，全部完成层）；高级 41.7%（5/12）；入门/初级/中级 0%；专家接近满盘完成深度 8（约 243 ms）。
+- `EVAL_MODE=matches ... yarn eval`：入门 vs 初级 37.5%（3–5，95% CI 12.5–50.0%，n=8）；初级 vs 中级 smoke 0–4（n=4，Bootstrap 区间退化 0–0，已在报告标注不可当上界）；定深 2 vs 4 为 0–7 + 1 手数上限（8 局）。中级–高级/高级–专家新真实预算对局未跑，已明确记录，不用模拟结果替代。
+- 原始结果已归档 `docs/ai-research/phase13a/runs/`；详细分析见 `REPORT.md` / `RESULTS.md`。
+- **独立审查**：完成两路独立只读审查（方法论/证明器/统计；代码/工程质量）。P0=0；按审查修掉了节点上限截断泄漏、宽度/TT 异常计数、归档数字混用、四三题面机制描述失实、性能样本混捷径、算杀预算口径、元数据与结果覆盖竞态、未知题/环境变量校验、开局 5 手检查、测试棘轮扫描范围等问题；两路审查确认 `git diff -- src` 为空，搜索/难度/版本/UI 未改。
+- **未重跑**：`yarn e2e` / `yarn e2e:prod` / `yarn e2e:browsers*`（本阶段无产品/界面改动；共享机负载仍高，e2e 不具可判读性）；`yarn bench:check`（未改引擎/基准）。**未补跑的项不作为已通过依据；CI 会在推送时按既有 workflow 运行。**

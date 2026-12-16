@@ -202,13 +202,13 @@ for (const f of e2eSpecs) {
 
 /*
  * 单测的**预期失败**：`it.fails` / `test.fails` 里的必败断言在报告里记为 passed，总数、跳过、待办
- * 都不变——判据就这么被关掉了。扫单测所在的两棵树（`vite.config.ts` 的 `test.include`，连同它们的辅助文件），
+ * 都不变——判据就这么被关掉了。扫单测所在的三棵树（`vite.config.ts` 的 `test.include` 含 src、bench/strength、bench/eval），
  * 按语法树认 `fails` 这个名字：链式（`it.concurrent.fails.each`）、选项对象（`{ fails: true }`）、解构、
  * 别名都带着它；方括号 / 引号键写法单独认字符串。现状 0 处，没有合法用途。
  */
 async function findExpectedFailures() {
   const hits = []
-  for (const root of ['src', 'bench/strength']) {
+  for (const root of ['src', 'bench/strength', 'bench/eval']) {
     for (const f of (await readdir(resolve(REPO, root), { recursive: true })).filter((f) => /\.tsx?$/.test(f)).sort()) {
       const path = `${root}/${f.split(sep).join('/')}`
       const source = ts.createSourceFile(path, await readFile(resolve(REPO, path), 'utf8'), ts.ScriptTarget.Latest, true)

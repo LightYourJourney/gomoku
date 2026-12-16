@@ -1,0 +1,433 @@
+import { loadavg } from 'node:os'
+import { test } from 'vitest'
+import { DIFFICULTIES, DIFFICULTY_LABELS, DIFFICULTY_PARAMS, isDifficulty } from '../../src/ai/difficulty'
+import type { Difficulty } from '../../src/ai/types'
+import { hasFive } from './prover'
+import { buildMeta, writeExperiment, type RunMeta } from './meta'
+import { EVAL_OPENINGS, randomOpenings, type EvalOpening } from './openings'
+import {
+  buildPerfWorkloads,
+  renderPerformanceMarkdown,
+  runPerformanceExperiment,
+  type PerformancePayload,
+} from './performance'
+import {
+  renderSearchQualityMarkdown,
+  runBudgetSweep,
+  runRankingProbes,
+  runDepthLadder,
+  runThreatEffect,
+  runTtEffect,
+  runWidthSweep,
+  SEARCH_QUALITY_IDS,
+  type SearchQualityPayload,
+} from './search-quality'
+import { buildSuite, renderTacticsMarkdown, runAllTiers, summarizeSuite, type TacticsPayload } from './tactics-run'
+import { renderMatchMarkdown, runEvalMatch, type MatchEngineConfig, type MatchPayload } from './match'
+import { pct } from './stats'
+
+/**
+ * Phase 13A 评测入口：`yarn eval`。
+ *
+ * `EVAL_MODE`：`tactics`（默认）/ `search` / `perf` / `matches` / `all`。
+ * 所有模式都会把原始 JSON 与 Markdown 写到 `bench/eval/results/`（不覆盖旧文件），
+ * 并把提交、引擎版本、规则、环境、负载、种子与样本量写入 `meta`。
+ */
+
+const RESULT_PREFIX: Record<string, string> = {
+  tactics: 'tactics-v2',
+  search: 'search-quality',
+  perf: 'performance',
+  matches: 'match',
+}
+
+function env(name: string): string | undefined {
+  const value = process.env[name]
+  return value === undefined || value === '' ? undefined : value
+}
+
+function difficultyEnv(name: string, fallback: Difficulty): Difficulty {
+  const value = env(name) ?? fallback
+  if (!isDifficulty(value)) {
+    throw new Error(`${name}=${value} 不是合法难度`)
+  }
+  return value
+}
+
+function positiveInt(name: string, fallback: number): number {
+  const value = env(name)
+  if (value === undefined) return fallback
+  const parsed = Number(value)
+  if (!Number.isInteger(parsed) || parsed <= 0) throw new Error(`${name}=${value} 必须是正整数`)
+  return parsed
+}
+
+function envInt(name: string, min: number): number | undefined {
+  const value = env(name)
+  if (value === undefined) return undefined
+  const parsed = Number(value)
+  if (!Number.isInteger(parsed) || parsed < min) {
+    throw new Error(`${name}=${value} 必须是不小于 ${min} 的整数`)
+  }
+  return parsed
+}
+
+function startLoad(): [number, number, number] {
+  const load = loadavg()
+  return [load[0] ?? 0, load[1] ?? 0, load[2] ?? 0]
+}
+
+function prepareSuite() {
+  const suite = buildSuite()
+  for (const entry of suite) {
+    const { position, board, derived } = entry
+    if (hasFive(board, 1) || hasFive(board, 2)) {
+      throw new Error(`${position.id}：初始棋盘已经存在五连`)
+    }
+    if (derived.limited) throw new Error(`${position.id}：独立证明触及节点上限，不得用于正式评测`)
+    if (derived.formal && derived.accepted.length === 0) {
+      throw new Error(`${position.id}：正式题的可接受答案集合为空`)
+    }
+    if (!derived.formal && position.goal.kind !== 'lost-diagnostic' && position.goal.kind !== 'quiet-diagnostic') {
+      throw new Error(`${position.id}：诊断题的目标类型不一致`)
+    }
+  }
+  return suite
+}
+
+function runTacticsMode(): void {
+  const startedAt = new Date()
+  const loadAtStart = startLoad()
+  const suite = prepareSuite()
+  const tiers = runAllTiers(suite)
+  const sampleSize = tiers.reduce((sum, tier) => sum + tier.cases.length, 0)
+  const meta: RunMeta = buildMeta({
+    kind: 'tactics',
+    command: env('EVAL_COMMAND') ?? 'EVAL_MODE=tactics yarn eval',
+    config: {
+      clock: 'real',
+      tiers: DIFFICULTIES,
+      budgetsMs: Object.fromEntries(DIFFICULTIES.map((d) => [d, DIFFICULTY_PARAMS[d].budgetMs])),
+      positions: suite.length,
+      formal: suite.filter((entry) => entry.derived.formal).length,
+      diagnostic: suite.filter((entry) => !entry.derived.formal).length,
+      budgetOverrides: Object.fromEntries(
+        suite
+          .filter((entry) => entry.position.budgetMs !== undefined)
+          .map((entry) => [entry.position.id, entry.position.budgetMs]),
+      ),
+    },
+    seed: null,
+    sampleSize,
+    startedAt,
+    loadAtStart,
+    notes: [
+      '战术判定只使用 core/rules 与独立证明器；诊断题不计入正式正确率。',
+      '真实时钟 + 正式难度预算；耗时与超时分类与负载相关；高负载时报告顶部给出警告。',
+    ],
+  })
+  const payload: TacticsPayload = { meta, suite: summarizeSuite(suite), tiers }
+  const written = writeExperiment(RESULT_PREFIX.tactics!, payload, renderTacticsMarkdown(payload))
+  console.log('\n=== Phase 13A 战术评测（正式预算）===')
+  for (const tier of tiers) {
+    console.log(
+      `${tier.label}\t通过 ${tier.passed}/${tier.formal}\t失败 ${tier.failed}\t诊断 ${tier.diagnostic}\t` +
+        `合法 ${tier.legal}/${tier.cases.length}\t超时 ${tier.timeouts}（完成层 ${tier.timeoutCompletedDepth} / 兜底 ${tier.timeoutFallbackDepth0}）`,
+    )
+  }
+  console.log(`结果：${written.jsonPath}\n      ${written.markdownPath}`)
+}
+
+function runSearchMode(): void {
+  const startedAt = new Date()
+  const loadAtStart = startLoad()
+  const suite = prepareSuite()
+  const depthLadder = runDepthLadder(suite)
+  const formalSuite = suite.filter((entry) => entry.derived.formal)
+  const widthSweeps = [
+    ...runWidthSweep(formalSuite, { depths: [2], widths: [4, 6, 8, 10, 12, 14, 20, 30] }),
+    ...runWidthSweep(suite, { depths: [4], widths: [6, 10, 14], ids: SEARCH_QUALITY_IDS }),
+  ]
+  const ttEffect = runTtEffect(suite)
+  const threatEffect = runThreatEffect(suite)
+  const budgetSweep = runBudgetSweep(suite)
+  const rankingProbes = runRankingProbes(suite)
+  const sampleSize =
+    depthLadder.rows.length +
+    widthSweeps.reduce((sum, sweep) => sum + sweep.rows.length, 0) +
+    ttEffect.rows.length +
+    threatEffect.rows.length +
+    budgetSweep.rows.length +
+    rankingProbes.length
+  const meta: RunMeta = buildMeta({
+    kind: 'search-quality',
+    command: env('EVAL_COMMAND') ?? 'EVAL_MODE=search yarn eval',
+    config: {
+      depthLadder: { ids: depthLadder.ids, depths: depthLadder.depths, ...depthLadder.config },
+      widthSweeps: widthSweeps.map((sweep) => ({ depth: sweep.depth, widths: sweep.widths, ids: sweep.ids })),
+      ttEffect: { depth: ttEffect.depth, width: ttEffect.width },
+      threatEffect: threatEffect.configs,
+      budgetSweep: { difficulties: ['expert'], ids: budgetSweep.ids, budgetsMs: budgetSweep.budgets },
+      rankingProbes: rankingProbes.map((probe) => ({ id: probe.positionId, target: probe.targetKey })),
+    },
+    seed: null,
+    sampleSize,
+    startedAt,
+    loadAtStart,
+    notes: [
+      '固定深度/宽度实验使用确定性时钟；真实时钟部分只有时间预算扫描。',
+      '唯一随机性来自真实时钟；没有随机数抽样。',
+    ],
+  })
+  const payload: SearchQualityPayload = {
+    meta,
+    depthLadder,
+    widthSweeps,
+    ttEffect,
+    threatEffect,
+    budgetSweep,
+    rankingProbes,
+  }
+  const written = writeExperiment(RESULT_PREFIX.search!, payload, renderSearchQualityMarkdown(payload))
+  console.log('\n=== Phase 13A 搜索质量实验 ===')
+  for (const row of depthLadder.summary) {
+    console.log(
+      `深度 ${row.depth}: 正确 ${row.correct}/${row.formal} (${pct(row.accuracy)})，` +
+        `与最深一致 ${row.sameAsFinal}/${row.cases}，平均节点 ${row.meanNodes.toFixed(1)}`,
+    )
+  }
+  console.log(`结果：${written.jsonPath}\n      ${written.markdownPath}`)
+}
+
+function runPerfMode(): void {
+  const startedAt = new Date()
+  const loadAtStart = startLoad()
+  const workloads = buildPerfWorkloads()
+  const repeats = positiveInt('EVAL_PERF_REPEATS', 3)
+  const result = runPerformanceExperiment({ repeats, workloads })
+  const meta: RunMeta = buildMeta({
+    kind: 'performance',
+    command: env('EVAL_COMMAND') ?? `EVAL_MODE=perf EVAL_PERF_REPEATS=${repeats} yarn eval`,
+    config: {
+      repeats,
+      difficulties: DIFFICULTIES,
+      workloads: workloads.map((workload) => ({ id: workload.id, phase: workload.phase })),
+      threatShare: 0.35,
+      mainSamples: result.rows.length,
+      threatProbeSamples: result.threatProbe.length,
+    },
+    seed: null,
+    sampleSize: result.rows.length + result.threatProbe.length,
+    startedAt,
+    loadAtStart,
+    notes: [
+      '所有移动使用真实时钟与正式难度预算；P50/P90/P95 基于引擎返回的 elapsedMs（Date.now 口径）。',
+      '算杀耗时来自独立探针（findForcedWin），与主搜索非同一次调用，占比只作量级参考。',
+    ],
+  })
+  const payload: PerformancePayload = { meta, ...result }
+  const written = writeExperiment(RESULT_PREFIX.perf!, payload, renderPerformanceMarkdown(payload))
+  console.log('\n=== Phase 13A 性能基准 ===')
+  for (const row of result.summary) {
+    console.log(
+      `${row.label}\t合法率 ${pct(row.legalRate)}\tP50 ${row.elapsed?.p50 ?? '—'} ms\tP90 ${row.elapsed?.p90 ?? '—'} ms\t` +
+        `P95 ${row.elapsed?.p95 ?? '—'} ms\t超时率 ${pct(row.timeoutRate)}`,
+    )
+  }
+  console.log(`结果：${written.jsonPath}\n      ${written.markdownPath}`)
+}
+
+const MATCH_MODES: Record<string, { openings: readonly string[]; repeats: number; maxMoves: number }> = {
+  smoke: { openings: ['center-adjacent', 'center-diagonal'], repeats: 1, maxMoves: 80 },
+  standard: {
+    openings: ['center-adjacent', 'center-diagonal', 'center-knight', 'offset-first'],
+    repeats: 1,
+    maxMoves: 120,
+  },
+  extended: { openings: EVAL_OPENINGS.map((opening) => opening.id), repeats: 1, maxMoves: 160 },
+}
+
+function matchEngineFromEnv(prefix: 'A' | 'B', fallback: Difficulty): MatchEngineConfig {
+  const difficulty = difficultyEnv(`EVAL_MATCH_${prefix}`, fallback)
+  const fixed = envInt(`EVAL_MATCH_${prefix}_FIXED`, 1)
+  const budget = envInt(`EVAL_MATCH_${prefix}_BUDGET`, 1)
+  const width = envInt(`EVAL_MATCH_${prefix}_WIDTH`, 1)
+  const threatPlies = envInt(`EVAL_MATCH_${prefix}_THREAT_PLIES`, 0)
+  if (fixed !== undefined && budget !== undefined) {
+    throw new Error(`EVAL_MATCH_${prefix}_FIXED 与 EVAL_MATCH_${prefix}_BUDGET 不能同时使用`)
+  }
+  const id =
+    env(`EVAL_MATCH_${prefix}_ID`) ??
+    `${difficulty}${fixed === undefined ? '' : `-d${fixed}`}${budget === undefined ? '' : `-b${budget}`}`
+  return {
+    id,
+    label: `${DIFFICULTY_LABELS[difficulty]}${fixed === undefined ? '' : `·定深${fixed}`}`,
+    difficulty,
+    clock: fixed === undefined ? 'real' : 'fixed',
+    ...(fixed === undefined ? {} : { maxDepth: fixed }),
+    ...(budget === undefined ? {} : { budgetMs: budget }),
+    ...(width === undefined ? {} : { width }),
+    ...(threatPlies === undefined ? {} : { threatPlies }),
+  }
+}
+
+function matchCommandLine(
+  mode: string,
+  a: MatchEngineConfig,
+  b: MatchEngineConfig,
+  requestedOpenings: readonly string[],
+  random: { seed: number; count: number; plies: number } | null,
+  repeats: number,
+  maxMoves: number,
+  seed: number,
+  abortAfterMs: number | undefined,
+): string {
+  const parts = ['EVAL_MODE=matches', `EVAL_MATCH_MODE=${mode}`]
+  const describe = (prefix: 'A' | 'B', spec: MatchEngineConfig): void => {
+    parts.push(`EVAL_MATCH_${prefix}=${spec.difficulty}`)
+    if (spec.clock === 'fixed') parts.push(`EVAL_MATCH_${prefix}_FIXED=${spec.maxDepth!}`)
+    if (spec.budgetMs !== undefined) parts.push(`EVAL_MATCH_${prefix}_BUDGET=${spec.budgetMs}`)
+    if (spec.width !== undefined) parts.push(`EVAL_MATCH_${prefix}_WIDTH=${spec.width}`)
+    if (spec.threatPlies !== undefined) parts.push(`EVAL_MATCH_${prefix}_THREAT_PLIES=${spec.threatPlies}`)
+    parts.push(`EVAL_MATCH_${prefix}_ID=${spec.id}`)
+  }
+  describe('A', a)
+  describe('B', b)
+  parts.push(`EVAL_MATCH_OPENINGS=${requestedOpenings.join(',')}`)
+  if (random !== null) {
+    parts.push(`EVAL_MATCH_RANDOM_SEED=${random.seed}`)
+    parts.push(`EVAL_MATCH_RANDOM_COUNT=${random.count}`)
+    parts.push(`EVAL_MATCH_RANDOM_PLIES=${random.plies}`)
+  }
+  parts.push(`EVAL_MATCH_REPEATS=${repeats}`, `EVAL_MATCH_MAX_MOVES=${maxMoves}`, `EVAL_MATCH_SEED=${seed}`)
+  if (abortAfterMs !== undefined) parts.push(`EVAL_MATCH_ABORT_MS=${abortAfterMs}`)
+  parts.push('yarn eval')
+  return parts.join(' ')
+}
+
+function runMatchesMode(): void {
+  const startedAt = new Date()
+  const loadAtStart = startLoad()
+  const mode = env('EVAL_MATCH_MODE') ?? 'standard'
+  const preset = MATCH_MODES[mode]
+  if (preset === undefined) {
+    throw new Error(`未知 EVAL_MATCH_MODE=${mode}（可选：${Object.keys(MATCH_MODES).join(' / ')}）`)
+  }
+  const requested = env('EVAL_MATCH_OPENINGS')?.split(',') ?? preset.openings
+  const selected: EvalOpening[] = requested.map((id) => {
+    const found = EVAL_OPENINGS.find((opening) => opening.id === id)
+    if (found === undefined) throw new Error(`未知开局：${id}`)
+    return found
+  })
+  const randomSeed = envInt('EVAL_MATCH_RANDOM_SEED', 0)
+  const randomCountRaw = envInt('EVAL_MATCH_RANDOM_COUNT', 1)
+  const randomPlies = envInt('EVAL_MATCH_RANDOM_PLIES', 2) ?? 4
+  let random: { seed: number; count: number; plies: number } | null = null
+  if (randomSeed !== undefined || randomCountRaw !== undefined) {
+    random = { seed: randomSeed ?? 0, count: randomCountRaw ?? 2, plies: randomPlies }
+  }
+  const generated = random === null ? [] : randomOpenings(random.seed, random.count, random.plies)
+  const openings = [...selected, ...generated]
+  if (new Set(openings.map((opening) => opening.id)).size !== openings.length) {
+    throw new Error('开局 id 重复：请检查 EVAL_MATCH_OPENINGS 与随机开局参数')
+  }
+  const repeats = positiveInt('EVAL_MATCH_REPEATS', preset.repeats)
+  const maxMoves = positiveInt('EVAL_MATCH_MAX_MOVES', preset.maxMoves)
+  const seed = envInt('EVAL_MATCH_SEED', 0) ?? 0x9e3779b9
+  const abortAfterMs = envInt('EVAL_MATCH_ABORT_MS', 1)
+  const a = matchEngineFromEnv('A', 'beginner')
+  const b = matchEngineFromEnv('B', 'easy')
+  if (a.id === b.id) throw new Error('A 与 B 的 id 相同；请用 EVAL_MATCH_A_ID / EVAL_MATCH_B_ID 区分')
+  if (a.clock !== b.clock) throw new Error('A 与 B 必须同为 real 或 fixed')
+
+  const command = matchCommandLine(
+    mode,
+    a,
+    b,
+    requested,
+    random,
+    repeats,
+    maxMoves,
+    seed,
+    abortAfterMs,
+  )
+  const result = runEvalMatch({
+    a,
+    b,
+    openings,
+    repeats,
+    maxMoves,
+    seed,
+    ...(abortAfterMs === undefined ? {} : { abortAfterMs }),
+  })
+  const meta: RunMeta = buildMeta({
+    kind: 'match',
+    command: env('EVAL_COMMAND') ?? command,
+    config: {
+      mode,
+      a,
+      b,
+      openings: openings.map((opening) => opening.id),
+      requestedOpenings: requested,
+      randomOpenings: random,
+      repeats,
+      maxMoves,
+      abortAfterMs: abortAfterMs ?? null,
+      bootstrapSamples: 2_000,
+      bootstrapSeed: seed,
+      clusterUnit: 'opening',
+    },
+    seed,
+    sampleSize: result.sets.length * 2,
+    startedAt,
+    loadAtStart,
+    notes: [
+      '配对赛：同一开局 A 执黑、B 执黑各一局，双方先后手对称。',
+      '置信区间按开局簇 Bootstrap 2,000 次；计分局只含胜负与和棋。',
+      a.clock === 'fixed' || b.clock === 'fixed'
+        ? '确定性固定深度结果不代表正式时间预算下的棋力。'
+        : '真实预算结果依赖机器速度与当时负载。',
+    ],
+  })
+  const payload: MatchPayload = {
+    meta,
+    a,
+    b,
+    openings,
+    repeats,
+    maxMoves,
+    summary: result.summary,
+    search: result.search,
+    games: result.sets.flatMap((set) => [set.aBlack, set.bBlack]),
+    sets: result.sets,
+  }
+  const written = writeExperiment(RESULT_PREFIX.matches!, payload, renderMatchMarkdown(payload))
+  const t = result.summary.tally
+  console.log('\n=== Phase 13A 配对赛 ===')
+  console.log(
+    `${a.id} vs ${b.id}（${mode}，${t.games} 局，计分 ${t.scored}）：` +
+      `A 胜 ${t.aWins} / B 胜 ${t.bWins} / 和 ${t.draws}；` +
+      `A 得分率 ${pct(result.summary.scoreRate)}` +
+      (result.summary.ci === null
+        ? ''
+        : `（95% CI ${pct(result.summary.ci.low)}–${pct(result.summary.ci.high)}）`),
+  )
+  console.log(`未完成/异常：手数上限 ${t.moveLimit}，中止 ${t.aborted}，非法 ${t.illegalMove}，无着法 ${t.noMove}，引擎异常 ${t.engineError}`)
+  console.log(`结果：${written.jsonPath}\n      ${written.markdownPath}`)
+}
+
+test('Phase 13A evaluation runner', () => {
+  const mode = env('EVAL_MODE') ?? 'tactics'
+  if (mode === 'tactics') runTacticsMode()
+  else if (mode === 'search') runSearchMode()
+  else if (mode === 'perf') runPerfMode()
+  else if (mode === 'matches') runMatchesMode()
+  else if (mode === 'all') {
+    console.warn('EVAL_MODE=all 依次运行 tactics + search + perf；不包含 matches（配对赛请单独传 EVAL_MODE=matches）')
+    runTacticsMode()
+    runSearchMode()
+    runPerfMode()
+  } else {
+    throw new Error(`未知 EVAL_MODE=${mode}（可选：tactics / search / perf / matches / all）`)
+  }
+}, 30 * 60_000)
