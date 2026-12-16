@@ -194,7 +194,7 @@ export interface EngineSnapshot {
 
 export type EngineOutcome = EngineSnapshot | { readonly error: string }
 
-function timeoutClassOf(reason: SearchReason | 'engine-error', depth: number): TimeoutClass {
+export function timeoutClassOf(reason: SearchReason | 'engine-error', depth: number): TimeoutClass {
   if (reason === 'engine-error') return 'none'
   if (reason === 'timeout') {
     return depth >= 1 ? 'timeout-completed-depth' : 'timeout-fallback-depth0'

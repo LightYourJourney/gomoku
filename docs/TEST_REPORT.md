@@ -3847,3 +3847,23 @@ N = 库里预先灌入的棋谱数；入库 = 空盘认输到出现「已存入�
 - 原始结果已归档 `docs/ai-research/phase13a/runs/`；详细分析见 `REPORT.md` / `RESULTS.md`。
 - **独立审查**：完成两路独立只读审查（方法论/证明器/统计；代码/工程质量）。P0=0；按审查修掉了节点上限截断泄漏、宽度/TT 异常计数、归档数字混用、四三题面机制描述失实、性能样本混捷径、算杀预算口径、元数据与结果覆盖竞态、未知题/环境变量校验、开局 5 手检查、测试棘轮扫描范围等问题；两路审查确认 `git diff -- src` 为空，搜索/难度/版本/UI 未改。
 - **未重跑**：`yarn e2e` / `yarn e2e:prod` / `yarn e2e:browsers*`（本阶段无产品/界面改动；共享机负载仍高，e2e 不具可判读性）；`yarn bench:check`（未改引擎/基准）。**未补跑的项不作为已通过依据；CI 会在推送时按既有 workflow 运行。**
+
+## 〇之五十、Phase 13B.0 · Clean Benchmark & Performance Profiling（2026-12-16）
+
+**范围**：只新增基准/剖析工具、测试与文档，不修改 `src/ai`、`src/core`、难度参数、`ENGINE_VERSION`、UI 或公开接口；未推送、未合并、未部署、未发布。分支 `phase13b/benchmark-baseline` 基于 `fe89041`（Phase 13A 本地分支；`main` 仍无 13A/13B 提交，已按任务书记录，不擅自合并/推送）。
+
+- **新增工具**：`bench/eval/phase13b-baseline.ts`（四类 8 局面 × 5 档 × 3 重复 = 120 次运行样本 + 40 行算杀探针；记录配置、根候选数、宽度、深度、节点、耗时、`timeoutClass`、预算触及、零层兜底、VCF 命中、合法性、负载等）；`bench/eval/run.ts` 增加 `EVAL_MODE=baseline13b`；`bench/profile/phase13b.profile.ts`（四类固定深度 CPU 剖析，采样命中为主口径、计数/采样分离）；`phase13b-fourthree.profile.ts`（四三专项，`process.cpuUsage` 主口径）；`phase13b-micro.profile.ts`（独立单价/内存/Worker 克隆代理）与 `cpuMeasure.ts`；`bench/eval/phase13b.test.ts`（3 条：局面合法性与无捷径、超时分类、最小真实样本字段与报告）。`quality/tests.baseline.json` 单测基线 2480 → 2483；`.gitignore` 增加 `bench/profile/phase13b-results/` 默认暂存目录。
+- **归档**：`docs/ai-research/phase13b/{BASELINE,PROFILING,BOTTLENECKS,OPTIMIZATION_OPTIONS}.md` 与 `runs/`（正式诊断结果 4 组：07:17 baseline、07:16 CPU profile、07:16 四三专项、07:17 micro；原始 `.cpuprofile` 4 份；迭代中被取代的试跑保留在 `runs/superseded/`）。同步 `docs/ROADMAP.md`、`docs/AI_ENGINE.md` 与本节。
+- **验证**（最终代码修复后）：
+  - `yarn lint`、`yarn typecheck`、`yarn check:deadcode`、`yarn check:cycles`：通过。
+  - `yarn vitest run bench/eval/phase13b.test.ts`：3/3 通过；`yarn test`（全量）：121 个文件、**2,483 / 2,483** 通过；`yarn build`：通过（产物与 0.12.1 一致：`index-ZFLE_6Q1.js` 等未变）；`yarn gates`：八道全过（测试条数棘轮 2483、e2e 399、跳过 0、`.fails` 0、包体预算未变）。
+  - 未重跑 `yarn e2e` / `yarn e2e:prod` / `yarn e2e:browsers*` / `yarn bench:check`（无 UI/引擎改动，共享机负载 20–170；不作为通过依据）。
+- **环境结论**：正式基线 `meta.overloaded = true`（负载开始 27.92/23.02/37.27 → 结束 25.87/23.86/36.81，8 核），**未建立干净性能基线**；所有真实时钟读数仅作高负载诊断。CPU 剖析以采样命中占比为主口径（避免 `timeDeltas` 在调度空档下的失真），并在文档中说明；未改动原 `inspector.ts`。
+- **结果摘要**：正式固定深度 4/5（关闭 VCF）采样中 `patterns.ts` 59.1%（`scanDirection` 39.0%）、`board.ts`/`types.ts` 19.9%、`candidates.ts` 5.1%、评估合计 6.5%、搜索递归/控制 6.5%、TT 0.6%、GC 0.53%；排序平均打分 55.6 个候选、约 78% 被截断丢弃（上界）。历史“排序约 72%”方向成立，“候选生成 72%”不成立；Near-full 阶段候选生成+棋盘辅助约 75.7%。四三专项：`basic` 目标第 1/58、打分+完整 sort CPU 中位约 457 µs；`truncation` 第 22/174、约 1,164 µs；宽度 6–20 截断、30–40 包含；`basic` depth 2 宽度 40 仍选错。诊断基线中 120 次全部合法、0 规则捷径、0 零层兜底；15 次超时全部为完成层（高级 3、专家 12）；VCF 命中 18 次（中/高/专家各 6，均来自 Tactical）。详见 `docs/ai-research/phase13b/`。
+- **独立审查**：完成两路只读审查（方法论/统计/测量有效性；代码质量/复现性/约束遵守）。**P0 = 0**；确认 `src/` 未改、Phase 13A 判定语义未改、旧归档未改。两路指出的 P1 全部修复并重跑正式结果：
+  1. CPU Profile Markdown 硬编码旧 `timeDelta` 范围 → 改为从本次结果动态生成（367–728 µs/采样）；
+  2. Worker `structuredClone` 数值误引被取代试跑 → 改为正式运行中位 2.38 / 2.47 µs；
+  3. 四三专项“重复运行节点/调用一致”声明超出代码断言、把打分+完整 `sort` 写成含截断 → 补齐重复运行完整结果断言、改名并说明不含 `slice`/table/killer，保留微基准噪声警告；
+  4. 默认复现命令与实际输出目录不符、默认剖析目录污染归档 → 命令动态按 `EVAL_OUT_DIR` 生成，剖析默认输出到被忽略的 `bench/profile/phase13b-results/`，`.cpuprofile` 用 `wx` 独占；
+  5. 模块归属表不闭合、Top 20 列表漏项/次序、B/C 编号混淆与 13B.1 步骤错配、历史文档中的旧数值/笔误 → 全部按正式 JSON 修正，并新增独立方向 J（候选生成同语义优化）。
+  同时修复 P2：动态样本数/伪重复说明、测试补齐棋盘唯一性并从 `goals.ts` 复用 `timeoutClassOf`、超时测试放宽以抗高负载、四三 VCF/微基准预热、采样与计数趟全结果等价、Top20 严格排序、微基准标注 min/中位、VCF 墙钟口径与 hint/analyze 路径局限、`meta.sampleSize` 语义等。修复后重跑基线/CPU Profile/四三/微基准与全量验证。修复后复核确认 **P0/P1 = 0**；剩余 P2 为文案/舍入类问题：除“标题硬编码 6 个样本”保留默认口径说明以保持评测器指纹与归档结果一致外，`其他/噪声` 0.1%、VCF 调用数来源、微基准波动描述、四三排序一致性抛错与公式注释均已修正。

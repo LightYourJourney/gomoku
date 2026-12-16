@@ -1,0 +1,5072 @@
+{
+  "meta": {
+    "schemaVersion": "phase13a/eval-1",
+    "kind": "phase13b-cpu-profile",
+    "generatedAt": "2026-12-16T06:59:02.533Z",
+    "startedAt": "2026-12-16T06:58:22.506Z",
+    "durationMs": 40027,
+    "command": "PHASE13B_OUT_DIR=docs/ai-research/phase13b/runs yarn vitest run --config vitest.profile.config.ts bench/profile/phase13b.profile.ts",
+    "commit": "fe89041a193a2873e9ec8cab24b5dc78f6fdb836",
+    "dirty": true,
+    "engineVersion": "search-3",
+    "node": "v26.15.0",
+    "v8": "14.6.202.34-node.58",
+    "platform": "darwin",
+    "osRelease": "27.2.0",
+    "arch": "arm64",
+    "cpuModel": "Apple M3",
+    "cpuCount": 8,
+    "loadAverage": [
+      55.01171875,
+      73.005859375,
+      61.83154296875
+    ],
+    "loadStartAverage": [
+      52.56982421875,
+      74.93115234375,
+      61.92529296875
+    ],
+    "overloaded": true,
+    "rules": "15×15 自由规则（无禁手/无三三禁手；五连及以上即胜；黑先）",
+    "evaluatorDigest": "2a833e8ec41f88a7",
+    "seed": null,
+    "sampleSize": 24,
+    "config": {
+      "sampleIntervalUs": 100,
+      "depth": 4,
+      "depth5Representatives": [
+        "opening-diagonal",
+        "quiet-midgame",
+        "four-three-basic",
+        "nearly-full-8-holes"
+      ],
+      "width": 12,
+      "threatPlies": 0,
+      "transposition": true,
+      "clock": "fixed",
+      "separateCountPass": true,
+      "vcfProbes": {
+        "maxPlies": [
+          5,
+          9,
+          13
+        ],
+        "allowThrees": false
+      }
+    },
+    "notes": [
+      "V8 CPU Profiler 采样间隔 100 µs；采样命中用于估计自身时间占比，命中次数不是函数调用次数。",
+      "高负载下 timeDeltas 含调度空档；主口径为采样命中占比，timeDeltas 占比仅留作参考/JSON 追溯。",
+      "固定深度、固定时钟：节点数确定；主搜索关闭算杀，VCF 单独以探针记录。",
+      "每类单独开关一次 Profiler；计数趟与采样趟分开，计数关闭后才采样。"
+    ],
+    "outputFile": "docs/ai-research/phase13b/runs/2026-12-16_06-59-02-633-phase13b-cpu-profile.json"
+  },
+  "categoryProfiles": [
+    {
+      "category": "opening",
+      "tasks": [
+        {
+          "id": "opening-adjacent",
+          "category": "opening",
+          "depth": 4,
+          "candidates": 28,
+          "nodes": 1035,
+          "depthReached": 4,
+          "reason": "search",
+          "elapsedMs": 1435.5247909999998
+        },
+        {
+          "id": "opening-diagonal",
+          "category": "opening",
+          "depth": 4,
+          "candidates": 32,
+          "nodes": 1072,
+          "depthReached": 4,
+          "reason": "search",
+          "elapsedMs": 1387.3415419999983
+        },
+        {
+          "id": "opening-diagonal",
+          "category": "opening",
+          "depth": 5,
+          "candidates": 32,
+          "nodes": 5018,
+          "depthReached": 5,
+          "reason": "search",
+          "elapsedMs": 5465.822749999999
+        }
+      ],
+      "sampleCount": 5416,
+      "sampleCounts": {
+        "total": 5416,
+        "gc": 39,
+        "idle": 0,
+        "program": 98,
+        "functions": 5279,
+        "anonymous": 769
+      },
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 1536,
+        "orderMoves": 1533,
+        "orderCandidates": 64793,
+        "analyzeFast": 129954,
+        "threatScoreWith": 129770,
+        "ttProbe": 1613,
+        "ttStore": 1520,
+        "forcedWin": 0,
+        "prescreenKept": 0
+      },
+      "totals": {
+        "totalUs": 8668891,
+        "busyUs": 8668891,
+        "functions": [
+          {
+            "name": "scanDirection",
+            "url": "patterns.ts",
+            "selfUs": 2732328,
+            "share": 0.3151877212436977,
+            "hits": 1903
+          },
+          {
+            "name": "(匿名)",
+            "url": "types.ts",
+            "selfUs": 878570,
+            "share": 0.1013474503255376,
+            "hits": 465
+          },
+          {
+            "name": "analyzeFast",
+            "url": "patterns.ts",
+            "selfUs": 576880,
+            "share": 0.06654599763683729,
+            "hits": 407
+          },
+          {
+            "name": "orderMoves",
+            "url": "search.ts",
+            "selfUs": 451039,
+            "share": 0.05202960793946999,
+            "hits": 162
+          },
+          {
+            "name": "idx",
+            "url": "board.ts",
+            "selfUs": 395070,
+            "share": 0.04557330343639111,
+            "hits": 216
+          },
+          {
+            "name": "post",
+            "url": "node:inspector",
+            "selfUs": 372591,
+            "share": 0.04298023818732984,
+            "hits": 3
+          },
+          {
+            "name": "threatScoreWith",
+            "url": "patterns.ts",
+            "selfUs": 365946,
+            "share": 0.042213704152007446,
+            "hits": 190
+          },
+          {
+            "name": "inBounds",
+            "url": "board.ts",
+            "selfUs": 360048,
+            "share": 0.04153334030846621,
+            "hits": 272
+          },
+          {
+            "name": "negamax",
+            "url": "search.ts",
+            "selfUs": 356687,
+            "share": 0.04114563212295552,
+            "hits": 189
+          },
+          {
+            "name": "candidateMoves",
+            "url": "candidates.ts",
+            "selfUs": 288935,
+            "share": 0.03333009954791218,
+            "hits": 204
+          },
+          {
+            "name": "scoreSegment",
+            "url": "evaluate.ts",
+            "selfUs": 271695,
+            "share": 0.031341379191409835,
+            "hits": 300
+          },
+          {
+            "name": "isOwn",
+            "url": "patterns.ts",
+            "selfUs": 235771,
+            "share": 0.027197365845296705,
+            "hits": 135
+          },
+          {
+            "name": "isEmptyAt",
+            "url": "patterns.ts",
+            "selfUs": 201907,
+            "share": 0.02329098381788397,
+            "hits": 127
+          },
+          {
+            "name": "analyzeRuns",
+            "url": "patterns.ts",
+            "selfUs": 198648,
+            "share": 0.02291504184329922,
+            "hits": 121
+          },
+          {
+            "name": "(匿名)",
+            "url": "patterns.ts",
+            "selfUs": 166521,
+            "share": 0.01920903146665473,
+            "hits": 24
+          },
+          {
+            "name": "(匿名)",
+            "url": "board.ts",
+            "selfUs": 137785,
+            "share": 0.015894189925793275,
+            "hits": 192
+          },
+          {
+            "name": "place",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 111486,
+            "share": 0.012860468542054571,
+            "hits": 68
+          },
+          {
+            "name": "settleLeaf",
+            "url": "search.ts",
+            "selfUs": 65196,
+            "share": 0.00752068517184032,
+            "hits": 14
+          },
+          {
+            "name": "(匿名)",
+            "url": "search.ts",
+            "selfUs": 47754,
+            "share": 0.005508663103504243,
+            "hits": 30
+          },
+          {
+            "name": "scoreLine",
+            "url": "evaluate.ts",
+            "selfUs": 43044,
+            "share": 0.004965341010747511,
+            "hits": 65
+          },
+          {
+            "name": "isKiller",
+            "url": "search.ts",
+            "selfUs": 22963,
+            "share": 0.002648897073454955,
+            "hits": 28
+          },
+          {
+            "name": "undo",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 18809,
+            "share": 0.0021697123657455145,
+            "hits": 13
+          },
+          {
+            "name": "lineHasFivePoint",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 13429,
+            "share": 0.0015491024169066146,
+            "hits": 3
+          },
+          {
+            "name": "createShapeCount",
+            "url": "patterns.ts",
+            "selfUs": 10027,
+            "share": 0.0011566646760237268,
+            "hits": 6
+          },
+          {
+            "name": "(匿名)",
+            "url": "evaluate.ts",
+            "selfUs": 8417,
+            "share": 0.0009709431114083681,
+            "hits": 14
+          },
+          {
+            "name": "(匿名)",
+            "url": "metrics.ts",
+            "selfUs": 6952,
+            "share": 0.0008019480231092997,
+            "hits": 25
+          },
+          {
+            "name": "store",
+            "url": "transposition.ts",
+            "selfUs": 6729,
+            "share": 0.0007762238560849364,
+            "hits": 17
+          },
+          {
+            "name": "fivePointFlags",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 4850,
+            "share": 0.0005594717940276328,
+            "hits": 4
+          },
+          {
+            "name": "probe",
+            "url": "transposition.ts",
+            "selfUs": 4482,
+            "share": 0.0005170211506869795,
+            "hits": 7
+          },
+          {
+            "name": "(匿名)",
+            "url": "types.ts",
+            "selfUs": 4440,
+            "share": 0.0005121762403057092,
+            "hits": 4
+          },
+          {
+            "name": "(匿名)",
+            "url": "inspector.ts",
+            "selfUs": 3825,
+            "share": 0.0004412329097228238,
+            "hits": 2
+          },
+          {
+            "name": "toggleTurn",
+            "url": "transposition.ts",
+            "selfUs": 3767,
+            "share": 0.0004345423191963078,
+            "hits": 2
+          },
+          {
+            "name": "moveFor",
+            "url": "transposition.ts",
+            "selfUs": 3401,
+            "share": 0.00039232238587381013,
+            "hits": 4
+          },
+          {
+            "name": "(匿名)",
+            "url": "transposition.ts",
+            "selfUs": 3057,
+            "share": 0.00035264026275102546,
+            "hits": 8
+          },
+          {
+            "name": "recordKiller",
+            "url": "search.ts",
+            "selfUs": 2853,
+            "share": 0.00032910784089914153,
+            "hits": 2
+          },
+          {
+            "name": "countCall",
+            "url": "metrics.ts",
+            "selfUs": 2247,
+            "share": 0.0002592027053979569,
+            "hits": 4
+          },
+          {
+            "name": "samePoint",
+            "url": "board.ts",
+            "selfUs": 1874,
+            "share": 0.00021617528701191422,
+            "hits": 7
+          },
+          {
+            "name": "(匿名)",
+            "url": "phase13b.profile.ts",
+            "selfUs": 1161,
+            "share": 0.0001339271655393983,
+            "hits": 3
+          },
+          {
+            "name": "fivePoints",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 1108,
+            "share": 0.00012781335005827157,
+            "hits": 4
+          },
+          {
+            "name": "toggleStone",
+            "url": "transposition.ts",
+            "selfUs": 908,
+            "share": 0.00010474234824269909,
+            "hits": 5
+          },
+          {
+            "name": "runSearch",
+            "url": "search.ts",
+            "selfUs": 773,
+            "share": 0.00008916942201718766,
+            "hits": 4
+          },
+          {
+            "name": "dispatch",
+            "url": "(native)",
+            "selfUs": 693,
+            "share": 0.00007994102129095867,
+            "hits": 1
+          },
+          {
+            "name": "opponentOf",
+            "url": "board.ts",
+            "selfUs": 594,
+            "share": 0.0000685208753922503,
+            "hits": 3
+          },
+          {
+            "name": "frameAt",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 576,
+            "share": 0.00006644448522884876,
+            "hits": 2
+          },
+          {
+            "name": "hasExpired",
+            "url": "search.ts",
+            "selfUs": 467,
+            "share": 0.00005387078923936176,
+            "hits": 3
+          },
+          {
+            "name": "createIncrementalEvaluator",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 462,
+            "share": 0.00005329401419397245,
+            "hits": 1
+          },
+          {
+            "name": "shapeScore",
+            "url": "patterns.ts",
+            "selfUs": 461,
+            "share": 0.00005317865918489459,
+            "hits": 4
+          },
+          {
+            "name": "get",
+            "url": "module-evaluator.js",
+            "selfUs": 410,
+            "share": 0.0000472955537219236,
+            "hits": 2
+          },
+          {
+            "name": "scoreThreeRuns",
+            "url": "evaluate.ts",
+            "selfUs": 396,
+            "share": 0.00004568058359483353,
+            "hits": 3
+          },
+          {
+            "name": "score",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 256,
+            "share": 0.000029530882323932785,
+            "hits": 2
+          },
+          {
+            "name": "(匿名)",
+            "url": "candidates.ts",
+            "selfUs": 197,
+            "share": 0.000022724936788338902,
+            "hits": 2
+          },
+          {
+            "name": "hasFivePoint",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 150,
+            "share": 0.000017303251361679365,
+            "hits": 1
+          },
+          {
+            "name": "searchRoot",
+            "url": "search.ts",
+            "selfUs": 107,
+            "share": 0.00001234298597133128,
+            "hits": 1
+          },
+          {
+            "name": "toTableScore",
+            "url": "search.ts",
+            "selfUs": 64,
+            "share": 0.000007382720580983196,
+            "hits": 1
+          }
+        ],
+        "gcUs": 62662,
+        "idleUs": 0,
+        "programUs": 217423,
+        "anonymousUs": 1258679
+      },
+      "groups": [
+        {
+          "group": "棋型识别 / 方向扫描 / 排序打分（patterns）",
+          "hits": 2917,
+          "selfUs": 4488489,
+          "sampleShare": 0.5385893648449039,
+          "timeShare": 0.5177696893408857
+        },
+        {
+          "group": "棋盘辅助（board）",
+          "hits": 690,
+          "selfUs": 895371,
+          "sampleShare": 0.1274002954209749,
+          "timeShare": 0.10328552983305476
+        },
+        {
+          "group": "棋盘辅助（types）",
+          "hits": 469,
+          "selfUs": 883010,
+          "sampleShare": 0.08659527326440178,
+          "timeShare": 0.10185962656584331
+        },
+        {
+          "group": "搜索递归 / 根搜索 / 叶子结算（search）",
+          "hits": 434,
+          "selfUs": 947903,
+          "sampleShare": 0.08013293943870015,
+          "timeShare": 0.10934535916993304
+        },
+        {
+          "group": "局面评估（evaluate）",
+          "hits": 382,
+          "selfUs": 323552,
+          "sampleShare": 0.0705317577548006,
+          "timeShare": 0.03732334389716055
+        },
+        {
+          "group": "候选生成（candidates）",
+          "hits": 206,
+          "selfUs": 289132,
+          "sampleShare": 0.03803545051698671,
+          "timeShare": 0.033352824484700526
+        },
+        {
+          "group": "增量局面评估（incrementalEvaluate）",
+          "hits": 98,
+          "selfUs": 151126,
+          "sampleShare": 0.01809453471196455,
+          "timeShare": 0.01743314110190104
+        },
+        {
+          "group": "置换表（transposition）",
+          "hits": 43,
+          "selfUs": 22344,
+          "sampleShare": 0.00793943870014771,
+          "timeShare": 0.0025774923228357584
+        },
+        {
+          "group": "调用计数（metrics）",
+          "hits": 29,
+          "selfUs": 9199,
+          "sampleShare": 0.00535450516986706,
+          "timeShare": 0.0010611507285072565
+        },
+        {
+          "group": "其他（node:inspector）",
+          "hits": 3,
+          "selfUs": 372591,
+          "sampleShare": 0.0005539143279172822,
+          "timeShare": 0.04298023818732984
+        },
+        {
+          "group": "匿名 / 未知",
+          "hits": 3,
+          "selfUs": 1161,
+          "sampleShare": 0.0005539143279172822,
+          "timeShare": 0.0001339271655393983
+        },
+        {
+          "group": "剖析器自身（inspector）",
+          "hits": 2,
+          "selfUs": 3825,
+          "sampleShare": 0.00036927621861152144,
+          "timeShare": 0.0004412329097228238
+        },
+        {
+          "group": "其他（module-evaluator.js）",
+          "hits": 2,
+          "selfUs": 410,
+          "sampleShare": 0.00036927621861152144,
+          "timeShare": 0.0000472955537219236
+        },
+        {
+          "group": "其他（(native)）",
+          "hits": 1,
+          "selfUs": 693,
+          "sampleShare": 0.00018463810930576072,
+          "timeShare": 0.00007994102129095867
+        }
+      ],
+      "topFunctions": [
+        {
+          "name": "scanDirection",
+          "url": "patterns.ts",
+          "selfUs": 2732328,
+          "share": 0.3151877212436977,
+          "hits": 1903,
+          "sampleShare": 0.35136632200886264
+        },
+        {
+          "name": "(匿名)",
+          "url": "types.ts",
+          "selfUs": 878570,
+          "share": 0.1013474503255376,
+          "hits": 465,
+          "sampleShare": 0.08585672082717873
+        },
+        {
+          "name": "analyzeFast",
+          "url": "patterns.ts",
+          "selfUs": 576880,
+          "share": 0.06654599763683729,
+          "hits": 407,
+          "sampleShare": 0.0751477104874446
+        },
+        {
+          "name": "orderMoves",
+          "url": "search.ts",
+          "selfUs": 451039,
+          "share": 0.05202960793946999,
+          "hits": 162,
+          "sampleShare": 0.029911373707533235
+        },
+        {
+          "name": "idx",
+          "url": "board.ts",
+          "selfUs": 395070,
+          "share": 0.04557330343639111,
+          "hits": 216,
+          "sampleShare": 0.03988183161004431
+        },
+        {
+          "name": "post",
+          "url": "node:inspector",
+          "selfUs": 372591,
+          "share": 0.04298023818732984,
+          "hits": 3,
+          "sampleShare": 0.0005539143279172822
+        },
+        {
+          "name": "threatScoreWith",
+          "url": "patterns.ts",
+          "selfUs": 365946,
+          "share": 0.042213704152007446,
+          "hits": 190,
+          "sampleShare": 0.03508124076809453
+        },
+        {
+          "name": "inBounds",
+          "url": "board.ts",
+          "selfUs": 360048,
+          "share": 0.04153334030846621,
+          "hits": 272,
+          "sampleShare": 0.050221565731166914
+        },
+        {
+          "name": "negamax",
+          "url": "search.ts",
+          "selfUs": 356687,
+          "share": 0.04114563212295552,
+          "hits": 189,
+          "sampleShare": 0.03489660265878877
+        },
+        {
+          "name": "candidateMoves",
+          "url": "candidates.ts",
+          "selfUs": 288935,
+          "share": 0.03333009954791218,
+          "hits": 204,
+          "sampleShare": 0.03766617429837518
+        },
+        {
+          "name": "scoreSegment",
+          "url": "evaluate.ts",
+          "selfUs": 271695,
+          "share": 0.031341379191409835,
+          "hits": 300,
+          "sampleShare": 0.055391432791728215
+        },
+        {
+          "name": "isOwn",
+          "url": "patterns.ts",
+          "selfUs": 235771,
+          "share": 0.027197365845296705,
+          "hits": 135,
+          "sampleShare": 0.024926144756277694
+        },
+        {
+          "name": "isEmptyAt",
+          "url": "patterns.ts",
+          "selfUs": 201907,
+          "share": 0.02329098381788397,
+          "hits": 127,
+          "sampleShare": 0.02344903988183161
+        },
+        {
+          "name": "analyzeRuns",
+          "url": "patterns.ts",
+          "selfUs": 198648,
+          "share": 0.02291504184329922,
+          "hits": 121,
+          "sampleShare": 0.022341211225997047
+        },
+        {
+          "name": "(匿名)",
+          "url": "patterns.ts",
+          "selfUs": 166521,
+          "share": 0.01920903146665473,
+          "hits": 24,
+          "sampleShare": 0.004431314623338257
+        },
+        {
+          "name": "(匿名)",
+          "url": "board.ts",
+          "selfUs": 137785,
+          "share": 0.015894189925793275,
+          "hits": 192,
+          "sampleShare": 0.03545051698670606
+        },
+        {
+          "name": "place",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 111486,
+          "share": 0.012860468542054571,
+          "hits": 68,
+          "sampleShare": 0.012555391432791729
+        },
+        {
+          "name": "settleLeaf",
+          "url": "search.ts",
+          "selfUs": 65196,
+          "share": 0.00752068517184032,
+          "hits": 14,
+          "sampleShare": 0.00258493353028065
+        },
+        {
+          "name": "(匿名)",
+          "url": "search.ts",
+          "selfUs": 47754,
+          "share": 0.005508663103504243,
+          "hits": 30,
+          "sampleShare": 0.005539143279172821
+        },
+        {
+          "name": "scoreLine",
+          "url": "evaluate.ts",
+          "selfUs": 43044,
+          "share": 0.004965341010747511,
+          "hits": 65,
+          "sampleShare": 0.012001477104874446
+        },
+        {
+          "name": "isKiller",
+          "url": "search.ts",
+          "selfUs": 22963,
+          "share": 0.002648897073454955,
+          "hits": 28,
+          "sampleShare": 0.0051698670605613
+        },
+        {
+          "name": "undo",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 18809,
+          "share": 0.0021697123657455145,
+          "hits": 13,
+          "sampleShare": 0.0024002954209748893
+        },
+        {
+          "name": "lineHasFivePoint",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 13429,
+          "share": 0.0015491024169066146,
+          "hits": 3,
+          "sampleShare": 0.0005539143279172822
+        },
+        {
+          "name": "createShapeCount",
+          "url": "patterns.ts",
+          "selfUs": 10027,
+          "share": 0.0011566646760237268,
+          "hits": 6,
+          "sampleShare": 0.0011078286558345643
+        },
+        {
+          "name": "(匿名)",
+          "url": "evaluate.ts",
+          "selfUs": 8417,
+          "share": 0.0009709431114083681,
+          "hits": 14,
+          "sampleShare": 0.00258493353028065
+        },
+        {
+          "name": "(匿名)",
+          "url": "metrics.ts",
+          "selfUs": 6952,
+          "share": 0.0008019480231092997,
+          "hits": 25,
+          "sampleShare": 0.004615952732644018
+        },
+        {
+          "name": "store",
+          "url": "transposition.ts",
+          "selfUs": 6729,
+          "share": 0.0007762238560849364,
+          "hits": 17,
+          "sampleShare": 0.003138847858197932
+        },
+        {
+          "name": "fivePointFlags",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 4850,
+          "share": 0.0005594717940276328,
+          "hits": 4,
+          "sampleShare": 0.0007385524372230429
+        },
+        {
+          "name": "probe",
+          "url": "transposition.ts",
+          "selfUs": 4482,
+          "share": 0.0005170211506869795,
+          "hits": 7,
+          "sampleShare": 0.001292466765140325
+        },
+        {
+          "name": "(匿名)",
+          "url": "types.ts",
+          "selfUs": 4440,
+          "share": 0.0005121762403057092,
+          "hits": 4,
+          "sampleShare": 0.0007385524372230429
+        },
+        {
+          "name": "(匿名)",
+          "url": "inspector.ts",
+          "selfUs": 3825,
+          "share": 0.0004412329097228238,
+          "hits": 2,
+          "sampleShare": 0.00036927621861152144
+        },
+        {
+          "name": "toggleTurn",
+          "url": "transposition.ts",
+          "selfUs": 3767,
+          "share": 0.0004345423191963078,
+          "hits": 2,
+          "sampleShare": 0.00036927621861152144
+        },
+        {
+          "name": "moveFor",
+          "url": "transposition.ts",
+          "selfUs": 3401,
+          "share": 0.00039232238587381013,
+          "hits": 4,
+          "sampleShare": 0.0007385524372230429
+        },
+        {
+          "name": "(匿名)",
+          "url": "transposition.ts",
+          "selfUs": 3057,
+          "share": 0.00035264026275102546,
+          "hits": 8,
+          "sampleShare": 0.0014771048744460858
+        },
+        {
+          "name": "recordKiller",
+          "url": "search.ts",
+          "selfUs": 2853,
+          "share": 0.00032910784089914153,
+          "hits": 2,
+          "sampleShare": 0.00036927621861152144
+        },
+        {
+          "name": "countCall",
+          "url": "metrics.ts",
+          "selfUs": 2247,
+          "share": 0.0002592027053979569,
+          "hits": 4,
+          "sampleShare": 0.0007385524372230429
+        },
+        {
+          "name": "samePoint",
+          "url": "board.ts",
+          "selfUs": 1874,
+          "share": 0.00021617528701191422,
+          "hits": 7,
+          "sampleShare": 0.001292466765140325
+        },
+        {
+          "name": "(匿名)",
+          "url": "phase13b.profile.ts",
+          "selfUs": 1161,
+          "share": 0.0001339271655393983,
+          "hits": 3,
+          "sampleShare": 0.0005539143279172822
+        },
+        {
+          "name": "fivePoints",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 1108,
+          "share": 0.00012781335005827157,
+          "hits": 4,
+          "sampleShare": 0.0007385524372230429
+        },
+        {
+          "name": "toggleStone",
+          "url": "transposition.ts",
+          "selfUs": 908,
+          "share": 0.00010474234824269909,
+          "hits": 5,
+          "sampleShare": 0.0009231905465288035
+        },
+        {
+          "name": "runSearch",
+          "url": "search.ts",
+          "selfUs": 773,
+          "share": 0.00008916942201718766,
+          "hits": 4,
+          "sampleShare": 0.0007385524372230429
+        },
+        {
+          "name": "dispatch",
+          "url": "(native)",
+          "selfUs": 693,
+          "share": 0.00007994102129095867,
+          "hits": 1,
+          "sampleShare": 0.00018463810930576072
+        },
+        {
+          "name": "opponentOf",
+          "url": "board.ts",
+          "selfUs": 594,
+          "share": 0.0000685208753922503,
+          "hits": 3,
+          "sampleShare": 0.0005539143279172822
+        },
+        {
+          "name": "frameAt",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 576,
+          "share": 0.00006644448522884876,
+          "hits": 2,
+          "sampleShare": 0.00036927621861152144
+        },
+        {
+          "name": "hasExpired",
+          "url": "search.ts",
+          "selfUs": 467,
+          "share": 0.00005387078923936176,
+          "hits": 3,
+          "sampleShare": 0.0005539143279172822
+        },
+        {
+          "name": "createIncrementalEvaluator",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 462,
+          "share": 0.00005329401419397245,
+          "hits": 1,
+          "sampleShare": 0.00018463810930576072
+        },
+        {
+          "name": "shapeScore",
+          "url": "patterns.ts",
+          "selfUs": 461,
+          "share": 0.00005317865918489459,
+          "hits": 4,
+          "sampleShare": 0.0007385524372230429
+        },
+        {
+          "name": "get",
+          "url": "module-evaluator.js",
+          "selfUs": 410,
+          "share": 0.0000472955537219236,
+          "hits": 2,
+          "sampleShare": 0.00036927621861152144
+        },
+        {
+          "name": "scoreThreeRuns",
+          "url": "evaluate.ts",
+          "selfUs": 396,
+          "share": 0.00004568058359483353,
+          "hits": 3,
+          "sampleShare": 0.0005539143279172822
+        },
+        {
+          "name": "score",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 256,
+          "share": 0.000029530882323932785,
+          "hits": 2,
+          "sampleShare": 0.00036927621861152144
+        },
+        {
+          "name": "(匿名)",
+          "url": "candidates.ts",
+          "selfUs": 197,
+          "share": 0.000022724936788338902,
+          "hits": 2,
+          "sampleShare": 0.00036927621861152144
+        },
+        {
+          "name": "hasFivePoint",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 150,
+          "share": 0.000017303251361679365,
+          "hits": 1,
+          "sampleShare": 0.00018463810930576072
+        },
+        {
+          "name": "searchRoot",
+          "url": "search.ts",
+          "selfUs": 107,
+          "share": 0.00001234298597133128,
+          "hits": 1,
+          "sampleShare": 0.00018463810930576072
+        },
+        {
+          "name": "toTableScore",
+          "url": "search.ts",
+          "selfUs": 64,
+          "share": 0.000007382720580983196,
+          "hits": 1,
+          "sampleShare": 0.00018463810930576072
+        }
+      ],
+      "derived": {
+        "sampleGcShare": 0.007200886262924667,
+        "sampleIdleShare": 0,
+        "sampleProgramShare": 0.01809453471196455,
+        "sampleAnonymousShare": 0.14198670605612998,
+        "sampleFunctionsShare": 0.9747045790251108,
+        "timeGcShare": 0.007228375578837016,
+        "timeAnonymousShare": 0.14519492747111482,
+        "timeDeltaPerSampleUs": 1600.6076440177253,
+        "candidatesPerOrdering": 42.26549249836921,
+        "analyzeFastPerCandidate": 2.0056796258855125,
+        "threatScorePerCandidate": 2.002839812942756,
+        "ttProbesPerNode": 0.2263859649122807
+      }
+    },
+    {
+      "category": "middle",
+      "tasks": [
+        {
+          "id": "quiet-midgame",
+          "category": "middle",
+          "depth": 4,
+          "candidates": 81,
+          "nodes": 856,
+          "depthReached": 4,
+          "reason": "search",
+          "elapsedMs": 847.4075830000002
+        },
+        {
+          "id": "quiet-midgame",
+          "category": "middle",
+          "depth": 5,
+          "candidates": 81,
+          "nodes": 3289,
+          "depthReached": 5,
+          "reason": "search",
+          "elapsedMs": 2955.273792
+        },
+        {
+          "id": "middle-real-ply6",
+          "category": "middle",
+          "depth": 4,
+          "candidates": 46,
+          "nodes": 1068,
+          "depthReached": 4,
+          "reason": "search",
+          "elapsedMs": 866.2989579999994
+        }
+      ],
+      "sampleCount": 8320,
+      "sampleCounts": {
+        "total": 8320,
+        "gc": 62,
+        "idle": 0,
+        "program": 174,
+        "functions": 8084,
+        "anonymous": 1039
+      },
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 1237,
+        "orderMoves": 1234,
+        "orderCandidates": 94173,
+        "analyzeFast": 189178,
+        "threatScoreWith": 188762,
+        "ttProbe": 1277,
+        "ttStore": 1221,
+        "forcedWin": 0,
+        "prescreenKept": 0
+      },
+      "totals": {
+        "totalUs": 4726182,
+        "busyUs": 4726182,
+        "functions": [
+          {
+            "name": "scanDirection",
+            "url": "patterns.ts",
+            "selfUs": 1737901,
+            "share": 0.36771774764492776,
+            "hits": 3019
+          },
+          {
+            "name": "analyzeFast",
+            "url": "patterns.ts",
+            "selfUs": 530445,
+            "share": 0.11223541539449813,
+            "hits": 733
+          },
+          {
+            "name": "idx",
+            "url": "board.ts",
+            "selfUs": 321402,
+            "share": 0.06800457536336942,
+            "hits": 380
+          },
+          {
+            "name": "(匿名)",
+            "url": "types.ts",
+            "selfUs": 283506,
+            "share": 0.05998626375370225,
+            "hits": 626
+          },
+          {
+            "name": "orderMoves",
+            "url": "search.ts",
+            "selfUs": 197955,
+            "share": 0.04188476025679925,
+            "hits": 306
+          },
+          {
+            "name": "(匿名)",
+            "url": "board.ts",
+            "selfUs": 189254,
+            "share": 0.04004373932277682,
+            "hits": 263
+          },
+          {
+            "name": "inBounds",
+            "url": "board.ts",
+            "selfUs": 186205,
+            "share": 0.03939860970229246,
+            "hits": 517
+          },
+          {
+            "name": "threatScoreWith",
+            "url": "patterns.ts",
+            "selfUs": 154064,
+            "share": 0.032597982896130535,
+            "hits": 344
+          },
+          {
+            "name": "candidateMoves",
+            "url": "candidates.ts",
+            "selfUs": 146315,
+            "share": 0.03095839305384346,
+            "hits": 262
+          },
+          {
+            "name": "isOwn",
+            "url": "patterns.ts",
+            "selfUs": 144970,
+            "share": 0.030673808160582898,
+            "hits": 282
+          },
+          {
+            "name": "negamax",
+            "url": "search.ts",
+            "selfUs": 116515,
+            "share": 0.024653092073051778,
+            "hits": 200
+          },
+          {
+            "name": "scoreSegment",
+            "url": "evaluate.ts",
+            "selfUs": 83658,
+            "share": 0.017700968773525862,
+            "hits": 261
+          },
+          {
+            "name": "(匿名)",
+            "url": "metrics.ts",
+            "selfUs": 77413,
+            "share": 0.01637960620221566,
+            "hits": 33
+          },
+          {
+            "name": "analyzeRuns",
+            "url": "patterns.ts",
+            "selfUs": 75542,
+            "share": 0.015983726399025684,
+            "hits": 216
+          },
+          {
+            "name": "isEmptyAt",
+            "url": "patterns.ts",
+            "selfUs": 74530,
+            "share": 0.015769600070416247,
+            "hits": 221
+          },
+          {
+            "name": "post",
+            "url": "node:inspector",
+            "selfUs": 56704,
+            "share": 0.011997845195127907,
+            "hits": 4
+          },
+          {
+            "name": "(匿名)",
+            "url": "search.ts",
+            "selfUs": 23430,
+            "share": 0.004957489999327152,
+            "hits": 40
+          },
+          {
+            "name": "(匿名)",
+            "url": "patterns.ts",
+            "selfUs": 22568,
+            "share": 0.00477510176290291,
+            "hits": 33
+          },
+          {
+            "name": "(匿名)",
+            "url": "transposition.ts",
+            "selfUs": 19443,
+            "share": 0.004113891509044722,
+            "hits": 13
+          },
+          {
+            "name": "place",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 19060,
+            "share": 0.004032853580331862,
+            "hits": 57
+          },
+          {
+            "name": "scoreLine",
+            "url": "evaluate.ts",
+            "selfUs": 18621,
+            "share": 0.003939966763869864,
+            "hits": 51
+          },
+          {
+            "name": "(匿名)",
+            "url": "candidates.ts",
+            "selfUs": 7620,
+            "share": 0.0016122950830078063,
+            "hits": 7
+          },
+          {
+            "name": "get",
+            "url": "module-evaluator.js",
+            "selfUs": 6080,
+            "share": 0.0012864506699064911,
+            "hits": 1
+          },
+          {
+            "name": "opponentOf",
+            "url": "board.ts",
+            "selfUs": 5799,
+            "share": 0.0012269946438795629,
+            "hits": 8
+          },
+          {
+            "name": "(匿名)",
+            "url": "evaluate.ts",
+            "selfUs": 5681,
+            "share": 0.0012020273446938777,
+            "hits": 21
+          },
+          {
+            "name": "store",
+            "url": "transposition.ts",
+            "selfUs": 5415,
+            "share": 0.0011457451278854686,
+            "hits": 23
+          },
+          {
+            "name": "isKiller",
+            "url": "search.ts",
+            "selfUs": 5084,
+            "share": 0.0010757097377968093,
+            "hits": 21
+          },
+          {
+            "name": "shapeScore",
+            "url": "patterns.ts",
+            "selfUs": 4291,
+            "share": 0.0009079210237777555,
+            "hits": 10
+          },
+          {
+            "name": "fivePoints",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 3515,
+            "share": 0.0007437292935396902,
+            "hits": 7
+          },
+          {
+            "name": "lineHasFivePoint",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 3352,
+            "share": 0.000709240566698447,
+            "hits": 14
+          },
+          {
+            "name": "undo",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 2278,
+            "share": 0.00048199582665246494,
+            "hits": 4
+          },
+          {
+            "name": "score",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 2195,
+            "share": 0.00046443408230999146,
+            "hits": 6
+          },
+          {
+            "name": "moveFor",
+            "url": "transposition.ts",
+            "selfUs": 2123,
+            "share": 0.00044919979806109877,
+            "hits": 10
+          },
+          {
+            "name": "settleLeaf",
+            "url": "search.ts",
+            "selfUs": 1893,
+            "share": 0.00040053472337713616,
+            "hits": 10
+          },
+          {
+            "name": "runSearch",
+            "url": "search.ts",
+            "selfUs": 1866,
+            "share": 0.00039482186678380137,
+            "hits": 11
+          },
+          {
+            "name": "samePoint",
+            "url": "board.ts",
+            "selfUs": 1771,
+            "share": 0.0003747210750665125,
+            "hits": 12
+          },
+          {
+            "name": "probe",
+            "url": "transposition.ts",
+            "selfUs": 1683,
+            "share": 0.0003561013943178659,
+            "hits": 7
+          },
+          {
+            "name": "toggleTurn",
+            "url": "transposition.ts",
+            "selfUs": 1220,
+            "share": 0.0002581364831062367,
+            "hits": 5
+          },
+          {
+            "name": "fivePointFlags",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 1214,
+            "share": 0.00025686695941882896,
+            "hits": 3
+          },
+          {
+            "name": "runTask",
+            "url": "phase13b.profile.ts",
+            "selfUs": 1138,
+            "share": 0.00024078632604499785,
+            "hits": 2
+          },
+          {
+            "name": "(匿名)",
+            "url": "types.ts",
+            "selfUs": 948,
+            "share": 0.00020058474261042,
+            "hits": 2
+          },
+          {
+            "name": "toggleStone",
+            "url": "transposition.ts",
+            "selfUs": 847,
+            "share": 0.00017921442720572335,
+            "hits": 5
+          },
+          {
+            "name": "countCall",
+            "url": "metrics.ts",
+            "selfUs": 841,
+            "share": 0.00017794490351831564,
+            "hits": 7
+          },
+          {
+            "name": "searchRoot",
+            "url": "search.ts",
+            "selfUs": 825,
+            "share": 0.0001745595070185617,
+            "hits": 6
+          },
+          {
+            "name": "hasExpired",
+            "url": "search.ts",
+            "selfUs": 615,
+            "share": 0.00013012617795929145,
+            "hits": 2
+          },
+          {
+            "name": "toTableScore",
+            "url": "search.ts",
+            "selfUs": 590,
+            "share": 0.00012483649592842595,
+            "hits": 3
+          },
+          {
+            "name": "scoreThreeRuns",
+            "url": "evaluate.ts",
+            "selfUs": 388,
+            "share": 0.00008209586511903265,
+            "hits": 3
+          },
+          {
+            "name": "createShapeCount",
+            "url": "patterns.ts",
+            "selfUs": 377,
+            "share": 0.00007976840502545183,
+            "hits": 3
+          },
+          {
+            "name": "bestGreedy",
+            "url": "search.ts",
+            "selfUs": 328,
+            "share": 0.00006940062824495544,
+            "hits": 1
+          },
+          {
+            "name": "hasFivePoint",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 297,
+            "share": 0.00006284142252668221,
+            "hits": 2
+          },
+          {
+            "name": "optionsFor",
+            "url": "phase13b.profile.ts",
+            "selfUs": 239,
+            "share": 0.000050569360215074237,
+            "hits": 2
+          },
+          {
+            "name": "createIncrementalEvaluator",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 193,
+            "share": 0.00004083634527828171,
+            "hits": 1
+          },
+          {
+            "name": "(匿名)",
+            "url": "validators",
+            "selfUs": 185,
+            "share": 0.000039143647028404746,
+            "hits": 1
+          },
+          {
+            "name": "dispatch",
+            "url": "(native)",
+            "selfUs": 172,
+            "share": 0.00003639301237235468,
+            "hits": 1
+          },
+          {
+            "name": "threatAt",
+            "url": "patterns.ts",
+            "selfUs": 88,
+            "share": 0.000018619680748646583,
+            "hits": 1
+          },
+          {
+            "name": "frameAt",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 73,
+            "share": 0.000015445871530127277,
+            "hits": 1
+          }
+        ],
+        "gcUs": 27596,
+        "idleUs": 0,
+        "programUs": 147861,
+        "anonymousUs": 630048
+      },
+      "groups": [
+        {
+          "group": "棋型识别 / 方向扫描 / 排序打分（patterns）",
+          "hits": 4862,
+          "selfUs": 2744776,
+          "sampleShare": 0.584375,
+          "timeShare": 0.5807596914380361
+        },
+        {
+          "group": "棋盘辅助（board）",
+          "hits": 1180,
+          "selfUs": 704431,
+          "sampleShare": 0.14182692307692307,
+          "timeShare": 0.14904864010738478
+        },
+        {
+          "group": "棋盘辅助（types）",
+          "hits": 628,
+          "selfUs": 284454,
+          "sampleShare": 0.07548076923076923,
+          "timeShare": 0.060186848496312666
+        },
+        {
+          "group": "搜索递归 / 根搜索 / 叶子结算（search）",
+          "hits": 600,
+          "selfUs": 349101,
+          "sampleShare": 0.07211538461538461,
+          "timeShare": 0.07386533146628717
+        },
+        {
+          "group": "局面评估（evaluate）",
+          "hits": 336,
+          "selfUs": 108348,
+          "sampleShare": 0.04038461538461539,
+          "timeShare": 0.022925058747208633
+        },
+        {
+          "group": "候选生成（candidates）",
+          "hits": 269,
+          "selfUs": 153935,
+          "sampleShare": 0.03233173076923077,
+          "timeShare": 0.03257068813685127
+        },
+        {
+          "group": "增量局面评估（incrementalEvaluate）",
+          "hits": 95,
+          "selfUs": 32177,
+          "sampleShare": 0.01141826923076923,
+          "timeShare": 0.006808243948286376
+        },
+        {
+          "group": "置换表（transposition）",
+          "hits": 63,
+          "selfUs": 30731,
+          "sampleShare": 0.007572115384615385,
+          "timeShare": 0.0065022887396211145
+        },
+        {
+          "group": "调用计数（metrics）",
+          "hits": 40,
+          "selfUs": 78254,
+          "sampleShare": 0.004807692307692308,
+          "timeShare": 0.016557551105733974
+        },
+        {
+          "group": "其他（node:inspector）",
+          "hits": 4,
+          "selfUs": 56704,
+          "sampleShare": 0.0004807692307692308,
+          "timeShare": 0.011997845195127907
+        },
+        {
+          "group": "其他（phase13b.profile.ts）",
+          "hits": 4,
+          "selfUs": 1377,
+          "sampleShare": 0.0004807692307692308,
+          "timeShare": 0.0002913556862600721
+        },
+        {
+          "group": "其他（module-evaluator.js）",
+          "hits": 1,
+          "selfUs": 6080,
+          "sampleShare": 0.0001201923076923077,
+          "timeShare": 0.0012864506699064911
+        },
+        {
+          "group": "匿名 / 未知",
+          "hits": 1,
+          "selfUs": 185,
+          "sampleShare": 0.0001201923076923077,
+          "timeShare": 0.000039143647028404746
+        },
+        {
+          "group": "其他（(native)）",
+          "hits": 1,
+          "selfUs": 172,
+          "sampleShare": 0.0001201923076923077,
+          "timeShare": 0.00003639301237235468
+        }
+      ],
+      "topFunctions": [
+        {
+          "name": "scanDirection",
+          "url": "patterns.ts",
+          "selfUs": 1737901,
+          "share": 0.36771774764492776,
+          "hits": 3019,
+          "sampleShare": 0.36286057692307694
+        },
+        {
+          "name": "analyzeFast",
+          "url": "patterns.ts",
+          "selfUs": 530445,
+          "share": 0.11223541539449813,
+          "hits": 733,
+          "sampleShare": 0.08810096153846154
+        },
+        {
+          "name": "idx",
+          "url": "board.ts",
+          "selfUs": 321402,
+          "share": 0.06800457536336942,
+          "hits": 380,
+          "sampleShare": 0.04567307692307692
+        },
+        {
+          "name": "(匿名)",
+          "url": "types.ts",
+          "selfUs": 283506,
+          "share": 0.05998626375370225,
+          "hits": 626,
+          "sampleShare": 0.07524038461538461
+        },
+        {
+          "name": "orderMoves",
+          "url": "search.ts",
+          "selfUs": 197955,
+          "share": 0.04188476025679925,
+          "hits": 306,
+          "sampleShare": 0.036778846153846155
+        },
+        {
+          "name": "(匿名)",
+          "url": "board.ts",
+          "selfUs": 189254,
+          "share": 0.04004373932277682,
+          "hits": 263,
+          "sampleShare": 0.03161057692307692
+        },
+        {
+          "name": "inBounds",
+          "url": "board.ts",
+          "selfUs": 186205,
+          "share": 0.03939860970229246,
+          "hits": 517,
+          "sampleShare": 0.06213942307692308
+        },
+        {
+          "name": "threatScoreWith",
+          "url": "patterns.ts",
+          "selfUs": 154064,
+          "share": 0.032597982896130535,
+          "hits": 344,
+          "sampleShare": 0.041346153846153845
+        },
+        {
+          "name": "candidateMoves",
+          "url": "candidates.ts",
+          "selfUs": 146315,
+          "share": 0.03095839305384346,
+          "hits": 262,
+          "sampleShare": 0.031490384615384615
+        },
+        {
+          "name": "isOwn",
+          "url": "patterns.ts",
+          "selfUs": 144970,
+          "share": 0.030673808160582898,
+          "hits": 282,
+          "sampleShare": 0.03389423076923077
+        },
+        {
+          "name": "negamax",
+          "url": "search.ts",
+          "selfUs": 116515,
+          "share": 0.024653092073051778,
+          "hits": 200,
+          "sampleShare": 0.02403846153846154
+        },
+        {
+          "name": "scoreSegment",
+          "url": "evaluate.ts",
+          "selfUs": 83658,
+          "share": 0.017700968773525862,
+          "hits": 261,
+          "sampleShare": 0.03137019230769231
+        },
+        {
+          "name": "(匿名)",
+          "url": "metrics.ts",
+          "selfUs": 77413,
+          "share": 0.01637960620221566,
+          "hits": 33,
+          "sampleShare": 0.003966346153846154
+        },
+        {
+          "name": "analyzeRuns",
+          "url": "patterns.ts",
+          "selfUs": 75542,
+          "share": 0.015983726399025684,
+          "hits": 216,
+          "sampleShare": 0.025961538461538463
+        },
+        {
+          "name": "isEmptyAt",
+          "url": "patterns.ts",
+          "selfUs": 74530,
+          "share": 0.015769600070416247,
+          "hits": 221,
+          "sampleShare": 0.0265625
+        },
+        {
+          "name": "post",
+          "url": "node:inspector",
+          "selfUs": 56704,
+          "share": 0.011997845195127907,
+          "hits": 4,
+          "sampleShare": 0.0004807692307692308
+        },
+        {
+          "name": "(匿名)",
+          "url": "search.ts",
+          "selfUs": 23430,
+          "share": 0.004957489999327152,
+          "hits": 40,
+          "sampleShare": 0.004807692307692308
+        },
+        {
+          "name": "(匿名)",
+          "url": "patterns.ts",
+          "selfUs": 22568,
+          "share": 0.00477510176290291,
+          "hits": 33,
+          "sampleShare": 0.003966346153846154
+        },
+        {
+          "name": "(匿名)",
+          "url": "transposition.ts",
+          "selfUs": 19443,
+          "share": 0.004113891509044722,
+          "hits": 13,
+          "sampleShare": 0.0015625
+        },
+        {
+          "name": "place",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 19060,
+          "share": 0.004032853580331862,
+          "hits": 57,
+          "sampleShare": 0.006850961538461538
+        },
+        {
+          "name": "scoreLine",
+          "url": "evaluate.ts",
+          "selfUs": 18621,
+          "share": 0.003939966763869864,
+          "hits": 51,
+          "sampleShare": 0.006129807692307692
+        },
+        {
+          "name": "(匿名)",
+          "url": "candidates.ts",
+          "selfUs": 7620,
+          "share": 0.0016122950830078063,
+          "hits": 7,
+          "sampleShare": 0.0008413461538461539
+        },
+        {
+          "name": "get",
+          "url": "module-evaluator.js",
+          "selfUs": 6080,
+          "share": 0.0012864506699064911,
+          "hits": 1,
+          "sampleShare": 0.0001201923076923077
+        },
+        {
+          "name": "opponentOf",
+          "url": "board.ts",
+          "selfUs": 5799,
+          "share": 0.0012269946438795629,
+          "hits": 8,
+          "sampleShare": 0.0009615384615384616
+        },
+        {
+          "name": "(匿名)",
+          "url": "evaluate.ts",
+          "selfUs": 5681,
+          "share": 0.0012020273446938777,
+          "hits": 21,
+          "sampleShare": 0.0025240384615384617
+        },
+        {
+          "name": "store",
+          "url": "transposition.ts",
+          "selfUs": 5415,
+          "share": 0.0011457451278854686,
+          "hits": 23,
+          "sampleShare": 0.002764423076923077
+        },
+        {
+          "name": "isKiller",
+          "url": "search.ts",
+          "selfUs": 5084,
+          "share": 0.0010757097377968093,
+          "hits": 21,
+          "sampleShare": 0.0025240384615384617
+        },
+        {
+          "name": "shapeScore",
+          "url": "patterns.ts",
+          "selfUs": 4291,
+          "share": 0.0009079210237777555,
+          "hits": 10,
+          "sampleShare": 0.001201923076923077
+        },
+        {
+          "name": "fivePoints",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 3515,
+          "share": 0.0007437292935396902,
+          "hits": 7,
+          "sampleShare": 0.0008413461538461539
+        },
+        {
+          "name": "lineHasFivePoint",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 3352,
+          "share": 0.000709240566698447,
+          "hits": 14,
+          "sampleShare": 0.0016826923076923078
+        },
+        {
+          "name": "undo",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 2278,
+          "share": 0.00048199582665246494,
+          "hits": 4,
+          "sampleShare": 0.0004807692307692308
+        },
+        {
+          "name": "score",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 2195,
+          "share": 0.00046443408230999146,
+          "hits": 6,
+          "sampleShare": 0.0007211538461538462
+        },
+        {
+          "name": "moveFor",
+          "url": "transposition.ts",
+          "selfUs": 2123,
+          "share": 0.00044919979806109877,
+          "hits": 10,
+          "sampleShare": 0.001201923076923077
+        },
+        {
+          "name": "settleLeaf",
+          "url": "search.ts",
+          "selfUs": 1893,
+          "share": 0.00040053472337713616,
+          "hits": 10,
+          "sampleShare": 0.001201923076923077
+        },
+        {
+          "name": "runSearch",
+          "url": "search.ts",
+          "selfUs": 1866,
+          "share": 0.00039482186678380137,
+          "hits": 11,
+          "sampleShare": 0.0013221153846153847
+        },
+        {
+          "name": "samePoint",
+          "url": "board.ts",
+          "selfUs": 1771,
+          "share": 0.0003747210750665125,
+          "hits": 12,
+          "sampleShare": 0.0014423076923076924
+        },
+        {
+          "name": "probe",
+          "url": "transposition.ts",
+          "selfUs": 1683,
+          "share": 0.0003561013943178659,
+          "hits": 7,
+          "sampleShare": 0.0008413461538461539
+        },
+        {
+          "name": "toggleTurn",
+          "url": "transposition.ts",
+          "selfUs": 1220,
+          "share": 0.0002581364831062367,
+          "hits": 5,
+          "sampleShare": 0.0006009615384615385
+        },
+        {
+          "name": "fivePointFlags",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 1214,
+          "share": 0.00025686695941882896,
+          "hits": 3,
+          "sampleShare": 0.0003605769230769231
+        },
+        {
+          "name": "runTask",
+          "url": "phase13b.profile.ts",
+          "selfUs": 1138,
+          "share": 0.00024078632604499785,
+          "hits": 2,
+          "sampleShare": 0.0002403846153846154
+        },
+        {
+          "name": "(匿名)",
+          "url": "types.ts",
+          "selfUs": 948,
+          "share": 0.00020058474261042,
+          "hits": 2,
+          "sampleShare": 0.0002403846153846154
+        },
+        {
+          "name": "toggleStone",
+          "url": "transposition.ts",
+          "selfUs": 847,
+          "share": 0.00017921442720572335,
+          "hits": 5,
+          "sampleShare": 0.0006009615384615385
+        },
+        {
+          "name": "countCall",
+          "url": "metrics.ts",
+          "selfUs": 841,
+          "share": 0.00017794490351831564,
+          "hits": 7,
+          "sampleShare": 0.0008413461538461539
+        },
+        {
+          "name": "searchRoot",
+          "url": "search.ts",
+          "selfUs": 825,
+          "share": 0.0001745595070185617,
+          "hits": 6,
+          "sampleShare": 0.0007211538461538462
+        },
+        {
+          "name": "hasExpired",
+          "url": "search.ts",
+          "selfUs": 615,
+          "share": 0.00013012617795929145,
+          "hits": 2,
+          "sampleShare": 0.0002403846153846154
+        },
+        {
+          "name": "toTableScore",
+          "url": "search.ts",
+          "selfUs": 590,
+          "share": 0.00012483649592842595,
+          "hits": 3,
+          "sampleShare": 0.0003605769230769231
+        },
+        {
+          "name": "scoreThreeRuns",
+          "url": "evaluate.ts",
+          "selfUs": 388,
+          "share": 0.00008209586511903265,
+          "hits": 3,
+          "sampleShare": 0.0003605769230769231
+        },
+        {
+          "name": "createShapeCount",
+          "url": "patterns.ts",
+          "selfUs": 377,
+          "share": 0.00007976840502545183,
+          "hits": 3,
+          "sampleShare": 0.0003605769230769231
+        },
+        {
+          "name": "bestGreedy",
+          "url": "search.ts",
+          "selfUs": 328,
+          "share": 0.00006940062824495544,
+          "hits": 1,
+          "sampleShare": 0.0001201923076923077
+        },
+        {
+          "name": "hasFivePoint",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 297,
+          "share": 0.00006284142252668221,
+          "hits": 2,
+          "sampleShare": 0.0002403846153846154
+        },
+        {
+          "name": "optionsFor",
+          "url": "phase13b.profile.ts",
+          "selfUs": 239,
+          "share": 0.000050569360215074237,
+          "hits": 2,
+          "sampleShare": 0.0002403846153846154
+        },
+        {
+          "name": "createIncrementalEvaluator",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 193,
+          "share": 0.00004083634527828171,
+          "hits": 1,
+          "sampleShare": 0.0001201923076923077
+        },
+        {
+          "name": "(匿名)",
+          "url": "validators",
+          "selfUs": 185,
+          "share": 0.000039143647028404746,
+          "hits": 1,
+          "sampleShare": 0.0001201923076923077
+        },
+        {
+          "name": "dispatch",
+          "url": "(native)",
+          "selfUs": 172,
+          "share": 0.00003639301237235468,
+          "hits": 1,
+          "sampleShare": 0.0001201923076923077
+        },
+        {
+          "name": "threatAt",
+          "url": "patterns.ts",
+          "selfUs": 88,
+          "share": 0.000018619680748646583,
+          "hits": 1,
+          "sampleShare": 0.0001201923076923077
+        },
+        {
+          "name": "frameAt",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 73,
+          "share": 0.000015445871530127277,
+          "hits": 1,
+          "sampleShare": 0.0001201923076923077
+        }
+      ],
+      "derived": {
+        "sampleGcShare": 0.007451923076923077,
+        "sampleIdleShare": 0,
+        "sampleProgramShare": 0.020913461538461537,
+        "sampleAnonymousShare": 0.12487980769230769,
+        "sampleFunctionsShare": 0.9716346153846154,
+        "timeGcShare": 0.0058389626129505805,
+        "timeAnonymousShare": 0.13331014336731,
+        "timeDeltaPerSampleUs": 568.0507211538461,
+        "candidatesPerOrdering": 76.31523500810373,
+        "analyzeFastPerCandidate": 2.0088348040308794,
+        "threatScorePerCandidate": 2.0044174020154397,
+        "ttProbesPerNode": 0.2449645117974295
+      }
+    },
+    {
+      "category": "tactical",
+      "tasks": [
+        {
+          "id": "four-three-truncation",
+          "category": "tactical",
+          "depth": 4,
+          "candidates": 174,
+          "nodes": 488,
+          "depthReached": 4,
+          "reason": "search",
+          "elapsedMs": 1275.8990829999966
+        },
+        {
+          "id": "four-three-basic",
+          "category": "tactical",
+          "depth": 4,
+          "candidates": 58,
+          "nodes": 627,
+          "depthReached": 4,
+          "reason": "search",
+          "elapsedMs": 497.5387499999997
+        },
+        {
+          "id": "four-three-basic",
+          "category": "tactical",
+          "depth": 5,
+          "candidates": 58,
+          "nodes": 2382,
+          "depthReached": 5,
+          "reason": "search",
+          "elapsedMs": 838.7223329999979
+        }
+      ],
+      "sampleCount": 5017,
+      "sampleCounts": {
+        "total": 5017,
+        "gc": 25,
+        "idle": 0,
+        "program": 85,
+        "functions": 4907,
+        "anonymous": 635
+      },
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 985,
+        "orderMoves": 982,
+        "orderCandidates": 67959,
+        "analyzeFast": 136852,
+        "threatScoreWith": 136046,
+        "ttProbe": 1026,
+        "ttStore": 743,
+        "forcedWin": 0,
+        "prescreenKept": 0
+      },
+      "totals": {
+        "totalUs": 2712256,
+        "busyUs": 2712256,
+        "functions": [
+          {
+            "name": "scanDirection",
+            "url": "patterns.ts",
+            "selfUs": 788524,
+            "share": 0.2907262441303476,
+            "hits": 1806
+          },
+          {
+            "name": "(匿名)",
+            "url": "types.ts",
+            "selfUs": 383937,
+            "share": 0.14155632801623447,
+            "hits": 389
+          },
+          {
+            "name": "analyzeFast",
+            "url": "patterns.ts",
+            "selfUs": 288483,
+            "share": 0.10636274746926544,
+            "hits": 388
+          },
+          {
+            "name": "inBounds",
+            "url": "board.ts",
+            "selfUs": 230216,
+            "share": 0.08487989334340121,
+            "hits": 379
+          },
+          {
+            "name": "isOwn",
+            "url": "patterns.ts",
+            "selfUs": 104558,
+            "share": 0.03855019585171901,
+            "hits": 187
+          },
+          {
+            "name": "post",
+            "url": "node:inspector",
+            "selfUs": 98538,
+            "share": 0.036330641355388285,
+            "hits": 1
+          },
+          {
+            "name": "idx",
+            "url": "board.ts",
+            "selfUs": 96953,
+            "share": 0.035746256990490576,
+            "hits": 245
+          },
+          {
+            "name": "(匿名)",
+            "url": "board.ts",
+            "selfUs": 82617,
+            "share": 0.03046062023643786,
+            "hits": 160
+          },
+          {
+            "name": "threatScoreWith",
+            "url": "patterns.ts",
+            "selfUs": 77769,
+            "share": 0.028673178343047265,
+            "hits": 179
+          },
+          {
+            "name": "candidateMoves",
+            "url": "candidates.ts",
+            "selfUs": 76329,
+            "share": 0.02814225500837679,
+            "hits": 239
+          },
+          {
+            "name": "negamax",
+            "url": "search.ts",
+            "selfUs": 68615,
+            "share": 0.02529812820028788,
+            "hits": 129
+          },
+          {
+            "name": "orderMoves",
+            "url": "search.ts",
+            "selfUs": 67679,
+            "share": 0.02495302803275207,
+            "hits": 149
+          },
+          {
+            "name": "scoreSegment",
+            "url": "evaluate.ts",
+            "selfUs": 66927,
+            "share": 0.024675768069090824,
+            "hits": 133
+          },
+          {
+            "name": "analyzeRuns",
+            "url": "patterns.ts",
+            "selfUs": 51816,
+            "share": 0.01910439132589254,
+            "hits": 140
+          },
+          {
+            "name": "isEmptyAt",
+            "url": "patterns.ts",
+            "selfUs": 45274,
+            "share": 0.016692377120743764,
+            "hits": 133
+          },
+          {
+            "name": "scoreLine",
+            "url": "evaluate.ts",
+            "selfUs": 25209,
+            "share": 0.009294476627574978,
+            "hits": 22
+          },
+          {
+            "name": "place",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 25040,
+            "share": 0.009232166875103235,
+            "hits": 31
+          },
+          {
+            "name": "isKiller",
+            "url": "search.ts",
+            "selfUs": 18409,
+            "share": 0.006787338658297742,
+            "hits": 16
+          },
+          {
+            "name": "(匿名)",
+            "url": "patterns.ts",
+            "selfUs": 13861,
+            "share": 0.005110505792963496,
+            "hits": 24
+          },
+          {
+            "name": "(匿名)",
+            "url": "metrics.ts",
+            "selfUs": 11088,
+            "share": 0.004088109676962647,
+            "hits": 22
+          },
+          {
+            "name": "store",
+            "url": "transposition.ts",
+            "selfUs": 10958,
+            "share": 0.004040179098138229,
+            "hits": 7
+          },
+          {
+            "name": "(匿名)",
+            "url": "search.ts",
+            "selfUs": 6916,
+            "share": 0.0025499067934590244,
+            "hits": 19
+          },
+          {
+            "name": "runSearch",
+            "url": "search.ts",
+            "selfUs": 2976,
+            "share": 0.0010972415583189788,
+            "hits": 5
+          },
+          {
+            "name": "searchRoot",
+            "url": "search.ts",
+            "selfUs": 2708,
+            "share": 0.0009984308265886407,
+            "hits": 4
+          },
+          {
+            "name": "(匿名)",
+            "url": "transposition.ts",
+            "selfUs": 2175,
+            "share": 0.0008019154534085278,
+            "hits": 6
+          },
+          {
+            "name": "fivePointFlags",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 2148,
+            "share": 0.0007919606408834564,
+            "hits": 5
+          },
+          {
+            "name": "opponentOf",
+            "url": "board.ts",
+            "selfUs": 1811,
+            "share": 0.0006677098327001581,
+            "hits": 5
+          },
+          {
+            "name": "lineHasFivePoint",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 1683,
+            "share": 0.000620516647396116,
+            "hits": 6
+          },
+          {
+            "name": "probe",
+            "url": "transposition.ts",
+            "selfUs": 1681,
+            "share": 0.0006197792538757403,
+            "hits": 10
+          },
+          {
+            "name": "(匿名)",
+            "url": "candidates.ts",
+            "selfUs": 1532,
+            "share": 0.0005648434366077538,
+            "hits": 4
+          },
+          {
+            "name": "countCall",
+            "url": "metrics.ts",
+            "selfUs": 1454,
+            "share": 0.0005360850893131032,
+            "hits": 7
+          },
+          {
+            "name": "shapeScore",
+            "url": "patterns.ts",
+            "selfUs": 1401,
+            "share": 0.0005165441610231482,
+            "hits": 7
+          },
+          {
+            "name": "(匿名)",
+            "url": "types.ts",
+            "selfUs": 1377,
+            "share": 0.0005076954387786403,
+            "hits": 5
+          },
+          {
+            "name": "samePoint",
+            "url": "board.ts",
+            "selfUs": 1341,
+            "share": 0.0004944223554118785,
+            "hits": 4
+          },
+          {
+            "name": "scoreThreeRuns",
+            "url": "evaluate.ts",
+            "selfUs": 1266,
+            "share": 0.00046677009839779136,
+            "hits": 4
+          },
+          {
+            "name": "fivePoints",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 1207,
+            "share": 0.00044501698954670945,
+            "hits": 3
+          },
+          {
+            "name": "(匿名)",
+            "url": "evaluate.ts",
+            "selfUs": 901,
+            "share": 0.0003321957809292338,
+            "hits": 3
+          },
+          {
+            "name": "(匿名)",
+            "url": "phase13b.profile.ts",
+            "selfUs": 887,
+            "share": 0.0003270340262866042,
+            "hits": 3
+          },
+          {
+            "name": "toggleStone",
+            "url": "transposition.ts",
+            "selfUs": 881,
+            "share": 0.00032482184572547727,
+            "hits": 6
+          },
+          {
+            "name": "get",
+            "url": "module-evaluator.js",
+            "selfUs": 598,
+            "share": 0.00022048066259232167,
+            "hits": 2
+          },
+          {
+            "name": "createIncrementalEvaluator",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 585,
+            "share": 0.0002156876047098799,
+            "hits": 2
+          },
+          {
+            "name": "frameAt",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 511,
+            "share": 0.00018840404445598054,
+            "hits": 2
+          },
+          {
+            "name": "settleLeaf",
+            "url": "search.ts",
+            "selfUs": 483,
+            "share": 0.00017808053517072135,
+            "hits": 3
+          },
+          {
+            "name": "hasExpired",
+            "url": "search.ts",
+            "selfUs": 370,
+            "share": 0.0001364178012694967,
+            "hits": 3
+          },
+          {
+            "name": "undo",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 355,
+            "share": 0.00013088734986667924,
+            "hits": 2
+          },
+          {
+            "name": "dispatch",
+            "url": "(native)",
+            "selfUs": 269,
+            "share": 0.00009917942849052597,
+            "hits": 2
+          },
+          {
+            "name": "createShapeCount",
+            "url": "patterns.ts",
+            "selfUs": 178,
+            "share": 0.00006562802331343354,
+            "hits": 2
+          },
+          {
+            "name": "toggleTurn",
+            "url": "transposition.ts",
+            "selfUs": 144,
+            "share": 0.00005309233346704736,
+            "hits": 1
+          },
+          {
+            "name": "searchBoard",
+            "url": "search.ts",
+            "selfUs": 134,
+            "share": 0.00004940536586516907,
+            "hits": 1
+          },
+          {
+            "name": "doubleThreat",
+            "url": "patterns.ts",
+            "selfUs": 123,
+            "share": 0.00004534970150310295,
+            "hits": 1
+          },
+          {
+            "name": "threatAt",
+            "url": "patterns.ts",
+            "selfUs": 61,
+            "share": 0.00002249050237145756,
+            "hits": 1
+          }
+        ],
+        "gcUs": 4430,
+        "idleUs": 0,
+        "programUs": 36870,
+        "anonymousUs": 505291
+      },
+      "groups": [
+        {
+          "group": "棋型识别 / 方向扫描 / 排序打分（patterns）",
+          "hits": 2868,
+          "selfUs": 1372048,
+          "sampleShare": 0.5716563683476181,
+          "timeShare": 0.5058696524221903
+        },
+        {
+          "group": "棋盘辅助（board）",
+          "hits": 793,
+          "selfUs": 412938,
+          "sampleShare": 0.15806258720350808,
+          "timeShare": 0.1522489027584417
+        },
+        {
+          "group": "棋盘辅助（types）",
+          "hits": 394,
+          "selfUs": 385314,
+          "sampleShare": 0.07853298784133944,
+          "timeShare": 0.1420640234550131
+        },
+        {
+          "group": "搜索递归 / 根搜索 / 叶子结算（search）",
+          "hits": 329,
+          "selfUs": 168290,
+          "sampleShare": 0.06557703807056009,
+          "timeShare": 0.062047977772009724
+        },
+        {
+          "group": "候选生成（candidates）",
+          "hits": 243,
+          "selfUs": 77861,
+          "sampleShare": 0.048435319912298186,
+          "timeShare": 0.028707098444984543
+        },
+        {
+          "group": "局面评估（evaluate）",
+          "hits": 162,
+          "selfUs": 94303,
+          "sampleShare": 0.032290213274865455,
+          "timeShare": 0.034769210575992825
+        },
+        {
+          "group": "增量局面评估（incrementalEvaluate）",
+          "hits": 51,
+          "selfUs": 31529,
+          "sampleShare": 0.010165437512457643,
+          "timeShare": 0.011624640151962056
+        },
+        {
+          "group": "置换表（transposition）",
+          "hits": 30,
+          "selfUs": 15839,
+          "sampleShare": 0.005979669124975085,
+          "timeShare": 0.005839787984615021
+        },
+        {
+          "group": "调用计数（metrics）",
+          "hits": 29,
+          "selfUs": 12542,
+          "sampleShare": 0.005780346820809248,
+          "timeShare": 0.00462419476627575
+        },
+        {
+          "group": "匿名 / 未知",
+          "hits": 3,
+          "selfUs": 887,
+          "sampleShare": 0.0005979669124975084,
+          "timeShare": 0.0003270340262866042
+        },
+        {
+          "group": "其他（module-evaluator.js）",
+          "hits": 2,
+          "selfUs": 598,
+          "sampleShare": 0.00039864460833167234,
+          "timeShare": 0.00022048066259232167
+        },
+        {
+          "group": "其他（(native)）",
+          "hits": 2,
+          "selfUs": 269,
+          "sampleShare": 0.00039864460833167234,
+          "timeShare": 0.00009917942849052597
+        },
+        {
+          "group": "其他（node:inspector）",
+          "hits": 1,
+          "selfUs": 98538,
+          "sampleShare": 0.00019932230416583617,
+          "timeShare": 0.036330641355388285
+        }
+      ],
+      "topFunctions": [
+        {
+          "name": "scanDirection",
+          "url": "patterns.ts",
+          "selfUs": 788524,
+          "share": 0.2907262441303476,
+          "hits": 1806,
+          "sampleShare": 0.3599760813235001
+        },
+        {
+          "name": "(匿名)",
+          "url": "types.ts",
+          "selfUs": 383937,
+          "share": 0.14155632801623447,
+          "hits": 389,
+          "sampleShare": 0.07753637632051026
+        },
+        {
+          "name": "analyzeFast",
+          "url": "patterns.ts",
+          "selfUs": 288483,
+          "share": 0.10636274746926544,
+          "hits": 388,
+          "sampleShare": 0.07733705401634443
+        },
+        {
+          "name": "inBounds",
+          "url": "board.ts",
+          "selfUs": 230216,
+          "share": 0.08487989334340121,
+          "hits": 379,
+          "sampleShare": 0.0755431532788519
+        },
+        {
+          "name": "isOwn",
+          "url": "patterns.ts",
+          "selfUs": 104558,
+          "share": 0.03855019585171901,
+          "hits": 187,
+          "sampleShare": 0.03727327087901136
+        },
+        {
+          "name": "post",
+          "url": "node:inspector",
+          "selfUs": 98538,
+          "share": 0.036330641355388285,
+          "hits": 1,
+          "sampleShare": 0.00019932230416583617
+        },
+        {
+          "name": "idx",
+          "url": "board.ts",
+          "selfUs": 96953,
+          "share": 0.035746256990490576,
+          "hits": 245,
+          "sampleShare": 0.04883396452062986
+        },
+        {
+          "name": "(匿名)",
+          "url": "board.ts",
+          "selfUs": 82617,
+          "share": 0.03046062023643786,
+          "hits": 160,
+          "sampleShare": 0.03189156866653379
+        },
+        {
+          "name": "threatScoreWith",
+          "url": "patterns.ts",
+          "selfUs": 77769,
+          "share": 0.028673178343047265,
+          "hits": 179,
+          "sampleShare": 0.035678692445684675
+        },
+        {
+          "name": "candidateMoves",
+          "url": "candidates.ts",
+          "selfUs": 76329,
+          "share": 0.02814225500837679,
+          "hits": 239,
+          "sampleShare": 0.04763803069563484
+        },
+        {
+          "name": "negamax",
+          "url": "search.ts",
+          "selfUs": 68615,
+          "share": 0.02529812820028788,
+          "hits": 129,
+          "sampleShare": 0.025712577237392863
+        },
+        {
+          "name": "orderMoves",
+          "url": "search.ts",
+          "selfUs": 67679,
+          "share": 0.02495302803275207,
+          "hits": 149,
+          "sampleShare": 0.02969902332070959
+        },
+        {
+          "name": "scoreSegment",
+          "url": "evaluate.ts",
+          "selfUs": 66927,
+          "share": 0.024675768069090824,
+          "hits": 133,
+          "sampleShare": 0.02650986645405621
+        },
+        {
+          "name": "analyzeRuns",
+          "url": "patterns.ts",
+          "selfUs": 51816,
+          "share": 0.01910439132589254,
+          "hits": 140,
+          "sampleShare": 0.027905122583217062
+        },
+        {
+          "name": "isEmptyAt",
+          "url": "patterns.ts",
+          "selfUs": 45274,
+          "share": 0.016692377120743764,
+          "hits": 133,
+          "sampleShare": 0.02650986645405621
+        },
+        {
+          "name": "scoreLine",
+          "url": "evaluate.ts",
+          "selfUs": 25209,
+          "share": 0.009294476627574978,
+          "hits": 22,
+          "sampleShare": 0.004385090691648395
+        },
+        {
+          "name": "place",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 25040,
+          "share": 0.009232166875103235,
+          "hits": 31,
+          "sampleShare": 0.006178991429140921
+        },
+        {
+          "name": "isKiller",
+          "url": "search.ts",
+          "selfUs": 18409,
+          "share": 0.006787338658297742,
+          "hits": 16,
+          "sampleShare": 0.0031891568666533787
+        },
+        {
+          "name": "(匿名)",
+          "url": "patterns.ts",
+          "selfUs": 13861,
+          "share": 0.005110505792963496,
+          "hits": 24,
+          "sampleShare": 0.004783735299980068
+        },
+        {
+          "name": "(匿名)",
+          "url": "metrics.ts",
+          "selfUs": 11088,
+          "share": 0.004088109676962647,
+          "hits": 22,
+          "sampleShare": 0.004385090691648395
+        },
+        {
+          "name": "store",
+          "url": "transposition.ts",
+          "selfUs": 10958,
+          "share": 0.004040179098138229,
+          "hits": 7,
+          "sampleShare": 0.0013952561291608531
+        },
+        {
+          "name": "(匿名)",
+          "url": "search.ts",
+          "selfUs": 6916,
+          "share": 0.0025499067934590244,
+          "hits": 19,
+          "sampleShare": 0.003787123779150887
+        },
+        {
+          "name": "runSearch",
+          "url": "search.ts",
+          "selfUs": 2976,
+          "share": 0.0010972415583189788,
+          "hits": 5,
+          "sampleShare": 0.000996611520829181
+        },
+        {
+          "name": "searchRoot",
+          "url": "search.ts",
+          "selfUs": 2708,
+          "share": 0.0009984308265886407,
+          "hits": 4,
+          "sampleShare": 0.0007972892166633447
+        },
+        {
+          "name": "(匿名)",
+          "url": "transposition.ts",
+          "selfUs": 2175,
+          "share": 0.0008019154534085278,
+          "hits": 6,
+          "sampleShare": 0.001195933824995017
+        },
+        {
+          "name": "fivePointFlags",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 2148,
+          "share": 0.0007919606408834564,
+          "hits": 5,
+          "sampleShare": 0.000996611520829181
+        },
+        {
+          "name": "opponentOf",
+          "url": "board.ts",
+          "selfUs": 1811,
+          "share": 0.0006677098327001581,
+          "hits": 5,
+          "sampleShare": 0.000996611520829181
+        },
+        {
+          "name": "lineHasFivePoint",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 1683,
+          "share": 0.000620516647396116,
+          "hits": 6,
+          "sampleShare": 0.001195933824995017
+        },
+        {
+          "name": "probe",
+          "url": "transposition.ts",
+          "selfUs": 1681,
+          "share": 0.0006197792538757403,
+          "hits": 10,
+          "sampleShare": 0.001993223041658362
+        },
+        {
+          "name": "(匿名)",
+          "url": "candidates.ts",
+          "selfUs": 1532,
+          "share": 0.0005648434366077538,
+          "hits": 4,
+          "sampleShare": 0.0007972892166633447
+        },
+        {
+          "name": "countCall",
+          "url": "metrics.ts",
+          "selfUs": 1454,
+          "share": 0.0005360850893131032,
+          "hits": 7,
+          "sampleShare": 0.0013952561291608531
+        },
+        {
+          "name": "shapeScore",
+          "url": "patterns.ts",
+          "selfUs": 1401,
+          "share": 0.0005165441610231482,
+          "hits": 7,
+          "sampleShare": 0.0013952561291608531
+        },
+        {
+          "name": "(匿名)",
+          "url": "types.ts",
+          "selfUs": 1377,
+          "share": 0.0005076954387786403,
+          "hits": 5,
+          "sampleShare": 0.000996611520829181
+        },
+        {
+          "name": "samePoint",
+          "url": "board.ts",
+          "selfUs": 1341,
+          "share": 0.0004944223554118785,
+          "hits": 4,
+          "sampleShare": 0.0007972892166633447
+        },
+        {
+          "name": "scoreThreeRuns",
+          "url": "evaluate.ts",
+          "selfUs": 1266,
+          "share": 0.00046677009839779136,
+          "hits": 4,
+          "sampleShare": 0.0007972892166633447
+        },
+        {
+          "name": "fivePoints",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 1207,
+          "share": 0.00044501698954670945,
+          "hits": 3,
+          "sampleShare": 0.0005979669124975084
+        },
+        {
+          "name": "(匿名)",
+          "url": "evaluate.ts",
+          "selfUs": 901,
+          "share": 0.0003321957809292338,
+          "hits": 3,
+          "sampleShare": 0.0005979669124975084
+        },
+        {
+          "name": "(匿名)",
+          "url": "phase13b.profile.ts",
+          "selfUs": 887,
+          "share": 0.0003270340262866042,
+          "hits": 3,
+          "sampleShare": 0.0005979669124975084
+        },
+        {
+          "name": "toggleStone",
+          "url": "transposition.ts",
+          "selfUs": 881,
+          "share": 0.00032482184572547727,
+          "hits": 6,
+          "sampleShare": 0.001195933824995017
+        },
+        {
+          "name": "get",
+          "url": "module-evaluator.js",
+          "selfUs": 598,
+          "share": 0.00022048066259232167,
+          "hits": 2,
+          "sampleShare": 0.00039864460833167234
+        },
+        {
+          "name": "createIncrementalEvaluator",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 585,
+          "share": 0.0002156876047098799,
+          "hits": 2,
+          "sampleShare": 0.00039864460833167234
+        },
+        {
+          "name": "frameAt",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 511,
+          "share": 0.00018840404445598054,
+          "hits": 2,
+          "sampleShare": 0.00039864460833167234
+        },
+        {
+          "name": "settleLeaf",
+          "url": "search.ts",
+          "selfUs": 483,
+          "share": 0.00017808053517072135,
+          "hits": 3,
+          "sampleShare": 0.0005979669124975084
+        },
+        {
+          "name": "hasExpired",
+          "url": "search.ts",
+          "selfUs": 370,
+          "share": 0.0001364178012694967,
+          "hits": 3,
+          "sampleShare": 0.0005979669124975084
+        },
+        {
+          "name": "undo",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 355,
+          "share": 0.00013088734986667924,
+          "hits": 2,
+          "sampleShare": 0.00039864460833167234
+        },
+        {
+          "name": "dispatch",
+          "url": "(native)",
+          "selfUs": 269,
+          "share": 0.00009917942849052597,
+          "hits": 2,
+          "sampleShare": 0.00039864460833167234
+        },
+        {
+          "name": "createShapeCount",
+          "url": "patterns.ts",
+          "selfUs": 178,
+          "share": 0.00006562802331343354,
+          "hits": 2,
+          "sampleShare": 0.00039864460833167234
+        },
+        {
+          "name": "toggleTurn",
+          "url": "transposition.ts",
+          "selfUs": 144,
+          "share": 0.00005309233346704736,
+          "hits": 1,
+          "sampleShare": 0.00019932230416583617
+        },
+        {
+          "name": "searchBoard",
+          "url": "search.ts",
+          "selfUs": 134,
+          "share": 0.00004940536586516907,
+          "hits": 1,
+          "sampleShare": 0.00019932230416583617
+        },
+        {
+          "name": "doubleThreat",
+          "url": "patterns.ts",
+          "selfUs": 123,
+          "share": 0.00004534970150310295,
+          "hits": 1,
+          "sampleShare": 0.00019932230416583617
+        },
+        {
+          "name": "threatAt",
+          "url": "patterns.ts",
+          "selfUs": 61,
+          "share": 0.00002249050237145756,
+          "hits": 1,
+          "sampleShare": 0.00019932230416583617
+        }
+      ],
+      "derived": {
+        "sampleGcShare": 0.004983057604145904,
+        "sampleIdleShare": 0,
+        "sampleProgramShare": 0.016942395854096074,
+        "sampleAnonymousShare": 0.12656966314530596,
+        "sampleFunctionsShare": 0.9780745465417581,
+        "timeGcShare": 0.001633326647632082,
+        "timeAnonymousShare": 0.18629915465206826,
+        "timeDeltaPerSampleUs": 540.6131154076141,
+        "candidatesPerOrdering": 69.20468431771894,
+        "analyzeFastPerCandidate": 2.0137435806883563,
+        "threatScorePerCandidate": 2.001883488573993,
+        "ttProbesPerNode": 0.29339433800400344
+      }
+    },
+    {
+      "category": "near-full",
+      "tasks": [
+        {
+          "id": "nearly-full-8-holes",
+          "category": "near-full",
+          "depth": 4,
+          "candidates": 8,
+          "nodes": 265,
+          "depthReached": 4,
+          "reason": "search",
+          "elapsedMs": 204.92820799999754
+        },
+        {
+          "id": "nearly-full-8-holes",
+          "category": "near-full",
+          "depth": 5,
+          "candidates": 8,
+          "nodes": 487,
+          "depthReached": 5,
+          "reason": "search",
+          "elapsedMs": 178.46066699999938
+        },
+        {
+          "id": "nearly-full-4-holes",
+          "category": "near-full",
+          "depth": 4,
+          "candidates": 4,
+          "nodes": 77,
+          "depthReached": 4,
+          "reason": "search",
+          "elapsedMs": 132.00125000000116
+        }
+      ],
+      "sampleCount": 1425,
+      "sampleCounts": {
+        "total": 1425,
+        "gc": 0,
+        "idle": 0,
+        "program": 30,
+        "functions": 1395,
+        "anonymous": 204
+      },
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 368,
+        "orderMoves": 365,
+        "orderCandidates": 1786,
+        "analyzeFast": 3562,
+        "threatScoreWith": 3432,
+        "ttProbe": 373,
+        "ttStore": 262,
+        "forcedWin": 0,
+        "prescreenKept": 0
+      },
+      "totals": {
+        "totalUs": 606142,
+        "busyUs": 606142,
+        "functions": [
+          {
+            "name": "candidateMoves",
+            "url": "candidates.ts",
+            "selfUs": 156177,
+            "share": 0.25765744660492096,
+            "hits": 423
+          },
+          {
+            "name": "inBounds",
+            "url": "board.ts",
+            "selfUs": 106519,
+            "share": 0.17573274909179698,
+            "hits": 289
+          },
+          {
+            "name": "post",
+            "url": "node:inspector",
+            "selfUs": 89638,
+            "share": 0.14788283933467736,
+            "hits": 1
+          },
+          {
+            "name": "negamax",
+            "url": "search.ts",
+            "selfUs": 58520,
+            "share": 0.09654503400193354,
+            "hits": 180
+          },
+          {
+            "name": "(匿名)",
+            "url": "board.ts",
+            "selfUs": 48871,
+            "share": 0.08062632188497085,
+            "hits": 107
+          },
+          {
+            "name": "idx",
+            "url": "board.ts",
+            "selfUs": 40845,
+            "share": 0.0673852001676175,
+            "hits": 143
+          },
+          {
+            "name": "(匿名)",
+            "url": "types.ts",
+            "selfUs": 30199,
+            "share": 0.04982165895120285,
+            "hits": 80
+          },
+          {
+            "name": "scanDirection",
+            "url": "patterns.ts",
+            "selfUs": 29208,
+            "share": 0.048186728522359445,
+            "hits": 45
+          },
+          {
+            "name": "analyzeFast",
+            "url": "patterns.ts",
+            "selfUs": 6449,
+            "share": 0.010639421125742813,
+            "hits": 12
+          },
+          {
+            "name": "scoreLine",
+            "url": "evaluate.ts",
+            "selfUs": 4275,
+            "share": 0.007052802808582807,
+            "hits": 14
+          },
+          {
+            "name": "toTableScore",
+            "url": "search.ts",
+            "selfUs": 2842,
+            "share": 0.004688670311577155,
+            "hits": 1
+          },
+          {
+            "name": "orderMoves",
+            "url": "search.ts",
+            "selfUs": 2841,
+            "share": 0.004687020533142399,
+            "hits": 14
+          },
+          {
+            "name": "frameAt",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 2188,
+            "share": 0.0036097152152465926,
+            "hits": 3
+          },
+          {
+            "name": "isOwn",
+            "url": "patterns.ts",
+            "selfUs": 1979,
+            "share": 0.003264911522382544,
+            "hits": 11
+          },
+          {
+            "name": "searchOptionsFor",
+            "url": "search.ts",
+            "selfUs": 1935,
+            "share": 0.003192321271253271,
+            "hits": 1
+          },
+          {
+            "name": "analyzeRuns",
+            "url": "patterns.ts",
+            "selfUs": 1806,
+            "share": 0.0029794998531697194,
+            "hits": 9
+          },
+          {
+            "name": "isEmptyAt",
+            "url": "patterns.ts",
+            "selfUs": 1390,
+            "share": 0.002293192024311135,
+            "hits": 6
+          },
+          {
+            "name": "(匿名)",
+            "url": "candidates.ts",
+            "selfUs": 1268,
+            "share": 0.002091919055270877,
+            "hits": 2
+          },
+          {
+            "name": "(匿名)",
+            "url": "transposition.ts",
+            "selfUs": 1233,
+            "share": 0.00203417681005441,
+            "hits": 3
+          },
+          {
+            "name": "now",
+            "url": "performance",
+            "selfUs": 1108,
+            "share": 0.0018279545057098832,
+            "hits": 1
+          },
+          {
+            "name": "(匿名)",
+            "url": "patterns.ts",
+            "selfUs": 1040,
+            "share": 0.0017157695721464607,
+            "hits": 4
+          },
+          {
+            "name": "place",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 946,
+            "share": 0.0015606903992793767,
+            "hits": 6
+          },
+          {
+            "name": "searchRoot",
+            "url": "search.ts",
+            "selfUs": 760,
+            "share": 0.0012538316104147213,
+            "hits": 6
+          },
+          {
+            "name": "scoreSegment",
+            "url": "evaluate.ts",
+            "selfUs": 727,
+            "share": 0.0011993889220677663,
+            "hits": 5
+          },
+          {
+            "name": "(匿名)",
+            "url": "evaluate.ts",
+            "selfUs": 668,
+            "share": 0.0011020519944171497,
+            "hits": 4
+          },
+          {
+            "name": "moveFor",
+            "url": "transposition.ts",
+            "selfUs": 622,
+            "share": 0.001026162186418364,
+            "hits": 2
+          },
+          {
+            "name": "settleLeaf",
+            "url": "search.ts",
+            "selfUs": 614,
+            "share": 0.0010129639589403143,
+            "hits": 2
+          },
+          {
+            "name": "(匿名)",
+            "url": "metrics.ts",
+            "selfUs": 475,
+            "share": 0.0007836447565092008,
+            "hits": 3
+          },
+          {
+            "name": "threatScoreWith",
+            "url": "patterns.ts",
+            "selfUs": 471,
+            "share": 0.0007770456427701759,
+            "hits": 3
+          },
+          {
+            "name": "fivePoints",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 300,
+            "share": 0.0004949335304268637,
+            "hits": 2
+          },
+          {
+            "name": "isKiller",
+            "url": "search.ts",
+            "selfUs": 281,
+            "share": 0.00046358774016649564,
+            "hits": 3
+          },
+          {
+            "name": "undo",
+            "url": "incrementalEvaluate.ts",
+            "selfUs": 267,
+            "share": 0.00044049084207990866,
+            "hits": 2
+          },
+          {
+            "name": "runSearch",
+            "url": "search.ts",
+            "selfUs": 178,
+            "share": 0.00029366056138660577,
+            "hits": 2
+          },
+          {
+            "name": "searchBoard",
+            "url": "search.ts",
+            "selfUs": 132,
+            "share": 0.00021777075338782,
+            "hits": 1
+          },
+          {
+            "name": "shapeScore",
+            "url": "patterns.ts",
+            "selfUs": 130,
+            "share": 0.00021447119651830758,
+            "hits": 1
+          },
+          {
+            "name": "toggleStone",
+            "url": "transposition.ts",
+            "selfUs": 130,
+            "share": 0.00021447119651830758,
+            "hits": 1
+          },
+          {
+            "name": "get",
+            "url": "module-evaluator.js",
+            "selfUs": 129,
+            "share": 0.00021282141808355137,
+            "hits": 1
+          },
+          {
+            "name": "hasExpired",
+            "url": "search.ts",
+            "selfUs": 78,
+            "share": 0.00012868271791098457,
+            "hits": 1
+          },
+          {
+            "name": "(匿名)",
+            "url": "search.ts",
+            "selfUs": 59,
+            "share": 0.00009733692765061652,
+            "hits": 1
+          }
+        ],
+        "gcUs": 0,
+        "idleUs": 0,
+        "programUs": 8844,
+        "anonymousUs": 83813
+      },
+      "groups": [
+        {
+          "group": "棋盘辅助（board）",
+          "hits": 539,
+          "selfUs": 196235,
+          "sampleShare": 0.3782456140350877,
+          "timeShare": 0.3237442711443853
+        },
+        {
+          "group": "候选生成（candidates）",
+          "hits": 425,
+          "selfUs": 157445,
+          "sampleShare": 0.2982456140350877,
+          "timeShare": 0.25974936566019186
+        },
+        {
+          "group": "搜索递归 / 根搜索 / 叶子结算（search）",
+          "hits": 212,
+          "selfUs": 68240,
+          "sampleShare": 0.14877192982456142,
+          "timeShare": 0.11258088038776393
+        },
+        {
+          "group": "棋型识别 / 方向扫描 / 排序打分（patterns）",
+          "hits": 91,
+          "selfUs": 42473,
+          "sampleShare": 0.06385964912280702,
+          "timeShare": 0.0700710394594006
+        },
+        {
+          "group": "棋盘辅助（types）",
+          "hits": 80,
+          "selfUs": 30199,
+          "sampleShare": 0.056140350877192984,
+          "timeShare": 0.04982165895120285
+        },
+        {
+          "group": "局面评估（evaluate）",
+          "hits": 23,
+          "selfUs": 5670,
+          "sampleShare": 0.016140350877192983,
+          "timeShare": 0.009354243725067723
+        },
+        {
+          "group": "增量局面评估（incrementalEvaluate）",
+          "hits": 13,
+          "selfUs": 3701,
+          "sampleShare": 0.009122807017543859,
+          "timeShare": 0.006105829987032741
+        },
+        {
+          "group": "置换表（transposition）",
+          "hits": 6,
+          "selfUs": 1985,
+          "sampleShare": 0.004210526315789474,
+          "timeShare": 0.0032748101929910814
+        },
+        {
+          "group": "调用计数（metrics）",
+          "hits": 3,
+          "selfUs": 475,
+          "sampleShare": 0.002105263157894737,
+          "timeShare": 0.0007836447565092008
+        },
+        {
+          "group": "其他（node:inspector）",
+          "hits": 1,
+          "selfUs": 89638,
+          "sampleShare": 0.0007017543859649122,
+          "timeShare": 0.14788283933467736
+        },
+        {
+          "group": "其他（performance）",
+          "hits": 1,
+          "selfUs": 1108,
+          "sampleShare": 0.0007017543859649122,
+          "timeShare": 0.0018279545057098832
+        },
+        {
+          "group": "其他（module-evaluator.js）",
+          "hits": 1,
+          "selfUs": 129,
+          "sampleShare": 0.0007017543859649122,
+          "timeShare": 0.00021282141808355137
+        }
+      ],
+      "topFunctions": [
+        {
+          "name": "candidateMoves",
+          "url": "candidates.ts",
+          "selfUs": 156177,
+          "share": 0.25765744660492096,
+          "hits": 423,
+          "sampleShare": 0.2968421052631579
+        },
+        {
+          "name": "inBounds",
+          "url": "board.ts",
+          "selfUs": 106519,
+          "share": 0.17573274909179698,
+          "hits": 289,
+          "sampleShare": 0.20280701754385966
+        },
+        {
+          "name": "post",
+          "url": "node:inspector",
+          "selfUs": 89638,
+          "share": 0.14788283933467736,
+          "hits": 1,
+          "sampleShare": 0.0007017543859649122
+        },
+        {
+          "name": "negamax",
+          "url": "search.ts",
+          "selfUs": 58520,
+          "share": 0.09654503400193354,
+          "hits": 180,
+          "sampleShare": 0.12631578947368421
+        },
+        {
+          "name": "(匿名)",
+          "url": "board.ts",
+          "selfUs": 48871,
+          "share": 0.08062632188497085,
+          "hits": 107,
+          "sampleShare": 0.07508771929824562
+        },
+        {
+          "name": "idx",
+          "url": "board.ts",
+          "selfUs": 40845,
+          "share": 0.0673852001676175,
+          "hits": 143,
+          "sampleShare": 0.10035087719298245
+        },
+        {
+          "name": "(匿名)",
+          "url": "types.ts",
+          "selfUs": 30199,
+          "share": 0.04982165895120285,
+          "hits": 80,
+          "sampleShare": 0.056140350877192984
+        },
+        {
+          "name": "scanDirection",
+          "url": "patterns.ts",
+          "selfUs": 29208,
+          "share": 0.048186728522359445,
+          "hits": 45,
+          "sampleShare": 0.031578947368421054
+        },
+        {
+          "name": "analyzeFast",
+          "url": "patterns.ts",
+          "selfUs": 6449,
+          "share": 0.010639421125742813,
+          "hits": 12,
+          "sampleShare": 0.008421052631578947
+        },
+        {
+          "name": "scoreLine",
+          "url": "evaluate.ts",
+          "selfUs": 4275,
+          "share": 0.007052802808582807,
+          "hits": 14,
+          "sampleShare": 0.009824561403508772
+        },
+        {
+          "name": "toTableScore",
+          "url": "search.ts",
+          "selfUs": 2842,
+          "share": 0.004688670311577155,
+          "hits": 1,
+          "sampleShare": 0.0007017543859649122
+        },
+        {
+          "name": "orderMoves",
+          "url": "search.ts",
+          "selfUs": 2841,
+          "share": 0.004687020533142399,
+          "hits": 14,
+          "sampleShare": 0.009824561403508772
+        },
+        {
+          "name": "frameAt",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 2188,
+          "share": 0.0036097152152465926,
+          "hits": 3,
+          "sampleShare": 0.002105263157894737
+        },
+        {
+          "name": "isOwn",
+          "url": "patterns.ts",
+          "selfUs": 1979,
+          "share": 0.003264911522382544,
+          "hits": 11,
+          "sampleShare": 0.0077192982456140355
+        },
+        {
+          "name": "searchOptionsFor",
+          "url": "search.ts",
+          "selfUs": 1935,
+          "share": 0.003192321271253271,
+          "hits": 1,
+          "sampleShare": 0.0007017543859649122
+        },
+        {
+          "name": "analyzeRuns",
+          "url": "patterns.ts",
+          "selfUs": 1806,
+          "share": 0.0029794998531697194,
+          "hits": 9,
+          "sampleShare": 0.00631578947368421
+        },
+        {
+          "name": "isEmptyAt",
+          "url": "patterns.ts",
+          "selfUs": 1390,
+          "share": 0.002293192024311135,
+          "hits": 6,
+          "sampleShare": 0.004210526315789474
+        },
+        {
+          "name": "(匿名)",
+          "url": "candidates.ts",
+          "selfUs": 1268,
+          "share": 0.002091919055270877,
+          "hits": 2,
+          "sampleShare": 0.0014035087719298245
+        },
+        {
+          "name": "(匿名)",
+          "url": "transposition.ts",
+          "selfUs": 1233,
+          "share": 0.00203417681005441,
+          "hits": 3,
+          "sampleShare": 0.002105263157894737
+        },
+        {
+          "name": "now",
+          "url": "performance",
+          "selfUs": 1108,
+          "share": 0.0018279545057098832,
+          "hits": 1,
+          "sampleShare": 0.0007017543859649122
+        },
+        {
+          "name": "(匿名)",
+          "url": "patterns.ts",
+          "selfUs": 1040,
+          "share": 0.0017157695721464607,
+          "hits": 4,
+          "sampleShare": 0.002807017543859649
+        },
+        {
+          "name": "place",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 946,
+          "share": 0.0015606903992793767,
+          "hits": 6,
+          "sampleShare": 0.004210526315789474
+        },
+        {
+          "name": "searchRoot",
+          "url": "search.ts",
+          "selfUs": 760,
+          "share": 0.0012538316104147213,
+          "hits": 6,
+          "sampleShare": 0.004210526315789474
+        },
+        {
+          "name": "scoreSegment",
+          "url": "evaluate.ts",
+          "selfUs": 727,
+          "share": 0.0011993889220677663,
+          "hits": 5,
+          "sampleShare": 0.0035087719298245615
+        },
+        {
+          "name": "(匿名)",
+          "url": "evaluate.ts",
+          "selfUs": 668,
+          "share": 0.0011020519944171497,
+          "hits": 4,
+          "sampleShare": 0.002807017543859649
+        },
+        {
+          "name": "moveFor",
+          "url": "transposition.ts",
+          "selfUs": 622,
+          "share": 0.001026162186418364,
+          "hits": 2,
+          "sampleShare": 0.0014035087719298245
+        },
+        {
+          "name": "settleLeaf",
+          "url": "search.ts",
+          "selfUs": 614,
+          "share": 0.0010129639589403143,
+          "hits": 2,
+          "sampleShare": 0.0014035087719298245
+        },
+        {
+          "name": "(匿名)",
+          "url": "metrics.ts",
+          "selfUs": 475,
+          "share": 0.0007836447565092008,
+          "hits": 3,
+          "sampleShare": 0.002105263157894737
+        },
+        {
+          "name": "threatScoreWith",
+          "url": "patterns.ts",
+          "selfUs": 471,
+          "share": 0.0007770456427701759,
+          "hits": 3,
+          "sampleShare": 0.002105263157894737
+        },
+        {
+          "name": "fivePoints",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 300,
+          "share": 0.0004949335304268637,
+          "hits": 2,
+          "sampleShare": 0.0014035087719298245
+        },
+        {
+          "name": "isKiller",
+          "url": "search.ts",
+          "selfUs": 281,
+          "share": 0.00046358774016649564,
+          "hits": 3,
+          "sampleShare": 0.002105263157894737
+        },
+        {
+          "name": "undo",
+          "url": "incrementalEvaluate.ts",
+          "selfUs": 267,
+          "share": 0.00044049084207990866,
+          "hits": 2,
+          "sampleShare": 0.0014035087719298245
+        },
+        {
+          "name": "runSearch",
+          "url": "search.ts",
+          "selfUs": 178,
+          "share": 0.00029366056138660577,
+          "hits": 2,
+          "sampleShare": 0.0014035087719298245
+        },
+        {
+          "name": "searchBoard",
+          "url": "search.ts",
+          "selfUs": 132,
+          "share": 0.00021777075338782,
+          "hits": 1,
+          "sampleShare": 0.0007017543859649122
+        },
+        {
+          "name": "shapeScore",
+          "url": "patterns.ts",
+          "selfUs": 130,
+          "share": 0.00021447119651830758,
+          "hits": 1,
+          "sampleShare": 0.0007017543859649122
+        },
+        {
+          "name": "toggleStone",
+          "url": "transposition.ts",
+          "selfUs": 130,
+          "share": 0.00021447119651830758,
+          "hits": 1,
+          "sampleShare": 0.0007017543859649122
+        },
+        {
+          "name": "get",
+          "url": "module-evaluator.js",
+          "selfUs": 129,
+          "share": 0.00021282141808355137,
+          "hits": 1,
+          "sampleShare": 0.0007017543859649122
+        },
+        {
+          "name": "hasExpired",
+          "url": "search.ts",
+          "selfUs": 78,
+          "share": 0.00012868271791098457,
+          "hits": 1,
+          "sampleShare": 0.0007017543859649122
+        },
+        {
+          "name": "(匿名)",
+          "url": "search.ts",
+          "selfUs": 59,
+          "share": 0.00009733692765061652,
+          "hits": 1,
+          "sampleShare": 0.0007017543859649122
+        }
+      ],
+      "derived": {
+        "sampleGcShare": 0,
+        "sampleIdleShare": 0,
+        "sampleProgramShare": 0.021052631578947368,
+        "sampleAnonymousShare": 0.1431578947368421,
+        "sampleFunctionsShare": 0.9789473684210527,
+        "timeGcShare": 0,
+        "timeAnonymousShare": 0.13827287995222243,
+        "timeDeltaPerSampleUs": 425.36280701754384,
+        "candidatesPerOrdering": 4.8931506849315065,
+        "analyzeFastPerCandidate": 1.994400895856663,
+        "threatScorePerCandidate": 1.921612541993281,
+        "ttProbesPerNode": 0.4499396863691194
+      }
+    }
+  ],
+  "combined": {
+    "totalUs": 16713471,
+    "busyUs": 16713471,
+    "functions": [
+      {
+        "name": "scanDirection",
+        "url": "patterns.ts",
+        "selfUs": 5287961,
+        "hits": 6773,
+        "share": 0.3163891569860025
+      },
+      {
+        "name": "(匿名)",
+        "url": "types.ts",
+        "selfUs": 1582977,
+        "hits": 1571,
+        "share": 0.09471264227520423
+      },
+      {
+        "name": "analyzeFast",
+        "url": "patterns.ts",
+        "selfUs": 1402257,
+        "hits": 1540,
+        "share": 0.08389980752651559
+      },
+      {
+        "name": "inBounds",
+        "url": "board.ts",
+        "selfUs": 882988,
+        "hits": 1457,
+        "share": 0.05283091704888829
+      },
+      {
+        "name": "candidateMoves",
+        "url": "candidates.ts",
+        "selfUs": 667756,
+        "hits": 1128,
+        "share": 0.039953161135709035
+      },
+      {
+        "name": "idx",
+        "url": "board.ts",
+        "selfUs": 854270,
+        "hits": 984,
+        "share": 0.051112662354815465
+      },
+      {
+        "name": "(匿名)",
+        "url": "board.ts",
+        "selfUs": 458527,
+        "hits": 722,
+        "share": 0.027434576575984724
+      },
+      {
+        "name": "threatScoreWith",
+        "url": "patterns.ts",
+        "selfUs": 598250,
+        "hits": 716,
+        "share": 0.03579447979417322
+      },
+      {
+        "name": "scoreSegment",
+        "url": "evaluate.ts",
+        "selfUs": 423007,
+        "hits": 699,
+        "share": 0.02530934477942972
+      },
+      {
+        "name": "negamax",
+        "url": "search.ts",
+        "selfUs": 600337,
+        "hits": 698,
+        "share": 0.03591934912861607
+      },
+      {
+        "name": "orderMoves",
+        "url": "search.ts",
+        "selfUs": 719514,
+        "hits": 631,
+        "share": 0.0430499445626824
+      },
+      {
+        "name": "isOwn",
+        "url": "patterns.ts",
+        "selfUs": 487278,
+        "hits": 615,
+        "share": 0.02915480572527394
+      },
+      {
+        "name": "isEmptyAt",
+        "url": "patterns.ts",
+        "selfUs": 323101,
+        "hits": 487,
+        "share": 0.019331771359761236
+      },
+      {
+        "name": "analyzeRuns",
+        "url": "patterns.ts",
+        "selfUs": 327812,
+        "hits": 486,
+        "share": 0.019613639799895544
+      },
+      {
+        "name": "place",
+        "url": "incrementalEvaluate.ts",
+        "selfUs": 156532,
+        "hits": 162,
+        "share": 0.009365618907048094
+      },
+      {
+        "name": "scoreLine",
+        "url": "evaluate.ts",
+        "selfUs": 91149,
+        "hits": 152,
+        "share": 0.005453624803609017
+      },
+      {
+        "name": "(匿名)",
+        "url": "search.ts",
+        "selfUs": 78159,
+        "hits": 90,
+        "share": 0.00467640743206483
+      },
+      {
+        "name": "(匿名)",
+        "url": "patterns.ts",
+        "selfUs": 203990,
+        "hits": 85,
+        "share": 0.012205124836127696
+      },
+      {
+        "name": "(匿名)",
+        "url": "metrics.ts",
+        "selfUs": 95928,
+        "hits": 83,
+        "share": 0.005739561818128622
+      },
+      {
+        "name": "isKiller",
+        "url": "search.ts",
+        "selfUs": 46737,
+        "hits": 68,
+        "share": 0.0027963670742002064
+      },
+      {
+        "name": "store",
+        "url": "transposition.ts",
+        "selfUs": 23102,
+        "hits": 47,
+        "share": 0.0013822383154283152
+      },
+      {
+        "name": "(匿名)",
+        "url": "evaluate.ts",
+        "selfUs": 15667,
+        "hits": 42,
+        "share": 0.0009373875719771196
+      },
+      {
+        "name": "(匿名)",
+        "url": "transposition.ts",
+        "selfUs": 25908,
+        "hits": 30,
+        "share": 0.0015501268407980605
+      },
+      {
+        "name": "settleLeaf",
+        "url": "search.ts",
+        "selfUs": 68186,
+        "hits": 29,
+        "share": 0.004079703132880058
+      },
+      {
+        "name": "probe",
+        "url": "transposition.ts",
+        "selfUs": 7846,
+        "hits": 24,
+        "share": 0.0004694416856917393
+      },
+      {
+        "name": "lineHasFivePoint",
+        "url": "incrementalEvaluate.ts",
+        "selfUs": 18464,
+        "hits": 23,
+        "share": 0.0011047376095605754
+      },
+      {
+        "name": "samePoint",
+        "url": "board.ts",
+        "selfUs": 4986,
+        "hits": 23,
+        "share": 0.0002983222336042585
+      },
+      {
+        "name": "runSearch",
+        "url": "search.ts",
+        "selfUs": 5793,
+        "hits": 22,
+        "share": 0.0003466066384415302
+      },
+      {
+        "name": "shapeScore",
+        "url": "patterns.ts",
+        "selfUs": 6283,
+        "hits": 22,
+        "share": 0.0003759243068061685
+      },
+      {
+        "name": "undo",
+        "url": "incrementalEvaluate.ts",
+        "selfUs": 21709,
+        "hits": 21,
+        "share": 0.0012988923725059864
+      },
+      {
+        "name": "countCall",
+        "url": "metrics.ts",
+        "selfUs": 4542,
+        "hits": 18,
+        "share": 0.00027175683614732093
+      },
+      {
+        "name": "toggleStone",
+        "url": "transposition.ts",
+        "selfUs": 2766,
+        "hits": 17,
+        "share": 0.0001654952463195706
+      },
+      {
+        "name": "searchRoot",
+        "url": "search.ts",
+        "selfUs": 4400,
+        "hits": 17,
+        "share": 0.00026326069551920123
+      },
+      {
+        "name": "moveFor",
+        "url": "transposition.ts",
+        "selfUs": 6146,
+        "hits": 16,
+        "share": 0.00036772732605932064
+      },
+      {
+        "name": "fivePoints",
+        "url": "incrementalEvaluate.ts",
+        "selfUs": 6130,
+        "hits": 16,
+        "share": 0.00036677001443925083
+      },
+      {
+        "name": "opponentOf",
+        "url": "board.ts",
+        "selfUs": 8204,
+        "hits": 16,
+        "share": 0.0004908615331908016
+      },
+      {
+        "name": "(匿名)",
+        "url": "candidates.ts",
+        "selfUs": 10617,
+        "hits": 15,
+        "share": 0.0006352360918925817
+      },
+      {
+        "name": "fivePointFlags",
+        "url": "incrementalEvaluate.ts",
+        "selfUs": 8212,
+        "hits": 12,
+        "share": 0.0004913401890008365
+      },
+      {
+        "name": "createShapeCount",
+        "url": "patterns.ts",
+        "selfUs": 10582,
+        "hits": 11,
+        "share": 0.000633141972723679
+      },
+      {
+        "name": "scoreThreeRuns",
+        "url": "evaluate.ts",
+        "selfUs": 2050,
+        "hits": 10,
+        "share": 0.00012265555132144604
+      },
+      {
+        "name": "post",
+        "url": "node:inspector",
+        "selfUs": 617471,
+        "hits": 9,
+        "share": 0.03694451020975834
+      },
+      {
+        "name": "hasExpired",
+        "url": "search.ts",
+        "selfUs": 1530,
+        "hits": 9,
+        "share": 0.0000915429236691768
+      },
+      {
+        "name": "toggleTurn",
+        "url": "transposition.ts",
+        "selfUs": 5131,
+        "hits": 8,
+        "share": 0.00030699787016114126
+      },
+      {
+        "name": "frameAt",
+        "url": "incrementalEvaluate.ts",
+        "selfUs": 3348,
+        "hits": 8,
+        "share": 0.0002003174564996104
+      },
+      {
+        "name": "score",
+        "url": "incrementalEvaluate.ts",
+        "selfUs": 2451,
+        "hits": 8,
+        "share": 0.00014664817379944595
+      },
+      {
+        "name": "(匿名)",
+        "url": "phase13b.profile.ts",
+        "selfUs": 2048,
+        "hits": 6,
+        "share": 0.00012253588736893731
+      },
+      {
+        "name": "get",
+        "url": "module-evaluator.js",
+        "selfUs": 7217,
+        "hits": 6,
+        "share": 0.0004318073726277444
+      },
+      {
+        "name": "toTableScore",
+        "url": "search.ts",
+        "selfUs": 3496,
+        "hits": 5,
+        "share": 0.00020917258898525627
+      },
+      {
+        "name": "dispatch",
+        "url": "(native)",
+        "selfUs": 1134,
+        "hits": 4,
+        "share": 0.00006784946107244869
+      },
+      {
+        "name": "createIncrementalEvaluator",
+        "url": "incrementalEvaluate.ts",
+        "selfUs": 1240,
+        "hits": 4,
+        "share": 0.00007419165055541127
+      },
+      {
+        "name": "hasFivePoint",
+        "url": "incrementalEvaluate.ts",
+        "selfUs": 447,
+        "hits": 3,
+        "share": 0.000026744893385700674
+      },
+      {
+        "name": "(匿名)",
+        "url": "inspector.ts",
+        "selfUs": 3825,
+        "hits": 2,
+        "share": 0.000228857309172942
+      },
+      {
+        "name": "recordKiller",
+        "url": "search.ts",
+        "selfUs": 2853,
+        "hits": 2,
+        "share": 0.00017070062825370026
+      },
+      {
+        "name": "runTask",
+        "url": "phase13b.profile.ts",
+        "selfUs": 1138,
+        "hits": 2,
+        "share": 0.00006808878897746614
+      },
+      {
+        "name": "optionsFor",
+        "url": "phase13b.profile.ts",
+        "selfUs": 239,
+        "hits": 2,
+        "share": 0.000014299842324792978
+      },
+      {
+        "name": "threatAt",
+        "url": "patterns.ts",
+        "selfUs": 149,
+        "hits": 2,
+        "share": 0.000008914964461900224
+      },
+      {
+        "name": "searchBoard",
+        "url": "search.ts",
+        "selfUs": 266,
+        "hits": 2,
+        "share": 0.000015915305683660804
+      },
+      {
+        "name": "bestGreedy",
+        "url": "search.ts",
+        "selfUs": 328,
+        "hits": 1,
+        "share": 0.000019624888211431366
+      },
+      {
+        "name": "(匿名)",
+        "url": "validators",
+        "selfUs": 185,
+        "hits": 1,
+        "share": 0.000011068915607057325
+      },
+      {
+        "name": "doubleThreat",
+        "url": "patterns.ts",
+        "selfUs": 123,
+        "hits": 1,
+        "share": 0.000007359333079286762
+      },
+      {
+        "name": "searchOptionsFor",
+        "url": "search.ts",
+        "selfUs": 1935,
+        "hits": 1,
+        "share": 0.00011577487405219418
+      },
+      {
+        "name": "now",
+        "url": "performance",
+        "selfUs": 1108,
+        "hits": 1,
+        "share": 0.00006629382968983522
+      }
+    ],
+    "gcUs": 94688,
+    "idleUs": 0,
+    "programUs": 410998,
+    "anonymousUs": 2477831,
+    "sampleCounts": {
+      "total": 20178,
+      "gc": 126,
+      "idle": 0,
+      "program": 387,
+      "functions": 19665,
+      "anonymous": 2647
+    }
+  },
+  "combinedGroups": [
+    {
+      "group": "棋型识别 / 方向扫描 / 排序打分（patterns）",
+      "hits": 10738,
+      "selfUs": 8647786,
+      "sampleShare": 0.5321637426900585,
+      "timeShare": 0.5174141266048208
+    },
+    {
+      "group": "棋盘辅助（board）",
+      "hits": 3202,
+      "selfUs": 2208975,
+      "sampleShare": 0.15868767965110517,
+      "timeShare": 0.13216733974648354
+    },
+    {
+      "group": "搜索递归 / 根搜索 / 叶子结算（search）",
+      "hits": 1575,
+      "selfUs": 1533534,
+      "sampleShare": 0.07805530776092774,
+      "timeShare": 0.09175436987325972
+    },
+    {
+      "group": "棋盘辅助（types）",
+      "hits": 1571,
+      "selfUs": 1582977,
+      "sampleShare": 0.07785707205867777,
+      "timeShare": 0.09471264227520423
+    },
+    {
+      "group": "候选生成（candidates）",
+      "hits": 1143,
+      "selfUs": 678373,
+      "sampleShare": 0.056645851917930416,
+      "timeShare": 0.040588397227601616
+    },
+    {
+      "group": "局面评估（evaluate）",
+      "hits": 903,
+      "selfUs": 531873,
+      "sampleShare": 0.04475170978293191,
+      "timeShare": 0.0318230127063373
+    },
+    {
+      "group": "增量局面评估（incrementalEvaluate）",
+      "hits": 257,
+      "selfUs": 218533,
+      "sampleShare": 0.012736643869560908,
+      "timeShare": 0.01307526126679491
+    },
+    {
+      "group": "置换表（transposition）",
+      "hits": 142,
+      "selfUs": 70899,
+      "sampleShare": 0.00703736742987412,
+      "timeShare": 0.004242027284458148
+    },
+    {
+      "group": "调用计数（metrics）",
+      "hits": 101,
+      "selfUs": 100470,
+      "sampleShare": 0.005005451481811874,
+      "timeShare": 0.006011318654275943
+    },
+    {
+      "group": "其他（node:inspector）",
+      "hits": 9,
+      "selfUs": 617471,
+      "sampleShare": 0.00044603033006244426,
+      "timeShare": 0.03694451020975834
+    },
+    {
+      "group": "匿名 / 未知",
+      "hits": 7,
+      "selfUs": 2233,
+      "sampleShare": 0.00034691247893745664,
+      "timeShare": 0.00013360480297599465
+    },
+    {
+      "group": "其他（module-evaluator.js）",
+      "hits": 6,
+      "selfUs": 7217,
+      "sampleShare": 0.0002973535533749628,
+      "timeShare": 0.0004318073726277444
+    },
+    {
+      "group": "其他（(native)）",
+      "hits": 4,
+      "selfUs": 1134,
+      "sampleShare": 0.00019823570224997521,
+      "timeShare": 0.00006784946107244869
+    },
+    {
+      "group": "其他（phase13b.profile.ts）",
+      "hits": 4,
+      "selfUs": 1377,
+      "sampleShare": 0.00019823570224997521,
+      "timeShare": 0.00008238863130225912
+    },
+    {
+      "group": "剖析器自身（inspector）",
+      "hits": 2,
+      "selfUs": 3825,
+      "sampleShare": 0.00009911785112498761,
+      "timeShare": 0.000228857309172942
+    },
+    {
+      "group": "其他（performance）",
+      "hits": 1,
+      "selfUs": 1108,
+      "sampleShare": 0.000049558925562493803,
+      "timeShare": 0.00006629382968983522
+    }
+  ],
+  "combinedTopFunctions": [
+    {
+      "name": "scanDirection",
+      "url": "patterns.ts",
+      "selfUs": 5287961,
+      "hits": 6773,
+      "share": 0.3163891569860025,
+      "sampleShare": 0.33566260283477056
+    },
+    {
+      "name": "(匿名)",
+      "url": "types.ts",
+      "selfUs": 1582977,
+      "hits": 1571,
+      "share": 0.09471264227520423,
+      "sampleShare": 0.07785707205867777
+    },
+    {
+      "name": "analyzeFast",
+      "url": "patterns.ts",
+      "selfUs": 1402257,
+      "hits": 1540,
+      "share": 0.08389980752651559,
+      "sampleShare": 0.07632074536624046
+    },
+    {
+      "name": "inBounds",
+      "url": "board.ts",
+      "selfUs": 882988,
+      "hits": 1457,
+      "share": 0.05283091704888829,
+      "sampleShare": 0.07220735454455347
+    },
+    {
+      "name": "candidateMoves",
+      "url": "candidates.ts",
+      "selfUs": 667756,
+      "hits": 1128,
+      "share": 0.039953161135709035,
+      "sampleShare": 0.05590246803449301
+    },
+    {
+      "name": "idx",
+      "url": "board.ts",
+      "selfUs": 854270,
+      "hits": 984,
+      "share": 0.051112662354815465,
+      "sampleShare": 0.048765982753493906
+    },
+    {
+      "name": "(匿名)",
+      "url": "board.ts",
+      "selfUs": 458527,
+      "hits": 722,
+      "share": 0.027434576575984724,
+      "sampleShare": 0.035781544256120526
+    },
+    {
+      "name": "threatScoreWith",
+      "url": "patterns.ts",
+      "selfUs": 598250,
+      "hits": 716,
+      "share": 0.03579447979417322,
+      "sampleShare": 0.03548419070274556
+    },
+    {
+      "name": "scoreSegment",
+      "url": "evaluate.ts",
+      "selfUs": 423007,
+      "hits": 699,
+      "share": 0.02530934477942972,
+      "sampleShare": 0.03464168896818317
+    },
+    {
+      "name": "negamax",
+      "url": "search.ts",
+      "selfUs": 600337,
+      "hits": 698,
+      "share": 0.03591934912861607,
+      "sampleShare": 0.03459213004262068
+    },
+    {
+      "name": "orderMoves",
+      "url": "search.ts",
+      "selfUs": 719514,
+      "hits": 631,
+      "share": 0.0430499445626824,
+      "sampleShare": 0.03127168202993359
+    },
+    {
+      "name": "isOwn",
+      "url": "patterns.ts",
+      "selfUs": 487278,
+      "hits": 615,
+      "share": 0.02915480572527394,
+      "sampleShare": 0.03047873922093369
+    },
+    {
+      "name": "isEmptyAt",
+      "url": "patterns.ts",
+      "selfUs": 323101,
+      "hits": 487,
+      "share": 0.019331771359761236,
+      "sampleShare": 0.02413519674893448
+    },
+    {
+      "name": "analyzeRuns",
+      "url": "patterns.ts",
+      "selfUs": 327812,
+      "hits": 486,
+      "share": 0.019613639799895544,
+      "sampleShare": 0.02408563782337199
+    },
+    {
+      "name": "place",
+      "url": "incrementalEvaluate.ts",
+      "selfUs": 156532,
+      "hits": 162,
+      "share": 0.009365618907048094,
+      "sampleShare": 0.008028545941123996
+    },
+    {
+      "name": "scoreLine",
+      "url": "evaluate.ts",
+      "selfUs": 91149,
+      "hits": 152,
+      "share": 0.005453624803609017,
+      "sampleShare": 0.007532956685499058
+    },
+    {
+      "name": "(匿名)",
+      "url": "search.ts",
+      "selfUs": 78159,
+      "hits": 90,
+      "share": 0.00467640743206483,
+      "sampleShare": 0.0044603033006244425
+    },
+    {
+      "name": "(匿名)",
+      "url": "patterns.ts",
+      "selfUs": 203990,
+      "hits": 85,
+      "share": 0.012205124836127696,
+      "sampleShare": 0.004212508672811973
+    },
+    {
+      "name": "(匿名)",
+      "url": "metrics.ts",
+      "selfUs": 95928,
+      "hits": 83,
+      "share": 0.005739561818128622,
+      "sampleShare": 0.004113390821686986
+    },
+    {
+      "name": "isKiller",
+      "url": "search.ts",
+      "selfUs": 46737,
+      "hits": 68,
+      "share": 0.0027963670742002064,
+      "sampleShare": 0.0033700069382495788
+    },
+    {
+      "name": "store",
+      "url": "transposition.ts",
+      "selfUs": 23102,
+      "hits": 47,
+      "share": 0.0013822383154283152,
+      "sampleShare": 0.0023292695014372087
+    },
+    {
+      "name": "(匿名)",
+      "url": "evaluate.ts",
+      "selfUs": 15667,
+      "hits": 42,
+      "share": 0.0009373875719771196,
+      "sampleShare": 0.0020814748736247396
+    },
+    {
+      "name": "(匿名)",
+      "url": "transposition.ts",
+      "selfUs": 25908,
+      "hits": 30,
+      "share": 0.0015501268407980605,
+      "sampleShare": 0.0014867677668748143
+    },
+    {
+      "name": "settleLeaf",
+      "url": "search.ts",
+      "selfUs": 68186,
+      "hits": 29,
+      "share": 0.004079703132880058,
+      "sampleShare": 0.0014372088413123203
+    },
+    {
+      "name": "probe",
+      "url": "transposition.ts",
+      "selfUs": 7846,
+      "hits": 24,
+      "share": 0.0004694416856917393,
+      "sampleShare": 0.0011894142134998512
+    }
+  ],
+  "vcfProbes": [
+    {
+      "positionId": "opening-adjacent",
+      "category": "opening",
+      "maxPlies": 5,
+      "found": false,
+      "moveKey": null,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 0.5817920000044978,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 2,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 38,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "opening-adjacent",
+      "category": "opening",
+      "maxPlies": 9,
+      "found": false,
+      "moveKey": null,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 0.2141669999982696,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 2,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 38,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "opening-adjacent",
+      "category": "opening",
+      "maxPlies": 13,
+      "found": false,
+      "moveKey": null,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 0.4116250000006403,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 2,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 38,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "opening-diagonal",
+      "category": "opening",
+      "maxPlies": 5,
+      "found": false,
+      "moveKey": null,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 0.2547080000003916,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 2,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 44,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "opening-diagonal",
+      "category": "opening",
+      "maxPlies": 9,
+      "found": false,
+      "moveKey": null,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 0.28545799999847077,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 2,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 44,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "opening-diagonal",
+      "category": "opening",
+      "maxPlies": 13,
+      "found": false,
+      "moveKey": null,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 0.22133300000132294,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 2,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 44,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "quiet-midgame",
+      "category": "middle",
+      "maxPlies": 5,
+      "found": false,
+      "moveKey": null,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 0.4856249999938882,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 2,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 120,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "quiet-midgame",
+      "category": "middle",
+      "maxPlies": 9,
+      "found": false,
+      "moveKey": null,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 0.5051670000029844,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 2,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 120,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "quiet-midgame",
+      "category": "middle",
+      "maxPlies": 13,
+      "found": false,
+      "moveKey": null,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 0.5228750000023865,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 2,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 120,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "middle-real-ply6",
+      "category": "middle",
+      "maxPlies": 5,
+      "found": false,
+      "moveKey": null,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 0.33625000000029104,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 2,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 66,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "middle-real-ply6",
+      "category": "middle",
+      "maxPlies": 9,
+      "found": false,
+      "moveKey": null,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 0.44412500000180444,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 2,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 66,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "middle-real-ply6",
+      "category": "middle",
+      "maxPlies": 13,
+      "found": false,
+      "moveKey": null,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 0.2235000000000582,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 2,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 66,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "four-three-truncation",
+      "category": "tactical",
+      "maxPlies": 5,
+      "found": true,
+      "moveKey": "5,7",
+      "plies": 5,
+      "nodes": 4,
+      "elapsedMs": 6.084041999994952,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 12,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 1619,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "four-three-truncation",
+      "category": "tactical",
+      "maxPlies": 9,
+      "found": true,
+      "moveKey": "5,7",
+      "plies": 5,
+      "nodes": 4,
+      "elapsedMs": 6.856707999999344,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 14,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 1850,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "four-three-truncation",
+      "category": "tactical",
+      "maxPlies": 13,
+      "found": true,
+      "moveKey": "5,7",
+      "plies": 5,
+      "nodes": 4,
+      "elapsedMs": 15.21962500000518,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 14,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 1850,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "four-three-basic",
+      "category": "tactical",
+      "maxPlies": 5,
+      "found": true,
+      "moveKey": "5,7",
+      "plies": 5,
+      "nodes": 3,
+      "elapsedMs": 11.29704099999799,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 9,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 336,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "four-three-basic",
+      "category": "tactical",
+      "maxPlies": 9,
+      "found": true,
+      "moveKey": "5,7",
+      "plies": 5,
+      "nodes": 5,
+      "elapsedMs": 13.956707999997889,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 15,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 607,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "four-three-basic",
+      "category": "tactical",
+      "maxPlies": 13,
+      "found": true,
+      "moveKey": "5,7",
+      "plies": 5,
+      "nodes": 5,
+      "elapsedMs": 9.354666999999608,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 15,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 607,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "nearly-full-8-holes",
+      "category": "near-full",
+      "maxPlies": 5,
+      "found": false,
+      "moveKey": null,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 1.5847500000018044,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 2,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 16,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "nearly-full-8-holes",
+      "category": "near-full",
+      "maxPlies": 9,
+      "found": false,
+      "moveKey": null,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 0.8557500000024447,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 2,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 16,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "nearly-full-8-holes",
+      "category": "near-full",
+      "maxPlies": 13,
+      "found": false,
+      "moveKey": null,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 1.4764579999973648,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 2,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 16,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "nearly-full-4-holes",
+      "category": "near-full",
+      "maxPlies": 5,
+      "found": false,
+      "moveKey": null,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 1.5192920000044978,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 2,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 8,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "nearly-full-4-holes",
+      "category": "near-full",
+      "maxPlies": 9,
+      "found": false,
+      "moveKey": null,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 2.487750000000233,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 2,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 8,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    },
+    {
+      "positionId": "nearly-full-4-holes",
+      "category": "near-full",
+      "maxPlies": 13,
+      "found": false,
+      "moveKey": null,
+      "plies": 0,
+      "nodes": 1,
+      "elapsedMs": 3.9966669999994338,
+      "calls": {
+        "evaluateBoard": 0,
+        "candidateMoves": 2,
+        "orderMoves": 0,
+        "orderCandidates": 0,
+        "analyzeFast": 8,
+        "threatScoreWith": 0,
+        "ttProbe": 0,
+        "ttStore": 0,
+        "forcedWin": 1,
+        "prescreenKept": 0
+      }
+    }
+  ]
+}

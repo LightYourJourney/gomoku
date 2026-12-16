@@ -555,12 +555,21 @@ Negamax + Alpha-Beta，配合迭代加深：
    开关保留在 `SearchOptions.prescreen`（默认关闭），结论见
    [`superpowers/specs/2026-10-31-candidate-prescreen-design.md`](superpowers/specs/2026-10-31-candidate-prescreen-design.md) §8，
    候选清单见 [`ai-research/OPTIMIZATION_CANDIDATES.md`](ai-research/OPTIMIZATION_CANDIDATES.md)。
+   **Phase 13B.0 复核（2026-12-16，固定深度 4/5、关闭 VCF、高负载诊断）**：采样命中占比中
+   `patterns.ts` 59.1%（`scanDirection` 39.0%）、`board.ts`/`types.ts` 19.9%、`candidates.ts` 纯函数 5.1%、
+   评估合计 6.5%、TT 0.6%、GC 0.53%；排序平均打分 55.6 个候选、约 78% 被截断丢弃（上界）。历史“排序约 72%”方向成立，
+   但“候选生成占 72%”不成立（纯 `candidateMoves` 全类别 5.1%；Near-full 因棋盘扫描占 35.2%，加辅助约 75.7%）。
+   本次数据为高负载诊断而非干净基线；详见 [`ai-research/phase13b/PROFILING.md`](ai-research/phase13b/PROFILING.md)。
 6. **提示的整轮棋型分析只值约 0.53 ms**（`buildSuggestions`，44 个候选点、攻防各一次；见上方实测表）。这一条原先写的是「比搜索贵得多」——那是错的，差了三四个数量级。单次 `analyzePoint` 与 `analyzeFast` 的比是约 3.4 倍。
 7. **四三仍按单个冲四排序**。`search-3` 保护活四与双四，但四三只有一个成五点，排在双活三之后，宽度截断时仍可能漏掉。保护只作用于进入完整排序的候选，不能恢复实验预筛已排除的点；五档均未启用预筛。
    Phase 13A 已用 `four-three-truncation` 复现：目标 (5,7) 排序分 14,080、排第 22/174，宽度 6–14 全部截断；
    入门/初级无 VCF 会走错，中/高/专家靠 VCF 算杀绕过（关闭算杀后定深 4 宽度 14 同样失败）。
    另有干净 `four-three-basic` 显示入门/初级还受深度/评估限制（深度 3 才选对），两类原因需分开修。
    详见 [`ai-research/phase13a/TACTICS.md`](ai-research/phase13a/TACTICS.md) §5 与 `REPORT.md`。
+   Phase 13B.0 专项复核（2026-12-16，高负载诊断）：`four-three-basic` 目标根排序并列第 1、根排序+完整 sort CPU
+   中位约 0.46 ms；`four-three-truncation` 第 22、约 1.16 ms，宽度 6–20 截断、30–40 包含；完整 `sort` 本身仅约 3.5/16.8 µs（微基准有噪声，量级）。
+   `four-three-basic` 深度 2 宽度 40 仍选错，确认低档深层原因独立于截断；详见
+   [`ai-research/phase13b/BOTTLENECKS.md`](ai-research/phase13b/BOTTLENECKS.md)。
 
 ## 测试锚点
 
@@ -601,6 +610,10 @@ Negamax + Alpha-Beta，配合迭代加深：
 `bench/eval/` —— **Phase 13A 评测体系 2.0**：独立战术题库与证明器、搜索质量、性能、配对赛与元数据；
 用法见 [`ai-research/phase13a/EVAL_SYSTEM.md`](ai-research/phase13a/EVAL_SYSTEM.md)。评测器自测
 `bench/eval/*.test.ts` 已纳入 `yarn test`。旧 `bench/strength/` 保留不动。
+
+`bench/eval/phase13b-baseline.ts` 与 `bench/profile/phase13b*.profile.ts` —— **Phase 13B.0 性能基线/剖析**：
+`EVAL_MODE=baseline13b` 跑四类 8 局面 × 5 档 × 3 重复（120 主搜索 + 40 算杀探针行）；剖析脚本分别覆盖
+四类固定深度 CPU 剖析、四三专项与独立微基准。报告与原始数据见 [`ai-research/phase13b/`](ai-research/phase13b/BASELINE.md)。
 
 `bench/strength/` —— **棋力评测基础设施**（Phase 10A）。两种模式：固定时钟 + 固定深度的
 确定性算法评测，以及真实预算的棋力评测；配对赛（同开局双方各执黑一次）抵消先手优势；

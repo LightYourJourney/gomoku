@@ -22,6 +22,12 @@ import {
   SEARCH_QUALITY_IDS,
   type SearchQualityPayload,
 } from './search-quality'
+import {
+  buildPhase13bWorkloads,
+  renderPhase13bMarkdown,
+  runPhase13bBaseline,
+  type Phase13bBaselinePayload,
+} from './phase13b-baseline'
 import { buildSuite, renderTacticsMarkdown, runAllTiers, summarizeSuite, type TacticsPayload } from './tactics-run'
 import { renderMatchMarkdown, runEvalMatch, type MatchEngineConfig, type MatchPayload } from './match'
 import { pct } from './stats'
@@ -29,7 +35,7 @@ import { pct } from './stats'
 /**
  * Phase 13A 评测入口：`yarn eval`。
  *
- * `EVAL_MODE`：`tactics`（默认）/ `search` / `perf` / `matches` / `all`。
+ * `EVAL_MODE`：`tactics`（默认）/ `search` / `perf` / `matches` / `baseline13b` / `all`。
  * 所有模式都会把原始 JSON 与 Markdown 写到 `bench/eval/results/`（不覆盖旧文件），
  * 并把提交、引擎版本、规则、环境、负载、种子与样本量写入 `meta`。
  */
@@ -39,6 +45,7 @@ const RESULT_PREFIX: Record<string, string> = {
   search: 'search-quality',
   perf: 'performance',
   matches: 'match',
+  baseline13b: 'phase13b-baseline',
 }
 
 function env(name: string): string | undefined {
@@ -237,6 +244,79 @@ function runPerfMode(): void {
   console.log(`结果：${written.jsonPath}\n      ${written.markdownPath}`)
 }
 
+function runBaseline13bMode(): void {
+  const startedAt = new Date()
+  const loadAtStart = startLoad()
+  const workloads = buildPhase13bWorkloads()
+  const repeats = positiveInt('EVAL_PERF_REPEATS', 3)
+  const result = runPhase13bBaseline({ repeats, workloads })
+  const enabledProbes = result.threatProbe.filter((row) => row.enabled).length
+  const searchRuns = result.summary.reduce((sum, row) => sum + row.searchOnly.runs, 0)
+  const perDifficulty = result.summary[0]?.runs ?? 0
+  const perCategory = result.categories[0]?.runs ?? 0
+  const outDirEnv = env('EVAL_OUT_DIR')
+  const meta: RunMeta = buildMeta({
+    kind: 'phase13b-baseline',
+    command:
+      env('EVAL_COMMAND') ??
+      `${outDirEnv === undefined ? '' : `EVAL_OUT_DIR=${outDirEnv} `}` +
+        `EVAL_MODE=baseline13b EVAL_PERF_REPEATS=${repeats} yarn eval`,
+    config: {
+      repeats,
+      difficulties: DIFFICULTIES,
+      workloads: result.workloads.map((workload) => ({
+        id: workload.id,
+        category: workload.category,
+        candidateCount: workload.candidateCount,
+      })),
+      threatShare: 0.35,
+      runSamples: result.rows.length,
+      searchSamples: searchRuns,
+      threatProbeRows: result.threatProbe.length,
+      enabledThreatProbes: enabledProbes,
+      sampleAllocation:
+        `${workloads.length} workloads × ${DIFFICULTIES.length} difficulties × ${repeats} repeats = ${result.rows.length} run samples ` +
+        `(search/timeout ${searchRuns}, VCF hits ${result.rows.length - searchRuns}); ` +
+        `${workloads.length} workloads × ${DIFFICULTIES.length} difficulties = ${result.threatProbe.length} threat probe rows ` +
+        `(${enabledProbes} enabled, ${result.threatProbe.length - enabledProbes} placeholders)`,
+    },
+    seed: null,
+    sampleSize: result.rows.length + enabledProbes,
+    startedAt,
+    loadAtStart,
+    notes: [
+      '八个局面四类（Opening/Middle/Tactical/Near-full）各两个棋盘；独立规则扫描确认无五连且双方无立即成五点。',
+      '全部样本使用真实时钟与正式难度预算；延迟/节点/深度统计含算杀命中，主搜索（search/timeout）单独列出。',
+      '算杀耗时来自独立探针（findForcedWin），与主搜索非同一次调用；相对均值仅作量级参考。',
+      `P90/P95 基于每档 ${perDifficulty} / 每类别 ${perCategory} 个样本（按棋盘×重复计，属伪重复），仅作描述性读数；高负载时只作诊断。`,
+    ],
+  })
+  const payload: Phase13bBaselinePayload = {
+    meta,
+    environmentQuality: meta.overloaded ? 'diagnostic-high-load' : 'clean',
+    ...result,
+  }
+  const written = writeExperiment(
+    RESULT_PREFIX.baseline13b!,
+    payload,
+    renderPhase13bMarkdown(payload),
+  )
+  console.log('\n=== Phase 13B.0 search-3 性能基线 ===')
+  console.log(
+    `环境判定：${payload.environmentQuality}（1/5/15 分钟负载 开始 ${meta.loadStartAverage
+      .map((n) => n.toFixed(1))
+      .join('/')} → 结束 ${meta.loadAverage.map((n) => n.toFixed(1)).join('/')}，${meta.cpuCount} 核）`,
+  )
+  for (const row of result.summary) {
+    console.log(
+      `${row.label}\t样本 ${row.runs}\t合法率 ${pct(row.legalRate)}\tP50 ${row.elapsed?.p50 ?? '—'} ms\t` +
+        `P90 ${row.elapsed?.p90 ?? '—'} ms\tP95 ${row.elapsed?.p95 ?? '—'} ms\t` +
+        `最大 ${row.elapsed?.max ?? '—'} ms\t超时 ${row.timeouts}（完成层 ${row.timeoutCompletedDepth} / 兜底 ${row.timeoutFallbackDepth0}）\tVCF ${row.vcfHits}`,
+    )
+  }
+  console.log(`结果：${written.jsonPath}\n      ${written.markdownPath}`)
+}
+
 const MATCH_MODES: Record<string, { openings: readonly string[]; repeats: number; maxMoves: number }> = {
   smoke: { openings: ['center-adjacent', 'center-diagonal'], repeats: 1, maxMoves: 80 },
   standard: {
@@ -422,12 +502,13 @@ test('Phase 13A evaluation runner', () => {
   else if (mode === 'search') runSearchMode()
   else if (mode === 'perf') runPerfMode()
   else if (mode === 'matches') runMatchesMode()
+  else if (mode === 'baseline13b') runBaseline13bMode()
   else if (mode === 'all') {
     console.warn('EVAL_MODE=all 依次运行 tactics + search + perf；不包含 matches（配对赛请单独传 EVAL_MODE=matches）')
     runTacticsMode()
     runSearchMode()
     runPerfMode()
   } else {
-    throw new Error(`未知 EVAL_MODE=${mode}（可选：tactics / search / perf / matches / all）`)
+    throw new Error(`未知 EVAL_MODE=${mode}（可选：tactics / search / perf / matches / baseline13b / all）`)
   }
 }, 30 * 60_000)

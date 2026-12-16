@@ -1,0 +1,582 @@
+{
+  "meta": {
+    "schemaVersion": "phase13a/eval-1",
+    "kind": "phase13b-fourthree-profiling",
+    "generatedAt": "2026-12-16T07:16:49.180Z",
+    "startedAt": "2026-12-16T07:16:42.417Z",
+    "durationMs": 6763,
+    "command": "PHASE13B_OUT_DIR=docs/ai-research/phase13b/runs yarn vitest run --config vitest.profile.config.ts bench/profile/phase13b-fourthree.profile.ts",
+    "commit": "fe89041a193a2873e9ec8cab24b5dc78f6fdb836",
+    "dirty": true,
+    "engineVersion": "search-3",
+    "node": "v26.15.0",
+    "v8": "14.6.202.34-node.58",
+    "platform": "darwin",
+    "osRelease": "27.2.0",
+    "arch": "arm64",
+    "cpuModel": "Apple M3",
+    "cpuCount": 8,
+    "loadAverage": [
+      26.25390625,
+      22.61376953125,
+      37.21142578125
+    ],
+    "loadStartAverage": [
+      24.79638671875,
+      22.27001953125,
+      37.177734375
+    ],
+    "overloaded": true,
+    "rules": "15×15 自由规则（无禁手/无三三禁手；五连及以上即胜；黑先）",
+    "evaluatorDigest": "abd39507fdb8aaf5",
+    "seed": null,
+    "sampleSize": 20,
+    "config": {
+      "ids": [
+        "four-three-truncation",
+        "four-three-basic"
+      ],
+      "fixedDepth": 2,
+      "widths": [
+        6,
+        10,
+        12,
+        14,
+        20,
+        30,
+        40
+      ],
+      "repeats": 5,
+      "clock": "fixed",
+      "threatPlies": 0,
+      "transposition": true,
+      "vcfProbe": [
+        5,
+        9,
+        13
+      ]
+    },
+    "notes": [
+      "固定深度、固定时钟；节点数与调用次数确定。耗时同时记录 process.cpuUsage（主口径）与墙钟（参考）。",
+      "根排序微基准复刻 runRankingProbes 的评分公式（不含置换表/杀手加分），并校验目标名次与总分一致。",
+      "计数趟单独运行，不计入计时；调用次数来自 src/ai/metrics.ts。"
+    ],
+    "outputFile": "docs/ai-research/phase13b/runs/2026-12-16_07-16-49-245-phase13b-fourthree.json"
+  },
+  "positions": [
+    {
+      "id": "four-three-basic",
+      "player": 1,
+      "targetKey": "5,7",
+      "acceptedMoves": [
+        "5,7"
+      ],
+      "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+      "candidateCount": 58,
+      "targetRank": 1,
+      "targetScore": 14080,
+      "targetOwnScore": 14000,
+      "targetOppScore": 80,
+      "aboveCount": 0,
+      "rankingMatchesProbe": true,
+      "rootOrdering": {
+        "analyzeFastCalls": 116,
+        "threatScoreWithCalls": 116,
+        "scoreAll": {
+          "minUs": 452.1,
+          "medianUs": 507.4,
+          "maxUs": 680.75,
+          "calls": 180
+        },
+        "sortOnly": {
+          "minUs": 3.345,
+          "medianUs": 3.49,
+          "maxUs": 7.02,
+          "calls": 1800
+        },
+        "scoreAndSort": {
+          "minUs": 416.95,
+          "medianUs": 456.7,
+          "maxUs": 649.5,
+          "calls": 180
+        }
+      },
+      "widthSweep": [
+        {
+          "width": 6,
+          "targetInWidth": true,
+          "moveKey": "6,8",
+          "targetChosen": false,
+          "depth": 2,
+          "nodes": 35,
+          "reason": "search",
+          "minCpuMs": 5.179,
+          "medianCpuMs": 6.152,
+          "maxCpuMs": 11.973,
+          "minWallMs": 4.561124999999947,
+          "medianWallMs": 21.210708000000068,
+          "repeats": 5,
+          "calls": {
+            "evaluateBoard": 0,
+            "candidateMoves": 9,
+            "orderMoves": 8,
+            "orderCandidates": 471,
+            "analyzeFast": 1174,
+            "threatScoreWith": 1058,
+            "ttProbe": 6,
+            "ttStore": 6,
+            "forcedWin": 0,
+            "prescreenKept": 0
+          }
+        },
+        {
+          "width": 10,
+          "targetInWidth": true,
+          "moveKey": "6,8",
+          "targetChosen": false,
+          "depth": 2,
+          "nodes": 59,
+          "reason": "search",
+          "minCpuMs": 7.63,
+          "medianCpuMs": 8.586,
+          "maxCpuMs": 15.614,
+          "minWallMs": 9.007374999999683,
+          "medianWallMs": 12.674875000000156,
+          "repeats": 5,
+          "calls": {
+            "evaluateBoard": 0,
+            "candidateMoves": 13,
+            "orderMoves": 12,
+            "orderCandidates": 712,
+            "analyzeFast": 1656,
+            "threatScoreWith": 1540,
+            "ttProbe": 10,
+            "ttStore": 10,
+            "forcedWin": 0,
+            "prescreenKept": 0
+          }
+        },
+        {
+          "width": 12,
+          "targetInWidth": true,
+          "moveKey": "6,8",
+          "targetChosen": false,
+          "depth": 2,
+          "nodes": 71,
+          "reason": "search",
+          "minCpuMs": 8.03,
+          "medianCpuMs": 9.063,
+          "maxCpuMs": 11.426,
+          "minWallMs": 16.385749999999916,
+          "medianWallMs": 44.694582999999966,
+          "repeats": 5,
+          "calls": {
+            "evaluateBoard": 0,
+            "candidateMoves": 15,
+            "orderMoves": 14,
+            "orderCandidates": 834,
+            "analyzeFast": 1900,
+            "threatScoreWith": 1784,
+            "ttProbe": 12,
+            "ttStore": 12,
+            "forcedWin": 0,
+            "prescreenKept": 0
+          }
+        },
+        {
+          "width": 14,
+          "targetInWidth": true,
+          "moveKey": "6,8",
+          "targetChosen": false,
+          "depth": 2,
+          "nodes": 83,
+          "reason": "search",
+          "minCpuMs": 8.352,
+          "medianCpuMs": 9.821,
+          "maxCpuMs": 12.546,
+          "minWallMs": 20.416083999999955,
+          "medianWallMs": 42.66604099999995,
+          "repeats": 5,
+          "calls": {
+            "evaluateBoard": 0,
+            "candidateMoves": 17,
+            "orderMoves": 16,
+            "orderCandidates": 957,
+            "analyzeFast": 2146,
+            "threatScoreWith": 2030,
+            "ttProbe": 14,
+            "ttStore": 14,
+            "forcedWin": 0,
+            "prescreenKept": 0
+          }
+        },
+        {
+          "width": 20,
+          "targetInWidth": true,
+          "moveKey": "6,8",
+          "targetChosen": false,
+          "depth": 2,
+          "nodes": 119,
+          "reason": "search",
+          "minCpuMs": 12.262,
+          "medianCpuMs": 12.431,
+          "maxCpuMs": 13.523,
+          "minWallMs": 23.449540999999954,
+          "medianWallMs": 54.806375000000116,
+          "repeats": 5,
+          "calls": {
+            "evaluateBoard": 0,
+            "candidateMoves": 23,
+            "orderMoves": 22,
+            "orderCandidates": 1327,
+            "analyzeFast": 2886,
+            "threatScoreWith": 2770,
+            "ttProbe": 20,
+            "ttStore": 20,
+            "forcedWin": 0,
+            "prescreenKept": 0
+          }
+        },
+        {
+          "width": 30,
+          "targetInWidth": true,
+          "moveKey": "6,8",
+          "targetChosen": false,
+          "depth": 2,
+          "nodes": 179,
+          "reason": "search",
+          "minCpuMs": 17.583,
+          "medianCpuMs": 19.618,
+          "maxCpuMs": 20.639,
+          "minWallMs": 83.36504100000002,
+          "medianWallMs": 131.70200000000023,
+          "repeats": 5,
+          "calls": {
+            "evaluateBoard": 0,
+            "candidateMoves": 33,
+            "orderMoves": 32,
+            "orderCandidates": 1992,
+            "analyzeFast": 4216,
+            "threatScoreWith": 4100,
+            "ttProbe": 30,
+            "ttStore": 30,
+            "forcedWin": 0,
+            "prescreenKept": 0
+          }
+        },
+        {
+          "width": 40,
+          "targetInWidth": true,
+          "moveKey": "6,8",
+          "targetChosen": false,
+          "depth": 2,
+          "nodes": 239,
+          "reason": "search",
+          "minCpuMs": 21.535,
+          "medianCpuMs": 24.222,
+          "maxCpuMs": 38.199,
+          "minWallMs": 72.36766700000044,
+          "medianWallMs": 107.17862500000001,
+          "repeats": 5,
+          "calls": {
+            "evaluateBoard": 0,
+            "candidateMoves": 43,
+            "orderMoves": 42,
+            "orderCandidates": 2655,
+            "analyzeFast": 5542,
+            "threatScoreWith": 5426,
+            "ttProbe": 40,
+            "ttStore": 40,
+            "forcedWin": 0,
+            "prescreenKept": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "four-three-truncation",
+      "player": 1,
+      "targetKey": "5,7",
+      "acceptedMoves": [
+        "5,7"
+      ],
+      "proofBasis": "连续冲四模型（VCF/四三链）内精确证明，≤5 手；相关点半径 4，不含搜索引擎",
+      "candidateCount": 174,
+      "targetRank": 22,
+      "targetScore": 14080,
+      "targetOwnScore": 14000,
+      "targetOppScore": 80,
+      "aboveCount": 20,
+      "rankingMatchesProbe": true,
+      "rootOrdering": {
+        "analyzeFastCalls": 348,
+        "threatScoreWithCalls": 348,
+        "scoreAll": {
+          "minUs": 1076.15,
+          "medianUs": 1144.35,
+          "maxUs": 1236.3,
+          "calls": 180
+        },
+        "sortOnly": {
+          "minUs": 13.155,
+          "medianUs": 16.795,
+          "maxUs": 19.46,
+          "calls": 1800
+        },
+        "scoreAndSort": {
+          "minUs": 1134.75,
+          "medianUs": 1164.05,
+          "maxUs": 1280.9,
+          "calls": 180
+        }
+      },
+      "widthSweep": [
+        {
+          "width": 6,
+          "targetInWidth": false,
+          "moveKey": "5,6",
+          "targetChosen": false,
+          "depth": 2,
+          "nodes": 35,
+          "reason": "search",
+          "minCpuMs": 10.285,
+          "medianCpuMs": 13.459,
+          "maxCpuMs": 14.638,
+          "minWallMs": 10.696458000000348,
+          "medianWallMs": 15.406417000000147,
+          "repeats": 5,
+          "calls": {
+            "evaluateBoard": 0,
+            "candidateMoves": 9,
+            "orderMoves": 8,
+            "orderCandidates": 1386,
+            "analyzeFast": 3468,
+            "threatScoreWith": 3120,
+            "ttProbe": 6,
+            "ttStore": 6,
+            "forcedWin": 0,
+            "prescreenKept": 0
+          }
+        },
+        {
+          "width": 10,
+          "targetInWidth": false,
+          "moveKey": "5,6",
+          "targetChosen": false,
+          "depth": 2,
+          "nodes": 60,
+          "reason": "search",
+          "minCpuMs": 16.403,
+          "medianCpuMs": 18.788,
+          "maxCpuMs": 24.832,
+          "minWallMs": 20.867417000000387,
+          "medianWallMs": 41.507291999999325,
+          "repeats": 5,
+          "calls": {
+            "evaluateBoard": 0,
+            "candidateMoves": 13,
+            "orderMoves": 12,
+            "orderCandidates": 2078,
+            "analyzeFast": 4852,
+            "threatScoreWith": 4504,
+            "ttProbe": 10,
+            "ttStore": 10,
+            "forcedWin": 0,
+            "prescreenKept": 0
+          }
+        },
+        {
+          "width": 12,
+          "targetInWidth": false,
+          "moveKey": "5,6",
+          "targetChosen": false,
+          "depth": 2,
+          "nodes": 72,
+          "reason": "search",
+          "minCpuMs": 18.881,
+          "medianCpuMs": 21.719,
+          "maxCpuMs": 23.848,
+          "minWallMs": 21.315166999999747,
+          "medianWallMs": 23.618999999999687,
+          "repeats": 5,
+          "calls": {
+            "evaluateBoard": 0,
+            "candidateMoves": 15,
+            "orderMoves": 14,
+            "orderCandidates": 2424,
+            "analyzeFast": 5544,
+            "threatScoreWith": 5196,
+            "ttProbe": 12,
+            "ttStore": 12,
+            "forcedWin": 0,
+            "prescreenKept": 0
+          }
+        },
+        {
+          "width": 14,
+          "targetInWidth": false,
+          "moveKey": "5,6",
+          "targetChosen": false,
+          "depth": 2,
+          "nodes": 84,
+          "reason": "search",
+          "minCpuMs": 22.006,
+          "medianCpuMs": 22.584,
+          "maxCpuMs": 23.962,
+          "minWallMs": 23.72741700000006,
+          "medianWallMs": 24.9487909999998,
+          "repeats": 5,
+          "calls": {
+            "evaluateBoard": 0,
+            "candidateMoves": 17,
+            "orderMoves": 16,
+            "orderCandidates": 2770,
+            "analyzeFast": 6236,
+            "threatScoreWith": 5888,
+            "ttProbe": 14,
+            "ttStore": 14,
+            "forcedWin": 0,
+            "prescreenKept": 0
+          }
+        },
+        {
+          "width": 20,
+          "targetInWidth": false,
+          "moveKey": "5,10",
+          "targetChosen": false,
+          "depth": 2,
+          "nodes": 120,
+          "reason": "search",
+          "minCpuMs": 28.934,
+          "medianCpuMs": 30.552,
+          "maxCpuMs": 32.458,
+          "minWallMs": 30.04004099999929,
+          "medianWallMs": 34.28508299999976,
+          "repeats": 5,
+          "calls": {
+            "evaluateBoard": 0,
+            "candidateMoves": 23,
+            "orderMoves": 22,
+            "orderCandidates": 3809,
+            "analyzeFast": 8314,
+            "threatScoreWith": 7966,
+            "ttProbe": 20,
+            "ttStore": 20,
+            "forcedWin": 0,
+            "prescreenKept": 0
+          }
+        },
+        {
+          "width": 30,
+          "targetInWidth": true,
+          "moveKey": "5,7",
+          "targetChosen": true,
+          "depth": 2,
+          "nodes": 238,
+          "reason": "search",
+          "minCpuMs": 42.163,
+          "medianCpuMs": 43.642,
+          "maxCpuMs": 46.146,
+          "minWallMs": 56.32020800000009,
+          "medianWallMs": 61.043666999999914,
+          "repeats": 5,
+          "calls": {
+            "evaluateBoard": 0,
+            "candidateMoves": 33,
+            "orderMoves": 32,
+            "orderCandidates": 5540,
+            "analyzeFast": 11776,
+            "threatScoreWith": 11428,
+            "ttProbe": 30,
+            "ttStore": 30,
+            "forcedWin": 0,
+            "prescreenKept": 0
+          }
+        },
+        {
+          "width": 40,
+          "targetInWidth": true,
+          "moveKey": "5,7",
+          "targetChosen": true,
+          "depth": 2,
+          "nodes": 318,
+          "reason": "search",
+          "minCpuMs": 55.268,
+          "medianCpuMs": 57.849,
+          "maxCpuMs": 59.135,
+          "minWallMs": 62.88429199999973,
+          "medianWallMs": 65.17470800000046,
+          "repeats": 5,
+          "calls": {
+            "evaluateBoard": 0,
+            "candidateMoves": 43,
+            "orderMoves": 42,
+            "orderCandidates": 7272,
+            "analyzeFast": 15240,
+            "threatScoreWith": 14892,
+            "ttProbe": 40,
+            "ttStore": 40,
+            "forcedWin": 0,
+            "prescreenKept": 0
+          }
+        }
+      ]
+    }
+  ],
+  "vcfProbes": [
+    {
+      "positionId": "four-three-basic",
+      "maxPlies": 5,
+      "found": true,
+      "moveKey": "5,7",
+      "plies": 5,
+      "nodes": 3,
+      "elapsedMs": 1.9540839999999662
+    },
+    {
+      "positionId": "four-three-basic",
+      "maxPlies": 9,
+      "found": true,
+      "moveKey": "5,7",
+      "plies": 5,
+      "nodes": 5,
+      "elapsedMs": 4.5564580000000205
+    },
+    {
+      "positionId": "four-three-basic",
+      "maxPlies": 13,
+      "found": true,
+      "moveKey": "5,7",
+      "plies": 5,
+      "nodes": 5,
+      "elapsedMs": 4.637749999999869
+    },
+    {
+      "positionId": "four-three-truncation",
+      "maxPlies": 5,
+      "found": true,
+      "moveKey": "5,7",
+      "plies": 5,
+      "nodes": 4,
+      "elapsedMs": 64.99608400000034
+    },
+    {
+      "positionId": "four-three-truncation",
+      "maxPlies": 9,
+      "found": true,
+      "moveKey": "5,7",
+      "plies": 5,
+      "nodes": 4,
+      "elapsedMs": 11.240334000000075
+    },
+    {
+      "positionId": "four-three-truncation",
+      "maxPlies": 13,
+      "found": true,
+      "moveKey": "5,7",
+      "plies": 5,
+      "nodes": 4,
+      "elapsedMs": 12.017208999999639
+    }
+  ]
+}
