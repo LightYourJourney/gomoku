@@ -5,10 +5,10 @@
 页面和分块从**同源**加载，对局、教学与复盘都在本机计算。没有 Service Worker；
 断网时刷新页面或首次进入尚未加载的模块，可能无法打开。
 
-**线上地址：<https://gomoku-lab.pages.dev>**（Cloudflare Pages；应用 `0.12.1`、引擎 `search-3`、提交 `f2d69aa`，标签 `v0.12.1`）。
+**线上地址：<https://gomoku-lab.pages.dev>**（Cloudflare Pages；应用 `0.13.0`、引擎 `search-4`、提交 `0cfc7e2`，标签 `v0.13.0`）。
 
 发布历史见[路线图](docs/ROADMAP.md)与[部署记录](docs/release/DEPLOYMENT_RECORD.md)，玩法与键位见[使用说明](docs/USAGE.md)。
-项目实现了键盘操作和读屏播报，并用浏览器自动化检查触屏布局。**0.12.1 未在真机 Safari / iOS 或实际读屏软件上验收**；
+项目实现了键盘操作和读屏播报，并用浏览器自动化检查触屏布局。**0.13.0 未在真机 Safari / iOS 或实际读屏软件上验收**；
 自动化覆盖与人工验收项见[发布检查清单](docs/release/RELEASE_CHECKLIST.md)。
 最终审计与残留问题见 [FINAL_AUDIT.md](docs/ui-redesign/FINAL_AUDIT.md) 与 [KNOWN_ISSUES.md](docs/ui-redesign/KNOWN_ISSUES.md)。
 

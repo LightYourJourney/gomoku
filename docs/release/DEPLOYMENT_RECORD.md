@@ -4,7 +4,32 @@
 > 以及线上验收的原始读数。与方案/清单分开，避免「计划」和「事实」混写。
 > 最新一次在最上面。
 
-## 0.12.1 · 2026-12-16 四路审查整改正式收口（当前生产）
+## 0.13.0 · 2026-12-16 Phase 13B.1 四三候选保护（引擎 search-4）（当前生产）
+
+| 项 | 值 |
+| --- | --- |
+| 应用版本 | `0.13.0` |
+| 引擎版本 | `search-4`（`ENGINE_VERSION` 由 `search-3` 递增；Worker 产物换成 `worker-DHlyld08.js`，与 0.12.1 的 `worker-CyVlR_TC.js` 不同） |
+| 提交 / 标签 | `0cfc7e2`（`02ba58d` Phase 13B.1 四三候选保护 + `0cfc7e2` 0.13.0 发布准备）/ `v0.13.0`（轻量标签，打在 `0cfc7e2`，先推标签后写本记录） |
+| 生产部署 | `828d64b8-8518-4def-9d9a-1679c512c6ae`（https://828d64b8.gomoku-lab.pages.dev） |
+| 生产地址 | **https://gomoku-lab.pages.dev** |
+| 预览部署 | `e1e848d2-73d0-4844-a221-df9f723ec556`（https://e1e848d2.gomoku-lab-preview.pages.dev） |
+| 部署时间 | 预览 2026-12-16 12:30 UTC（20:30 UTC+8）、生产 2026-12-16 13:17 UTC（21:17 UTC+8） |
+| 部署方式 | 手动：在 `~/.gomoku-release-0.13.0` 独立工作区（`0cfc7e2`，`dist/index.html` 的 `build-commit=0cfc7e27cf836a1264ece9dece797c92f5f22dbc`）`yarn install --frozen-lockfile && yarn build` 后 `npx wrangler@4.172.0 pages deploy dist --project-name gomoku-lab-preview --branch main --commit-hash 0cfc7e2… --commit-message "release: 0.13.0"`，通过后换成 `--project-name gomoku-lab`；Cloudflare Pages `Git Provider: No`，不是自动部署 |
+| 回滚目标 | `9128284a…`（`f2d69aa` / `v0.12.1` / `search-3`，无数据代价）→ `7b4e27bf…`（`d8b8405` / 页面标记 0.12.0 / `search-3`）→ `8d9b9cd7…`（`20f2664` / `v0.12.0` / `search-2`）→ `d96cae13…`（`d62ec2a` / 0.11.0）→ … |
+| 产物 | `index-CwqS0qVI.js`（`check:bundle` 入口口径 gzip **114,682 B** ≤ 118,000 B；文件 315,459 B）、`index-jQA0rCs7.css`（52,152 B）、`title-serif-BX9Drqij.woff2`（44,192 B）、`worker-DHlyld08.js`（17,373 B）、`og.jpg`（73,434 B）；全部 JS gzip **169,924 B** ≤ 174,000 B（11 个文件）；无 `.map` |
+| 验收 | `main` 发布提交 `0cfc7e2` 的 CI **`49796647799`** 六个 job（`fast` / `e2e` / `browsers` / `browsers-full` / `probe` / `bench`）全绿；`v0.13.0` 同名 workflow run `49812851214`（tag push 触发）六个 job 也全部 success；预览 `e2e:remote --workers=1` 首轮 **389 / 399** + 受影响用例单跑全部通过（见下）；生产 `e2e:remote --workers=1` 首轮 **398 / 399**（`refresh4:161` 重跑 3/3 通过）、次轮 **396 / 399**（3 条失败 `--repeat-each=3` 24/24 通过）；生产 meta 实测 `app-version=0.13.0`、`engine-version=search-4`、`build-commit=0cfc7e27cf836a1264ece9dece797c92f5f22dbc`（预览同为这三项）；`/`、`/learn/rules`、`/review`、`/puzzles`、`/og.jpg`、`/robots.txt` 200，`/foo`、`/assets/nope.js` 404；CSP、HSTS、`nosniff`、`no-referrer`、`X-Frame-Options: DENY` 都在；入口 `must-revalidate`，`/assets/index-CwqS0qVI.js` `max-age=31536000, immutable` |
+
+- **授权**：2026-12-16 所有者指示「推送 main、跑 CI、部署预览与生产并打标签」。本次据此把 `phase13b/tactical-candidate-protection`（`02ba58d`、`0cfc7e2`）快进合并到 `main` 发布，应用版本由 `0.12.1` 升至 `0.13.0`。
+- **内容**：Phase 13B.1 四三候选保护（引擎 `search-4`：`threatScoreWith` 单冲四分支零分配预筛 + 精确识别四三、`orderMoves`/`bestGreedy` 复用 priority 末位替换保护己方四三、`analyzeDirection`/`analyzePoint` 复用缓冲区与扫描去重）+ Phase 13A 评测体系 2.0 + Phase 13B.0 性能基线/剖析工具与归档；规则、难度参数、VCF、Worker 协议、数据格式与界面交互不变（`RELEASE_NOTES_0.13.0.md`）。
+- **推送**：`main` `5462564..0cfc7e2` 经 pre-push 钩子（lint / typecheck / test 2505 / build / gates）推送；前两次在钩子跑完后被 GitHub 网络关闭连接（exit 141，`Connection to github.com closed by remote host`），第三次成功。标签 `v0.13.0` 推送同样过 pre-push 钩子。`phase13b/*` 分支保留在本地，未推远端分支。
+- **标签 CI**：`v0.13.0` 触发 run `49812851214`（标签推送同样触发 `on: push`），fast / e2e / browsers / browsers-full / probe / bench 六个 job 全部 success（`main` 上的 `49796647799` 亦全绿）。
+- **数据格式**：IndexedDB/文件/会话/`localStorage` 均未变，无数据迁移；引擎语义版本 `search-3 → search-4`，复盘分析缓存按引擎版本重算；导出 `source.engineVersion` 写成 `search-4`（旧版本只当字符串读取）。
+- **回滚**：回 `9128284a…`（`f2d69aa` / 0.12.1 / `search-3`）没有数据代价：所有本地格式不变，引擎退回 `search-3`，复盘分析缓存按版本重算。
+- **e2e:remote 失败说明（预览/生产）**：两站都在长轮次中出现偶发导航/等待超时，典型是 `page.goto` 45 秒超时、`ERR_ABORTED; maybe frame was detached`、或 `正在载入…` 未完成即断言超时；同一时段 `curl` 站点与全部 dist 资源均为 200（约 0.3–2 秒）。所有失败用例在 --workers=1 单跑或 `--repeat-each=3` 下通过（预览首轮 10 条、生产首轮 1 条 + 次轮 3 条累计全部通过，共 24/24 与 12/12 等）；没有修改测试、没有跳过、没有放宽断言。未取得“单轮 399/399”的干净记录；按 0.12.1 的经验（两站各 399/399 耗时 11–12 分钟）当时本机网络负载更稳定，本轮在晚间共享网络负载更高的时段重跑三次仍偶发导航超时。**记录为已知环境现象，不冒充整轮通过。**
+- **没验的**：真机 Safari / iOS；真读屏；修改后干净性能 baseline13b（仍为 `overloaded=true` 诊断）；全量 `e2e:browsers*` 由 CI 全档 job 验证（`49796647799` 已全绿）。
+
+## 0.12.1 · 2026-12-16 四路审查整改正式收口（历史；2026-12-16 由 0.13.0 取代）
 
 | 项 | 值 |
 | --- | --- |
