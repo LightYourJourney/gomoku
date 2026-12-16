@@ -27,6 +27,10 @@ export interface EvalEngineConfig {
   readonly threatPlies?: number
   readonly threatThrees?: boolean
   readonly transposition?: boolean
+  /** Phase 13B.2 实验 B：威胁感知叶子评估（undefined 时沿用 `searchOptionsFor` 默认；对照需显式 false）。 */
+  readonly threatEval?: boolean
+  /** Phase 13B.2 实验 A：选择性战术延伸路径预算。 */
+  readonly extensionMaxPlies?: number
 }
 
 function resolveBudgetMs(config: EvalEngineConfig): number {
@@ -51,6 +55,8 @@ export function runEngine(board: Board, player: Player, config: EvalEngineConfig
     ...(config.threatPlies === undefined ? {} : { threatPlies: config.threatPlies }),
     ...(config.threatThrees === undefined ? {} : { threatThrees: config.threatThrees }),
     ...(config.transposition === undefined ? {} : { transposition: config.transposition }),
+    ...(config.threatEval === undefined ? {} : { threatEval: config.threatEval }),
+    ...(config.extensionMaxPlies === undefined ? {} : { extension: { maxPlies: config.extensionMaxPlies } }),
   }
   const clock = config.clock === 'fixed' ? FIXED_CLOCK : Date.now
 

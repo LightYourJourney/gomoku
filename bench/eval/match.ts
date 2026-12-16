@@ -19,6 +19,8 @@ export interface MatchEngineConfig {
   readonly threatPlies?: number
   readonly threatThrees?: boolean
   readonly transposition?: boolean
+  readonly threatEval?: boolean
+  readonly extensionMaxPlies?: number
 }
 
 function createMatchEngine(config: MatchEngineConfig): Engine {
@@ -40,6 +42,8 @@ function createMatchEngine(config: MatchEngineConfig): Engine {
         ...(config.threatPlies === undefined ? {} : { threatPlies: config.threatPlies }),
         ...(config.threatThrees === undefined ? {} : { threatThrees: config.threatThrees }),
         ...(config.transposition === undefined ? {} : { transposition: config.transposition }),
+        ...(config.threatEval === undefined ? {} : { threatEval: config.threatEval }),
+        ...(config.extensionMaxPlies === undefined ? {} : { extensionMaxPlies: config.extensionMaxPlies }),
       })
       if ('error' in outcome) throw new Error(outcome.error)
       return { ...outcome }

@@ -1,0 +1,815 @@
+{
+  "meta": {
+    "schemaVersion": "phase13a/eval-1",
+    "kind": "phase13b2-match",
+    "generatedAt": "2026-12-16T20:10:57.355Z",
+    "startedAt": "2026-12-16T20:10:52.644Z",
+    "durationMs": 4711,
+    "command": "EVAL_OUT_DIR=docs/ai-research/phase13b2/runs EVAL_MODE=phase13b2matches EVAL_PHASE13B2_CLOCK=fixed EVAL_PHASE13B2_DEPTH=1 EVAL_PHASE13B2_DIFFICULTY=beginner EVAL_PHASE13B2_REPEATS=1 yarn eval",
+    "commit": "e38332d0353cade694deaecf0850c4ff5dbbc41f",
+    "dirty": true,
+    "engineVersion": "search-5",
+    "node": "v26.15.0",
+    "v8": "14.6.202.34-node.58",
+    "platform": "darwin",
+    "osRelease": "27.2.0",
+    "arch": "arm64",
+    "cpuModel": "Apple M3",
+    "cpuCount": 8,
+    "loadAverage": [
+      3.62744140625,
+      3.76123046875,
+      4.44287109375
+    ],
+    "loadStartAverage": [
+      3.68212890625,
+      3.7744140625,
+      4.45166015625
+    ],
+    "overloaded": false,
+    "rules": "15×15 自由规则（无禁手/无三三禁手；五连及以上即胜；黑先）",
+    "evaluatorDigest": "49994f00f164bc11",
+    "seed": null,
+    "sampleSize": 72,
+    "config": {
+      "clock": "fixed",
+      "maxDepth": 1,
+      "difficulty": "beginner",
+      "repeats": 1,
+      "openings": [
+        "center-adjacent",
+        "center-diagonal",
+        "center-knight",
+        "center-far",
+        "offset-first",
+        "branch-a",
+        "branch-b",
+        "three-each",
+        "edge-side",
+        "four-ply-wide",
+        "four-ply-diagonal",
+        "midgame-six"
+      ],
+      "seed": 2654435769,
+      "bootstrapSamples": 2000
+    },
+    "notes": [
+      "配对赛复用 Phase 13A 的先后手对称编排与开局簇 Bootstrap 2,000 次，固定种子 0x9e3779b9。",
+      "固定深度模式仅用于确定性算法对照（clock=fixed）；真实预算模式受负载影响。",
+      "每对只与 Control（search-4）对比，均为关闭 VCF 下的实验配置。"
+    ],
+    "outputFile": "docs/ai-research/phase13b2/runs/2026-12-16_20-10-57-375-phase13b2-match.json"
+  },
+  "rows": [
+    {
+      "id": "control-fixed-1-vs-A2-fixed-1",
+      "variant": "A2",
+      "clock": "fixed",
+      "maxDepth": 1,
+      "difficulty": "beginner",
+      "summary": {
+        "aId": "control-fixed-1",
+        "bId": "A2-fixed-1",
+        "tally": {
+          "games": 24,
+          "scored": 23,
+          "aWins": 4,
+          "bWins": 19,
+          "draws": 0,
+          "moveLimit": 1,
+          "aborted": 0,
+          "illegalMove": 0,
+          "noMove": 0,
+          "engineError": 0,
+          "environmentError": 0
+        },
+        "scoreRate": 0.17391304347826086,
+        "ci": {
+          "low": 0.043478260869565216,
+          "high": 0.3181818181818182,
+          "level": 0.95,
+          "samples": 2000
+        },
+        "elo": -270.67744384994666,
+        "asBlack": {
+          "games": 12,
+          "wins": 4,
+          "draws": 0,
+          "losses": 8,
+          "scoreRate": 0.3333333333333333
+        },
+        "asWhite": {
+          "games": 11,
+          "wins": 0,
+          "draws": 0,
+          "losses": 11,
+          "scoreRate": 0
+        },
+        "bAsBlack": {
+          "games": 12,
+          "wins": 8,
+          "draws": 0,
+          "losses": 4,
+          "scoreRate": 0.6666666666666666
+        },
+        "bAsWhite": {
+          "games": 11,
+          "wins": 11,
+          "draws": 0,
+          "losses": 0,
+          "scoreRate": 1
+        },
+        "perOpening": [
+          {
+            "opening": "center-adjacent",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "center-diagonal",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "center-knight",
+            "repeats": 1,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "center-far",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "offset-first",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "branch-a",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "move-limit×1"
+          },
+          {
+            "opening": "branch-b",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "three-each",
+            "repeats": 1,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "edge-side",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "four-ply-wide",
+            "repeats": 1,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "four-ply-diagonal",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "midgame-six",
+            "repeats": 1,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×1",
+            "bBlackOutcomes": "black-win×1"
+          }
+        ]
+      },
+      "searchA": {
+        "moves": 434,
+        "avgNodes": 10.009216589861751,
+        "medianNodes": 12,
+        "maxNodes": 12,
+        "avgDepth": 0.8341013824884793,
+        "avgElapsedMs": 0,
+        "medianElapsedMs": 0,
+        "p90ElapsedMs": 0,
+        "p95ElapsedMs": 0,
+        "maxElapsedMs": 0,
+        "depthHistogram": {
+          "0": 72,
+          "1": 362
+        },
+        "timeoutRate": 0,
+        "budgetUtilization": null,
+        "ttHits": 0,
+        "timeouts": 0,
+        "shortcuts": 72,
+        "searched": 362,
+        "phases": {
+          "opening": {
+            "moves": 175,
+            "avgNodes": 11.04,
+            "maxNodes": 12,
+            "avgDepth": 0.92,
+            "avgElapsedMs": 0
+          },
+          "middle": {
+            "moves": 196,
+            "avgNodes": 9.244897959183673,
+            "maxNodes": 12,
+            "avgDepth": 0.7704081632653061,
+            "avgElapsedMs": 0
+          },
+          "end": {
+            "moves": 63,
+            "avgNodes": 9.523809523809524,
+            "maxNodes": 12,
+            "avgDepth": 0.7936507936507936,
+            "avgElapsedMs": 0
+          }
+        }
+      },
+      "searchB": {
+        "moves": 441,
+        "avgNodes": 37.28344671201814,
+        "medianNodes": 40,
+        "maxNodes": 109,
+        "avgDepth": 0.927437641723356,
+        "avgElapsedMs": 0,
+        "medianElapsedMs": 0,
+        "p90ElapsedMs": 0,
+        "p95ElapsedMs": 0,
+        "maxElapsedMs": 0,
+        "depthHistogram": {
+          "0": 32,
+          "1": 409
+        },
+        "timeoutRate": 0,
+        "budgetUtilization": null,
+        "ttHits": 0,
+        "timeouts": 0,
+        "shortcuts": 32,
+        "searched": 409,
+        "phases": {
+          "opening": {
+            "moves": 180,
+            "avgNodes": 28.055555555555557,
+            "maxNodes": 78,
+            "avgDepth": 0.9388888888888889,
+            "avgElapsedMs": 0
+          },
+          "middle": {
+            "moves": 198,
+            "avgNodes": 44.686868686868685,
+            "maxNodes": 109,
+            "avgDepth": 0.9343434343434344,
+            "avgElapsedMs": 0
+          },
+          "end": {
+            "moves": 63,
+            "avgNodes": 40.38095238095238,
+            "maxNodes": 76,
+            "avgDepth": 0.873015873015873,
+            "avgElapsedMs": 0
+          }
+        }
+      },
+      "openings": [
+        "center-adjacent",
+        "center-diagonal",
+        "center-knight",
+        "center-far",
+        "offset-first",
+        "branch-a",
+        "branch-b",
+        "three-each",
+        "edge-side",
+        "four-ply-wide",
+        "four-ply-diagonal",
+        "midgame-six"
+      ]
+    },
+    {
+      "id": "control-fixed-1-vs-B-fixed-1",
+      "variant": "B",
+      "clock": "fixed",
+      "maxDepth": 1,
+      "difficulty": "beginner",
+      "summary": {
+        "aId": "control-fixed-1",
+        "bId": "B-fixed-1",
+        "tally": {
+          "games": 24,
+          "scored": 24,
+          "aWins": 8,
+          "bWins": 16,
+          "draws": 0,
+          "moveLimit": 0,
+          "aborted": 0,
+          "illegalMove": 0,
+          "noMove": 0,
+          "engineError": 0,
+          "environmentError": 0
+        },
+        "scoreRate": 0.3333333333333333,
+        "ci": {
+          "low": 0.20833333333333334,
+          "high": 0.4583333333333333,
+          "level": 0.95,
+          "samples": 2000
+        },
+        "elo": -120.41199826559247,
+        "asBlack": {
+          "games": 12,
+          "wins": 7,
+          "draws": 0,
+          "losses": 5,
+          "scoreRate": 0.5833333333333334
+        },
+        "asWhite": {
+          "games": 12,
+          "wins": 1,
+          "draws": 0,
+          "losses": 11,
+          "scoreRate": 0.08333333333333333
+        },
+        "bAsBlack": {
+          "games": 12,
+          "wins": 5,
+          "draws": 0,
+          "losses": 7,
+          "scoreRate": 0.4166666666666667
+        },
+        "bAsWhite": {
+          "games": 12,
+          "wins": 11,
+          "draws": 0,
+          "losses": 1,
+          "scoreRate": 0.9166666666666666
+        },
+        "perOpening": [
+          {
+            "opening": "center-adjacent",
+            "repeats": 1,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "center-diagonal",
+            "repeats": 1,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "center-knight",
+            "repeats": 1,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "center-far",
+            "repeats": 1,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "offset-first",
+            "repeats": 1,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "white-win×1"
+          },
+          {
+            "opening": "branch-a",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "branch-b",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "three-each",
+            "repeats": 1,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "edge-side",
+            "repeats": 1,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "four-ply-wide",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "four-ply-diagonal",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "midgame-six",
+            "repeats": 1,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×1",
+            "bBlackOutcomes": "black-win×1"
+          }
+        ]
+      },
+      "searchA": {
+        "moves": 331,
+        "avgNodes": 10.876132930513595,
+        "medianNodes": 12,
+        "maxNodes": 12,
+        "avgDepth": 0.9063444108761329,
+        "avgElapsedMs": 0,
+        "medianElapsedMs": 0,
+        "p90ElapsedMs": 0,
+        "p95ElapsedMs": 0,
+        "maxElapsedMs": 0,
+        "depthHistogram": {
+          "0": 31,
+          "1": 300
+        },
+        "timeoutRate": 0,
+        "budgetUtilization": null,
+        "ttHits": 0,
+        "timeouts": 0,
+        "shortcuts": 31,
+        "searched": 300,
+        "phases": {
+          "opening": {
+            "moves": 175,
+            "avgNodes": 11.382857142857143,
+            "maxNodes": 12,
+            "avgDepth": 0.9485714285714286,
+            "avgElapsedMs": 0
+          },
+          "middle": {
+            "moves": 137,
+            "avgNodes": 10.423357664233576,
+            "maxNodes": 12,
+            "avgDepth": 0.8686131386861314,
+            "avgElapsedMs": 0
+          },
+          "end": {
+            "moves": 19,
+            "avgNodes": 9.473684210526315,
+            "maxNodes": 12,
+            "avgDepth": 0.7894736842105263,
+            "avgElapsedMs": 0
+          }
+        }
+      },
+      "searchB": {
+        "moves": 335,
+        "avgNodes": 10.782089552238807,
+        "medianNodes": 12,
+        "maxNodes": 12,
+        "avgDepth": 0.8985074626865671,
+        "avgElapsedMs": 0,
+        "medianElapsedMs": 0,
+        "p90ElapsedMs": 0,
+        "p95ElapsedMs": 0,
+        "maxElapsedMs": 0,
+        "depthHistogram": {
+          "0": 34,
+          "1": 301
+        },
+        "timeoutRate": 0,
+        "budgetUtilization": null,
+        "ttHits": 0,
+        "timeouts": 0,
+        "shortcuts": 34,
+        "searched": 301,
+        "phases": {
+          "opening": {
+            "moves": 179,
+            "avgNodes": 11.128491620111731,
+            "maxNodes": 12,
+            "avgDepth": 0.9273743016759777,
+            "avgElapsedMs": 0
+          },
+          "middle": {
+            "moves": 136,
+            "avgNodes": 10.411764705882353,
+            "maxNodes": 12,
+            "avgDepth": 0.8676470588235294,
+            "avgElapsedMs": 0
+          },
+          "end": {
+            "moves": 20,
+            "avgNodes": 10.2,
+            "maxNodes": 12,
+            "avgDepth": 0.85,
+            "avgElapsedMs": 0
+          }
+        }
+      },
+      "openings": [
+        "center-adjacent",
+        "center-diagonal",
+        "center-knight",
+        "center-far",
+        "offset-first",
+        "branch-a",
+        "branch-b",
+        "three-each",
+        "edge-side",
+        "four-ply-wide",
+        "four-ply-diagonal",
+        "midgame-six"
+      ]
+    },
+    {
+      "id": "control-fixed-1-vs-C2-fixed-1",
+      "variant": "C2",
+      "clock": "fixed",
+      "maxDepth": 1,
+      "difficulty": "beginner",
+      "summary": {
+        "aId": "control-fixed-1",
+        "bId": "C2-fixed-1",
+        "tally": {
+          "games": 24,
+          "scored": 24,
+          "aWins": 4,
+          "bWins": 20,
+          "draws": 0,
+          "moveLimit": 0,
+          "aborted": 0,
+          "illegalMove": 0,
+          "noMove": 0,
+          "engineError": 0,
+          "environmentError": 0
+        },
+        "scoreRate": 0.16666666666666666,
+        "ci": {
+          "low": 0.041666666666666664,
+          "high": 0.2916666666666667,
+          "level": 0.95,
+          "samples": 2000
+        },
+        "elo": -279.58800173440756,
+        "asBlack": {
+          "games": 12,
+          "wins": 4,
+          "draws": 0,
+          "losses": 8,
+          "scoreRate": 0.3333333333333333
+        },
+        "asWhite": {
+          "games": 12,
+          "wins": 0,
+          "draws": 0,
+          "losses": 12,
+          "scoreRate": 0
+        },
+        "bAsBlack": {
+          "games": 12,
+          "wins": 8,
+          "draws": 0,
+          "losses": 4,
+          "scoreRate": 0.6666666666666666
+        },
+        "bAsWhite": {
+          "games": 12,
+          "wins": 12,
+          "draws": 0,
+          "losses": 0,
+          "scoreRate": 1
+        },
+        "perOpening": [
+          {
+            "opening": "center-adjacent",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "center-diagonal",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "center-knight",
+            "repeats": 1,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "center-far",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "offset-first",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "branch-a",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "branch-b",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "three-each",
+            "repeats": 1,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "edge-side",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "four-ply-wide",
+            "repeats": 1,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "four-ply-diagonal",
+            "repeats": 1,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×1",
+            "bBlackOutcomes": "black-win×1"
+          },
+          {
+            "opening": "midgame-six",
+            "repeats": 1,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×1",
+            "bBlackOutcomes": "black-win×1"
+          }
+        ]
+      },
+      "searchA": {
+        "moves": 403,
+        "avgNodes": 10.153846153846153,
+        "medianNodes": 12,
+        "maxNodes": 12,
+        "avgDepth": 0.8461538461538461,
+        "avgElapsedMs": 0,
+        "medianElapsedMs": 0,
+        "p90ElapsedMs": 0,
+        "p95ElapsedMs": 0,
+        "maxElapsedMs": 0,
+        "depthHistogram": {
+          "0": 62,
+          "1": 341
+        },
+        "timeoutRate": 0,
+        "budgetUtilization": null,
+        "ttHits": 0,
+        "timeouts": 0,
+        "shortcuts": 62,
+        "searched": 341,
+        "phases": {
+          "opening": {
+            "moves": 175,
+            "avgNodes": 11.04,
+            "maxNodes": 12,
+            "avgDepth": 0.92,
+            "avgElapsedMs": 0
+          },
+          "middle": {
+            "moves": 190,
+            "avgNodes": 9.536842105263158,
+            "maxNodes": 12,
+            "avgDepth": 0.7947368421052632,
+            "avgElapsedMs": 0
+          },
+          "end": {
+            "moves": 38,
+            "avgNodes": 9.157894736842104,
+            "maxNodes": 12,
+            "avgDepth": 0.7631578947368421,
+            "avgElapsedMs": 0
+          }
+        }
+      },
+      "searchB": {
+        "moves": 411,
+        "avgNodes": 36.01216545012166,
+        "medianNodes": 39,
+        "maxNodes": 91,
+        "avgDepth": 0.9221411192214112,
+        "avgElapsedMs": 0,
+        "medianElapsedMs": 0,
+        "p90ElapsedMs": 0,
+        "p95ElapsedMs": 0,
+        "maxElapsedMs": 0,
+        "depthHistogram": {
+          "0": 32,
+          "1": 379
+        },
+        "timeoutRate": 0,
+        "budgetUtilization": null,
+        "ttHits": 0,
+        "timeouts": 0,
+        "shortcuts": 32,
+        "searched": 379,
+        "phases": {
+          "opening": {
+            "moves": 180,
+            "avgNodes": 28.13888888888889,
+            "maxNodes": 78,
+            "avgDepth": 0.9388888888888889,
+            "avgElapsedMs": 0
+          },
+          "middle": {
+            "moves": 193,
+            "avgNodes": 42.73575129533679,
+            "maxNodes": 91,
+            "avgDepth": 0.9326424870466321,
+            "avgElapsedMs": 0
+          },
+          "end": {
+            "moves": 38,
+            "avgNodes": 39.1578947368421,
+            "maxNodes": 74,
+            "avgDepth": 0.7894736842105263,
+            "avgElapsedMs": 0
+          }
+        }
+      },
+      "openings": [
+        "center-adjacent",
+        "center-diagonal",
+        "center-knight",
+        "center-far",
+        "offset-first",
+        "branch-a",
+        "branch-b",
+        "three-each",
+        "edge-side",
+        "four-ply-wide",
+        "four-ply-diagonal",
+        "midgame-six"
+      ]
+    }
+  ]
+}

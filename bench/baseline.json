@@ -62,7 +62,7 @@
       "position": "中盘",
       "budgetMs": 500,
       "depth": 2,
-      "nodes": 74,
+      "nodes": 64,
       "reason": "search",
       "gated": true
     },
@@ -107,7 +107,7 @@
       "position": "中盘",
       "budgetMs": 1000,
       "depth": 4,
-      "nodes": 680,
+      "nodes": 645,
       "reason": "search",
       "gated": true
     },
@@ -125,7 +125,7 @@
       "position": "双三",
       "budgetMs": 1000,
       "depth": 4,
-      "nodes": 652,
+      "nodes": 667,
       "reason": "search",
       "gated": true
     },

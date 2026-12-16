@@ -62,6 +62,10 @@ export interface EngineSpec {
   readonly transposition?: boolean
   readonly threatPlies?: number
   readonly threatThrees?: boolean
+  /** Phase 13B.2 实验 B：威胁感知叶子评估（仅实验对照）。 */
+  readonly threatEval?: boolean
+  /** Phase 13B.2 实验 A：选择性战术延伸每条路径的额外层数（仅实验对照）。 */
+  readonly extensionMaxPlies?: number
   readonly clock: 'real' | 'fixed'
   /**
    * 候选预筛覆盖。只能用于**对照实验**：生产路径不传它，默认关闭。

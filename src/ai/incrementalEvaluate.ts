@@ -1,5 +1,5 @@
 import { BLACK, CELL_COUNT, WHITE, WIN_LENGTH, type Board, type Player } from '../core/types'
-import { EVALUATION_LINES, scoreLine, SHAPE_VALUES } from './evaluate'
+import { EVALUATION_LINES, scoreLine, SHAPE_VALUES, type LineFeatures } from './evaluate'
 
 /**
  * 增量局面评估（Phase 10B 原型，Phase 10C 起接入生产搜索）。
@@ -109,6 +109,9 @@ interface Frame {
   totalWhite: number
   fiveBlack: number
   fiveWhite: number
+  threeWindowBlack: number
+  threeWindowWhite: number
+  readonly oldThreeWindow: Uint8Array
 }
 
 export interface IncrementalEvaluator {
@@ -124,6 +127,16 @@ export interface IncrementalEvaluator {
   score(player: Player): number
   /** `player` 有没有成五点（轮到该方走时下一手就赢）。读计数器，不扫盘。 */
   hasFivePoint(player: Player): boolean
+  /**
+   * Phase 13B.2 实验 B：是否存在含「3 颗己方子 + 2 个空位」五格窗口的线段
+   * （即存在一步做成四的落点）。只读计数器，不扫盘。
+   */
+  hasThreeWindow(player: Player): boolean
+  /**
+   * Phase 13B.2 实验 B：含有「3 颗己方子 + 2 个空位」五格窗口的线段下标列表，
+   * 按线段下标升序（无时为空）。只读计数器。
+   */
+  threeWindowLines(player: Player): number[]
   /** `player` 的全部成五点（格子下标，去重）。只扫带标记的线段；没有成五点时不扫。 */
   fivePoints(player: Player): number[]
   /** 落一子并更新受影响的线段。只接受空点。 */
@@ -132,10 +145,22 @@ export interface IncrementalEvaluator {
   undo(): void
 }
 
-export function createIncrementalEvaluator(source: Board): IncrementalEvaluator {
+export interface IncrementalEvaluatorOptions {
+  /**
+   * Phase 13B.2 实验开关：仅在显式开启时维护三窗口 / 强威胁线段特征。
+   * 关闭时（默认）评估路径与 `search-4` 完全一致，不产生任何额外扫描成本。
+   */
+  readonly features?: boolean
+}
+
+export function createIncrementalEvaluator(
+  source: Board,
+  options: IncrementalEvaluatorOptions = {},
+): IncrementalEvaluator {
   if (source.length !== CELL_COUNT) {
     throw new Error(`棋盘长度应为 ${CELL_COUNT}，收到 ${source.length}`)
   }
+  const trackFeatures = options.features === true
 
   // 副本：调用方的棋盘永远不会被这里改动（搜索靠这一条保证输入不变）
   const board = source.slice()
@@ -143,17 +168,32 @@ export function createIncrementalEvaluator(source: Board): IncrementalEvaluator 
   const lineBlack = new Float64Array(lineCount)
   const lineWhite = new Float64Array(lineCount)
   const lineFlags = new Uint8Array(lineCount)
+  // Phase 13B.2 实验 B 特征：黑/白是否各有「3 子 + 2 空」窗口；只在对应一方
+  // 有活三档线段时才被读取，但维护成本只是每条受影响线段两次扫描的布尔置位。
+  const lineThreeWindow = new Uint8Array(lineCount)
+  const feature: LineFeatures = { hasThreeWindow: false }
 
   let totalBlack = 0
   let totalWhite = 0
   // 有成五点的线段条数
   let fiveBlack = 0
   let fiveWhite = 0
+  // 含有「3 子 + 2 空」窗口的线段条数
+  let threeWindowBlack = 0
+  let threeWindowWhite = 0
 
   for (let lineId = 0; lineId < lineCount; lineId++) {
     const line = EVALUATION_LINES[lineId]!
-    const black = scoreLine(board, line, BLACK)
-    const white = scoreLine(board, line, WHITE)
+    const black = trackFeatures ? scoreLine(board, line, BLACK, feature) : scoreLine(board, line, BLACK)
+    const black3 = feature.hasThreeWindow
+    feature.hasThreeWindow = false
+    const white = trackFeatures ? scoreLine(board, line, WHITE, feature) : scoreLine(board, line, WHITE)
+    if (trackFeatures) {
+      const flags3 = (black3 ? 1 : 0) | (feature.hasThreeWindow ? 2 : 0)
+      lineThreeWindow[lineId] = flags3
+      if ((flags3 & 1) !== 0) threeWindowBlack++
+      if ((flags3 & 2) !== 0) threeWindowWhite++
+    }
     lineBlack[lineId] = black
     lineWhite[lineId] = white
     totalBlack += black
@@ -182,6 +222,9 @@ export function createIncrementalEvaluator(source: Board): IncrementalEvaluator 
       totalWhite: 0,
       fiveBlack: 0,
       fiveWhite: 0,
+      threeWindowBlack: 0,
+      threeWindowWhite: 0,
+      oldThreeWindow: new Uint8Array(MAX_LINES_PER_CELL),
     }
     frames[level] = frame
     return frame
@@ -204,6 +247,19 @@ export function createIncrementalEvaluator(source: Board): IncrementalEvaluator 
 
     hasFivePoint(player: Player): boolean {
       return (player === BLACK ? fiveBlack : fiveWhite) > 0
+    },
+
+    hasThreeWindow(player: Player): boolean {
+      return (player === BLACK ? threeWindowBlack : threeWindowWhite) > 0
+    },
+
+    threeWindowLines(player: Player): number[] {
+      const found: number[] = []
+      const bit = player === BLACK ? 1 : 2
+      for (let lineId = 0; lineId < lineCount; lineId++) {
+        if ((lineThreeWindow[lineId]! & bit) !== 0) found.push(lineId)
+      }
+      return found
     },
 
     fivePoints(player: Player): number[] {
@@ -247,6 +303,8 @@ export function createIncrementalEvaluator(source: Board): IncrementalEvaluator 
       frame.totalWhite = totalWhite
       frame.fiveBlack = fiveBlack
       frame.fiveWhite = fiveWhite
+      frame.threeWindowBlack = threeWindowBlack
+      frame.threeWindowWhite = threeWindowWhite
 
       board[index] = player
 
@@ -259,9 +317,21 @@ export function createIncrementalEvaluator(source: Board): IncrementalEvaluator 
         frame.lineIds[i] = lineId
         frame.oldBlack[i] = oldB
         frame.oldWhite[i] = oldW
+        if (trackFeatures) frame.oldThreeWindow[i] = lineThreeWindow[lineId]!
 
-        const nextB = scoreLine(board, line, BLACK)
-        const nextW = scoreLine(board, line, WHITE)
+        const nextB = trackFeatures ? scoreLine(board, line, BLACK, feature) : scoreLine(board, line, BLACK)
+        const black3 = feature.hasThreeWindow
+        feature.hasThreeWindow = false
+        const nextW = trackFeatures ? scoreLine(board, line, WHITE, feature) : scoreLine(board, line, WHITE)
+        if (trackFeatures) {
+          const oldThree = lineThreeWindow[lineId]!
+          if ((oldThree & 1) !== 0) threeWindowBlack--
+          if ((oldThree & 2) !== 0) threeWindowWhite--
+          const nextThree = (black3 ? 1 : 0) | (feature.hasThreeWindow ? 2 : 0)
+          lineThreeWindow[lineId] = nextThree
+          if ((nextThree & 1) !== 0) threeWindowBlack++
+          if ((nextThree & 2) !== 0) threeWindowWhite++
+        }
 
         totalBlack += nextB - oldB
         totalWhite += nextW - oldW
@@ -291,12 +361,15 @@ export function createIncrementalEvaluator(source: Board): IncrementalEvaluator 
         lineBlack[lineId] = frame.oldBlack[i]!
         lineWhite[lineId] = frame.oldWhite[i]!
         lineFlags[lineId] = frame.oldFlags[i]!
+        if (trackFeatures) lineThreeWindow[lineId] = frame.oldThreeWindow[i]!
       }
 
       totalBlack = frame.totalBlack
       totalWhite = frame.totalWhite
       fiveBlack = frame.fiveBlack
       fiveWhite = frame.fiveWhite
+      threeWindowBlack = frame.threeWindowBlack
+      threeWindowWhite = frame.threeWindowWhite
     },
   }
 }

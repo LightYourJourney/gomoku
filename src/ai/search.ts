@@ -3,7 +3,7 @@ import { BOARD_SIZE, type Board, type Player, type Point } from '../core/types'
 import { candidateMoves, NEIGHBOR_RADIUS } from './candidates'
 import { countCall } from './metrics'
 import { DIFFICULTY_PARAMS, type DifficultyParams } from './difficulty'
-import { WIN_SCORE } from './evaluate'
+import { EVALUATION_LINES, WIN_SCORE } from './evaluate'
 import { createIncrementalEvaluator, type IncrementalEvaluator } from './incrementalEvaluate'
 import {
   analyzeFast,
@@ -89,6 +89,29 @@ export interface SearchOptions extends Omit<DifficultyParams, 'depth'> {
    * `docs/superpowers/specs/2026-10-31-candidate-prescreen-design.md`）。
    */
   readonly prescreen?: PrescreenOptions
+  /**
+   * Phase 13B.2 实验 B：威胁感知叶子评估。
+   *
+   * 开启后，`settleLeaf` 在没有强制成五点、且轮走方有「3 子 + 2 空」窗口时，
+   * 检查轮走方是否有一个「一步做出至少两个成五点」（活四 / 双四）的落点；
+   * 有则按 3 手内强制胜结算（`WIN_SCORE - (ply + 2)`），而不是只取静态分。
+   * `searchOptionsFor` 默认开启（Phase 13B.2 / `search-5`）；显式传 `false`
+   * 可退回 `search-4` 的静态叶子评估，供 A/B 与回归对照。
+   */
+  readonly threatEval?: boolean
+  /**
+   * Phase 13B.2 实验 A：选择性战术延伸。
+   *
+   * `maxPlies` 是一条搜索路径上最多额外延伸的层数（0 = 关闭）。仅当叶子处
+   * 存在强制成五点（唯一应手）或轮走方有活三档以上威胁时，才把叶子当作
+   * depth=1 的内部节点多展开一层；延伸节点不写置换表。**默认关闭**。
+   */
+  readonly extension?: ExtensionOptions
+}
+
+export interface ExtensionOptions {
+  /** 每条路径最多额外延伸几层；0 等价于关闭。 */
+  readonly maxPlies: number
 }
 
 export interface PrescreenOptions {
@@ -105,7 +128,11 @@ export interface PrescreenOptions {
  */
 export function searchOptionsFor(
   params: DifficultyParams,
-  overrides: { readonly budgetMs?: number; readonly diagnostics?: boolean } = {},
+  overrides: {
+    readonly budgetMs?: number
+    readonly diagnostics?: boolean
+    readonly threatEval?: boolean
+  } = {},
 ): SearchOptions {
   const { depth, budgetMs, ...rest } = params
 
@@ -115,6 +142,7 @@ export function searchOptionsFor(
     budgetMs: overrides.budgetMs ?? budgetMs,
     transposition: true,
     diagnostics: overrides.diagnostics,
+    threatEval: overrides.threatEval ?? true,
   }
 }
 
@@ -496,6 +524,44 @@ function bestGreedy(
 const LEAF_FORCED_PLIES = 4
 
 /**
+ * Phase 13B.2 实验 B 的威胁识别：`player` 是否有一步落子能做出两个及以上成五点
+ * （活四或跨方向双四）。在轮走方已有活三档线段时才调用，是「活三→活四」这一
+ * 步强制胜的必要条件。
+ */
+function hasOpenFourMaker(
+  board: Board,
+  player: Player,
+  threeWindowLines: readonly number[],
+): boolean {
+  // 一步做活四/双四的落点必须在某条含「3 子 + 2 空」窗口的线段上（覆盖该线段内的
+  // 所有空格，含隔子型）；逐线枚举并去重，避免为每个叶子重扫全部半径 2 候选。
+  const checked: Point[] = []
+  for (const lineId of threeWindowLines) {
+    const line = EVALUATION_LINES[lineId]!
+    for (const index of line) {
+      if (board[index] !== 0) continue
+      const x = index % BOARD_SIZE
+      const y = Math.floor(index / BOARD_SIZE)
+      if (checked.some((point) => point.x === x && point.y === y)) continue
+      const point: Point = { x, y }
+      checked.push(point)
+      if (analyzeFast(board, point, player).winningPoints.length >= 2) return true
+    }
+  }
+  return false
+}
+
+/** Phase 13B.2 实验 A 的延伸触发：唯一强制应手，或轮走方有活三档以上威胁。 */
+function shouldExtendLeaf(ctx: Pick<SearchContext, 'evaluator'>, player: Player): boolean {
+  const evaluator = ctx.evaluator
+  const opponent = opponentOf(player)
+  if (evaluator.hasFivePoint(opponent)) {
+    return evaluator.fivePoints(opponent).length === 1
+  }
+  return evaluator.hasThreeWindow(player)
+}
+
+/**
  * 叶子取分。静态分不含「轮到谁走」，四的归属必须先算清，而且**两边要一样算**：
  *
  * - 轮走方有成五点：下一手就赢。
@@ -508,14 +574,28 @@ export function settleLeaf(
   board: Board,
   player: Player,
   ply: number,
-  ctx: Pick<SearchContext, 'evaluator'>,
+  ctx: Pick<SearchContext, 'evaluator'> & { readonly options?: SearchOptions },
   forcedLeft: number = LEAF_FORCED_PLIES,
 ): number {
   const evaluator = ctx.evaluator
   if (evaluator.hasFivePoint(player)) return WIN_SCORE - ply
 
   const opponent = opponentOf(player)
-  if (forcedLeft <= 0 || !evaluator.hasFivePoint(opponent)) return evaluator.score(player)
+  if (forcedLeft <= 0 || !evaluator.hasFivePoint(opponent)) {
+    if (
+      ctx.options?.threatEval === true &&
+      !evaluator.hasFivePoint(opponent) &&
+      evaluator.hasThreeWindow(player)
+    ) {
+      countCall('threatEvalChecks')
+      if (hasOpenFourMaker(board, player, evaluator.threeWindowLines(player))) {
+        countCall('threatEvalHits')
+        // 轮走方一步做活四/双四：对手没有立即成五点，堵不完两个成五点，3 手内必胜。
+        return WIN_SCORE - (ply + 2)
+      }
+    }
+    return evaluator.score(player)
+  }
 
   const threats = evaluator.fivePoints(opponent)
   if (threats.length !== 1) return -(WIN_SCORE - (ply + 1))
@@ -544,6 +624,7 @@ function negamax(
   alpha: number,
   beta: number,
   ctx: SearchContext,
+  extensionsLeft: number,
 ): number {
   ctx.nodes++
 
@@ -552,9 +633,20 @@ function negamax(
   // depth <= 0 的叶子在本搜索内数学上不可能命中写表（每层必落 1 子且只写 depth >= 1 的节点），
   // 提前返回免去占搜索树绝大多数的必未命中查表。
   // 静态分不含「轮到谁走」：轮走方的冲四下一手就成五，光看分值可能还是负的，必须先判。
-  if (depth <= 0) return settleLeaf(board, player, ply, ctx)
+  let extendedAtLeaf = false
+  if (depth <= 0) {
+    if (extensionsLeft > 0 && shouldExtendLeaf(ctx, player)) {
+      // Phase 13B.2 实验 A：选择性战术延伸；延伸节点不写置换表，避免路径预算差异串表。
+      countCall('tacticalExtensions')
+      depth = 1
+      extensionsLeft -= 1
+      extendedAtLeaf = true
+    } else {
+      return settleLeaf(board, player, ply, ctx)
+    }
+  }
 
-  const cached = ctx.table?.probe(key, depth) ?? null
+  const cached = extendedAtLeaf ? null : (ctx.table?.probe(key, depth) ?? null)
 
   if (cached !== null) {
     ctx.ttHits++
@@ -600,6 +692,7 @@ function negamax(
       -beta,
       -lowerBound,
       ctx,
+      extensionsLeft,
     )
     ctx.evaluator.undo()
     board[index] = 0
@@ -616,7 +709,7 @@ function negamax(
     }
   }
 
-  if (ctx.table !== null && !ctx.expired && bestMove !== null) {
+  if (!extendedAtLeaf && ctx.table !== null && !ctx.expired && bestMove !== null) {
     // 按**查表调整后**的窗口判边界：alpha 若被表里的下界抬高过，`best ≤ alpha` 只说明它是上界
     // （按调整前的 alpha 判会把它存成 exact，2026-12-01 审查）。
     const flag: TtFlag = best <= alpha ? 'upper' : best >= beta ? 'lower' : 'exact'
@@ -683,7 +776,17 @@ function searchRoot(
     ctx.evaluator.place(index, player)
     ctx.nodes++
     const childKey = toggleTurn(toggleStone(key, index, player))
-    const value = -negamax(board, opponentOf(player), childKey, depth - 1, 1, -Infinity, -alpha, ctx)
+    const value = -negamax(
+      board,
+      opponentOf(player),
+      childKey,
+      depth - 1,
+      1,
+      -Infinity,
+      -alpha,
+      ctx,
+      ctx.options.extension?.maxPlies ?? 0,
+    )
     ctx.evaluator.undo()
     board[index] = 0
 
@@ -788,7 +891,9 @@ function runSearch(
     deadline,
     // 在算杀之后创建：算杀会临时落子，虽然它成对还原，但这里没有理由
     // 让评估器去承担那份「还原是否完整」的假设。
-    evaluator: createIncrementalEvaluator(own),
+    evaluator: createIncrementalEvaluator(own, {
+      features: options.threatEval === true || (options.extension?.maxPlies ?? 0) > 0,
+    }),
     table: options.transposition ? createTranspositionTable() : null,
     killers: Array.from({ length: options.maxDepth + 2 }, () =>
       Array.from({ length: KILLER_SLOTS }, () => null as Point | null),

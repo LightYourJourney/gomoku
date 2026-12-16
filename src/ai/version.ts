@@ -5,5 +5,10 @@
  *
  * search-4（Phase 13B.1）：`threatScoreWith()` 在单冲四分支识别四三组合
  * （冲四 + 另一方向活三）并按组合威胁计分，改变了部分局面的排序与着法。
+ *
+ * search-5（Phase 13B.2）：威胁感知叶子评估默认开启。叶子处轮走方存在
+ * 「3 子 + 2 空」窗口且能一步做活四/双四时，按 3 手内强制胜结算；显式
+ * `threatEval: false` 可退回 search-4 的静态叶子评估。改变了低档浅层
+ * 四三/VCF 题的选择与部分局面的根分值/节点数。
  */
-export const ENGINE_VERSION = 'search-4'
+export const ENGINE_VERSION = 'search-5'

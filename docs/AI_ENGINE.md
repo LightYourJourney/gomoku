@@ -381,6 +381,18 @@ Negamax + Alpha-Beta，配合迭代加深：
 
 详见 [`ai-research/phase13b/TACTICAL_CANDIDATE_PROTECTION.md`](ai-research/phase13b/TACTICAL_CANDIDATE_PROTECTION.md)、[`DESIGN_DECISIONS.md`](ai-research/phase13b/DESIGN_DECISIONS.md)、[`RESULTS.md`](ai-research/phase13b/RESULTS.md)、[`REGRESSION_REPORT.md`](ai-research/phase13b/REGRESSION_REPORT.md)。
 
+### Phase 13B.2 威胁感知叶子评估（2026-12-17，`search-5`，分支本地未发布）
+
+本阶段解决 Phase 13B.1 留下的 B 层（浅层搜索/静态评估）四三问题：`four-three-basic` 在 `search-4` 中目标 `(5,7)` 静态第 1 且未被截断，但关闭 VCF、深度 1/2 仍选 `(6,8)`。
+
+- **根因（追踪器 `bench/profile/phase13b2-trace.ts` 复现生产逐字段一致）**：Horizon Effect + 叶子静态评估缺少「轮走方一步做活四/双四」的 3 手强制胜结算。`(5,7)` 四三被白被迫堵住 `(9,7)` 后，黑有一步做活四的胜着，但深度 2 的叶子停在「活三、无成五点」的静态 12,000；`(6,8)` 双活三/活三+活二静态 24,000，根层深度 2 两者同为 12,000 时按排序先后（`value > best` 严格比较）先到先得选了 `(6,8)`；深度 3 跨过强制链后恢复 `(5,7)`。排序/截断、宽度、VCF、置换表、Alpha-Beta 均被证伪。
+- **采用 B（威胁感知叶子评估）**：`settleLeaf` 在轮走方无成五点、对手无成五点时，若轮走方存在「3 子 + 2 空」窗口且存在一步 ≥2 个成五点的落点（活四 / 跨方向双四），按 3 手内强制胜返回 `WIN_SCORE - (ply + 2)`。实现为 `evaluate.ts` 的可选 `LineFeatures` 零分配特征输出 + `incrementalEvaluate.ts` 的可选 `features` 开关（默认关闭特征不维护，`threatEval` 默认开启时启用）+ `search.ts` 的可选 `threatEval`（`searchOptionsFor` 默认 `true`，显式 `false` 可逐字段退回 `search-4` 的叶子行为）；叶子检查只枚举含三窗口的评估线段，不重扫全部候选。不修改静态评分尺度、排序分、宽度公式、难度参数、VCF 开关、公开协议/UI/规则，不针对题目坐标/ID 特判。
+- **未采用 A/C**：选择性战术延伸（`SearchOptions.extension.maxPlies`，叶子处唯一强制应手或三窗口时多展开一层，默认关闭）与 B+A2 同样修复正确率，但固定深度节点约 1.94–2.32×、真实预算高级档 12/24 超时（Control 0/24），保留为实验开关与记录，不默认启用。
+- **实验数据（全部 `overloaded=false`）**：`search-4` 干净基线 ×3 在 `~/.gomoku-release-0.13.0`（`0cfc7e2`，`dirty=false`）取得（专家 12/24 超时、高级 0、各档 P50/P95 同量级）；`search-5` 干净基线 ×3（20:14/20:17/20:18Z）。关闭 VCF 矩阵（4 变体 × 8 题 × 深 1/2/3 × 宽 6/10/14 = 288 行，`2026-12-16_20-03-21-167`）：B 修复全部 5 道既有四三/VCF 题深度 1/2 的错误（`four-three-basic` d2 由 `(6,8)`→`(5,7)`），深度 3 保持正确；新增 3 道独立证明多手题（`four-three-diagonal`、`double-three-corner`、`double-three-near-edge`）全过。五档真实预算（22 标准 + 3 补充，`2026-12-16_20-04-48-782`）：入门/初级 22 题由 14/15 + 补充3/3 变为均为 **19/19 + 3/3**，中/高/专家保持全过；高级 0 超时、专家 3 超时（完成层、零层兜底 0）。独立 `EVAL_MODE=tactics` 22 题回归五档 19/19（`20-13-38-113`）。固定深度 B 节点为 Control 的 0.952–0.961×；真实预算耗时/超时与 Control 同量级（`20-10-05-881`）。固定深度配对赛（12 开局换色、开局簇 Bootstrap 95% CI）：B 对 Control 在 d2/初级 63.6%（17.4–59.1% 为 Control CI）与 d1/入门 66.7%（Control 33.3%、CI 20.8–45.8%）占优（24 局/对，小样本、固定深度，不能外推正式棋力；`20-10-52-094`、`20-10-57-375`）。
+- **版本**：`ENGINE_VERSION` 递增 `search-4 → search-5`（复盘缓存键 `v2:${ENGINE_VERSION}:...` 自动隔离）；应用版本 `0.13.0` 不变；`bench/baseline.json` 中因策略变更显式更新三行节点数（easy 中盘 74→64、medium 中盘 680→645、medium 双三 652→667），`search.equivalence.test.ts` 快照显式记录 `search-5`（`quiet-midgame` 1600→999994、节点 862→795；`double-three` 800→-0、节点 286→288；`endgame` 节点 272→273；着法不变）。
+
+详见 [`ai-research/phase13b2/RESEARCH_PLAN.md`](ai-research/phase13b2/RESEARCH_PLAN.md)、[`BASELINE.md`](ai-research/phase13b2/BASELINE.md)、[`ROOT_CAUSE_ANALYSIS.md`](ai-research/phase13b2/ROOT_CAUSE_ANALYSIS.md)、[`ALGORITHM_COMPARISON.md`](ai-research/phase13b2/ALGORITHM_COMPARISON.md)、[`RESULTS.md`](ai-research/phase13b2/RESULTS.md)、[`REGRESSION_REPORT.md`](ai-research/phase13b2/REGRESSION_REPORT.md)。
+
 ## 实测
 
 数字全部由 `yarn bench` 跑出来（`bench/engine.bench.ts`）。搜索表每个用例重复 5 次，取**耗时居中那一次运行的完整记录**——不能 depth 取最大值、节点与耗时各取中位数，那样一行里的三个数可能来自三次不同的运行，凑成一个从未真实出现过的组合。
@@ -574,8 +586,7 @@ Negamax + Alpha-Beta，配合迭代加深：
    但“候选生成占 72%”不成立（纯 `candidateMoves` 全类别 5.1%；Near-full 因棋盘扫描占 35.2%，加辅助约 75.7%）。
    本次数据为高负载诊断而非干净基线；详见 [`ai-research/phase13b/PROFILING.md`](ai-research/phase13b/PROFILING.md)。
 6. **提示的整轮棋型分析只值约 0.53 ms**（`buildSuggestions`，44 个候选点、攻防各一次；见上方实测表）。这一条原先写的是「比搜索贵得多」——那是错的，差了三四个数量级。单次 `analyzePoint` 与 `analyzeFast` 的比是约 3.4 倍。
-7. **四三排序问题已在 Phase 13B.1（`search-4`）修复，低档深度/评估问题仍在**。`search-4` 的 `threatScoreWith()` 在单冲四分支精确识别另一方向活三并返回四三组合分（124,000 起），不再把四三当单冲四 14,000；`four-three-truncation` 关闭 VCF、深度 2、宽度 6/10/14/20 均保留并选中 `(5,7)`（旧 `search-3` 为第 22/174、全部截断）。但 `four-three-basic` 即使目标名次 1/58、未被截断，入门/初级（深度 1/2）关闭 VCF 仍选 `(6,8)`，深度 3 才选对；`four-three-truncation` 深度 1 也仍失败——属于 **B 层搜索深度/静态评估**，保留为 Phase 13B.2，不能用加深低档或开 VCF 掩盖。
-   历史 `search-3` 复现见 [`ai-research/phase13a/TACTICS.md`](ai-research/phase13a/TACTICS.md) §5 与 `REPORT.md`；Phase 13B.1 结果见 [`ai-research/phase13b/RESULTS.md`](ai-research/phase13b/RESULTS.md)。保护只作用于进入完整排序的候选，不能恢复实验预筛已排除的点；五档均未启用预筛。
+7. **四三排序问题已在 Phase 13B.1（`search-4`）修复；低档浅层四三/VCF 问题在 Phase 13B.2（`search-5`）由威胁感知叶子评估修复**。`search-4` 的 `threatScoreWith()` 在单冲四分支精确识别另一方向活三并返回四三组合分（124,000 起）；`search-5` 在 `settleLeaf` 中，当轮走方存在「3 子 + 2 空」窗口且存在一步做出 ≥2 个成五点的落点（活四/双四）时按 3 手内强制胜结算（`WIN_SCORE - (ply + 2)`），并以可选 `threatEval` 开关默认开启、`false` 可退回 `search-4` 行为。关闭 VCF 时 `four-three-truncation` / `four-three-basic` / `four-three-edge` / `four-three-midgame` / `vcf-two-step` 深度 1/2 均由错变对（宽度 6/10/14 全一致），22 题五档均为 19/19；新增 3 道多手补充题由独立证明器验证并全过。剩余局限：五档战术题已现天花板，需更难多手/反先题集才能区分梯度；专家档 12/24 超时（2600 ms 贴满预算、完成层）的时间管理问题未改；威胁感知只覆盖「一步做活四/双四」的 3 手强制胜，更长强制链/VCT 仍维持原状。Phase 13B.1 结果见 [`ai-research/phase13b/RESULTS.md`](ai-research/phase13b/RESULTS.md)，13B.2 见 [`ai-research/phase13b2/RESULTS.md`](ai-research/phase13b2/RESULTS.md)。保护只作用于进入完整排序的候选，不能恢复实验预筛已排除的点；五档均未启用预筛。
 
 ## 测试锚点
 
@@ -621,6 +632,8 @@ Negamax + Alpha-Beta，配合迭代加深：
 
 `bench/eval/phase13b1.ts` —— **Phase 13B.1 四三专项与 A/B**：`EVAL_MODE=phase13b1` 输出关闭 VCF 的排序/保留/决策矩阵、四三相关题正式预算回归与新计数器；`EVAL_MODE=phase13b1ab`（可配 `EVAL_PHASE13B1_KIND=fixed|real`）用旧/新独立引擎包交替对照固定深度与真实预算。原始数据见 [`ai-research/phase13b/runs/phase13b1/`](ai-research/phase13b/runs/phase13b1/)。
 
+`src/ai/tacticalHorizon.test.ts` —— Phase 13B.2 威胁感知叶子评估（B）与选择性战术延伸（A）的性质/负向测试（默认开关、不误报、预算/计时/计数器约束）；`bench/eval/phase13b2.ts`、`bench/profile/phase13b2-trace.ts` 为 13B.2 实验框架与隔离追踪器。
+
 `bench/eval/phase13b-baseline.ts` 与 `bench/profile/phase13b*.profile.ts` —— **Phase 13B.0 性能基线/剖析**：
 `EVAL_MODE=baseline13b` 跑四类 8 局面 × 5 档 × 3 重复（120 主搜索 + 40 算杀探针行）；剖析脚本分别覆盖
 四类固定深度 CPU 剖析、四三专项与独立微基准。报告与原始数据见 [`ai-research/phase13b/`](ai-research/phase13b/BASELINE.md)。
@@ -644,14 +657,16 @@ Negamax + Alpha-Beta，配合迭代加深：
 
 | 概念 | 当前值 | 何时变化 |
 | --- | --- | --- |
-| 应用版本 | `0.13.0`（`package.json`，已随 `v0.13.0` 发布） | 对外发布时 |
-| 引擎语义版本 | `search-4`（`src/ai/version.ts`；当前源码、生产与 `v0.13.0` 都是 `search-4`；`v0.12.1` 为 `search-3`；标签 `v0.12.0` 的 `20f2664` 为 `search-2`） | **搜索决策语义**变化时（同一局面给出不同着法/评分）；纯性能优化不递增 |
+| 应用版本 | `0.13.0`（`package.json`，已随 `v0.13.0` 发布；Phase 13B.2 分支未改应用版本） | 对外发布时 |
+| 引擎语义版本 | `search-5`（`src/ai/version.ts` 当前源码；已发布的生产/`v0.13.0` 为 `search-4`；`v0.12.1` 为 `search-3`；标签 `v0.12.0` 的 `20f2664` 为 `search-2`） | **搜索决策语义**变化时（同一局面给出不同着法/评分）；纯性能优化不递增 |
 | Worker 请求协议 | 无独立版本号：`requestId` + `gameVersion` 双闸门 | 消息字段或配对方语义变化时 |
 | 构建来源 | 提交 `0cfc7e2`；生产部署 `828d64b8…`（见 `release/DEPLOYMENT_RECORD.md`） | 每次构建/部署 |
 
 为什么 Phase 10C 不递增 `ENGINE_VERSION`：它只改执行速度，固定深度快照、
 107 个配对手与 4 局棋谱的决策全部一致；递增会让复盘分析缓存无谓失效，
 也会把「更快」误读成「换了一个引擎」。实现变了、语义没变，用提交号区分。
+
+`search-5`（Phase 13B.2）相对 `search-4`：新增威胁感知叶子评估默认开启（`searchOptionsFor` 默认 `threatEval: true`，显式 `false` 可退回）——叶子处轮走方存在「3 子 + 2 空」窗口且存在一步做活四/双四落点时按 3 手强制胜结算；`SearchOptions.extension`（选择性战术延伸）为默认关闭的实验开关。关闭 VCF 下 5 道四三/VCF 题深度 1/2 的选择由错变对，22 题入门/初级 14/15→19/19、中/高/专家保持 19/19；固定深度快照 `quiet-midgame` 分值 1600→999994（节点 862→795）、`double-three` 800→-0（节点 286→288）、`endgame` 节点 272→273，着法不变（显式更新 golden）。难度参数、VCF、Worker 协议与公开 API 不变；应用版本保持 `0.13.0`，尚未合并/发布，生产仍是 `search-4`。详见 [phase13b2/RESULTS.md](ai-research/phase13b2/RESULTS.md)。
 
 `search-4`（Phase 13B.1）相对 `search-3`：`threatScoreWith()` 在单个冲四（`fast.four`，且不是成五/两个以上成五点）时调用精确 `analyzePoint()` 检查另一方向活三，若是四三返回 `shapeScore(counts)`（124,000 起），否则维持单冲四 14,000。该变化使 `four-three-truncation` 关闭 VCF、深度 2、宽度 6–20 由选错变为选 `(5,7)`；`four-three-basic` 低档（深度 1/2）仍错，属独立的深度/评估问题。固定深度快照 `quiet-midgame` 节点数 860→862（着法/分值/深度/命中数不变，显式更新 golden）。难度参数、VCF、Worker 协议与公开 API 不变；复盘分析缓存键随 `ENGINE_VERSION` 自动失效。详见 [RESULTS.md](ai-research/phase13b/RESULTS.md)。
 

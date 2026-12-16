@@ -73,6 +73,12 @@ const LINES = buildLines()
  */
 export const EVALUATION_LINES: readonly (readonly number[])[] = LINES
 
+/** 单条线段上供 Phase 13B.2 威胁感知评估使用的可选特征；不传时零额外分配。 */
+export interface LineFeatures {
+  /** 是否存在「3 颗己方子 + 2 个空位」的五格窗口（任何一步做成四的必要条件）。 */
+  hasThreeWindow: boolean
+}
+
 /**
  * 段内只有「己方子」与「空位」两种（对手子与棋盘边都是段的边界），
  * 所以窗口里数出 4 颗己方子时，剩下的那一格必然是空的——不必再判空。
@@ -83,6 +89,7 @@ function scoreSegment(
   start: number,
   end: number,
   player: Player,
+  features?: LineFeatures,
 ): number {
   if (end - start + 1 < WIN_LENGTH) return 0
 
@@ -92,14 +99,21 @@ function scoreSegment(
   for (let from = start; from + WIN_LENGTH - 1 <= end; from++) {
     let own = 0
     let onlyEmpty = -1
+    let emptyCount = 0
 
     for (let k = from; k < from + WIN_LENGTH; k++) {
       const cell = board[line[k]]
       if (cell === player) own++
-      else if (cell === 0) onlyEmpty = k
+      else if (cell === 0) {
+        onlyEmpty = k
+        emptyCount++
+      }
     }
 
     if (own > maxOwn) maxOwn = own
+    if (features !== undefined && own === WIN_LENGTH - 2 && emptyCount === 2) {
+      features.hasThreeWindow = true
+    }
     if (own === WIN_LENGTH) return WIN_SCORE
 
     // 四颗己方子 + 一个空位：那个空位就是成五点。滑窗会让同一个四
@@ -162,10 +176,16 @@ function scoreThreeRuns(
  * 导出给增量评估复用——**不要再写第二份**。这套「按对手子切段、再按最强棋型
  * 计一次分」的规则一旦复制，两份就会各自演化，最终增量结果与全盘评估对不上。
  */
-export function scoreLine(board: Board, line: readonly number[], player: Player): number {
+export function scoreLine(
+  board: Board,
+  line: readonly number[],
+  player: Player,
+  features?: LineFeatures,
+): number {
   const opponent = opponentOf(player)
   let score = 0
   let cursor = 0
+  if (features !== undefined) features.hasThreeWindow = false
 
   while (cursor < line.length) {
     if (board[line[cursor]] === opponent) {
@@ -176,7 +196,7 @@ export function scoreLine(board: Board, line: readonly number[], player: Player)
     let end = cursor
     while (end + 1 < line.length && board[line[end + 1]] !== opponent) end++
 
-    score += scoreSegment(board, line, cursor, end, player)
+    score += scoreSegment(board, line, cursor, end, player, features)
     cursor = end + 1
   }
 

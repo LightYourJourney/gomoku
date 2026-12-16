@@ -70,6 +70,8 @@ export function createEngine(spec) {
     ...(spec.transposition === undefined ? {} : { transposition: spec.transposition }),
     ...(spec.threatPlies === undefined ? {} : { threatPlies: spec.threatPlies }),
     ...(spec.threatThrees === undefined ? {} : { threatThrees: spec.threatThrees }),
+    ...(spec.threatEval === undefined ? {} : { threatEval: spec.threatEval }),
+    ...(spec.extensionMaxPlies === undefined ? {} : { extension: { maxPlies: spec.extensionMaxPlies } }),
   }
   const clock = spec.clock === 'fixed' ? FIXED_CLOCK : Date.now
 

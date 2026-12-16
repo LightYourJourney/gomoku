@@ -38,6 +38,12 @@ export interface AiCallCounters {
   ttStore: number
   /** `findForcedWin()` 的调用次数（每次搜索至多一次）。 */
   forcedWin: number
+  /** Phase 13B.2 实验 A 选择性战术延伸的触发次数（默认关闭时恒为 0）。 */
+  tacticalExtensions: number
+  /** Phase 13B.2 实验 B 威胁感知叶子评估进入检查的次数（默认关闭时恒为 0）。 */
+  threatEvalChecks: number
+  /** Phase 13B.2 实验 B 威胁感知叶子评估命中一步活四/双四的次数。 */
+  threatEvalHits: number
   /** 预筛保留下来的**候选总数**（预筛关闭时恒为 0）。 */
   prescreenKept: number
 }
@@ -58,6 +64,9 @@ function empty(): AiCallCounters {
     ttProbe: 0,
     ttStore: 0,
     forcedWin: 0,
+    tacticalExtensions: 0,
+    threatEvalChecks: 0,
+    threatEvalHits: 0,
     prescreenKept: 0,
   }
 }
