@@ -1,0 +1,411 @@
+{
+  "meta": {
+    "schemaVersion": "phase13a/eval-1",
+    "kind": "phase13b-micro-profiling",
+    "generatedAt": "2026-12-16T10:33:35.532Z",
+    "startedAt": "2026-12-16T10:33:33.879Z",
+    "durationMs": 1653,
+    "command": "PHASE13B_OUT_DIR=/Users/leo/leocode/vibe/games/gomoku/docs/ai-research/phase13b/runs/phase13b1/micro-baseline yarn vitest run --config vitest.profile.config.ts bench/profile/phase13b-micro.profile.ts",
+    "commit": "13e6680fa698ba1385ca257e0d47c48f6a5d0f65",
+    "dirty": false,
+    "engineVersion": "search-3",
+    "node": "v26.15.0",
+    "v8": "14.6.202.34-node.58",
+    "platform": "darwin",
+    "osRelease": "27.2.0",
+    "arch": "arm64",
+    "cpuModel": "Apple M3",
+    "cpuCount": 8,
+    "loadAverage": [
+      52.89794921875,
+      31.4501953125,
+      51.53173828125
+    ],
+    "loadStartAverage": [
+      52.89794921875,
+      31.4501953125,
+      51.53173828125
+    ],
+    "overloaded": true,
+    "rules": "15×15 自由规则（无禁手/无三三禁手；五连及以上即胜；黑先）",
+    "evaluatorDigest": "abd39507fdb8aaf5",
+    "seed": null,
+    "sampleSize": 34,
+    "config": {
+      "boards": [
+        "opening-adjacent",
+        "quiet-midgame",
+        "four-three-truncation",
+        "four-three-basic",
+        "nearly-full-8-holes"
+      ],
+      "measure": "min / median / max of batch averages",
+      "workerClone": "Node structuredClone proxy (excludes worker scheduling/startup)"
+    },
+    "notes": [
+      "引擎函数单价使用 process.cpuUsage（CPU 时间，减少高负载调度噪声）；Worker 克隆使用墙钟微基准。",
+      "独立微基准与 CPU Profile 分开运行；负载下只比较量级/比值。",
+      "Worker 通信仅测 structuredClone 下界，未在真实浏览器线程间量 postMessage。"
+    ],
+    "outputFile": "../leocode/vibe/games/gomoku/docs/ai-research/phase13b/runs/phase13b1/micro-baseline/2026-12-16_10-33-35-651-phase13b-micro.json"
+  },
+  "rows": [
+    {
+      "board": "opening-adjacent",
+      "category": "opening",
+      "name": "candidateMoves",
+      "divisor": 1,
+      "minUs": 10.5,
+      "medianUs": 16.66,
+      "maxUs": 32.56,
+      "calls": 250,
+      "note": "每次调用（含新建 seen 与 Point 数组；CPU 时间）"
+    },
+    {
+      "board": "opening-adjacent",
+      "category": "opening",
+      "name": "analyzeFast（单点单方）",
+      "divisor": 56,
+      "minUs": 2.1875,
+      "medianUs": 2.998214285714286,
+      "maxUs": 5.692857142857143,
+      "calls": 50,
+      "note": "遍历全部候选、双方各一次（CPU 时间）"
+    },
+    {
+      "board": "opening-adjacent",
+      "category": "opening",
+      "name": "analyzeFast + threatScoreWith（单点单方）",
+      "divisor": 56,
+      "minUs": 3.2607142857142857,
+      "medianUs": 4.264285714285714,
+      "maxUs": 10.803571428571429,
+      "calls": 25,
+      "note": "含 analyzeRuns 的三/二便宜口径（CPU 时间）"
+    },
+    {
+      "board": "opening-adjacent",
+      "category": "opening",
+      "name": "根排序打分 + sort（一次全部候选）",
+      "divisor": 1,
+      "minUs": 200,
+      "medianUs": 240.33333333333334,
+      "maxUs": 609.6666666666666,
+      "calls": 15,
+      "note": "候选数 28；复刻根排序公式（CPU 时间）"
+    },
+    {
+      "board": "opening-adjacent",
+      "category": "opening",
+      "name": "增量评估器初始化",
+      "divisor": 1,
+      "minUs": 194.6,
+      "medianUs": 274.9,
+      "maxUs": 317.5,
+      "calls": 50,
+      "note": "创建 evaluator 并取一次分（每次搜索一次；CPU 时间）"
+    },
+    {
+      "board": "opening-adjacent",
+      "category": "opening",
+      "name": "增量评估 place + score + undo",
+      "divisor": 24,
+      "minUs": 7.469444444444445,
+      "medianUs": 8.394444444444444,
+      "maxUs": 10.495833333333334,
+      "calls": 150,
+      "note": "每步生命周期（抽样 24 个候选点；CPU 时间）"
+    },
+    {
+      "board": "quiet-midgame",
+      "category": "middle",
+      "name": "candidateMoves",
+      "divisor": 1,
+      "minUs": 25.26,
+      "medianUs": 29.5,
+      "maxUs": 35.94,
+      "calls": 250,
+      "note": "每次调用（含新建 seen 与 Point 数组；CPU 时间）"
+    },
+    {
+      "board": "quiet-midgame",
+      "category": "middle",
+      "name": "analyzeFast（单点单方）",
+      "divisor": 162,
+      "minUs": 1.9030864197530866,
+      "medianUs": 2.181481481481481,
+      "maxUs": 2.448148148148148,
+      "calls": 50,
+      "note": "遍历全部候选、双方各一次（CPU 时间）"
+    },
+    {
+      "board": "quiet-midgame",
+      "category": "middle",
+      "name": "analyzeFast + threatScoreWith（单点单方）",
+      "divisor": 162,
+      "minUs": 2.837037037037037,
+      "medianUs": 3.425925925925926,
+      "maxUs": 4.598765432098766,
+      "calls": 25,
+      "note": "含 analyzeRuns 的三/二便宜口径（CPU 时间）"
+    },
+    {
+      "board": "quiet-midgame",
+      "category": "middle",
+      "name": "根排序打分 + sort（一次全部候选）",
+      "divisor": 1,
+      "minUs": 493,
+      "medianUs": 583,
+      "maxUs": 3740,
+      "calls": 15,
+      "note": "候选数 81；复刻根排序公式（CPU 时间）"
+    },
+    {
+      "board": "quiet-midgame",
+      "category": "middle",
+      "name": "增量评估器初始化",
+      "divisor": 1,
+      "minUs": 114.8,
+      "medianUs": 125.9,
+      "maxUs": 132.1,
+      "calls": 50,
+      "note": "创建 evaluator 并取一次分（每次搜索一次；CPU 时间）"
+    },
+    {
+      "board": "quiet-midgame",
+      "category": "middle",
+      "name": "增量评估 place + score + undo",
+      "divisor": 24,
+      "minUs": 6.694444444444444,
+      "medianUs": 8.931944444444445,
+      "maxUs": 9.9375,
+      "calls": 150,
+      "note": "每步生命周期（抽样 24 个候选点；CPU 时间）"
+    },
+    {
+      "board": "four-three-truncation",
+      "category": "tactical",
+      "name": "candidateMoves",
+      "divisor": 1,
+      "minUs": 85.12,
+      "medianUs": 97.44,
+      "maxUs": 101.1,
+      "calls": 250,
+      "note": "每次调用（含新建 seen 与 Point 数组；CPU 时间）"
+    },
+    {
+      "board": "four-three-truncation",
+      "category": "tactical",
+      "name": "analyzeFast（单点单方）",
+      "divisor": 348,
+      "minUs": 1.6057471264367815,
+      "medianUs": 2.111494252873563,
+      "maxUs": 3.7603448275862066,
+      "calls": 50,
+      "note": "遍历全部候选、双方各一次（CPU 时间）"
+    },
+    {
+      "board": "four-three-truncation",
+      "category": "tactical",
+      "name": "analyzeFast + threatScoreWith（单点单方）",
+      "divisor": 348,
+      "minUs": 3.6310344827586203,
+      "medianUs": 3.910919540229885,
+      "maxUs": 8.777011494252873,
+      "calls": 25,
+      "note": "含 analyzeRuns 的三/二便宜口径（CPU 时间）"
+    },
+    {
+      "board": "four-three-truncation",
+      "category": "tactical",
+      "name": "根排序打分 + sort（一次全部候选）",
+      "divisor": 1,
+      "minUs": 1136.6666666666667,
+      "medianUs": 1263.3333333333333,
+      "maxUs": 1496.3333333333333,
+      "calls": 15,
+      "note": "候选数 174；复刻根排序公式（CPU 时间）"
+    },
+    {
+      "board": "four-three-truncation",
+      "category": "tactical",
+      "name": "增量评估器初始化",
+      "divisor": 1,
+      "minUs": 106.5,
+      "medianUs": 254.7,
+      "maxUs": 338.1,
+      "calls": 50,
+      "note": "创建 evaluator 并取一次分（每次搜索一次；CPU 时间）"
+    },
+    {
+      "board": "four-three-truncation",
+      "category": "tactical",
+      "name": "增量评估 place + score + undo",
+      "divisor": 24,
+      "minUs": 5.422222222222222,
+      "medianUs": 6.170833333333333,
+      "maxUs": 20.25,
+      "calls": 150,
+      "note": "每步生命周期（抽样 24 个候选点；CPU 时间）"
+    },
+    {
+      "board": "four-three-basic",
+      "category": "tactical",
+      "name": "candidateMoves",
+      "divisor": 1,
+      "minUs": 19.96,
+      "medianUs": 20.88,
+      "maxUs": 30.44,
+      "calls": 250,
+      "note": "每次调用（含新建 seen 与 Point 数组；CPU 时间）"
+    },
+    {
+      "board": "four-three-basic",
+      "category": "tactical",
+      "name": "analyzeFast（单点单方）",
+      "divisor": 116,
+      "minUs": 1.956896551724138,
+      "medianUs": 2.0103448275862066,
+      "maxUs": 3.086206896551724,
+      "calls": 50,
+      "note": "遍历全部候选、双方各一次（CPU 时间）"
+    },
+    {
+      "board": "four-three-basic",
+      "category": "tactical",
+      "name": "analyzeFast + threatScoreWith（单点单方）",
+      "divisor": 116,
+      "minUs": 3.651724137931035,
+      "medianUs": 4.618965517241379,
+      "maxUs": 7.191379310344828,
+      "calls": 25,
+      "note": "含 analyzeRuns 的三/二便宜口径（CPU 时间）"
+    },
+    {
+      "board": "four-three-basic",
+      "category": "tactical",
+      "name": "根排序打分 + sort（一次全部候选）",
+      "divisor": 1,
+      "minUs": 432.3333333333333,
+      "medianUs": 485.6666666666667,
+      "maxUs": 534.3333333333334,
+      "calls": 15,
+      "note": "候选数 58；复刻根排序公式（CPU 时间）"
+    },
+    {
+      "board": "four-three-basic",
+      "category": "tactical",
+      "name": "增量评估器初始化",
+      "divisor": 1,
+      "minUs": 123.7,
+      "medianUs": 156.8,
+      "maxUs": 175.3,
+      "calls": 50,
+      "note": "创建 evaluator 并取一次分（每次搜索一次；CPU 时间）"
+    },
+    {
+      "board": "four-three-basic",
+      "category": "tactical",
+      "name": "增量评估 place + score + undo",
+      "divisor": 24,
+      "minUs": 6.444444444444444,
+      "medianUs": 7.565277777777777,
+      "maxUs": 19.51111111111111,
+      "calls": 150,
+      "note": "每步生命周期（抽样 24 个候选点；CPU 时间）"
+    },
+    {
+      "board": "nearly-full-8-holes",
+      "category": "near-full",
+      "name": "candidateMoves",
+      "divisor": 1,
+      "minUs": 318.5,
+      "medianUs": 359.24,
+      "maxUs": 388.38,
+      "calls": 250,
+      "note": "每次调用（含新建 seen 与 Point 数组；CPU 时间）"
+    },
+    {
+      "board": "nearly-full-8-holes",
+      "category": "near-full",
+      "name": "analyzeFast（单点单方）",
+      "divisor": 16,
+      "minUs": 1.51875,
+      "medianUs": 1.55,
+      "maxUs": 2.6375,
+      "calls": 50,
+      "note": "遍历全部候选、双方各一次（CPU 时间）"
+    },
+    {
+      "board": "nearly-full-8-holes",
+      "category": "near-full",
+      "name": "analyzeFast + threatScoreWith（单点单方）",
+      "divisor": 16,
+      "minUs": 2.6875,
+      "medianUs": 2.6875,
+      "maxUs": 2.7125,
+      "calls": 25,
+      "note": "含 analyzeRuns 的三/二便宜口径（CPU 时间）"
+    },
+    {
+      "board": "nearly-full-8-holes",
+      "category": "near-full",
+      "name": "根排序打分 + sort（一次全部候选）",
+      "divisor": 1,
+      "minUs": 320.3333333333333,
+      "medianUs": 386.3333333333333,
+      "maxUs": 445.3333333333333,
+      "calls": 15,
+      "note": "候选数 8；复刻根排序公式（CPU 时间）"
+    },
+    {
+      "board": "nearly-full-8-holes",
+      "category": "near-full",
+      "name": "增量评估器初始化",
+      "divisor": 1,
+      "minUs": 23.9,
+      "medianUs": 26.8,
+      "maxUs": 41.6,
+      "calls": 50,
+      "note": "创建 evaluator 并取一次分（每次搜索一次；CPU 时间）"
+    },
+    {
+      "board": "nearly-full-8-holes",
+      "category": "near-full",
+      "name": "增量评估 place + score + undo",
+      "divisor": 8,
+      "minUs": 2.2,
+      "medianUs": 2.375,
+      "maxUs": 2.9458333333333333,
+      "calls": 150,
+      "note": "每步生命周期（抽样 8 个候选点；CPU 时间）"
+    }
+  ],
+  "workerCommunication": {
+    "requestCloneUs": {
+      "minUs": 1.5772499999998217,
+      "medianUs": 4.141250000000127,
+      "maxUs": 10.35779199999979,
+      "calls": 7000
+    },
+    "responseCloneUs": {
+      "minUs": 2.6362090000002354,
+      "medianUs": 10.41216600000007,
+      "maxUs": 19.127708999999868,
+      "calls": 7000
+    },
+    "requestBytes": 1781,
+    "responseBytes": 180
+  },
+  "memory": {
+    "evaluatorPerInstanceHeapBytes": 1915,
+    "evaluatorRetainedHeap": 383000,
+    "evaluatorExternalDelta": -167937,
+    "evaluatorGcAvailable": true,
+    "transpositionPerEntryHeapBytes": 190.5108,
+    "transpositionRetainedHeap": 3810216,
+    "transpositionExternalDelta": -289800,
+    "transpositionEntries": 20000,
+    "transpositionGcAvailable": true
+  }
+}

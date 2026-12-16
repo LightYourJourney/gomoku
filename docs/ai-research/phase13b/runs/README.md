@@ -2,7 +2,7 @@
 
 本目录保存 Phase 13B.0（Clean Benchmark & Performance Profiling）正式采用的原始结果。`meta` 中记录提交、引擎版本、规则、环境、CPU/负载、配置与输出路径；JSON/Markdown 由 `bench/eval/meta.ts` 的 `writeExperiment` 以时间戳 + `wx` 独占创建写入，不覆盖旧文件；同时间戳的 `.cpuprofile` 也以 `wx` 独占创建。
 
-> 所有正式运行都发生在**高负载机器**上（`meta.overloaded = true`）：1/5/15 分钟窗口均高于 8 核，原始真实时钟耗时与超时率只作诊断，**不是干净性能基线**。详见 [../BASELINE.md](../BASELINE.md)。
+> Phase 13B.0 的 07:16–07:17 正式运行均发生在**高负载机器**上（`meta.overloaded = true`）：1/5/15 分钟窗口均高于 8 核，原始真实时钟耗时与超时率只作诊断。后续在 Phase 13B.1 改动前的 2026-12-16 09:44 UTC 低负载窗口补得了干净基线（`overloaded=false`，见下方 Phase 13B.1 新增表首行），Phase 13B.0 正文仍保留历史诊断记录。详见 [../BASELINE.md](../BASELINE.md)。
 
 ## 正式采用的结果
 
@@ -39,3 +39,39 @@
 - 所有诊断/剖析命令都以 `PHASE13B_OUT_DIR` 或 `EVAL_OUT_DIR` 写到本目录；重新运行会按新时间戳创建新文件，不会覆盖本目录已有结果。
 - 先读 `BASELINE.md` 的环境判定；`meta.overloaded === true` 时不要把本目录的真实时钟结果当作干净性能结论。
 - 历史 Phase 13A 归档在 `docs/ai-research/phase13a/runs/`，旧 `bench/strength/results/` 与 `docs/ai-research/runs/` 未改动。
+
+
+---
+
+## Phase 13B.1（四三候选保护）原始数据
+
+> 最终采用结果均对应最终源码（含独立审查后的 priority 保护、零分配预筛与 `analyzeDirection` 去分配优化）与评测器指纹 `ef83a155b7dd64fa`。最终运行大多仍处于共享机高负载（`meta.overloaded = true`），真实时钟耗时只作行为诊断；固定时钟/固定深度的名次、着法、节点、保留与调用次数不受负载影响。修改前干净对照是 2026-12-16 09:44 UTC 的 `search-3` baseline13b（`overloaded=false`，见下表首行）。早期与审查前的中间试跑全部保留在 `phase13b1/superseded/`，未删除，不作为正式结论。
+
+| 文件 | 类型 | 生成时间（UTC） | 负载（开始→结束，1 分钟值；完整窗口见 JSON） | 说明 |
+| --- | --- | --- | --- | --- |
+| `2026-12-16_09-44-24-273-phase13b-baseline.{json,md}` | 修改前干净基线（`search-3`） | 09:44 | 6.61 → 7.86（`overloaded=false`） | 8 局面 × 5 档 × 3 重复 = 120 运行 + 40 算杀探针行（`sampleSize=144`）；`environmentQuality=clean`；全部合法、无规则捷径、零层兜底 0；超时高级 3 / 专家 12（均完成层）。命令：`EVAL_OUT_DIR=docs/ai-research/phase13b/runs EVAL_MODE=baseline13b EVAL_PERF_REPEATS=3 yarn eval`。后续 Phase 13B.1 补充记录，未改动历史正文 |
+| `phase13b1/2026-12-16_10-46-03-354-phase13b1-special.{json,md}` | 13B.1 四三专项验收（VCF 关闭，最终） | 10:46 | 8.85/15.73/33.13 → 34.99/24.03/33.82（`overloaded=true`） | `four-three-truncation`/`four-three-basic` × 深度 1/2/3 × 宽度 6/10/14/20 × 固定/真实时钟 500ms 矩阵（48 行，hint-aware 名次）+ 四三相关题关闭 VCF 真实预算 5 档回归（25 行）+ 计数（36 行，含 hard depth6/expert depth8 正常局面预筛/精确/命中）；`sampleSize=109`。命令：`EVAL_OUT_DIR=docs/ai-research/phase13b/runs/phase13b1 EVAL_MODE=phase13b1 yarn eval` |
+| `phase13b1/2026-12-16_10-43-36-877-phase13b1-ab.{json,md}` | 固定深度 + 真实预算 A/B（旧 vs 新 bundle，最终） | 10:43 | 15.05/18.27/35.45 → 9.19/15.91/33.29（`overloaded=true`） | 固定深度 4 配置（depth2 width6/10/14、depth4 width10）× 8 局面 × 6 重复 × 2 引擎 = 384 样本（关闭 VCF、确定性时钟；仅 `four-three-truncation` 着法/节点改变）；真实预算 5 档 × 8 局面 × 4 重复 × 2 引擎 = 320 样本（每局面先后顺序 2:2，交替紧邻运行）；`sampleSize=704`；旧 bundle sha256 `3c104a382f8622a6…`、新 bundle `9b2e28ca4f2d4098…`；专家超时旧 2/32、新 1/32（均完成层、零层兜底 0，仅高负载诊断）。命令：`EVAL_PERF_REPEATS=4 EVAL_PHASE13B1_FIXED_REPEATS=6 EVAL_OUT_DIR=docs/ai-research/phase13b/runs/phase13b1 EVAL_MODE=phase13b1ab yarn eval` |
+| `phase13b1/micro-baseline/2026-12-16_10-42-23-475-phase13b-micro.{json,md}` | 旧 `search-3` 微基准（最终对照） | 10:42 | 13.9/18.1/35.5 → 13.9/18.1/35.5（`overloaded=true`） | 提交 `13e6680` worktree 源码运行同一 `bench/profile/phase13b-micro.profile.ts`；旧指纹 `abd39507fdb8aaf5`；CPU 时间 min/中位；5 个代表局面 |
+| `phase13b1/micro-candidate/2026-12-16_10-42-24-262-phase13b-micro.{json,md}` | 新 `search-4` 微基准（最终对照） | 10:42 | 13.9/18.1/35.5 → 13.9/18.1/35.5（`overloaded=true`） | 当前源码运行同一微基准；`candidateMoves` 未改（噪声波动），`four-three-truncation` 单点打分与根排序上升，其余基本持平/小波动；高负载噪声大，仅作同窗口参考 |
+| `phase13b1/2026-12-16_10-46-18-463-tactics-v2.{json,md}` | 完整 22 题战术回归（最终 `search-4`） | 10:46 | 35.13/24.2/33.8 → 32.9/24.3/33.7（`overloaded=true`） | 5 档 × 22 题 = 110 样本；真实预算；入门 14/19、初级 15/19（较 13A +1：`four-three-truncation` 通过）、中/高/专家 19/19；全部合法 22/22，高级超时 1、专家超时 3（全部完成层）、零层兜底 0。命令：`EVAL_OUT_DIR=docs/ai-research/phase13b/runs/phase13b1 EVAL_MODE=tactics yarn eval` |
+| `phase13b1/2026-12-16_10-47-19-140-phase13b-baseline.{json,md}` | 修改后 baseline13b（`search-4`，高负载诊断） | 10:47 | 32.9/24.3/33.7 → 48.5/30.2/35.2（`overloaded=true`） | 与 09:44 相同 8 局面 × 5 档 × 3 重复；因负载尖峰只作诊断（高级/专家超时 11/12，均完成层；全部合法、零层兜底 0；VCF 命中中/高/专家各 6 与干净基线相同）；命令：`EVAL_OUT_DIR=docs/ai-research/phase13b/runs/phase13b1 EVAL_MODE=baseline13b EVAL_PERF_REPEATS=3 yarn eval` |
+
+### 被取代的中间试跑（`phase13b1/superseded/`）
+
+以下文件保留但不作为结论依据（共 52 个文件，含更早的 special/A-B/tactics/baseline/micro 结果）：
+
+- 审查前的首版 special（10:02 与 10:26）及首版 A/B（10:05 固定深度、10:07 真实预算）：尚未加入 hint-aware 探针、priority 保护和零分配预筛，且评测器指纹为早期的 `617a248c…`/`e3d939e4…`。
+- 10:28–10:39 的 special/A-B/tactics/baseline/micro：已含 priority 与预筛，但尚未完成 `threatScoreWith` 去除每候选对象分配、`analyzeDirection` 去分配及扫描去重；10:36 的 A/B 与 10:38 的 A/B 依次为性能迭代中间结果。最终结论以本文件顶部“最终采用”表为准。
+
+### A/B 引擎包（本机 `.gitignore`，不归档入库）
+
+原始 JSON 与 A/B 报告记录路径和 sha256；复现命令：
+
+```bash
+git worktree add --detach ~/.gomoku-base-13e6680 13e6680
+node bench/strength/bundle-engine.mjs --root ~/.gomoku-base-13e6680 --out bench/strength/.engines/base-13e6680.mjs
+node bench/strength/bundle-engine.mjs --root . --out bench/strength/.engines/current-phase13b1.mjs
+```
+
+最终旧包 sha256 `3c104a382f8622a6…`、新包 `9b2e28ca4f2d4098…`。两包模块图独立；当前源码与旧包的行为差异来自 `src/ai/patterns.ts`（四三评分/预筛/analyzeDirection 等价优化）、`src/ai/search.ts`（四三 priority 保护/bestGreedy/诊断导出）与 `search-4` 版本号（版本号不参与搜索）。Phase 13A 历史实验文件均未删除或覆盖。

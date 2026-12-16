@@ -26,6 +26,12 @@ export interface AiCallCounters {
   analyzeFast: number
   /** `threatScoreWith()` 的调用次数。 */
   threatScoreWith: number
+  /** `threatScoreWith()` 进入单冲四四三检查分支的候选次数（便宜预筛前）。 */
+  fourThreePrechecks: number
+  /** 通过零分配预筛、实际调用 `analyzePoint` 精确检查四三的次数。 */
+  fourThreeChecks: number
+  /** 精确四三检查确认 `fourThree` 的次数（≤ `fourThreeChecks`）。 */
+  fourThreeHits: number
   /** 置换表 `probe()` 次数。 */
   ttProbe: number
   /** 置换表 `store()` 次数。 */
@@ -46,6 +52,9 @@ function empty(): AiCallCounters {
     orderCandidates: 0,
     analyzeFast: 0,
     threatScoreWith: 0,
+    fourThreePrechecks: 0,
+    fourThreeChecks: 0,
+    fourThreeHits: 0,
     ttProbe: 0,
     ttStore: 0,
     forcedWin: 0,

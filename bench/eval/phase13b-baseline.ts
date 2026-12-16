@@ -512,7 +512,7 @@ export function renderPhase13bMarkdown(payload: Phase13bBaselinePayload): string
   const vcfHits = summary.reduce((sum, item) => sum + item.vcfHits, 0)
   const enabledProbes = threatProbe.filter((row) => row.enabled).length
   const lines: string[] = [
-    '# Phase 13B.0 search-3 性能基线',
+    `# Phase 13B.0 ${meta.engineVersion} 性能基线`,
     '',
     ...metaLines(meta),
     '',

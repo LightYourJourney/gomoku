@@ -2,5 +2,8 @@
  * 引擎版本。复盘界面用它注明「这批分析结论出自哪个引擎」；搜索算法有
  * 实质变化（影响同一局面给出的着法或评分）时递增。分析结论的缓存键也
  * 掺它——换版本必须重算，不能拿旧版本的结论冒充新引擎的判断。
+ *
+ * search-4（Phase 13B.1）：`threatScoreWith()` 在单冲四分支识别四三组合
+ * （冲四 + 另一方向活三）并按组合威胁计分，改变了部分局面的排序与着法。
  */
-export const ENGINE_VERSION = 'search-3'
+export const ENGINE_VERSION = 'search-4'

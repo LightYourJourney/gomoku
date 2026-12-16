@@ -14,6 +14,7 @@ import {
   shapeScore,
   threatAt,
   threatScoreWith,
+  type ThreatScoreOut,
 } from './patterns'
 import { findForcedWin } from './threat'
 import {
@@ -315,6 +316,7 @@ function orderMoves(
 
   const opponent = opponentOf(player)
   const scored: Array<{ point: Point; score: number; priority: number }> = []
+  const mineScore: ThreatScoreOut = { score: 0, fourThree: false }
   let strongest = 0
 
   for (const point of order) {
@@ -323,10 +325,11 @@ function orderMoves(
     if (mine.five) return { points: [], winNow: point }
 
     const theirs = analyzeFast(board, point, opponent)
-    // 单纯给双四加分不够：对手有多个活三时，同分的防点仍能挤掉致胜点。
-    // 对手下一手就能成五则必须先堵，不能抢做自己的活四。
-    const priority = theirs.five ? 2 : mine.winningPoints.length >= 2 ? 1 : 0
-    let score = threatScoreWith(board, point, player, mine)
+    // 单纯给双四/四三加分不够：对手有多个活三/四三时，同分的防点仍能挤掉致胜点。
+    // 对手下一手就能成五则必须先堵，不能抢做自己的活四；己方双成五点或四三
+    // 同样是必须保住、不能被对手防守分+普通进攻分之和高分挤掉的战术候选。
+    let score = threatScoreWith(board, point, player, mine, mineScore)
+    const priority = theirs.five ? 2 : mine.winningPoints.length >= 2 || mineScore.fourThree ? 1 : 0
     score += threatScoreWith(board, point, opponent, theirs)
 
     if (tableMove !== null && point.x === tableMove.x && point.y === tableMove.y) score += 1_000_000
@@ -344,6 +347,46 @@ function orderMoves(
     kept[kept.length - 1] = scored.find((entry) => entry.priority === strongest)!
   }
   return { points: kept.map((entry) => entry.point), winNow: null }
+}
+
+/**
+ * 仅测试/诊断用：按根节点当前排序规则返回宽度截断后的候选（与 `orderMoves`
+ * 共用同一实现，不另立排序规则）。`hintMove` 为上一层迭代最佳着法，
+ * 与 `searchRoot` 一样获得 +1,000,000 的置换表/提示加分。
+ */
+export function orderRootCandidates(
+  board: Board,
+  player: Player,
+  width: number,
+  hintMove: Point | null = null,
+): readonly Point[] {
+  const options: SearchOptions = {
+    width,
+    maxDepth: 1,
+    budgetMs: 0,
+    attack: 1,
+    defense: 1,
+    threatPlies: 0,
+    threatThrees: false,
+    transposition: false,
+  }
+  const ctx: SearchContext = {
+    options,
+    now: () => 0,
+    deadline: Infinity,
+    table: null,
+    killers: [
+      [null, null],
+      [null, null],
+    ],
+    evaluator: createIncrementalEvaluator(board),
+    nodes: 0,
+    ttHits: 0,
+    expired: false,
+  }
+  const ordered = orderMoves(board, candidateMoves(board), player, width, ctx, 0, hintMove)
+  if (ordered.winNow !== null) return [ordered.winNow]
+  return ordered.points
 }
 
 /** 一个点的提示条目：攻防两边的棋型与静态分。 */
@@ -431,14 +474,15 @@ function bestGreedy(
   const opponent = opponentOf(player)
   let best = candidates[0]
   let bestScore = -Infinity
+  const mineScore: ThreatScoreOut = { score: 0, fourThree: false }
 
   for (const point of candidates) {
     const mine = analyzeFast(board, point, player)
     const score =
-      threatScoreWith(board, point, player, mine) * params.attack +
+      threatScoreWith(board, point, player, mine, mineScore) * params.attack +
       threatAt(board, point, opponent) * params.defense
-    // 对方能成五时调用方只传堵点；否则保住双四，哪怕连第一层也没来得及搜完。
-    if (mine.winningPoints.length >= 2) return { move: point, score }
+    // 对方能成五时调用方只传堵点；否则保住双四/四三，哪怕连第一层也没来得及搜完。
+    if (mine.winningPoints.length >= 2 || mineScore.fourThree) return { move: point, score }
     if (score > bestScore) {
       bestScore = score
       best = point

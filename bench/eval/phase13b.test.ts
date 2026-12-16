@@ -74,9 +74,9 @@ describe('Phase 13B.0 性能基线的局面与记录', () => {
       ...result,
     }
     const markdown = renderPhase13bMarkdown(payload)
-    expect(markdown).toContain('Phase 13B.0 search-3 性能基线')
+    expect(markdown).toContain(`Phase 13B.0 ${ENGINE_VERSION} 性能基线`)
     expect(markdown).toContain('diagnostic-high-load')
     expect(markdown).toContain('nearly-full-4-holes')
-    expect(markdown).toContain('search-3')
+    expect(markdown).toContain(`引擎 \`${ENGINE_VERSION}\``)
   })
 })

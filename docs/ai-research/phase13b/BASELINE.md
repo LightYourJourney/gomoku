@@ -6,6 +6,8 @@
 > 性能测量代码、局面、原始记录与复现命令已经固化；在满足 `meta.overloaded = false` 的空闲机器上重跑 `EVAL_MODE=baseline13b` 即可获得正式干净基线，无需改代码。
 >
 > 引擎版本：`search-3`；应用版本：`0.12.1`；代码基线：`fe89041`（Phase 13A）＋本阶段新增脚本（运行元数据记录 `dirty: true`）。
+
+> **后续补充（2026-12-16 09:44 UTC，Phase 13B.1 改动前）**：同一命令在低负载窗口重跑成功，环境判定 **clean**（1/5/15 分钟负载开始 `6.61/3.61/2.78` → 结束 `7.86/4.45/3.13`，`meta.overloaded=false`），结果归档为 [`runs/2026-12-16_09-44-24-273-phase13b-baseline.json`](runs/2026-12-16_09-44-24-273-phase13b-baseline.json) / [`.md`](runs/2026-12-16_09-44-24-273-phase13b-baseline.md)，并用作 Phase 13B.1 的修改前对照（见 [RESULTS.md](RESULTS.md)）。本文件下方 13B.0 正文与 07:16 高负载原始数据保持历史原样。
 > 本阶段**没有修改** `src/ai`、`src/core`、难度参数、`ENGINE_VERSION`、UI 或公开接口；`src/` 的 `git diff` 为空。
 
 ---

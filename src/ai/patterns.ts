@@ -16,7 +16,9 @@ export interface DirectionThreat {
  *
  * 判「三」需要对该方向每个空位试放一子再重数成五点，单点约多出六百次读格；
  * 而 `threatAt` 在每个节点都要对全部候选各算两次，一乘就是十万量级。
- * 所以三的精确判定只留给 `analyzePoint`（提示与威胁展示用），不进这里。
+ * 所以常规路径不在 `analyzeFast` 里判三；只有 `threatScoreWith` 发现单冲四
+ * （`fast.four`）时，才用 `analyzePoint` 精确检查另一方向是否有活三（四三组合）。
+ * `analyzeRuns` 的便宜口径（连续三/二）继续用于无四/五的候选。
  */
 export interface FastThreat {
   readonly five: boolean
@@ -103,21 +105,19 @@ function buildLine(
   line[CENTER] = 1
 }
 
-interface LineScan {
-  readonly five: boolean
-  /** 能让这一行凑成五连的空格下标（已去重） */
-  readonly winningIndices: readonly number[]
-}
-
 /**
- * 枚举全部**包含落点**的五连窗口（共 5 个），统计成五点。
+ * 枚举全部**包含落点**的五连窗口（共 5 个），把能让这一行凑成五连的空格下标
+ * （已去重）写入调用方给的 `winningIndices`，返回是否已成五。
  *
  * 窗口里只要有对手子或棋盘外面就作废——那一段被堵死了。
  * 剩下「恰好 4 己方 + 1 空」的窗口，那个空格就是成五点。隔子型
  * （`mm.mm`）正是靠这个被识别出来的：它的空位就在窗口中间。
+ *
+ * `winningIndices` 由调用方复用（试放循环与 `analyzePoint` 四方向共用），避免
+ * 每次窗口扫描都新建数组。
  */
-function scanLine(line: Line): LineScan {
-  const winningIndices: number[] = []
+function scanLineInto(line: Line, winningIndices: number[]): boolean {
+  winningIndices.length = 0
 
   for (let start = 0; start <= CENTER; start++) {
     let own = 0
@@ -142,13 +142,16 @@ function scanLine(line: Line): LineScan {
     }
 
     if (blocked) continue
-    if (own === WIN_LENGTH) return { five: true, winningIndices: [] }
+    if (own === WIN_LENGTH) {
+      winningIndices.length = 0
+      return true
+    }
     if (own === WIN_LENGTH - 1 && !winningIndices.includes(emptyIndex)) {
       winningIndices.push(emptyIndex)
     }
   }
 
-  return { five: false, winningIndices }
+  return false
 }
 
 function indexToPoint(point: Point, dir: Point, index: number): Point {
@@ -185,10 +188,11 @@ function scanDirection(
   if (point.x < 0 || point.x >= BOARD_SIZE || point.y < 0 || point.y >= BOARD_SIZE) {
     const line = new Int8Array(WINDOW_SIZE)
     buildLine(board, point, player, dir, line)
-    const scan = scanLine(line)
+    const winningIndices: number[] = []
+    const five = scanLineInto(line, winningIndices)
     return {
-      five: scan.five,
-      winningSteps: scan.winningIndices.map((index) => index - CENTER),
+      five,
+      winningSteps: winningIndices.map((index) => index - CENTER),
     }
   }
 
@@ -271,15 +275,33 @@ export function analyzeDirection(
   player: Player,
   dir: Point,
 ): DirectionThreat {
-  const line = new Int8Array(WINDOW_SIZE)
+  return analyzeDirectionOnLine(
+    board,
+    point,
+    player,
+    dir,
+    new Int8Array(WINDOW_SIZE),
+    [],
+  )
+}
+
+/** `analyzeDirection` 的内部实现；`line` / `winningIndices` 由调用方复用（`analyzePoint` 四方向共用）。 */
+function analyzeDirectionOnLine(
+  board: Board,
+  point: Point,
+  player: Player,
+  dir: Point,
+  line: Int8Array,
+  winningIndices: number[],
+): DirectionThreat {
   buildLine(board, point, player, dir, line)
-  const scan = scanLine(line)
+  if (scanLineInto(line, winningIndices)) return { kind: 'five', winningPoints: [] }
 
-  if (scan.five) return { kind: 'five', winningPoints: [] }
-
-  const winningPoints = scan.winningIndices.map((index) => indexToPoint(point, dir, index))
-  if (winningPoints.length >= 2) return { kind: 'openFour', winningPoints }
-  if (winningPoints.length === 1) return { kind: 'four', winningPoints }
+  if (winningIndices.length > 0) {
+    const winningPoints = winningIndices.map((index) => indexToPoint(point, dir, index))
+    if (winningPoints.length >= 2) return { kind: 'openFour', winningPoints }
+    return { kind: 'four', winningPoints }
+  }
 
   let hasOpenThree = false
   let hasThree = false
@@ -288,14 +310,15 @@ export function analyzeDirection(
     if (line[i] !== 0) continue
 
     line[i] = 1
-    const after = scanLine(line)
+    const fiveAfter = scanLineInto(line, winningIndices)
     line[i] = 0
+    if (fiveAfter) continue
 
-    if (after.winningIndices.length >= 2) {
+    if (winningIndices.length >= 2) {
       hasOpenThree = true
       break
     }
-    if (after.winningIndices.length === 1) {
+    if (winningIndices.length === 1) {
       hasThree = true
     }
   }
@@ -426,16 +449,20 @@ function analyzeRuns(board: Board, point: Point, player: Player): ShapeCount {
 /**
  * 完整棋型计数，含隔子型的三。
  *
- * **只用于提示与威胁展示**，不要在搜索的每节点路径上调用它——
- * 判三要对每个方向逐空位试放，单点比 `analyzeFast` 贵数倍。
+ * 比 `analyzeFast` 贵数倍（判三要对每个方向逐空位试放并新建窗口数组），
+ * 常规搜索热路径仍只在不判三的 `analyzeFast` 上运行；仅当 `threatScoreWith()`
+ * 发现单个冲四（`fast.four`）时，才调用它精确核对四三组合。
+ * 提示/威胁展示路径也使用它。
  *
  * **同样只对空点调用**，理由见 `analyzeFast`。
  */
 export function analyzePoint(board: Board, point: Point, player: Player): ShapeCount {
   const counts = createShapeCount()
+  const line = new Int8Array(WINDOW_SIZE)
+  const winningIndices: number[] = []
 
   for (const dir of DIRECTIONS) {
-    switch (analyzeDirection(board, point, player, dir).kind) {
+    switch (analyzeDirectionOnLine(board, point, player, dir, line, winningIndices).kind) {
       case 'five':
         counts.five++
         break
@@ -532,25 +559,113 @@ export function shapeScore(counts: ShapeCount): number {
 
 /**
  * 着法排序用的分值：先用精确口径判五与四（能看见隔子型且很便宜），
- * 都没命中时退回便宜口径看三与二。两条路径互斥，不会重复计分。
+ * 都没命中时退回便宜口径看三与二。
+ *
+ * 单冲四不能直接按 `SHAPE_VALUE.four` 返回：它可能同时是「冲四 + 另一方向活三」
+ * （四三）。四三只有一个成五点，`winningPoints` 看不出来；若继续用便宜口径，
+ * 跨方向的活三会被跳过、四三只值 14,000，排在防守活四的 120,000 之后并被宽度截断。
+ * 因此仅在 `fast.four` 时调用精确的 `analyzePoint` 检查其余方向，命中 `fourThree`
+ * 就沿用 `shapeScore` 的现有组合分（四三 124,000）。无活三时仍返回 14,000，
+ * 不改变普通单冲四的排序行为；成五与活四/双四的快速分支保持不变。
  *
  * 搜索内部请用 `threatScoreWith` 并把已经算好的 `FastThreat` 传进来——
  * 那里每个节点都要对全部候选各算两次，重复扫描是主要的开销来源。
  */
+export interface ThreatScoreDetail {
+  readonly score: number
+  /** 该点落子是否形成「单个冲四 + 另一方向活三」的四三组合。 */
+  readonly fourThree: boolean
+}
+
+/** 可选输出对象：避免搜索热路径上每次调用都新建返回对象。 */
+export interface ThreatScoreOut {
+  score: number
+  fourThree: boolean
+}
+
+/**
+ * 便宜的必要条件预筛：除冲四所在方向外，是否还有某个方向在 ±4 步内已有
+ * 至少两颗己方棋子？形成活三（落点 + 至少两颗已有己方子 + 试放一子成活四）
+ * 必须有这两颗子；不满足时无需调用昂贵的精确 `analyzePoint`。
+ */
+function hasOtherDirectionWithTwoStones(
+  board: Board,
+  point: Point,
+  player: Player,
+  winningPoint: Point,
+): boolean {
+  const fx = winningPoint.x - point.x
+  const fy = winningPoint.y - point.y
+  for (const dir of DIRECTIONS) {
+    // 找出冲四所在方向（与 point→winningPoint 同向的直线）并跳过；同一方向不可能同时是四和活三。
+    if (dir.x * fy === dir.y * fx) continue
+    let own = 0
+    for (let step = -WINDOW_RADIUS; step <= WINDOW_RADIUS; step++) {
+      if (step === 0) continue
+      const x = point.x + dir.x * step
+      const y = point.y + dir.y * step
+      if (x < 0 || x >= BOARD_SIZE || y < 0 || y >= BOARD_SIZE) continue
+      if (board[idx(x, y)] === player) {
+        own++
+        if (own >= 2) return true
+      }
+    }
+  }
+  return false
+}
+
 export function threatScoreWith(
   board: Board,
   point: Point,
   player: Player,
   fast: FastThreat,
+  out?: ThreatScoreOut,
 ): number {
   countCall('threatScoreWith')
 
-  if (fast.five) return WIN_SCORE
-  // 两个不同的成五点同样堵不住，无论来自一个活四还是跨方向的双四。
-  if (fast.winningPoints.length >= 2) return SHAPE_VALUE.openFour
-  if (fast.four) return SHAPE_VALUE.four
+  let score: number
+  let fourThree = false
+  if (fast.five) {
+    score = WIN_SCORE
+  } else if (fast.winningPoints.length >= 2) {
+    // 两个不同的成五点同样堵不住，无论来自一个活四还是跨方向的双四。
+    score = SHAPE_VALUE.openFour
+  } else if (fast.four) {
+    countCall('fourThreePrechecks')
+    const winningPoint = fast.winningPoints[0]
+    // 单个冲四 + 另一方向的活三 = 四三；隔子型/边角由 analyzePoint 的精确口径覆盖。
+    // 先过零分配必要条件下预筛，普通局面绝大多数单冲四候选不会进入精确检查。
+    score = SHAPE_VALUE.four
+    if (winningPoint === undefined || hasOtherDirectionWithTwoStones(board, point, player, winningPoint)) {
+      countCall('fourThreeChecks')
+      const counts = analyzePoint(board, point, player)
+      if (doubleThreat(counts).fourThree) {
+        countCall('fourThreeHits')
+        score = shapeScore(counts)
+        fourThree = true
+      }
+    }
+  } else {
+    score = shapeScore(analyzeRuns(board, point, player))
+  }
 
-  return shapeScore(analyzeRuns(board, point, player))
+  if (out !== undefined) {
+    out.score = score
+    out.fourThree = fourThree
+  }
+  return score
+}
+
+/** 与 `threatScoreWith` 同结果，用于测试/基准/诊断需要同时拿到四三标志的调用点。 */
+export function threatScoreDetail(
+  board: Board,
+  point: Point,
+  player: Player,
+  fast: FastThreat,
+): ThreatScoreDetail {
+  const out: ThreatScoreOut = { score: 0, fourThree: false }
+  threatScoreWith(board, point, player, fast, out)
+  return { score: out.score, fourThree: out.fourThree }
 }
 
 export function threatAt(board: Board, point: Point, player: Player): number {

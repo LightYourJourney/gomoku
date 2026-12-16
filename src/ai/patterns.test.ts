@@ -3,6 +3,7 @@ import { createBoard, DIRECTIONS } from '../core/board'
 import { findWinLine } from '../core/rules'
 import { BLACK, CELL_COUNT, WHITE, type Board, type Point, type Player } from '../core/types'
 import { boardFromLines } from '../test/board-fixtures'
+import { startAiCounters, stopAiCounters } from './metrics'
 import {
   analyzeDirection,
   analyzeFast,
@@ -13,6 +14,7 @@ import {
   isWinningPoint,
   shapeScore,
   threatAt,
+  threatScoreWith,
   type FastThreat,
   type ShapeCount,
 } from './patterns'
@@ -806,5 +808,240 @@ describe('前置条件：只对空点调用', () => {
 
     // 三个点里只有 (4,7) 那一格是**对方**的棋子，而只有它被答成了「成五」。
     expect(board[7 * 15 + 4]).toBe(WHITE)
+  })
+})
+
+describe('threatScoreWith —— 四三组合威胁排序分', () => {
+  const AT = { x: 7, y: 7 }
+
+  /** 横线是冲四（唯一成五点 (3,7)），竖线是连续活三（y=5,6,7，补 y=4 或 y=8 成活四）。 */
+  const FOUR_THREE = boardFromLines([
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '.......B.......',
+    '.......B.......',
+    '....BBB.W......',
+  ])
+
+  /** 横线是冲四（唯一成五点 (3,7)），竖线是隔子活三（y=4,5,7，补 y=6 成活四）。 */
+  const BROKEN_THREE_FOUR_THREE = boardFromLines([
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '.......B.......',
+    '.......B.......',
+    '...............',
+    '....BBB.W......',
+  ])
+
+  /** 只有横线冲四：另一个方向没有活三，应保持 14,000。 */
+  const SINGLE_FOUR = boardFromLines([
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '....BBB.W......',
+  ])
+
+  /** 右上边缘四三（避开评测题坐标）：横线冲四、竖线活三沿上边缘一侧开口。 */
+  const EDGE_FOUR_THREE = boardFromLines([
+    '...............',
+    '.........WBBB..',
+    '.............B.',
+    '.............B.',
+  ])
+  const EDGE_AT = { x: 13, y: 1 }
+
+  /** 单冲四 + 另一方向眠三（若误把所有单冲四都走精确计分会被抬高）。 */
+  const SINGLE_FOUR_WITH_SLEEP_THREE = boardFromLines([
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '.......W.......',
+    '.......B.......',
+    '.......B.......',
+    '....BBB.W......',
+  ])
+
+  /** 单冲四 + 另一方向活二（同样必须保持 14,000）。 */
+  const SINGLE_FOUR_WITH_OPEN_TWO = boardFromLines([
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '.......B.......',
+    '....BBB.W......',
+  ])
+
+  /** 隔子冲四 + 另一方向活三：同样应按四三识别。 */
+  const BROKEN_FOUR_THREE = boardFromLines([
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '...............',
+    '......B........',
+    '......B........',
+    '....BB..B......',
+  ])
+  const BROKEN_FOUR_AT = { x: 6, y: 7 }
+
+  const DIHEDRAL = [
+    (p: Point): Point => ({ x: p.x, y: p.y }),
+    (p: Point): Point => ({ x: 14 - p.y, y: p.x }),
+    (p: Point): Point => ({ x: 14 - p.x, y: 14 - p.y }),
+    (p: Point): Point => ({ x: p.y, y: 14 - p.x }),
+    (p: Point): Point => ({ x: 14 - p.x, y: p.y }),
+    (p: Point): Point => ({ x: p.x, y: 14 - p.y }),
+    (p: Point): Point => ({ x: p.y, y: p.x }),
+    (p: Point): Point => ({ x: 14 - p.y, y: 14 - p.x }),
+  ] as const
+
+  function transform(
+    board: Board,
+    point: Point,
+    player: Player,
+    map: (p: Point) => Point,
+    swapColors = false,
+  ): { board: Board; point: Point; player: Player } {
+    const mapped = createBoard()
+    for (let y = 0; y < 15; y++) {
+      for (let x = 0; x < 15; x++) {
+        const cell = board[y * 15 + x]
+        if (cell === 0) continue
+        const to = map({ x, y })
+        const color = swapColors ? ((3 - cell) as Player) : cell
+        mapped[to.y * 15 + to.x] = color
+      }
+    }
+    return {
+      board: mapped,
+      point: map(point),
+      player: swapColors ? ((3 - player) as Player) : player,
+    }
+  }
+
+  it('连续活三的四三按组合分计分，高于单冲四', () => {
+    const fourThreeScore = threatAt(FOUR_THREE, AT, BLACK)
+
+    expect(fourThreeScore).toBe(shapeScore(counts({ four: 1, openThree: 1 })))
+    expect(fourThreeScore).toBe(124_000)
+    expect(fourThreeScore).toBeGreaterThan(threatAt(SINGLE_FOUR, AT, BLACK))
+    expect(fourThreeScore).toBeGreaterThan(shapeScore(counts({ openFour: 1 })))
+  })
+
+  it('隔子活三的四三同样被精确识别，不依赖连续三的便宜口径', () => {
+    const analyzed = analyzePoint(BROKEN_THREE_FOUR_THREE, AT, BLACK)
+
+    expect(analyzed.four).toBe(1)
+    expect(analyzed.openThree).toBe(1)
+    expect(doubleThreat(analyzed).fourThree).toBe(true)
+    expect(threatAt(BROKEN_THREE_FOUR_THREE, AT, BLACK)).toBe(124_000)
+  })
+
+  it('单个冲四没有另一方向活三时仍计 14,000，不被误抬成四三', () => {
+    expect(threatAt(SINGLE_FOUR, AT, BLACK)).toBe(14_000)
+    expect(doubleThreat(analyzePoint(SINGLE_FOUR, AT, BLACK)).fourThree).toBe(false)
+    // 单冲四 + 眠三 / 活二也不行：不能误把 analyzePoint 的全部棋型分带入单冲四分支。
+    expect(threatAt(SINGLE_FOUR_WITH_SLEEP_THREE, AT, BLACK)).toBe(14_000)
+    expect(threatAt(SINGLE_FOUR_WITH_OPEN_TWO, AT, BLACK)).toBe(14_000)
+  })
+
+  it('隔子冲四配另一方向活三同样是四三（124,000）', () => {
+    expect(threatAt(BROKEN_FOUR_THREE, BROKEN_FOUR_AT, BLACK)).toBe(124_000)
+    expect(doubleThreat(analyzePoint(BROKEN_FOUR_THREE, BROKEN_FOUR_AT, BLACK)).fourThree).toBe(true)
+  })
+
+  it('贴边四三按同样的组合语义计分', () => {
+    expect(threatAt(EDGE_FOUR_THREE, EDGE_AT, BLACK)).toBe(124_000)
+    expect(doubleThreat(analyzePoint(EDGE_FOUR_THREE, EDGE_AT, BLACK)).fourThree).toBe(true)
+  })
+
+  it('旋转、镜像与黑白互换后四三得分一致', () => {
+    const fixtures = [
+      { board: FOUR_THREE, point: AT, player: BLACK },
+      { board: EDGE_FOUR_THREE, point: EDGE_AT, player: BLACK },
+    ] as const
+
+    for (const fixture of fixtures) {
+      for (const map of DIHEDRAL) {
+        for (const swapColors of [false, true]) {
+          const mapped = transform(fixture.board, fixture.point, fixture.player, map, swapColors)
+          expect(threatAt(mapped.board, mapped.point, mapped.player)).toBe(124_000)
+          expect(doubleThreat(analyzePoint(mapped.board, mapped.point, mapped.player)).fourThree).toBe(
+            true,
+          )
+        }
+      }
+    }
+  })
+
+  it('预筛不改变四三判定：随机簇局面逐点与 analyzePoint 口径一致', () => {
+    let seed = 0x5eed1234
+    const next = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      return seed / 0x1_0000_0000
+    }
+    let exercised = 0
+    for (let round = 0; round < 1500; round++) {
+      const board = createBoard()
+      for (let y = 3; y <= 11; y++) {
+        for (let x = 3; x <= 11; x++) {
+          if (x === 7 && y === 7) continue
+          const r = next()
+          if (r < 0.12) board[y * 15 + x] = 1
+          else if (r < 0.24) board[y * 15 + x] = 2
+        }
+      }
+      const fast = analyzeFast(board, AT, BLACK)
+      if (!fast.four || fast.five || fast.winningPoints.length !== 1) continue
+      exercised++
+      const counts = analyzePoint(board, AT, BLACK)
+      const expected = doubleThreat(counts).fourThree ? shapeScore(counts) : 14_000
+      expect(threatScoreWith(board, AT, BLACK, fast)).toBe(expected)
+    }
+    expect(exercised).toBeGreaterThan(30)
+  })
+
+  it('只在单冲四分支做精确检查，且预筛跳过不可能成四三的候选', () => {
+    const counters = startAiCounters()
+    try {
+      threatAt(FOUR_THREE, AT, BLACK)
+      expect(counters.fourThreePrechecks).toBe(1)
+      expect(counters.fourThreeChecks).toBe(1)
+      expect(counters.fourThreeHits).toBe(1)
+
+      // 单冲四但其他方向连两颗己方子都没有：预筛跳过，不调用 analyzePoint。
+      threatAt(SINGLE_FOUR, AT, BLACK)
+      expect(counters.fourThreePrechecks).toBe(2)
+      expect(counters.fourThreeChecks).toBe(1)
+      expect(counters.fourThreeHits).toBe(1)
+
+      // 单冲四 + 眠三：其他方向有两颗己方子，预筛放行做精确检查，但不是四三。
+      threatAt(SINGLE_FOUR_WITH_SLEEP_THREE, AT, BLACK)
+      expect(counters.fourThreePrechecks).toBe(3)
+      expect(counters.fourThreeChecks).toBe(2)
+      expect(counters.fourThreeHits).toBe(1)
+
+      // 无四的普通候选（活三）与双成五点候选（活四/双四）不走四三分支。
+      threatAt(createBoard(), AT, BLACK)
+      const openFour = rowBoard('....BBB........')
+      threatAt(openFour, AT, BLACK)
+      expect(counters.fourThreePrechecks).toBe(3)
+      expect(counters.fourThreeChecks).toBe(2)
+      expect(counters.fourThreeHits).toBe(1)
+    } finally {
+      stopAiCounters()
+    }
   })
 })

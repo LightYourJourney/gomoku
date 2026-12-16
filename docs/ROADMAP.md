@@ -26,7 +26,8 @@
 | Phase 10D | 五档难度重新标定与实战体验 | ✅ 完成；梯度方向单调、无倒挂（低档合计 25–31%）；**参数全部保持不变**；专家 2600 ms 有实验支撑（见 [PHASE_10D](ai-research/PHASE_10D.md)） |
 | Phase 10E | AI 引擎独立审计与发布候选验收 | ✅ 完成；**无 P0/P1**；2.28× 与逐手等价独立复现；**有条件可以发布**（见 [PHASE_10E](ai-research/PHASE_10E_AUDIT.md)） |
 | Phase 13A | AI 评测体系 2.0：22 题标准战术集（19 正式 + 3 诊断）、只依赖 `core` 的独立证明器（1/3/5 手精确 + 连续冲四 ≤9 手）、搜索质量/性能/配对赛与元数据、40 条评测器自测；复现四三排序截断并区分低档深度问题 | ✅ 完成（**未修改引擎/难度/版本/UI，未发布**）：五档新版战术 14/14/19/19/19（严格通过同）；专家 P50/P90/P95 2600/2600/2600 ms、搜索超时 75%（1 分钟负载约 22–28，报告带高负载警告）；详见 [REPORT](ai-research/phase13a/REPORT.md)、[RESULTS](ai-research/phase13a/RESULTS.md) |
-| Phase 13B.0 | Clean Benchmark & Performance Profiling：四类 8 局面性能基线、四类 CPU Profile、四三专项、独立微基准/内存/通信代理；不修改引擎 | ✅ 工具与诊断完成，**干净基线未建立**（共享机高负载 `overloaded=true`；原始数据与复现命令已归档，见 [BASELINE](ai-research/phase13b/BASELINE.md)、[PROFILING](ai-research/phase13b/PROFILING.md)、[BOTTLENECKS](ai-research/phase13b/BOTTLENECKS.md)、[OPTIMIZATION_OPTIONS](ai-research/phase13b/OPTIMIZATION_OPTIONS.md)）：固定深度采样 `patterns.ts` 占 59.1%（`scanDirection` 39.0%），评估 6.5%，Near-full 候选生成+棋盘辅助约 75.7% |
+| Phase 13B.0 | Clean Benchmark & Performance Profiling：四类 8 局面性能基线、四类 CPU Profile、四三专项、独立微基准/内存/通信代理；不修改引擎 | ✅ 工具与诊断完成；后续于 2026-12-16 09:44 UTC 低负载窗口补得**干净基线**（`overloaded=false`，`search-3`，[runs/2026-12-16_09-44-24-273-phase13b-baseline.json](ai-research/phase13b/runs/2026-12-16_09-44-24-273-phase13b-baseline.json)）。见 [BASELINE](ai-research/phase13b/BASELINE.md)、[PROFILING](ai-research/phase13b/PROFILING.md)、[BOTTLENECKS](ai-research/phase13b/BOTTLENECKS.md)、[OPTIMIZATION_OPTIONS](ai-research/phase13b/OPTIMIZATION_OPTIONS.md)）：固定深度采样 `patterns.ts` 占 59.1%（`scanDirection` 39.0%），评估 6.5%，Near-full 候选生成+棋盘辅助约 75.7% |
+| Phase 13B.1 | Tactical Candidate Protection（A 层四三排序/截断修复）：`threatScoreWith` 单冲四分支经零分配预筛精确识别四三组合 + `orderMoves`/`bestGreedy` 复用已有 priority 保护己方四三；关闭 VCF 专项、22 题回归、固定/真实预算 A/B、缓存版本隔离、三视角独立审查及整改 | ✅ 本地完成（**未推送/未发布**，应用版本 0.12.1 不变；引擎 `search-4`，`search-3 → search-4`）：`four-three-truncation` 关闭 VCF 深度 2 宽度 6/10/14/20 全部保留并选 `(5,7)`（带 hint 名次 5）；`four-three-basic` 低档仍失败留 Phase 13B.2；22 题入门 14/19、初级 15/19（+1）、中/高/专家 19/19，历史通过保持；高分防守诱饵下 priority 保护成立；普通局面固定深度节点/着法不变；最终 A/B 高负载诊断（专家超时旧 2/32、新 1/32）与微基准/深搜预筛计数已归档，修改后干净基线待低负载复测；详见 [TACTICAL_CANDIDATE_PROTECTION](ai-research/phase13b/TACTICAL_CANDIDATE_PROTECTION.md)、[DESIGN_DECISIONS](ai-research/phase13b/DESIGN_DECISIONS.md)、[RESULTS](ai-research/phase13b/RESULTS.md)、[REGRESSION_REPORT](ai-research/phase13b/REGRESSION_REPORT.md) |
 | Phase 10F | AI 引擎新版生产发布与版本收口 | ✅ **已上线**：应用 `0.2.0` / 引擎 `search-1` / 提交 `b67ea93` / 部署 `d3f5f6cc…`；预览与生产线上 e2e 均 162/162（见 [发布记录](release/DEPLOYMENT_RECORD.md)） |
 | Phase 11A | 数据备份、棋谱导入导出与版本迁移 | ✅ **已上线**：应用 `0.3.0` / 引擎 `search-1` / 提交 `1cd2be0` / 部署 `f02c38ca…`；预览与生产线上 e2e 均 166/166（见 [发布说明](release/RELEASE_NOTES_0.3.0.md)） |
 | Phase 11B | 棋盘编辑器与自定义局面研究 | ✅ **已上线**：应用 `0.4.0` / 引擎 `search-1` / 提交 `d20eca9` / 部署 `07a264f2…`；预览与生产线上 e2e 均 174/174（见 [发布说明](release/RELEASE_NOTES_0.4.0.md)） |
@@ -1045,10 +1046,14 @@ AI 必防与取胜 + 五档实测深度节点（1/2/4/6/7 层，12→104,511 节
   ② 入门/初级深度/评估与四三保护；③ 扩大配对赛样本与开局、低负载重跑性能、评估外部引擎；
   ④ 搜索效率与专家时间管理；⑤ 将 `bench/eval` 确定性快速子集纳入 CI 快档。详见
   [Phase 13A 报告](ai-research/phase13a/REPORT.md) §10。
-  **Phase 13B.0 已补（2026-12-16，诊断）**：建立 8 局面性能基线与 CPU 剖析入口；固定深度采样中
+  **Phase 13B.0 已补（2026-12-16，诊断 + 09:44 干净重跑）**：建立 8 局面性能基线与 CPU 剖析入口；固定深度采样中
   `patterns.ts` 59.1%（`scanDirection` 39.0%）、纯 `candidateMoves` 5.1%（Near-full 35.2%、加棋盘辅助约 75.7%）、
   评估 6.5%、TT 0.6%、GC 0.53%；历史“排序 72%”方向成立但“候选生成 72%”不成立。四三专项：目标名次 basic 1/58、
   truncation 22/174，根排序+完整 sort CPU 约 0.46 / 1.16 ms（中位；微基准有噪声），宽度 6–20 截断、30–40 包含；basic 低档仍受深度/评估限制。
-  **干净性能基线尚未建立**（共享机负载 > CPU 核数）；优化建议与验证门槛见
+  09:44 UTC 低负载窗口已补得 `overloaded=false` 的 `search-3` 干净基线（见 BASELINE.md 顶部补充）；优化建议与验证门槛见
   [OPTIMIZATION_OPTIONS](ai-research/phase13b/OPTIMIZATION_OPTIONS.md)。
+  **Phase 13B.1 已补（2026-12-16，本地分支，未发布）**：`threatScoreWith` 单冲四分支精确识别四三组合（`search-4`），
+  `four-three-truncation` 关闭 VCF 深度 2 宽度 6–20 全部选中目标；`four-three-basic` 低档仍失败留 Phase 13B.2；
+  22 题回归初级 14/19→15/19、中/高/专家 19/19；高负载 A/B 仅诊断。下一步优先：Phase 13B.2（入门/初级深度/评估、四三-basic 及
+  深度 1 truncation），并在低负载窗口复测 performance A/B/micro、再评估其它组合威胁与专家时间管理。
 - **Web Worker 降级**：极老的浏览器不支持 module worker 时目前没有回退路径。

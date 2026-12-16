@@ -16,6 +16,11 @@ import { searchBoard, searchOptionsFor } from './search'
  *
  * `search-2`（2026-12-08：叶子判成五点、深度不足的置换表条目交出着法排序）是这样一次决定：
  * 四个局面的着法与分值没变，`opening` / `quiet-midgame` / `endgame` 的节点数或命中数按新值更新。
+ *
+ * `search-4`（Phase 13B.1：四三组合按真实组合威胁排序）也是一次显式决定：
+ * `threatScoreWith()` 在单冲四分支识别另一方向活三，四三得分从单冲四的 14,000
+ * 变为组合分 124,000。四个局面的着法、分值、深度与命中数不变；`quiet-midgame`
+ * 的固定深度节点数因排序变化从 860 变为 862。
  */
 
 interface Golden {
@@ -61,7 +66,7 @@ const GOLDENS: readonly Golden[] = [
     move: { x: 6, y: 5 },
     score: 1600,
     reached: 4,
-    nodes: 860,
+    nodes: 862,
     ttHits: 15,
     reason: 'search',
   },

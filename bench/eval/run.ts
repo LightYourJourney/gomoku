@@ -29,13 +29,21 @@ import {
   type Phase13bBaselinePayload,
 } from './phase13b-baseline'
 import { buildSuite, renderTacticsMarkdown, runAllTiers, summarizeSuite, type TacticsPayload } from './tactics-run'
+import {
+  renderPhase13b1AbMarkdown,
+  renderPhase13b1SpecialMarkdown,
+  runPhase13b1Ab,
+  runPhase13b1Special,
+  type AbPayload,
+  type SpecialPayload,
+} from './phase13b1'
 import { renderMatchMarkdown, runEvalMatch, type MatchEngineConfig, type MatchPayload } from './match'
 import { pct } from './stats'
 
 /**
  * Phase 13A 评测入口：`yarn eval`。
  *
- * `EVAL_MODE`：`tactics`（默认）/ `search` / `perf` / `matches` / `baseline13b` / `all`。
+ * `EVAL_MODE`：`tactics`（默认）/ `search` / `perf` / `matches` / `baseline13b` / `phase13b1` / `phase13b1ab` / `all`。
  * 所有模式都会把原始 JSON 与 Markdown 写到 `bench/eval/results/`（不覆盖旧文件），
  * 并把提交、引擎版本、规则、环境、负载、种子与样本量写入 `meta`。
  */
@@ -46,6 +54,8 @@ const RESULT_PREFIX: Record<string, string> = {
   perf: 'performance',
   matches: 'match',
   baseline13b: 'phase13b-baseline',
+  phase13b1: 'phase13b1-special',
+  phase13b1ab: 'phase13b1-ab',
 }
 
 function env(name: string): string | undefined {
@@ -301,7 +311,7 @@ function runBaseline13bMode(): void {
     payload,
     renderPhase13bMarkdown(payload),
   )
-  console.log('\n=== Phase 13B.0 search-3 性能基线 ===')
+  console.log(`\n=== Phase 13B.0 ${payload.meta.engineVersion} 性能基线 ===`)
   console.log(
     `环境判定：${payload.environmentQuality}（1/5/15 分钟负载 开始 ${meta.loadStartAverage
       .map((n) => n.toFixed(1))
@@ -312,6 +322,91 @@ function runBaseline13bMode(): void {
       `${row.label}\t样本 ${row.runs}\t合法率 ${pct(row.legalRate)}\tP50 ${row.elapsed?.p50 ?? '—'} ms\t` +
         `P90 ${row.elapsed?.p90 ?? '—'} ms\tP95 ${row.elapsed?.p95 ?? '—'} ms\t` +
         `最大 ${row.elapsed?.max ?? '—'} ms\t超时 ${row.timeouts}（完成层 ${row.timeoutCompletedDepth} / 兜底 ${row.timeoutFallbackDepth0}）\tVCF ${row.vcfHits}`,
+    )
+  }
+  console.log(`结果：${written.jsonPath}\n      ${written.markdownPath}`)
+}
+
+function runPhase13b1Mode(): void {
+  const startedAt = new Date()
+  const loadAtStart = startLoad()
+  const result = runPhase13b1Special()
+  const meta: RunMeta = buildMeta({
+    kind: 'phase13b1-special',
+    command: env('EVAL_COMMAND') ?? 'EVAL_MODE=phase13b1 yarn eval',
+    config: {
+      specialIds: ['four-three-truncation', 'four-three-basic'],
+      depths: [1, 2, 3],
+      widths: [6, 10, 14, 20],
+      threatPlies: 0,
+      realRunBudgetMs: 500,
+      vcfOffPositions: [...new Set(result.fourThreeVcfOff.map((row) => row.positionId))],
+      counterConfigs: [...new Set(result.counters.map((row) => row.configId))],
+    },
+    seed: null,
+    sampleSize: result.matrix.length + result.fourThreeVcfOff.length + result.counters.length,
+    startedAt,
+    loadAtStart,
+    notes: [
+      '四三专项矩阵全部关闭 VCF（threatPlies=0）；固定深度（无限预算）与真实时钟 500 ms 分行记录。',
+      '排序探针按 orderMoves 同口径复算根候选，与实际 searchBoard 决策分开记录。',
+      '关闭 VCF 的真实预算四三相关题回归单独列出；正式 22 题仍由 EVAL_MODE=tactics 另行运行。',
+    ],
+  })
+  const payload: SpecialPayload = { meta, ...result }
+  const written = writeExperiment(RESULT_PREFIX.phase13b1!, payload, renderPhase13b1SpecialMarkdown(payload))
+  console.log('\n=== Phase 13B.1 四三候选保护专项验收 ===')
+  for (const row of result.matrix.filter((item) => item.clock === 'fixed' && item.depth === 2)) {
+    console.log(
+      `${row.positionId}\td${row.depth} w${row.width} ${row.clock}: 候选=${row.enteredCandidates ? '是' : '否'} 名次=${row.rankBeforeTruncation ?? '—'} 保留=${
+        row.retainedAfterTruncation ? '是' : '否'
+      } 选中=${row.selectedAccepted ? '是' : '否'} 完成深度=${row.completedDepth} 超时=${row.timedOut ? '是' : '否'} 兜底=${row.fallbackDepth0 ? '是' : '否'}`,
+    )
+  }
+  console.log(`结果：${written.jsonPath}\n      ${written.markdownPath}`)
+}
+
+async function runPhase13b1AbMode(): Promise<void> {
+  const startedAt = new Date()
+  const loadAtStart = startLoad()
+  const repeats = positiveInt('EVAL_PERF_REPEATS', 4)
+  const fixedRepeats = positiveInt('EVAL_PHASE13B1_FIXED_REPEATS', 6)
+  const kindEnv = env('EVAL_PHASE13B1_KIND') ?? 'all'
+  if (kindEnv !== 'all' && kindEnv !== 'fixed' && kindEnv !== 'real') {
+    throw new Error(`EVAL_PHASE13B1_KIND=${kindEnv} 必须是 all / fixed / real`)
+  }
+  const kinds = kindEnv === 'all' ? (['fixed', 'real'] as const) : kindEnv === 'fixed' ? (['fixed'] as const) : (['real'] as const)
+  const result = await runPhase13b1Ab({ repeats, fixedRepeats, kinds })
+  const meta: RunMeta = buildMeta({
+    kind: 'phase13b1-ab',
+    command:
+      env('EVAL_COMMAND') ??
+      `${kindEnv === 'all' ? '' : `EVAL_PHASE13B1_KIND=${kindEnv} `}EVAL_MODE=phase13b1ab EVAL_PERF_REPEATS=${repeats} EVAL_PHASE13B1_FIXED_REPEATS=${fixedRepeats} yarn eval`,
+    config: {
+      repeats,
+      fixedRepeats,
+      kinds,
+      engines: result.engines,
+      workloads: result.workloads.map((workload) => ({ id: workload.id, category: workload.category, candidateCount: workload.candidateCount })),
+      fixedConfigs: result.fixedConfigs,
+      realDifficulties: DIFFICULTIES,
+    },
+    seed: null,
+    sampleSize: result.rows.length,
+    startedAt,
+    loadAtStart,
+    notes: [
+      '基线引擎包由提交 13e6680 的源码独立打包；候选引擎包由当前源码独立打包，两者模块图零共享。',
+      '同一局面两引擎紧邻运行，先后顺序按 repeat+workload 索引交替；固定深度关闭 VCF，正式预算使用各档参数。',
+      '真实预算受负载影响；固定深度墙钟只作排序成本参考，节点变化不自动等于性能退化。',
+    ],
+  })
+  const payload: AbPayload = { meta, ...result }
+  const written = writeExperiment(RESULT_PREFIX.phase13b1ab!, payload, renderPhase13b1AbMarkdown(payload))
+  console.log('\n=== Phase 13B.1 性能 A/B ===')
+  for (const row of result.summary.filter((item) => item.kind === 'real' && item.difficulty === 'expert')) {
+    console.log(
+      `expert ${row.engine}: P50 ${row.wall?.p50.toFixed(1) ?? '—'} ms, P95 ${row.wall?.p95.toFixed(1) ?? '—'} ms, 超时 ${row.timeouts}/${row.runs}`,
     )
   }
   console.log(`结果：${written.jsonPath}\n      ${written.markdownPath}`)
@@ -496,19 +591,21 @@ function runMatchesMode(): void {
   console.log(`结果：${written.jsonPath}\n      ${written.markdownPath}`)
 }
 
-test('Phase 13A evaluation runner', () => {
+test('Phase 13A evaluation runner', async () => {
   const mode = env('EVAL_MODE') ?? 'tactics'
   if (mode === 'tactics') runTacticsMode()
   else if (mode === 'search') runSearchMode()
   else if (mode === 'perf') runPerfMode()
   else if (mode === 'matches') runMatchesMode()
   else if (mode === 'baseline13b') runBaseline13bMode()
+  else if (mode === 'phase13b1') runPhase13b1Mode()
+  else if (mode === 'phase13b1ab') await runPhase13b1AbMode()
   else if (mode === 'all') {
     console.warn('EVAL_MODE=all 依次运行 tactics + search + perf；不包含 matches（配对赛请单独传 EVAL_MODE=matches）')
     runTacticsMode()
     runSearchMode()
     runPerfMode()
   } else {
-    throw new Error(`未知 EVAL_MODE=${mode}（可选：tactics / search / perf / matches / baseline13b / all）`)
+    throw new Error(`未知 EVAL_MODE=${mode}（可选：tactics / search / perf / matches / baseline13b / phase13b1 / phase13b1ab / all）`)
   }
 }, 30 * 60_000)
