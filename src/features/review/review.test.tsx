@@ -1,3 +1,4 @@
+import { Profiler } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UseBoundStore, StoreApi } from 'zustand'
@@ -334,12 +335,22 @@ describe('GameLibrary —— 时间、分批、删除（阶段 D）', () => {
   it('删光之后焦点落到空状态的「开始一局对战」', async () => {
     const storage = memoryGameRecords()
     await storage.put(nineMoveRecord())
-    render(<GameLibrary storage={storage} onOpen={vi.fn()} onStartBattle={vi.fn()} />)
+    const focusAtEmptyCommit = vi.fn()
+    render(
+      <Profiler id="game-library" onRender={() => {
+        const start = screen.queryByRole('button', { name: '开始一局对战' })
+        if (start !== null) focusAtEmptyCommit(document.activeElement === start)
+      }}>
+        <GameLibrary storage={storage} onOpen={vi.fn()} onStartBattle={vi.fn()} />
+      </Profiler>,
+    )
     await screen.findAllByTestId(/^record-/)
 
     fireEvent.click(screen.getByRole('button', { name: /^删除棋谱：黑方胜，时间未知（第 \d+ 条）$/ }))
     fireEvent.click(screen.getByRole('button', { name: /^确认删除棋谱：黑方胜，时间未知（第 \d+ 条）$/ }))
-    expect(await screen.findByRole('button', { name: '开始一局对战' })).toHaveFocus()
+    const start = await screen.findByRole('button', { name: '开始一局对战' })
+    expect(focusAtEmptyCommit).toHaveBeenNthCalledWith(1, true)
+    expect(start).toHaveFocus()
   })
 })
 
