@@ -3,7 +3,7 @@
  *
  * 跑在**生产构建**上（自己拉起 vite preview），量两件「点下去之后要等多久」的事：
  *
- *   1. **整局的第一手**：从 `pointerdown` 到棋子出现在盘上的时间，以及这段时间里主线程的长任务。
+ *   1. **整局的第一手**：从 `pointerdown` 到首次在绘制前回调中看到棋子 DOM 的时间，以及这段时间里主线程的长任务。
  *      每一轮都**新开一个浏览器进程**——卡顿来自进程里第一次创建音频上下文，
  *      同一进程里量第二次是量不到的。按下与抬起之间留 100ms，这是人手的节奏；
  *      脚本默认的「同时按下抬起」会把问题量没。
@@ -16,41 +16,17 @@
  * 数字受机器负载影响，只用来看量级和方向；没有阈值，不进闸门。
  * 要对比两个提交，请各自构建后交替多跑几轮（见 AGENTS.md 的 A/B 约定）。
  */
-import { spawn } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
-import { dirname, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from '@playwright/test'
 
-const PORT = 5187
-const BASE_URL = `http://localhost:${PORT}`
+import { startPreview } from './preview.mjs'
+
 const ROUNDS = 3
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** Chrome DevTools 的两档预设：延迟（ms）与上下行（字节 / 秒） */
 const NETWORKS = {
   '快 4G': { latency: 60, downloadThroughput: (9e6 / 8) | 0, uploadThroughput: (1.5e6 / 8) | 0 },
   '慢 4G': { latency: 150, downloadThroughput: (1.6e6 / 8) | 0, uploadThroughput: (0.75e6 / 8) | 0 },
-}
-
-function startPreview() {
-  return spawn('yarn', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
-    cwd: repoRoot,
-    stdio: 'ignore',
-  })
-}
-
-async function waitForServer() {
-  for (let attempt = 0; attempt < 60; attempt++) {
-    try {
-      const response = await fetch(BASE_URL)
-      if (response.ok) return
-    } catch {
-      // 还没起来
-    }
-    await delay(500)
-  }
-  throw new Error(`预览服务器在 ${BASE_URL} 上没起来——先跑一次 yarn build`)
 }
 
 /** 冷浏览器里的第一手 */
@@ -77,7 +53,7 @@ async function firstMove() {
         if (document.querySelector('[data-testid^="stone-"]') !== null && started() !== undefined) {
           /*
            * rAF 的回调跑在这一帧的绘制之前，中间插不进别的任务：
-           * 棋子已经在 DOM 里，这一帧画出来的就是它。
+           * 棋子已经在 DOM 里，这里只记到回调，不等同于屏幕呈现。
            * 不能再等一帧才记——那样紧跟在绘制后面的任务会被算到「棋子出现之前」。
            */
           window.__shown = performance.now()
@@ -118,7 +94,7 @@ async function titleFont(browser, network, path) {
     const cdp = await context.newCDPSession(page)
     await cdp.send('Network.enable')
     await cdp.send('Network.emulateNetworkConditions', { offline: false, ...NETWORKS[network] })
-    await page.goto(BASE_URL + path, { waitUntil: 'load' })
+    await page.goto(new URL(path.slice(1), BASE_URL).href, { waitUntil: 'load' })
     await page.waitForSelector('[data-title-font]')
     return await page.evaluate(async () => {
       await document.fonts.ready
@@ -147,13 +123,12 @@ async function titleFont(browser, network, path) {
   }
 }
 
-const server = startPreview()
+const server = await startPreview()
+const BASE_URL = server.url
 let browser
 try {
-  await waitForServer()
-
   console.log(`\n第一手（冷浏览器，${ROUNDS} 轮；ms）`)
-  console.log('  轮  按下→棋子画出  其间主线程被占  画出之后被占')
+  console.log('  轮  按下→帧前见子  其间主线程被占  回调之后被占')
   for (let round = 1; round <= ROUNDS; round++) {
     const result = await firstMove()
     console.log(
@@ -174,6 +149,5 @@ try {
   }
   console.log('')
 } finally {
-  await browser?.close()
-  server.kill()
+  await Promise.all([browser?.close(), server.close()])
 }

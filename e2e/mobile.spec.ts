@@ -397,7 +397,7 @@ test('棋谱分支：移动端确认框不溢出，能进入探索对战', async
       mode: 'pvp',
       humanColor: BLACK,
       difficulty: 'easy',
-      resignedBy: null,
+      resignedBy: 2, // 三手后白方认输，才是合法的终局棋谱。
     },
   ])
   await page.goto('/')
@@ -494,7 +494,7 @@ test('横屏手机上弹窗比视口高：底部按钮能滚进可视区并点�
       mode: 'pve',
       humanColor: BLACK,
       difficulty: 'easy',
-      resignedBy: null,
+      resignedBy: 2, // 三手后白方认输，才是合法的终局棋谱。
     },
   ])
   await page.goto('/')

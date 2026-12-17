@@ -1,3 +1,4 @@
+import { Profiler } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UseBoundStore, StoreApi } from 'zustand'
@@ -5,6 +6,9 @@ import { BLACK, BOARD_SIZE, type Point } from '../../core/types'
 import { createReplayStore, REPLAY_STEP_MS, type ReplayStore } from '../../store/replayStore'
 import { createAnalysisStore } from '../../store/analysisStore'
 import { memoryGameRecords, type GameRecord, type GameRecordsStorage } from '../../persist/gameRecords'
+import { ENGINE_VERSION } from '../../ai/version'
+import { toBackupFile } from '../../persist/transfer/format'
+import { loadSessionResult, saveSession } from '../../persist/storage'
 import type { AiEngine } from '../../ai/engine'
 import type { SearchRequest } from '../../ai/types'
 import { GameLibrary } from './GameLibrary'
@@ -331,12 +335,22 @@ describe('GameLibrary —— 时间、分批、删除（阶段 D）', () => {
   it('删光之后焦点落到空状态的「开始一局对战」', async () => {
     const storage = memoryGameRecords()
     await storage.put(nineMoveRecord())
-    render(<GameLibrary storage={storage} onOpen={vi.fn()} onStartBattle={vi.fn()} />)
+    const focusAtEmptyCommit = vi.fn()
+    render(
+      <Profiler id="game-library" onRender={() => {
+        const start = screen.queryByRole('button', { name: '开始一局对战' })
+        if (start !== null) focusAtEmptyCommit(document.activeElement === start)
+      }}>
+        <GameLibrary storage={storage} onOpen={vi.fn()} onStartBattle={vi.fn()} />
+      </Profiler>,
+    )
     await screen.findAllByTestId(/^record-/)
 
     fireEvent.click(screen.getByRole('button', { name: /^删除棋谱：黑方胜，时间未知（第 \d+ 条）$/ }))
     fireEvent.click(screen.getByRole('button', { name: /^确认删除棋谱：黑方胜，时间未知（第 \d+ 条）$/ }))
-    expect(await screen.findByRole('button', { name: '开始一局对战' })).toHaveFocus()
+    const start = await screen.findByRole('button', { name: '开始一局对战' })
+    expect(focusAtEmptyCommit).toHaveBeenNthCalledWith(1, true)
+    expect(start).toHaveFocus()
   })
 })
 
@@ -594,7 +608,7 @@ describe('ReviewScreen 三段流转', () => {
     const source = await screen.findByTestId('analysis-source')
     // 裁定 22：复盘固定用中级档、每局面 1,000 ms（初级档不开算杀，抓不到「这手之后对手已有必胜」）
     expect(source).toHaveTextContent('中级 · 1000ms')
-    expect(source).toHaveTextContent(/引擎 search-5/)
+    expect(source).toHaveTextContent(`引擎 ${ENGINE_VERSION}`)
 
     // §八 点名要有「分数的含义和局限」：没有这句，「分差约 3 子」会被当成精确值
     const caveat = screen.getByTestId('analysis-caveat')
@@ -1156,6 +1170,59 @@ describe('ReviewScreen 的完整备份取当前对局', () => {
     useGameStore.getState().newGame({ mode: 'pvp' })
     localStorage.clear()
     useSettingsStore.setState({ theme: 'system', showCoords: true, soundEnabled: true, confirmMove: false, battleIntroSeen: false })
+  })
+
+  it.each(['离页', '落子', '改难度', '另一标签', '偏好变化', '正常'])('慢导入后%s：只应用仍获授权的覆盖项', async (change) => {
+    const storage = memoryGameRecords()
+    const game = () => useGameStore.getState()
+    game().newGame({ mode: 'pvp', difficulty: 'easy' })
+    bootstrapStore()
+    game().playHuman({ x: 7, y: 7 })
+    useSettingsStore.setState({ theme: 'system' })
+    const restore = vi.fn(game().restore)
+    let release!: () => void
+    const held = new Promise<void>((resolve) => { release = resolve })
+    const write = storage.importMany
+    const gate = vi.spyOn(storage, 'importMany').mockImplementationOnce(async (items) => {
+      await held
+      return write(items)
+    })
+    const view = render(
+      <ReviewScreen storage={storage} engine={idleEngine()} positions={memoryPositions()} onRestoreSession={restore} />,
+    )
+    const file = toBackupFile({
+      games: [nineMoveRecord()],
+      session: { ...nineMoveRecord(), mode: 'pvp', moves: [{ x: 4, y: 4 }], schemaVersion: 3 },
+      preferences: { theme: 'dark', showCoords: true, soundEnabled: true },
+    })
+    fireEvent.change(await screen.findByTestId('import-file'), {
+      target: { files: [new File([JSON.stringify(file)], 'backup.json')] },
+    })
+    fireEvent.click(await screen.findByRole('switch', { name: '恢复上次对局会话' }))
+    fireEvent.click(screen.getByRole('switch', { name: '恢复显示偏好' }))
+    fireEvent.click(screen.getByRole('button', { name: '确认导入' }))
+    expect(gate).toHaveBeenCalledOnce()
+    if (change === '离页') view.unmount()
+    await act(async () => {
+      if (change === '落子') game().playHuman({ x: 6, y: 6 })
+      if (change === '改难度') game().setDifficulty('hard')
+      if (change === '另一标签') saveSession({ ...nineMoveRecord(), moves: [{ x: 2, y: 2 }] })
+      if (change === '偏好变化') useSettingsStore.setState({ theme: 'light' })
+      release()
+      await gate.mock.results[0]!.value
+    })
+    expect((await storage.list()).records).toHaveLength(1)
+    if (change === '正常' || change === '偏好变化') {
+      expect(restore).toHaveBeenCalledOnce()
+      expect(game().game.moves).toEqual([{ x: 4, y: 4 }])
+    } else {
+      expect(restore).not.toHaveBeenCalled()
+      expect(game().game.moves).toEqual(change === '落子' ? [{ x: 7, y: 7 }, { x: 6, y: 6 }] : [{ x: 7, y: 7 }])
+      if (change === '离页') expect(game().sessionError).toContain('跳过')
+      else expect(await screen.findByTestId('import-result')).toHaveTextContent('已跳过')
+    }
+    expect(loadSessionResult().session?.moves).toEqual(change === '另一标签' ? [{ x: 2, y: 2 }] : game().game.moves)
+    expect(useSettingsStore.getState().theme).toBe(change === '离页' ? 'system' : change === '偏好变化' ? 'light' : 'dark')
   })
 
   it('自动存档写不进之后继续下棋再备份：文件里是现在的局面', async () => {

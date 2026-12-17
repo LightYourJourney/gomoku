@@ -3,6 +3,8 @@ import { performance } from 'node:perf_hooks'
 import { DIFFICULTIES, DIFFICULTY_LABELS, DIFFICULTY_PARAMS } from '../../src/ai/difficulty'
 import { startAiCounters, stopAiCounters, type AiCallCounters } from '../../src/ai/metrics'
 import { searchBoard, searchOptionsFor } from '../../src/ai/search'
+import type { Difficulty } from '../../src/ai/types'
+import { runEngine, type EvalEngineConfig } from './engine'
 import { createBoard, idx } from '../../src/core/board'
 import { validateMove } from '../../src/core/rules'
 import { BLACK, WHITE, type Board, type Player } from '../../src/core/types'
@@ -20,7 +22,7 @@ import { hasFive, winningPoints } from './prover'
 
 /**
  * Phase 13B.2 实验框架：Experiment A（选择性战术延伸）、Experiment B（威胁感知叶子评估）
- * 与 Control（`search-4` 原样关闭两个开关）的确定性/真实预算对照与配对赛。
+ * 与 Control（当前引擎关闭两个实验开关）的确定性/真实预算对照与配对赛。
  *
  * 本文件只做编排与记录，不修改生产决策；所有实验开关通过 `SearchOptions` 显式传入。
  */
@@ -35,7 +37,7 @@ export interface ExperimentVariant {
 }
 
 export const EXPERIMENT_VARIANTS: readonly ExperimentVariant[] = [
-  { id: 'control', label: 'Control（search-4）' },
+  { id: 'control', label: 'Control（当前引擎关闭两个实验开关）' },
   { id: 'A2', label: 'Experiment A（选择性战术延伸 2 层）', extensionMaxPlies: 2 },
   { id: 'B', label: 'Experiment B（威胁感知叶子评估）', threatEval: true },
   { id: 'C2', label: 'Experiment C（B + A2）', threatEval: true, extensionMaxPlies: 2 },
@@ -171,13 +173,7 @@ function runVariantOnBoard(
   board: Board,
   player: Player,
   variant: ExperimentVariant,
-  options: {
-    readonly clock: 'fixed' | 'real'
-    readonly maxDepth: number
-    readonly width: number
-    readonly budgetMs: number
-    readonly threatPlies: number
-  },
+  options: EvalEngineConfig,
 ): {
   readonly move: { x: number; y: number } | null
   readonly score: number
@@ -188,43 +184,16 @@ function runVariantOnBoard(
   readonly elapsedMs: number
   readonly error?: string
 } {
-  const base = searchOptionsFor(DIFFICULTY_PARAMS.easy, {
-    budgetMs: options.clock === 'fixed' ? 1_000_000_000 : options.budgetMs,
-  })
-  const searchOptions = {
-    ...base,
-    maxDepth: options.maxDepth,
-    width: options.width,
-    threatPlies: options.threatPlies,
+  // 与正式搜索共用难度翻译，避免只传深度/宽度却漏掉入门的防守权重。
+  const result = runEngine(board, player, {
+    ...options,
     threatEval: variant.threatEval === true,
-    ...(variant.extensionMaxPlies === undefined
-      ? {}
-      : { extension: { maxPlies: variant.extensionMaxPlies } }),
-  }
-  const clock = options.clock === 'fixed' ? () => 0 : Date.now
-  const started = clock()
-  try {
-    const outcome = searchBoard(board, player, searchOptions, clock)
-    return {
-      move: outcome.move,
-      score: outcome.score,
-      nodes: outcome.nodes,
-      ttHits: outcome.ttHits,
-      depth: outcome.depth,
-      reason: outcome.reason,
-      elapsedMs: clock() - started,
-    }
-  } catch (error) {
-    return {
-      move: null,
-      score: 0,
-      nodes: 0,
-      ttHits: 0,
-      depth: 0,
-      reason: 'engine-error',
-      elapsedMs: clock() - started,
-      error: error instanceof Error ? error.message : String(error),
-    }
+    ...(variant.extensionMaxPlies === undefined ? {} : { extensionMaxPlies: variant.extensionMaxPlies }),
+  })
+  if (!('error' in result)) return result
+  return {
+    move: null, score: 0, nodes: 0, ttHits: 0, depth: 0, reason: 'engine-error',
+    elapsedMs: 0, error: result.error,
   }
 }
 
@@ -284,10 +253,10 @@ export function runPhase13b2Matrix(): ExperimentResultRow[] {
       for (const width of [6, 10, 14]) {
         for (const variant of EXPERIMENT_VARIANTS) {
           const result = runVariantOnBoard(entry.board, entry.position.player, variant, {
+            difficulty: 'easy',
             clock: 'fixed',
             maxDepth: depth,
             width,
-            budgetMs: 1_000_000_000,
             threatPlies: 0,
           })
           rows.push(
@@ -314,21 +283,18 @@ export function runPhase13b2Matrix(): ExperimentResultRow[] {
 
 /**
  * 标准 22 题 + 补充 3 题的五档真实预算评测（各变体；补充题关闭 VCF）。
- * 标准集按各档正式预算与默认 VCF；补充集另按 `threatPlies=0` 跑 Control/B 两变体。
+ * 标准集按各档正式预算与默认 VCF；补充集另按 `threatPlies=0` 跑全部变体。
  */
-export function runPhase13b2Tiers(): ExperimentResultRow[] {
+export function runPhase13b2Tiers(difficulties: readonly Difficulty[] = DIFFICULTIES): ExperimentResultRow[] {
   const rows: ExperimentResultRow[] = []
   const standard = buildSuite()
-  for (const difficulty of DIFFICULTIES) {
+  for (const difficulty of difficulties) {
     const params = DIFFICULTY_PARAMS[difficulty]
     for (const variant of EXPERIMENT_VARIANTS) {
       for (const entry of standard) {
         const result = runVariantOnBoard(entry.board, entry.position.player, variant, {
           clock: 'real',
-          maxDepth: params.depth,
-          width: params.width,
-          budgetMs: params.budgetMs,
-          threatPlies: params.threatPlies,
+          difficulty,
         })
         const row = rowOfResult(
           entry.position.id,
@@ -349,15 +315,13 @@ export function runPhase13b2Tiers(): ExperimentResultRow[] {
   }
   // 补充题：全部变体，关闭 VCF，真实预算（与验收要求一致）。
   const extra = buildSuite(PHASE13B2_EXTRA_TACTICS)
-  for (const difficulty of DIFFICULTIES) {
+  for (const difficulty of difficulties) {
     const params = DIFFICULTY_PARAMS[difficulty]
     for (const variant of EXPERIMENT_VARIANTS) {
       for (const entry of extra) {
         const result = runVariantOnBoard(entry.board, entry.position.player, variant, {
           clock: 'real',
-          maxDepth: params.depth,
-          width: params.width,
-          budgetMs: params.budgetMs,
+          difficulty,
           threatPlies: 0,
         })
         rows.push(
@@ -455,10 +419,10 @@ export function runPhase13b2Perf(options: { readonly realRepeats?: number; reado
     for (const workload of workloads) {
       for (const variant of EXPERIMENT_VARIANTS) {
         const result = runVariantOnBoard(workload.board, workload.player, variant, {
+          difficulty: 'easy',
           clock: 'fixed',
           maxDepth: config.maxDepth,
           width: config.width,
-          budgetMs: 1_000_000_000,
           threatPlies: 0,
         })
         fixedRows.push({
@@ -479,17 +443,13 @@ export function runPhase13b2Perf(options: { readonly realRepeats?: number; reado
   }
 
   for (const difficulty of DIFFICULTIES) {
-    const params = DIFFICULTY_PARAMS[difficulty]
     for (const workload of workloads) {
       for (let repeat = 0; repeat < realRepeats; repeat++) {
         for (const variant of EXPERIMENT_VARIANTS) {
           const started = performance.now()
           const result = runVariantOnBoard(workload.board, workload.player, variant, {
             clock: 'real',
-            maxDepth: params.depth,
-            width: params.width,
-            budgetMs: params.budgetMs,
-            threatPlies: params.threatPlies,
+            difficulty,
           })
           const wallMs = performance.now() - started
           const legal = result.move !== null && validateMove(workload.board, result.move) === null
@@ -553,6 +513,9 @@ export function runPhase13b2Perf(options: { readonly realRepeats?: number; reado
 }
 
 export interface Phase13b2MatchSummary {
+  readonly expectedGames: number
+  readonly abortAfterMs: number | null
+  readonly comparable: boolean
   readonly id: string
   readonly variant: ExperimentVariantId
   readonly clock: 'fixed' | 'real'
@@ -567,28 +530,37 @@ export interface Phase13b2MatchSummary {
 export function runPhase13b2Matches(options: {
   readonly clock: 'fixed' | 'real'
   readonly maxDepth: number
-  readonly difficulty: string
+  readonly difficulty: Difficulty
   readonly repeats?: number
+  /** 每个变体对照组的墙钟总预算；不指定时只使用逐手预算和手数上限。 */
+  readonly abortAfterMs?: number
 }): Phase13b2MatchSummary[] {
+  const repeats = options.repeats ?? 1
+  if (!Number.isSafeInteger(repeats) || repeats < 1) throw new Error('配对赛重复次数必须为正整数')
+  if (options.abortAfterMs !== undefined && (!Number.isSafeInteger(options.abortAfterMs) || options.abortAfterMs < 1)) {
+    throw new Error('配对赛总预算必须为正整数毫秒')
+  }
+  const expectedGames = EVAL_OPENINGS.length * repeats * 2
+  const suffix = options.clock === 'fixed' ? `fixed-${options.maxDepth}` : `real-${options.difficulty}`
   const out: Phase13b2MatchSummary[] = []
   for (const variant of EXPERIMENT_VARIANTS.filter((item) => item.id !== 'control')) {
     const a: MatchEngineConfig = {
-      id: `control-${options.clock}-${options.maxDepth}`,
-      label: 'Control（search-4）',
-      difficulty: options.difficulty as MatchEngineConfig['difficulty'],
+      id: `control-${suffix}`,
+      label: 'Control（当前引擎关闭两个实验开关）',
+      difficulty: options.difficulty,
       clock: options.clock,
       ...(options.clock === 'fixed' ? { maxDepth: options.maxDepth } : {}),
-      width: DIFFICULTY_PARAMS[options.difficulty as keyof typeof DIFFICULTY_PARAMS].width,
+      width: DIFFICULTY_PARAMS[options.difficulty].width,
       threatPlies: 0,
       threatEval: false,
     }
     const b: MatchEngineConfig = {
-      id: `${variant.id}-${options.clock}-${options.maxDepth}`,
+      id: `${variant.id}-${suffix}`,
       label: variant.label,
-      difficulty: options.difficulty as MatchEngineConfig['difficulty'],
+      difficulty: options.difficulty,
       clock: options.clock,
       ...(options.clock === 'fixed' ? { maxDepth: options.maxDepth } : {}),
-      width: DIFFICULTY_PARAMS[options.difficulty as keyof typeof DIFFICULTY_PARAMS].width,
+      width: DIFFICULTY_PARAMS[options.difficulty].width,
       threatPlies: 0,
       threatEval: variant.threatEval === true,
       ...(variant.extensionMaxPlies === undefined ? {} : { extensionMaxPlies: variant.extensionMaxPlies }),
@@ -597,18 +569,24 @@ export function runPhase13b2Matches(options: {
       a,
       b,
       openings: EVAL_OPENINGS,
-      repeats: options.repeats ?? 1,
+      repeats,
       maxMoves: options.clock === 'fixed' ? 120 : 160,
-      ...(options.clock === 'real' ? { abortAfterMs: 4000 } : {}),
+      ...(options.abortAfterMs === undefined ? {} : { abortAfterMs: options.abortAfterMs }),
       seed: 0x9e3779b9,
     })
+    // 只要有一局未完成，就不能拿剩余样本冒充完整的先后手对照。
+    const { tally } = result.summary
+    const comparable = tally.games === expectedGames && tally.scored === expectedGames
     out.push({
+      expectedGames,
+      abortAfterMs: options.abortAfterMs ?? null,
+      comparable,
       id: `${a.id}-vs-${b.id}`,
       variant: variant.id,
       clock: options.clock,
       maxDepth: options.clock === 'fixed' ? options.maxDepth : null,
       difficulty: options.difficulty,
-      summary: result.summary,
+      summary: comparable ? result.summary : { ...result.summary, scoreRate: null, ci: null, elo: null },
       searchA: result.search.a,
       searchB: result.search.b,
       openings: EVAL_OPENINGS.map((opening) => opening.id),
@@ -713,17 +691,20 @@ export function renderPhase13b2MatchesMarkdown(rows: readonly Phase13b2MatchSumm
   const lines: string[] = [
     '# Phase 13B.2 配对赛（固定种子、先后手交换、开局簇 Bootstrap 95% CI）',
     '',
-    '| 对照 | 变体 | 模式 | 难度 | 局数 | 计分 | Control 胜 | 变体胜 | 和 | Control 得分率（A，Bootstrap CI） | 变体得分率 | 未完成 |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    '每组独立计算总预算；未完成全部换色配对时仅保留诊断计数，不比较得分率。',
+    '',
+    '| 对照 | 变体 | 模式 | 难度 | 总预算 ms | 预期 | 完成 | 中止 | 其他未完成 | Control 胜 | 变体胜 | 和 | Control 得分率（A，Bootstrap CI） | 变体得分率 | 状态 |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
   ]
   for (const row of rows) {
     const t = row.summary.tally
     const ci = row.summary.ci === null ? '—' : `${pct(row.summary.ci.low)}–${pct(row.summary.ci.high)}`
     const variantRate = row.summary.scoreRate === null ? null : 1 - row.summary.scoreRate
     lines.push(
-      `| ${row.id} | ${row.variant} | ${row.clock}${row.maxDepth === null ? '' : ` d${row.maxDepth}`} | ${row.difficulty} | ${t.games} | ${t.scored} | ` +
+      `| ${row.id} | ${row.variant} | ${row.clock}${row.maxDepth === null ? '' : ` d${row.maxDepth}`} | ${row.difficulty} | ` +
+        `${row.abortAfterMs ?? '未设'} | ${row.expectedGames} | ${t.scored} | ${t.aborted} | ${t.games - t.scored - t.aborted} | ` +
         `${t.aWins} | ${t.bWins} | ${t.draws} | ${pct(row.summary.scoreRate)}（${ci}） | ${pct(variantRate)} | ` +
-        `${t.moveLimit + t.aborted + t.illegalMove + t.noMove + t.engineError} |`,
+        `${row.comparable ? '完成' : '不可比较'} |`,
     )
   }
   return lines.join('\n')

@@ -452,7 +452,7 @@ yarn vitest run --config /tmp/gomoku-audit/vitest.audit.config.ts
 | 49 个从未被外部引用的**类型/接口导出** | 如 `*Props`、`*Options`、`ShapeCount`、`MoveOutcome`、`RequestPurpose` | 它们是显式契约与可读性载体，删掉不会让代码变小，只会让签名内联 |
 | 36 个**只被测试引用**的导出 | `searchBoard`、`searchOptionsFor`、`createLearnStore`、`__setIndexedDbFactory`、`memoryGameRecords`… | 这是「为可测性开放的接缝」。`__set*Factory` 的注释明确写了「生产路径不调用」 |
 | `src/components/board/Board.tsx` 的 565 行 | | 六类 SVG 内容共享同一套用户坐标系与同一个 `uid`，拆开就必须提升 `uid`/`viewBox`/`focused`/`hovered` 或引入 context。**这是「偏大但耦合是真的」，不是坏味道** |
-| 225 个命中 `<rect>` + 每格一个 `onKeyDown` | `Board.tsx:539-557` | `bench:render` 实测落子一手 click→React 提交中位 **0.30 ms**，加 `React.memo` 只换来一层要维护的依赖比较 |
+| 225 个命中 `<rect>` + 每格一个 `onKeyDown` | `Board.tsx:539-557` | `bench:render` 实测 click→事件返回中位 **0.30 ms**，不代表 React 提交；这项优化需要按[新口径](../TEST_REPORT.md#render-probe)另评 |
 | 教学 / 题库不拆出主包 | | 实测首屏「应用自身」共 136 ms，拆出去省个位数到几十毫秒，却要加 Suspense 边界与加载态 |
 | 两套棋型分值表 | `patterns.ts:46` / `evaluate.ts:14` | 一张用于单点排序、一张用于整盘评估，量级不同是**有意的**，`evaluate.ts:9-13` 明确禁止互相套用 |
 | 两种「三」的判定口径 | `analyzeDirection` / `analyzeRuns` | 精确口径是搜索热路径付不起的代价 |

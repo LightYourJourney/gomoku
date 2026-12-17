@@ -110,6 +110,18 @@ describe('判定结果分类', () => {
     expect(unrelated.defense?.classification).toBe('unrelated')
   })
 
+  it('安静局面诊断只核验声称必胜的实际首着，不冒用其他棋步的证明', () => {
+    const position = { ...positionById('quiet-midgame'), player: 1 as const }
+    const board = boardLinesOf(positionById('four-three-basic'))
+    const derived = deriveGoal(position, board)
+    const claim = (move: { x: number; y: number } | null) =>
+      judgeTacticCase(position, board, derived, fakeOutcome({ move, reason: 'win' }))
+    expect(claim({ x: 5, y: 7 }).proverConfirmedForcedWin).toBe(true)
+    for (const move of [{ x: 0, y: 0 }, { x: 7, y: 7 }, null]) {
+      expect(claim(move)).toMatchObject({ proverConfirmedForcedWin: false, unverifiedWinClaim: true })
+    }
+  })
+
   it('安静局面诊断：引擎声称必胜但独立证明器未证实会被标记', () => {
     const board = createBoard()
     board[idx(7, 7)] = 1
@@ -191,7 +203,7 @@ describe('统计与元数据', () => {
       },
       new Date('2026-12-16T00:00:01.000Z'),
     )
-    expect(meta.engineVersion).toBe('search-5')
+    expect(meta.engineVersion).toBe('search-6')
     expect(meta.rules).toContain('15×15')
     expect(meta.seed).toBe(7)
     expect(meta.sampleSize).toBe(3)
@@ -271,7 +283,7 @@ describe('引擎装配与报告', () => {
     expect(markdown).toContain('win-open-four-horizontal')
     expect(markdown).toContain('✓')
     expect(markdown).toContain('超时分类')
-    expect(markdown).toContain('引擎 `search-5`')
+    expect(markdown).toContain('引擎 `search-6`')
     expect(smallSuite[0]!.derived.accepted.map(pointKey)).toContain('4,7')
   })
 })

@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, Ref } from 'react'
 import { cx } from '../../lib/cx'
+import { preventRepeatedEnter } from './preventRepeatedEnter'
 
 /**
  * 按钮等级。规范见 `DESIGN.md` §7.1。
@@ -87,6 +88,8 @@ export function Button({
   block = false,
   className,
   type = 'button',
+  // 原生按钮会在每个重复 keydown 上点击，甚至点到刚接过焦点的「求提示」「重新开始」。
+  onKeyDown = preventRepeatedEnter,
   ...rest
 }: ButtonProps) {
   const resolved = variant === 'default' ? 'secondary' : variant
@@ -94,6 +97,7 @@ export function Button({
   return (
     <button
       type={type}
+      onKeyDown={onKeyDown}
       className={cx(
         // 按下去沉 1px：键是有行程的。`motion-reduce` 时只留亮度变化
         'inline-flex items-center justify-center gap-2 rounded-lg border font-medium whitespace-nowrap transition active:translate-y-px motion-reduce:active:translate-y-0',

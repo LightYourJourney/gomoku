@@ -140,7 +140,7 @@ test('分析：逐手跑完并给出结论，标注引擎出处', async ({ page 
 
   // 结论的出处必须写在面板上
   await expect(page.getByTestId('analysis-source')).toContainText('中级 · 1000ms')
-  await expect(page.getByTestId('analysis-source')).toContainText('引擎 search-5')
+  await expect(page.getByTestId('analysis-source')).toContainText('引擎 search-6')
 
   await page.getByRole('button', { name: '开始分析' }).click()
 
@@ -573,6 +573,7 @@ test('棋谱库：下完的一局带时间；删除要二次确认，删掉之�
   await page.getByRole('button', { name: /^确认删除棋谱：黑方胜，\d{4}-\d{2}-\d{2} \d{2}:\d{2}（第 \d+ 条）$/ }).click()
   await expect(page.getByText('已删除这局棋谱。')).toBeVisible()
   await expect(page.getByTestId(`record-${seq}`)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '开始一局对战' })).toBeFocused()
 
   await page.reload()
   await expect(page.getByText('还没有保存的对局')).toBeVisible()

@@ -51,7 +51,7 @@ export function BoardStage({ children, className, ref }: BoardStageProps) {
           Tailwind 的同名工具类之间没有优先级，谁在生成的 CSS 里靠后谁赢。
           （另一个变体下的可以：对战页的 `phone-landscape:py-2` 生成在无变体的 `py-3` 之后，见 `BattleScreen`。）
         */
-        'flex h-[min(calc(100vw-0.5rem),56dvh)] items-center justify-center px-1 py-3 wide-layout:h-auto wide-layout:min-h-0 wide-layout:px-6 wide-layout:py-2',
+        'flex h-[min(calc(100vw-0.5rem),56dvh)] items-center justify-center px-1 py-3 wide-layout:h-auto wide-layout:min-h-[var(--board-stage-min,0px)] wide-layout:px-6 wide-layout:py-2',
         className,
       )}
       style={{ containerType: 'size' }}

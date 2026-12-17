@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { PersistedSession } from '../../persist/storage'
 import {
   positionContentKey,
@@ -53,6 +53,8 @@ export interface DataManagementServices {
   readonly loadSession: () => PersistedSession | null
   readonly preferences: () => BackupPreferences
   readonly onMergeProgress: (progress: BackupProgress) => Promise<void>
+  readonly captureGuard?: () => (section: 'session' | 'preferences') => boolean
+  readonly onSessionSkipped?: () => void
   readonly onRestorePreferences: (preferences: BackupPreferences) => void
   readonly onRestoreSession: (session: BackupSession) => void
 }
@@ -102,6 +104,8 @@ function sectionLabel(section: SectionOutcome, verb: '合并' | '恢复'): strin
       return `${verb}完成`
     case 'restored':
       return '已恢复'
+    case 'stale':
+      return '页面或本地内容已变化，已跳过'
     case 'skipped':
       return '未选择'
     case 'failed':
@@ -130,6 +134,7 @@ export function DataManagementPanel({
 }: DataManagementPanelProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const previewSeqRef = useRef(0)
+  useLayoutEffect(() => () => { previewSeqRef.current += 1 }, [])
   const [pending, setPending] = useState<Preview | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -151,7 +156,7 @@ export function DataManagementPanel({
    * `role="alert"` 的文本没变、节点也没换，读屏不会再念——换 key 让它重新挂载。
    */
   const [errorSeq, setErrorSeq] = useState(0)
-  const [outcome, setOutcome] = useState<RestoreOutcome | null>(null)
+  const [outcome, setOutcome] = useState<RestoreOutcome | 'duplicate' | null>(null)
   const [withProgress, setWithProgress] = useState(true)
   const [withPreferences, setWithPreferences] = useState(false)
   const [withSession, setWithSession] = useState(false)
@@ -171,6 +176,9 @@ export function DataManagementPanel({
 
   async function openPreview(file: File): Promise<void> {
     const seq = ++previewSeqRef.current
+    // 新的文件选择接管预览。即使它解析失败，也不能留下旧请求的「处理中」弹窗。
+    setPending(null)
+    setBusy(false)
     setError(null)
     setOutcome(null)
     setExportNotice(null)
@@ -250,7 +258,15 @@ export function DataManagementPanel({
   }
 
   async function confirmImport(): Promise<void> {
-    if (pending === null) return
+    if (pending === null || busy) return
+    if (pending.kind === 'game' && pending.duplicate) {
+      // 「跳过」不是写入授权，预览后其他标签页可能已删掉这一条。
+      setPending(null)
+      setOutcome('duplicate')
+      return
+    }
+    const request = ++previewSeqRef.current
+    const current = services.captureGuard?.()
     setBusy(true)
     setError(null)
 
@@ -277,6 +293,11 @@ export function DataManagementPanel({
       {
         records: storage,
         positions,
+        canRestore: (section) => {
+          const valid = request === previewSeqRef.current && (current?.(section) ?? true)
+          if (!valid && section === 'session') services.onSessionSkipped?.()
+          return valid
+        },
         mergeProgress: (progress) => services.onMergeProgress(progress),
         restorePreferences: (preferences) => services.onRestorePreferences(preferences),
         restoreSession: (session) => services.onRestoreSession(session),
@@ -284,6 +305,7 @@ export function DataManagementPanel({
       },
     )
 
+    if (request !== previewSeqRef.current) return
     setPending(null)
     if (!result.ok) {
       fail(result.error)
@@ -428,7 +450,9 @@ export function DataManagementPanel({
       })
       if (!downloadIfRestorable(exportFilename('backup', services.now), backup)) return
       const positionsUnreadable = positionList.libraryUnreadable ?? false
-      const summary = `已导出 ${games.length} 条棋谱、${positionList.records.length} 个局面${dropped > 0 ? `；跳过 ${dropped} 条损坏/未结束记录` : ''}`
+      const skippedPositions = positionList.skipped ?? 0
+      const missingPositions = skippedPositions > 0 ? `；跳过 ${skippedPositions} 个损坏局面，请勿清除本地数据` : ''
+      const summary = `已导出 ${games.length} 条棋谱、${positionList.records.length} 个局面${missingPositions}${dropped > 0 ? `；跳过 ${dropped} 条损坏/未结束记录` : ''}`
       const unreadable = [recordsUnreadable ? '棋谱库' : null, positionsUnreadable ? '局面库' : null].filter(
         (name): name is string => name !== null,
       )
@@ -449,6 +473,7 @@ export function DataManagementPanel({
       ].filter((note): note is string => note !== null)
       setExportNotice(
         `${summary}${sessionNotes.length > 0 ? `（${sessionNotes.join('；')}，请尽快另存）` : ''}。`,
+        skippedPositions > 0,
       )
     } catch (err) {
       fail(err instanceof Error ? err.message : String(err))
@@ -534,7 +559,10 @@ export function DataManagementPanel({
           </p>
         )}
 
-        {outcome !== null && (
+        {outcome === 'duplicate' && (
+          <p data-testid="import-result" className="text-xs text-muted">已导入 0 条，跳过重复 1 条。</p>
+        )}
+        {outcome !== null && outcome !== 'duplicate' && (
           <div
             data-testid="import-result"
             className="rounded-lg bg-surface-2 px-3 py-2 text-xs text-muted"
@@ -653,6 +681,7 @@ export function DataManagementPanel({
                 <p className="text-xs font-medium text-muted">可选的恢复内容</p>
                 {pending.progress !== null ? (
                   <Switch
+                    disabled={busy}
                     checked={withProgress}
                     onChange={setWithProgress}
                     label="合并学习与残局进度"
@@ -665,6 +694,7 @@ export function DataManagementPanel({
                 )}
                 {pending.preferences !== null ? (
                   <Switch
+                    disabled={busy}
                     checked={withPreferences}
                     onChange={setWithPreferences}
                     label="恢复显示偏好"
@@ -677,6 +707,7 @@ export function DataManagementPanel({
                 )}
                 {pending.session !== null ? (
                   <Switch
+                    disabled={busy}
                     checked={withSession}
                     onChange={setWithSession}
                     label="恢复上次对局会话"
@@ -689,6 +720,7 @@ export function DataManagementPanel({
                 )}
                 {pending.positions.length > 0 ? (
                   <Switch
+                    disabled={busy}
                     checked={withPositions}
                     onChange={setWithPositions}
                     label="导入自定义局面"

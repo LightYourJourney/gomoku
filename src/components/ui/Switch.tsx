@@ -6,6 +6,7 @@ export interface SwitchProps {
   onChange: (checked: boolean) => void
   label: string
   description?: string
+  disabled?: boolean
 }
 
 /**
@@ -19,7 +20,7 @@ export interface SwitchProps {
  * 用 `aria-labelledby` 而不是 `aria-label`：名字仍然来自屏幕上真实存在的那段文字，
  * 改了文案不会出现「看得见的字与念出来的名字对不上」。
  */
-export function Switch({ checked, onChange, label, description }: SwitchProps) {
+export function Switch({ checked, onChange, label, description, disabled }: SwitchProps) {
   const labelId = useId()
   const descriptionId = useId()
 
@@ -27,11 +28,12 @@ export function Switch({ checked, onChange, label, description }: SwitchProps) {
     <button
       type="button"
       role="switch"
+      disabled={disabled}
       aria-checked={checked}
       aria-labelledby={labelId}
       aria-describedby={description === undefined ? undefined : descriptionId}
       onClick={() => onChange(!checked)}
-      className="flex w-full items-center justify-between gap-3 rounded-lg px-1 py-2 text-left transition hover:bg-surface-2 active:brightness-95"
+      className="flex w-full items-center justify-between gap-3 rounded-lg px-1 py-2 text-left transition hover:bg-surface-2 active:brightness-95 disabled:opacity-40"
     >
       <span className="min-w-0">
         <span id={labelId} className="block text-sm text-fg">

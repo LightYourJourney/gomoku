@@ -112,7 +112,7 @@ export function probeRootRanking(
     }
     const theirs = analyzeFast(board, point, opponent)
     const mineDetail = threatScoreDetail(board, point, player, mine)
-    const priority = theirs.five ? 2 : mine.winningPoints.length >= 2 || mineDetail.fourThree ? 1 : 0
+    const priority = theirs.five ? 3 : mine.winningPoints.length >= 2 ? 2 : mineDetail.fourThree ? 1 : 0
     const own = mineDetail.score
     const opp = threatScoreWith(board, point, opponent, theirs)
     let score = own + opp

@@ -6,7 +6,7 @@ import { searchStats, summarize, type SearchStats, type StrengthSummary } from '
 import { runEngine } from './engine'
 import { metaLines, type RunMeta } from './meta'
 import { num, pct } from './stats'
-import type { EvalOpening } from './openings'
+import { openingClass, type EvalOpening } from './openings'
 
 export interface MatchEngineConfig {
   readonly id: string
@@ -82,6 +82,12 @@ export function runEvalMatch(config: EvalMatchConfig): {
   if (config.a.id === config.b.id) throw new Error('A 与 B 的 id 不能相同')
   if (config.a.clock !== config.b.clock) throw new Error('A 与 B 必须同为 real 或 fixed')
   if (config.openings.length === 0) throw new Error('开局集不能为空')
+  if (new Set(config.openings.map((opening) => opening.id)).size !== config.openings.length) {
+    throw new Error('开局 id 重复，若需重复对局请使用 repeats')
+  }
+  if (new Set(config.openings.map(openingClass)).size !== config.openings.length) {
+    throw new Error('开局存在重复、旋转或镜像等价盘面，不能按独立开局计分')
+  }
   const a = createMatchEngine(config.a)
   const b = createMatchEngine(config.b)
   const sets = runExperiment(a, b, {

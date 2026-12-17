@@ -2,7 +2,7 @@ import { createBrowserAiEngine } from '../ai/browserEngine'
 import type { GameState } from '../core/game'
 import type { Difficulty } from '../ai/types'
 import type { GameMode, Player } from '../core/types'
-import { indexedDbGameRecords, resolveRecordSeq, saveGameReplacing } from '../persist/gameRecords'
+import { indexedDbGameRecords, resolveRecordSeq, saveGameReplacing, type GameRecordsStorage } from '../persist/gameRecords'
 import { recordContentKey } from '../persist/recordIdentity'
 import { loadSessionResult, saveSession } from '../persist/storage'
 import { createGameStore, sessionInputOf, type BranchOrigin } from './gameStore'
@@ -46,11 +46,22 @@ export const useGameStore = createGameStore(appEngine, {
   },
 })
 
+// 分享保存和备份导入走同一入口，事务结束即重查，不必等其他备份分段写完。
+export const appGameRecords: GameRecordsStorage = {
+  ...indexedDbGameRecords,
+  async importMany(records) {
+    const result = await indexedDbGameRecords.importMany(records)
+    if (result.imported > 0) useGameStore.getState().refreshRestoredRecord()
+    return result
+  },
+}
+
 /** 列表已移除这局，不再显示「已存入」或复盘入口。删除异步返回时也可能已开新局或正在重新入库。 */
 export function forgetDeletedRecord(seq: number): void {
   const { recordedSeq, recordSaveState } = useGameStore.getState()
+  if (recordedSeq === null) return useGameStore.getState().refreshRestoredRecord()
   if (recordSaveState !== 'saved' && recordSaveState !== 'session') return
-  if (recordedSeq === null || resolveRecordSeq(recordedSeq) !== resolveRecordSeq(seq)) return
+  if (resolveRecordSeq(recordedSeq) !== resolveRecordSeq(seq)) return
   useGameStore.setState({ recordedSeq: null, recordSaveState: 'idle' })
 }
 

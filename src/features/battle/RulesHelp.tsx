@@ -71,7 +71,7 @@ export function RulesHelp({ onOpenLearn }: RulesHelpProps) {
     <span
       ref={rootRef}
       // `-mx-1`：360 宽、几十手时状态条一行刚好放下「?」，往两边各让出 4px 才不折成两行（状态条高度是棋盘预算的一部分）
-      className="relative -mx-1 shrink-0"
+      className="-mx-1 shrink-0"
       // 焦点离开浮层与按钮（Tab 出去）就收起；`relatedTarget` 在根里（按钮 ↔ 浮层之间）不算离开
       onBlur={(event) => {
         if (open && !rootRef.current?.contains(event.relatedTarget as Node | null)) setOpen(false)
@@ -90,7 +90,7 @@ export function RulesHelp({ onOpenLearn }: RulesHelpProps) {
           id={panelId}
           // 可聚焦（不在 Tab 序里）：点在浮层的文字上时焦点落到这里，而不是丢到 body 触发上面的「焦点离开」
           tabIndex={-1}
-          className="absolute top-full right-0 z-20 mt-1 w-[min(20rem,calc(100vw-1.5rem))] space-y-2 rounded-lg border border-border bg-raised p-3 text-sm text-muted shadow-panel"
+          className="absolute top-full right-0 z-20 mt-1 w-full max-w-[20rem] space-y-2 rounded-lg border border-border bg-raised p-3 text-sm text-muted shadow-panel"
         >
           <p>{RULE_SENTENCE}</p>
           <p>焦点在棋盘上时：方向键移动，回车或空格落子；H 求提示，U 悔棋。</p>

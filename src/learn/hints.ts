@@ -1,5 +1,6 @@
 import { candidateMoves } from '../ai/candidates'
 import { findForcedWin } from '../ai/threat'
+import { cellAt, DIRECTIONS } from '../core/board'
 import type { Board, Player, Point } from '../core/types'
 import { SHAPE_LABELS } from './shape-labels'
 import type { PuzzleGoal } from './types'
@@ -44,11 +45,18 @@ export function solveMove(
   }
 
   // 其余目标的判定本身很便宜（一次棋型分析或一次五连扫描），逐个试即可。
+  let first: Point | null = null
   for (const move of candidateMoves(board)) {
-    if (judgeMove(board, player, move, goal, now).ok) return move
+    if (!judgeMove(board, player, move, goal, now).ok) continue
+    // 活三练习先教补跳二的中间。只在合法解之间择优，不限制判题接受的其他解。
+    if (goal.kind !== 'makeShape' || goal.shape !== 'openThree') return move
+    if (DIRECTIONS.some(({ x, y }) =>
+      cellAt(board, move.x - x, move.y - y) === player && cellAt(board, move.x + x, move.y + y) === player,
+    )) return move
+    first ??= move
   }
 
-  return null
+  return first
 }
 
 /**
@@ -65,7 +73,7 @@ export function goalHint(goal: PuzzleGoal): string {
     case 'makeShape':
       return `这一手要做出${SHAPE_LABELS[goal.shape]}——想想哪个点补上去正好成形。`
     case 'doubleThreat':
-      return '同时做出两个威胁：双四、四三或者双活三，对手才堵不过来。'
+      return '找一个交叉点，同时做出两个威胁：双四、四三或者双活三。'
     case 'forcedWin':
       return `这一手之后，无论对手怎么应，你都能在 ${goal.maxPlies} 手内连成五子。`
   }

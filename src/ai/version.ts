@@ -10,5 +10,8 @@
  * 「3 子 + 2 空」窗口且能一步做活四/双四时，按 3 手内强制胜结算；显式
  * `threatEval: false` 可退回 search-4 的静态叶子评估。改变了低档浅层
  * 四三/VCF 题的选择与部分局面的根分值/节点数。
+ *
+ * search-6：必防之后优先保护双成五点，再保护可能被反先的四三；
+ * 强制应手走到上限时仍判定已有的双胜。提示单独复核首着的短冲四链。
  */
-export const ENGINE_VERSION = 'search-5'
+export const ENGINE_VERSION = 'search-6'
