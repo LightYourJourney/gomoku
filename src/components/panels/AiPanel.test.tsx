@@ -103,7 +103,7 @@ describe('AiPanel —— 两级信息', () => {
     ['opening', 'shortcut', 0, '开局第一手，AI 占了天元。'],
     ['search', 'complete', 2, 'AI 按这一档的深度搜完，选了这一手。'],
     // 超时分两种，说的话不一样：搜完了若干层的不是「兜底」
-    ['timeout', 'partial', 6, '时间到了，AI 用的是已经搜完的那一层的结果。'],
+    ['timeout', 'partial', 6, '时间到了，AI 用的是限时内已经搜完的最佳结论。'],
     ['timeout', 'fallback', 0, '时间到了，AI 一层都没搜完，这一手只是粗略估计。'],
     ['no_move', 'shortcut', 0, '棋盘已满，AI 没有可落子的位置。'],
   ] as const)(
@@ -219,7 +219,7 @@ describe('AiPanel —— 两级信息', () => {
     expect(document.body).not.toHaveTextContent('兜底')
 
     openInfo()
-    expect(screen.getByText('限时内未搜满，取已搜完的层')).toBeInTheDocument()
+    expect(screen.getByText('限时内未搜满，取已搜完的最佳结论')).toBeInTheDocument()
     expect(screen.getByText('6 层')).toBeInTheDocument()
   })
 })

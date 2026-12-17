@@ -6,7 +6,7 @@ describe('CONFIDENCE_LABELS', () => {
   it.each([
     ['shortcut', '规则/快速路径判定'],
     ['complete', '搜满档位深度'],
-    ['partial', '限时内未搜满，取已搜完的层'],
+    ['partial', '限时内未搜满，取已搜完的最佳结论'],
     ['fallback', '一步贪心兜底'],
   ] as const)('%s → %s', (confidence, label) => {
     expect(CONFIDENCE_LABELS[confidence]).toBe(label)

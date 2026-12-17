@@ -57,14 +57,14 @@ const REASON_TEXT: Record<SearchReason, { label: string; player: string }> = {
    * 一层都没搜完的那种另有一句（`FALLBACK_PLAYER_TEXT`）。
    * 两句都不写层数：默认层不出现搜索指标，层数在展开层的「搜索深度」里。
    */
-  timeout: { label: '超时回退', player: '时间到了，AI 用的是已经搜完的那一层的结果。' },
+  timeout: { label: '超时回退', player: '时间到了，AI 用的是限时内已经搜完的最佳结论。' },
   no_move: { label: '无棋可走', player: '棋盘已满，AI 没有可落子的位置。' },
 }
 
 const ENGINE_NOTE =
   '引擎跑在 Web Worker 里，用 Negamax + Alpha-Beta 迭代加深，配 Zobrist 置换表与杀手着法；' +
   '中级以上还会先跑一遍算杀（连续冲四）。「搜索深度」是已经完整搜完的层数——' +
-  '时间预算不够时会退回上一层的结果，所以它不是固定的。' +
+  '时间预算不够时会退回限时内已搜完的最佳结论（不把未满层冒充完整层），所以它不是固定的。' +
   '局面评分以 AI 视角给出。完整搜完至少一层时，正分表示 AI 占优，负分表示你占优。'
 
 /** 一层都没搜完时的玩家视图。它与警示条总是一起出现。 */

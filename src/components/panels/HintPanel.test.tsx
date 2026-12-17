@@ -213,7 +213,7 @@ describe('HintPanel —— 候选', () => {
     setup({ candidates: SUGGESTIONS, urgency: 'normal', confidence: 'partial' })
 
     const line = screen.getByTestId('hint-confidence')
-    expect(line).toHaveTextContent('结论：限时内未搜满，取已搜完的层')
+    expect(line).toHaveTextContent('结论：限时内未搜满，取已搜完的最佳结论')
     expect(line).not.toHaveTextContent('不保证最优')
     expect(line).not.toHaveClass('text-warn')
   })
