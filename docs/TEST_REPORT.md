@@ -3906,3 +3906,33 @@ N = 库里预先灌入的棋谱数；入库 = 空盘认输到出现「已存入�
 **回归/门禁**：`yarn lint`、`yarn typecheck` 通过；`yarn test` 125 文件 **2522/2522**（0 跳过/0 待办/0 `.fails`）；`yarn build` 通过（meta `app-version=0.13.0`、`engine-version=search-5`）；`yarn gates` 全过（测试棘轮 2522、入口 114,683 B ≤ 118,000 B、全部 170,440 B ≤ 174,000 B）；`yarn bench:check` 通过（19/19 断言、29 不变量、6 跳过；`bench/baseline.json` 显式更新三行节点数）。`search.equivalence.test.ts` 显式记录 `search-5` 快照变化（`quiet-midgame` 1600→999994、862→795；`double-three` 800→-0、286→288；`endgame` 272→273；着法不变）；`quality/tests.baseline.json` 2505→2522。版本断言（`review.test.tsx`、`e2e/review.spec.ts`、`e2e/prod.spec.ts`、`bench/eval/eval.test.ts`）改为 `search-5`。研究期间未重跑全量 E2E/browsers/探针（无 UI/布局改动，按修改范围与门禁判断，不冒充通过）。
 
 **0.14.0 发布与上线（2026-12-17）**：发布提交 `6dd3fbe`（`5fc1e6c` Phase 13B.2 + `9aec68e` 0.14.0 发布准备 + `6dd3fbe` 覆盖基线一对一更新）/ 标签 `v0.14.0`。`main` push CI run `49984961325` 六个 job（fast / e2e / browsers / browsers-full / probe / bench）全绿；此前首次分支/发布推送 `9aec68e` 的 CI `49979915261` 因 `probe` 覆盖基线旧节点数（复盘卡片 619/588 → search-5 的 618/543）红 1 job，`6dd3fbe` 显式更新 32 条按钮名并写 `[baseline-down]` 理由后，本机 `yarn ui:probe --out ci`（38 状态 / 308 张截图 / 七条量化判据通过）与 `yarn check:coverage`（308 条 / 6344 条实比）通过，CI 全绿。标签 CI run `49988168251` 六个 job 全部 success。预览 `5d31e1f8`（`9aec68e`）与生产 `bfc49e48`（`6dd3fbe`）remote e2e 各 **399 / 399**（--workers=1；20.6 / 9.5 分钟）；最终预览 `3e982c98`（`6dd3fbe`）复核 meta/路由/安全头/缓存头/全部 dist 资源 200（应用资源与 `5d31e1f8` 相同，仅 `build-commit` meta 不同，未重跑全量 e2e）。详见 `docs/release/DEPLOYMENT_RECORD.md`、`docs/release/RELEASE_NOTES_0.14.0.md`。
+
+---
+
+## 〇之五十四、Phase 13C — H-1 时间管理、长 VCF 题集与更大配对赛（`search-6`，本地分支，未发布）
+
+**范围**：分支 `phase13c/hard-tactics-time-management`（基于 `main` `d1d2633` / 0.14.0 上线记录）；未推送、未合并、未发布。应用版本 `0.14.0` 不变；引擎 `search-5 → search-6`。研究文档见 [ai-research/phase13c/](ai-research/phase13c/)（`RESULTS.md`、`runs/README.md`），原始数据在 `docs/ai-research/phase13c/runs/`。
+
+**核心改动**：
+- `src/ai/search.ts`：新增 `SearchOptions.retainPartialRoot`（`searchOptionsFor` 默认 `true`，显式 `false` 退回 `search-5` 的整层丢弃）；`searchRoot` 返回 `{ complete, best }`，只把未过期时完整结束的根着法记入集合，被 deadline 打断的根着法整支丢弃；`runSearch` 超时时若 `best.depth ≥ 1` 且未满层已完整根着法给出**另一手**、同深度更高，则采用其 move/score，`depth` 仍为上一层完整搜完的深度（不把部分层当完整层）；同手保留上一层结果，零层仍走贪心兜底。
+- `src/ai/version.ts` `search-5 → search-6`；`src/ai/types.ts` 注释与超时可靠度文案（`confidence-labels.ts`、`AiPanel.tsx`）改为「限时内未搜满，取已搜完的最佳结论」，同步 3 个 UI 测试；版本断言改为 `search-6`（`review.test.tsx`、`e2e/review.spec.ts`、`e2e/prod.spec.ts`、`bench/eval/eval.test.ts`）。
+- 评测：新增 `bench/eval/phase13c.ts`（4 道长 VCF 题、H-1 对照与渲染）、`bench/eval/phase13c.test.ts`；`bench/eval/run.ts` 新增 `EVAL_MODE=phase13chard` / `phase13ch1`；`phase13b2.ts`/`run.ts` 配对赛支持随机开局数/种子/重复；`engine.ts`、`match.ts`、`strength/{types,local,bundle-engine}` 传递 `retainPartialRoot`；`phase13b1.ts` 全部搜索入口与 A/B `EngineSpec` 显式 `threatEval:false`（`tactics-run.ts` 增加覆盖，新增测试）；`phase13b2.ts` Control 显式关闭 `retainPartialRoot`。
+- 测试：`src/ai/timeManagement.test.ts` 7 条（H-1 确定性场景）、`bench/eval/phase13c.test.ts` 4 条、`phase13b1.test.ts` +1、`phase13b2.test.ts` +1；`quality/tests.baseline.json` 2522→2535。
+- 文档：新增 `docs/ai-research/phase13c/{RESULTS.md,runs/README.md}` 与原始数据；更新 `docs/AI_ENGINE.md`、`docs/ROADMAP.md`、本报告；同步清理 `docs/ai-research/phase13b2/`、`docs/ai-research/phase13b/` 研究快照中旧「未发布/未推送」状态表述。
+
+**实验结果（全部 `overloaded=false`、`meta.dirty=false`）**：
+- 长 VCF 新题 4 道 ×5 档真实预算（`EVAL_MODE=phase13chard`，`2026-12-17_10-40-17-637`）：通过率入门 **0/4**、初级 **0/4**、中级 **1/4**（仅 `long-vcf-7`）、高级 **3/4**（7/9/9-b）、专家 **4/4**；全部合法 20/20，0 超时。固定深度交叉核对同样 0/0/1/3/4。
+- H-1 对照（`EVAL_MODE=phase13ch1 EVAL_PHASE13C_DIFFICULTIES=hard,expert EVAL_PHASE13C_REPEATS=3`，`2026-12-17_10-55-01-394`）：8 局面 ×3 重复 ×关/开 =96 样本，全部合法；高级 0 超时/0 变化；专家 12/24 超时不变（完成层 12、零层兜底 0），H-1 开时 3/24 着法变化（`opening-adjacent` 三次均由 `(6,8)`/0 变为 `(6,7)`/1600，depth 6 timeout）；平均深度相同，P90/P95 仍 2600 ms。
+- 更大配对赛（40 开局=12 固定+28 随机 4 手（种子 1374504715），×2 重复×换色=160 局/对，固定种子 2654435769，固定深度、关闭 VCF）：`2026-12-17_10-52-23-454`（d2/easy，负载 3.94/3.66/5.41→3.50/3.43/4.87）B 对 Control 变体得分率 **63.0%**（Control 37.0%，CI 26.8–47.3%）；`2026-12-17_10-52-50-307`（d1/beginner，负载 3.50/3.43/4.87→3.52/3.45/4.82）B **70.0%**（Control 30.0%，CI 22.5–37.5%）；A2/C2 分别为 68.4/68.8% 与 81.0/81.0%（成本问题未采用）。
+
+**验证**：
+| 检查 | 命令 | 结果 |
+| --- | --- | --- |
+| Lint / 类型 | `yarn lint`、`yarn typecheck` | 通过 |
+| 单元测试 | `yarn test` | 通过：127 文件 **2535/2535**（0 跳过 / 0 待办 / 0 `.fails`） |
+| 构建 | `yarn build` | 通过（meta `app-version=0.14.0`、`engine-version=search-6`；无 `.map`） |
+| 项目闸门 | `yarn gates` | 通过（环 0 / 死码 / 重复 0 / 测试棘轮 2535 / 入口 JS gzip **114,716 B** ≤ 118,000 B / 全部 JS **170,555 B** ≤ 174,000 B / 分层 / 类型压制 / 基线守卫自 v0.14.0 起 7 提交通过） |
+| 基准门禁 | `yarn bench:check` | 通过：断言行 **19/19** 一致、跳过 6（冻结 `gated=false`）、不变量 **29** 项一致（H-1 未改 `bench/baseline.json`） |
+| 目标 E2E | `yarn playwright test e2e/review.spec.ts --workers=1`、`yarn e2e:prod --workers=1` | 通过：review **22/22**、prod **13/13**（均断言 `search-6`；负载 4.01/6.38/7.31 附近） |
+
+未在本地重跑全量 `yarn e2e` / `e2e:browsers*` / `ui:probe`（本分支仅引擎超时路径、3 处测试/文案版本字样与文档变更，不涉及布局/命中区；全档留给推送后的 CI 或后续发布流程，不冒充已跑）。
