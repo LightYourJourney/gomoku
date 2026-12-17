@@ -70,7 +70,7 @@ if (fast.four) {
 ### 3.3 `src/ai/metrics.ts` 与 `src/ai/version.ts`
 
 - `metrics.ts` 增加 `fourThreePrechecks`、`fourThreeChecks`、`fourThreeHits` 三个默认关闭计数器；`current === null` 时仍为空操作，不改变搜索任何分支或结果。
-- `version.ts`：`ENGINE_VERSION: 'search-3' → 'search-4'`。复盘分析内存缓存键 `v2:${ENGINE_VERSION}:${contentKey}:${difficulty}:${budgetMs}` 与存储/导出元数据都自动随版本隔离，旧 `search-3` 分析结论不会被冒充为 `search-4` 结论；应用版本 `0.12.1` 不变、未发布。
+- `version.ts`：`ENGINE_VERSION: 'search-3' → 'search-4'`。复盘分析内存缓存键 `v2:${ENGINE_VERSION}:${contentKey}:${difficulty}:${budgetMs}` 与存储/导出元数据都自动随版本隔离，旧 `search-3` 分析结论不会被冒充为 `search-4` 结论；研究阶段应用版本 `0.12.1` 不变；随后已随 0.13.0 发布（`0cfc7e2` / `v0.13.0`，应用版本 `0.13.0`、生产 `828d64b8…`）。
 
 ## 4. 方案 A / B / C 的选择理由（摘要）
 
