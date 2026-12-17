@@ -1,7 +1,7 @@
 # Gomoku Lab 0.14.0 发布说明
 
 **版本**：应用 `0.14.0` / 引擎 `search-5`
-**状态**：发布准备（2026-12-17；提交与部署信息见第 5 节，上线后回填）。
+**状态**：已上线（2026-12-17，提交 `6dd3fbe` / 标签 `v0.14.0`；生产部署 `bfc49e48…`，最终预览部署 `3e982c98…`；`main` CI `49984961325` 六个 job 全绿，标签 CI `49988168251` 六个 job 全部 success；预览 `e2e:remote --workers=1` 399/399（`5d31e1f8`，应用资源与 `3e982c98` 相同）与生产 399/399，详见第 5 节）。
 **基线**：`0.13.0`（`0cfc7e2` / `v0.13.0` / 生产部署 `828d64b8…`，引擎 `search-4`）
 
 ## 1. 本次变化
@@ -40,4 +40,8 @@
 
 ## 5. 已执行的发布步骤（2026-12-17）
 
-（待执行后回填。）
+1. `phase13b/tactical-horizon-evaluation` 的 `5fc1e6c`（Phase 13B.2）与 `9aec68e`（0.14.0 版本号 + 发布说明）快进合并到 `main` 并推送：SSH 两次在 pre-push 钩子后报 `Connection to github.com closed by remote host`（exit 141），改用 HTTPS（gh 凭据）成功。首次推送 `9aec68e` 的 CI `49979915261` 六个 job 中 `probe` 失败（覆盖基线仍记 search-4 的复盘卡片节点数 619/588，search-5 为 618/543）。`6dd3fbe` 显式更新 `quality/coverage.baseline.json` 32 条按钮名（一对一替换，`[baseline-down]` 与理由写进提交信息），本机 `yarn ui:probe --out ci`（38 状态 / 308 张截图 / 七条量化判据通过）与 `yarn check:coverage`（308 条 / 6344 条实比）通过。`main` 上 CI run `49984961325` 在 `6dd3fbe` 上六个 job（fast / e2e / browsers / browsers-full / probe / bench）全部 success。
+2. 在 `~/.gomoku-release-0.14.0` 独立干净工作区（`9aec68e`）`yarn install --frozen-lockfile && yarn build`；`dist/index.html` meta 为 `app-version=0.14.0`、`engine-version=search-5`、`build-commit=9aec68e2a8b86d1ef37ad2156d74821677f39dda`，无 `.map`、无 `localhost`/`127.0.0.1`。手动 `npx wrangler@4.172.0 pages deploy dist --project-name gomoku-lab-preview --branch main --commit-hash 9aec68e… --commit-message "release: 0.14.0"`（本机 npm 默认源 npmmirror 下 npx 报 `ECOMPROMISED Lock compromised`，改用 `npm_config_registry=https://registry.npmjs.org` 与独立 cache 成功）→ 预览部署 **`5d31e1f8-b9b4-4bfb-bd9e-38e210bcdf10`**（https://5d31e1f8.gomoku-lab-preview.pages.dev）。`REMOTE_BASE=https://5d31e1f8.gomoku-lab-preview.pages.dev yarn e2e:remote --workers=1` **399 / 399**（20.6 分钟）。
+3. `6dd3fbe` 通过 CI 后在工作区重建（`git checkout --detach 6dd3fbe && yarn build`）：`dist/index.html` meta 为 `app-version=0.14.0`、`engine-version=search-5`、`build-commit=6dd3fbe3e1ee154b6d4b45a3ca3e1eb26e3cc6af`。部署最终预览 `--project-name gomoku-lab-preview` → **`3e982c98-7f6f-4e0e-8041-ae48f344e04a`**（https://3e982c98.gomoku-lab-preview.pages.dev）：meta 三项、`/`、`/learn/rules`、`/review`、`/puzzles`、`/og.jpg`、`/robots.txt` 200，`/foo`、`/assets/nope.js` 404，CSP（`script-src 'self'`、`worker-src 'self'`、`frame-ancestors 'none'`）、HSTS、`nosniff`、`Referrer-Policy`、`X-Frame-Options: DENY` 均在，入口 `must-revalidate`、`/assets/index-k0BQqoX1.js` `max-age=31536000, immutable`，全部 dist 文件 200。应用资源与 `5d31e1f8` 相同，仅 `build-commit` meta 不同，未重跑全量预览 e2e。
+4. 部署生产 `--project-name gomoku-lab` → **`bfc49e48-730d-43be-8da9-caa1e6e8b635`**（https://bfc49e48.gomoku-lab.pages.dev ；生产域 https://gomoku-lab.pages.dev 指向它）。生产 meta：`app-version=0.14.0`、`engine-version=search-5`、`build-commit=6dd3fbe3e1ee154b6d4b45a3ca3e1eb26e3cc6af`；路由/404/安全头/缓存头/全部 dist 资源核对一致。生产 `REMOTE_BASE=https://gomoku-lab.pages.dev yarn e2e:remote --workers=1` **399 / 399**（9.5 分钟）。
+5. 生产验收后打标签并推送：`git tag v0.14.0 6dd3fbe && git push https://github.com/LightYourJourney/gomoku.git v0.14.0`（轻量标签，经 pre-push 钩子；tag CI run `49988168251` 六个 job 全部 success）；随后提交本上线记录（`DEPLOYMENT_RECORD.md`、`README.md`、`ROADMAP.md`、`AI_ENGINE.md`、`ROLLBACK_PLAN.md`、`TEST_REPORT.md`、`RELEASE_NOTES_0.14.0.md`）并推送 `main`。

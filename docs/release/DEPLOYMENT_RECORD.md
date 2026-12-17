@@ -4,7 +4,31 @@
 > 以及线上验收的原始读数。与方案/清单分开，避免「计划」和「事实」混写。
 > 最新一次在最上面。
 
-## 0.13.0 · 2026-12-16 Phase 13B.1 四三候选保护（引擎 search-4）（当前生产）
+## 0.14.0 · 2026-12-17 Phase 13B.2 威胁感知叶子评估（引擎 search-5）（当前生产）
+
+| 项 | 值 |
+| --- | --- |
+| 应用版本 | `0.14.0` |
+| 引擎版本 | `search-5`（`ENGINE_VERSION` 由 `search-4` 递增；Worker 产物换成 `worker-DMH-ZSV7.js`（18,917 B），与 0.13.0 的 `worker-DHlyld08.js`（17,373 B）不同） |
+| 提交 / 标签 | `6dd3fbe`（`5fc1e6c` Phase 13B.2 + `9aec68e` 0.14.0 发布准备 + `6dd3fbe` 覆盖基线按 search-5 节点数一对一更新）/ `v0.14.0`（轻量标签，打在 `6dd3fbe`，先推标签后写本记录） |
+| 生产部署 | `bfc49e48-730d-43be-8da9-caa1e6e8b635`（https://bfc49e48.gomoku-lab.pages.dev） |
+| 生产地址 | **https://gomoku-lab.pages.dev** |
+| 预览部署 | 最终 `3e982c98-7f6f-4e0e-8041-ae48f344e04a`（https://3e982c98.gomoku-lab-preview.pages.dev，`6dd3fbe`）；此前 `5d31e1f8-b9b4-4bfb-bd9e-38e210bcdf10`（https://5d31e1f8.gomoku-lab-preview.pages.dev，`9aec68e`，已跑完整 remote e2e） |
+| 部署时间 | 2026-12-17（UTC；预览与生产均手动部署） |
+| 部署方式 | 手动：在 `~/.gomoku-release-0.14.0` 独立 detached 工作区（最终 `6dd3fbe`，`dist/index.html` 的 `build-commit=6dd3fbe3e1ee154b6d4b45a3ca3e1eb26e3cc6af`）`yarn install --frozen-lockfile && yarn build` 后 `npx wrangler@4.172.0 pages deploy dist --project-name gomoku-lab-preview --branch main --commit-hash 6dd3fbe… --commit-message "release: 0.14.0"`，通过后换成 `--project-name gomoku-lab`；Cloudflare Pages `Git Provider: No`，不是自动部署（本机 npm 默认源 npmmirror 下 npx 报 `ECOMPROMISED Lock compromised`，改用 `npm_config_registry=https://registry.npmjs.org` 与独立 cache 成功） |
+| 回滚目标 | `828d64b8…`（`0cfc7e2` / `0.13.0` / `search-4`，无数据代价）→ `9128284a…`（`f2d69aa` / `v0.12.1` / `search-3`）→ `7b4e27bf…`（`d8b8405` / 页面标记 0.12.0 / `search-3`）→ `8d9b9cd7…`（`20f2664` / `v0.12.0` / `search-2`）→ `d96cae13…`（`d62ec2a` / 0.11.0）→ … |
+| 产物 | `index-k0BQqoX1.js`（`check:bundle` 入口口径 gzip **114,683 B** ≤ 118,000 B；文件 315,459 B）、`index-7ymNPifX.css`（52,185 B）、`title-serif-BX9Drqij.woff2`（44,192 B）、`worker-DMH-ZSV7.js`（18,917 B）、`og.jpg`（73,434 B）；全部 JS gzip **170,440 B** ≤ 174,000 B（11 个文件）；无 `.map` |
+| 验收 | `main` 发布提交 `6dd3fbe` 的 CI **`49984961325`** 六个 job（`fast` / `e2e` / `browsers` / `browsers-full` / `probe` / `bench`）全绿；`v0.14.0` 同名 workflow run `49988168251`（tag push 触发）六个 job 全部 success；首次推送 `9aec68e` 的 CI `49979915261` 因 `probe` 覆盖棘轮红 1 job（复盘卡片节点数随 search-5 由 619/588 变为 618/543），`6dd3fbe` 一对一更新 32 条按钮名（`[baseline-down]` 含理由）后，本机 `yarn ui:probe --out ci`（38 状态 / 308 张截图 / 七条量化判据通过）与 `yarn check:coverage`（308 条 / 6344 条实比）通过；预览 `5d31e1f8`（`9aec68e`）`REMOTE_BASE=https://5d31e1f8.gomoku-lab-preview.pages.dev yarn e2e:remote --workers=1` **399 / 399**（20.6 分钟）；最终预览 `3e982c98`（`6dd3fbe`）复核 meta/路由/安全头/缓存头/全部 dist 资源 200，应用资源与 `5d31e1f8` 逐个相同（仅 `build-commit` meta 不同），未重跑全量 e2e；生产 `REMOTE_BASE=https://gomoku-lab.pages.dev yarn e2e:remote --workers=1` **399 / 399**（9.5 分钟）；生产 meta 实测 `app-version=0.14.0`、`engine-version=search-5`、`build-commit=6dd3fbe3e1ee154b6d4b45a3ca3e1eb26e3cc6af`（最终预览同为这三项）；`/`、`/learn/rules`、`/review`、`/puzzles`、`/og.jpg`、`/robots.txt` 200，`/foo`、`/assets/nope.js` 404；CSP、HSTS、`nosniff`、`no-referrer`、`X-Frame-Options: DENY` 都在；入口 `must-revalidate`，`/assets/index-k0BQqoX1.js` `max-age=31536000, immutable` |
+
+- **授权**：2026-12-17 所有者指示「合并推送 main、跑 CI、部署预览与生产并打标签」。本次据此把 `phase13b/tactical-horizon-evaluation`（`5fc1e6c`、`9aec68e`）与覆盖基线修复 `6dd3fbe` 快进合并到 `main` 发布，应用版本由 `0.13.0` 升至 `0.14.0`。
+- **内容**：Phase 13B.2 Tactical Horizon & Evaluation（引擎 `search-5`：威胁感知叶子评估 `threatEval` 默认开启、显式 `false` 退回 `search-4`；选择性战术延伸 `extension` 与 C 组合仅保留为默认关闭实验开关；`evaluate.ts` 可选 `LineFeatures`、`incrementalEvaluate.ts` 可选 `features`、`metrics.ts` 新增计数器）+ 关闭 VCF 矩阵/五档/性能/配对赛、新增 3 道独立证明多手题与 `docs/ai-research/phase13b2/` 归档；规则、五档难度参数、VCF、Worker 协议、数据格式与界面交互不变（`RELEASE_NOTES_0.14.0.md`）。
+- **推送**：`main` `e38332d..9aec68e` 经 SSH `git push origin main` 两次在 pre-push 钩子后报 `Connection to github.com closed by remote host`（exit 141），改用 HTTPS（gh 凭据）推送成功；`6dd3fbe` 经 HTTPS 推送成功。标签 `v0.14.0` 同样经 HTTPS 推送并过 pre-push 钩子。`phase13b/*` 分支保留在本地，未推远端分支。
+- **标签 CI**：`v0.14.0` 触发 run `49988168251`（标签推送同样触发 `on: push`），fast / e2e / browsers / browsers-full / probe / bench 六个 job 全部 success（`main` 上的 `49984961325` 亦全绿）。
+- **数据格式**：IndexedDB/文件/会话/`localStorage` 均未变，无数据迁移；引擎语义版本 `search-4 → search-5`，复盘分析缓存按引擎版本重算；导出 `source.engineVersion` 写成 `search-5`（旧版本只当字符串读取）。
+- **回滚**：回 `828d64b8…`（`0cfc7e2` / 0.13.0 / `search-4`）没有数据代价：所有本地格式不变，引擎退回 `search-4`，复盘分析缓存按版本重算。
+- **没验的**：真机 Safari / iOS；真读屏；最终预览 `3e982c98` 未重跑全量 `e2e:remote`（已在应用资源相同的 `5d31e1f8` 与同提交生产 `bfc49e48` 各跑 399/399）；全量 `e2e:browsers*`/`ui:probe` 由 CI 六 job 验证（`49984961325` 已全绿）。
+
+## 0.13.0 · 2026-12-16 Phase 13B.1 四三候选保护（引擎 search-4）（历史；2026-12-17 由 0.14.0 取代）
 
 | 项 | 值 |
 | --- | --- |
