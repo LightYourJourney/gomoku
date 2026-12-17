@@ -107,6 +107,17 @@ export interface SearchOptions extends Omit<DifficultyParams, 'depth'> {
    * depth=1 的内部节点多展开一层；延伸节点不写置换表。**默认关闭**。
    */
   readonly extension?: ExtensionOptions
+  /**
+   * 时间管理（H-1）：迭代加深在某一层超时时，除了上一层完整结果之外，
+   * 若这一未满层里已经有**完整搜完的根着法**，保留其中最好的一个结论。
+   *
+   * 只采用未被 deadline 中断的根着法；被中断的根着法整支丢弃。上一层的最佳
+   * 着法因 hint 加分排在该层第一个搜，一旦它完整搜完，之后任何完整搜完且
+   * 分值更高的根着法都是该层的真结论（alpha-beta 窗口下完整无截断）。报告的
+   * `depth` 仍是最后一层**全部**根着法搜完的深度（不把部分层冒充完整层）；
+   * 对局/复盘对 `timeout` 的保守处理不变。`searchOptionsFor` 默认开启。
+   */
+  readonly retainPartialRoot?: boolean
 }
 
 export interface ExtensionOptions {
@@ -132,6 +143,7 @@ export function searchOptionsFor(
     readonly budgetMs?: number
     readonly diagnostics?: boolean
     readonly threatEval?: boolean
+    readonly retainPartialRoot?: boolean
   } = {},
 ): SearchOptions {
   const { depth, budgetMs, ...rest } = params
@@ -143,6 +155,7 @@ export function searchOptionsFor(
     transposition: true,
     diagnostics: overrides.diagnostics,
     threatEval: overrides.threatEval ?? true,
+    retainPartialRoot: overrides.retainPartialRoot ?? true,
   }
 }
 
@@ -750,7 +763,7 @@ function searchRoot(
   depth: number,
   ctx: SearchContext,
   hintMove: Point | null,
-): RootResult | null {
+): { readonly complete: boolean; readonly best: RootResult | null } {
   const ordered = orderMoves(
     board,
     candidateMoves(board),
@@ -762,14 +775,14 @@ function searchRoot(
   )
 
   if (ordered.winNow !== null) {
-    return { move: ordered.winNow, score: WIN_SCORE, depth }
+    return { complete: true, best: { move: ordered.winNow, score: WIN_SCORE, depth } }
   }
 
   let alpha = -Infinity
   let best: RootResult | null = null
 
   for (const point of ordered.points) {
-    if (hasExpired(ctx)) return null
+    if (hasExpired(ctx)) return { complete: false, best }
 
     const index = idx(point.x, point.y)
     board[index] = player
@@ -790,15 +803,18 @@ function searchRoot(
     ctx.evaluator.undo()
     board[index] = 0
 
+    // 这个根着法被 deadline 打断了：它返回的是过期后的近似值（`negamax` 一过期就
+    // 返回静态评估），整支丢弃，不能进入「已完整搜完的根着法」集合。此前已完整
+    // 搜完的根着法仍有效——那是 partial root 时间管理能安全采用的部分。
+    if (ctx.expired) return { complete: false, best }
+
     if (best === null || value > best.score) best = { move: point, score: value, depth }
     if (value > alpha) alpha = value
   }
 
-  if (hasExpired(ctx)) return null
-
   // 根节点**不写置换表**：根局面的 key 不可能被任何后代命中（后代都多至少一颗子），
   // 写进去只会是一条永远读不到的记录。
-  return best
+  return { complete: true, best }
 }
 
 /**
@@ -915,12 +931,26 @@ function runSearch(
   for (let depth = 1; depth <= options.maxDepth; depth++) {
     const found = searchRoot(own, player, key, depth, ctx, hint)
 
-    if (found === null) {
+    if (!found.complete) {
       timedOut = true
+      // H-1 时间管理：未满层里已完整搜完的根着法可以保留。上一层最佳着法作为
+      // hint 第一个搜；只要它完整结束，`found.best` 要么就是它，要么是之后
+      // 完整搜完且同深度下严格更高的根着法。被中断的根着法已在 searchRoot 丢弃。
+      // `depth` 仍报告上一层完整搜完的深度，绝不把部分层冒充完整层。
+      if (
+        options.retainPartialRoot === true &&
+        best.depth >= 1 &&
+        found.best !== null &&
+        !samePoint(found.best.move, best.move)
+      ) {
+        // 只有未满层给出了与上一层不同的、已完整搜完且更高的根着法才替换；
+        // 同一着法保留上一层完整结果（分值与 depth 保持同一量纲）；零层仍走贪心兜底。
+        best = { move: found.best.move, score: found.best.score, depth: best.depth }
+      }
       break
     }
-    best = found
-    hint = found.move
+    best = found.best!
+    hint = found.best!.move
   }
 
   return {

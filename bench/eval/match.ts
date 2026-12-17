@@ -21,6 +21,7 @@ export interface MatchEngineConfig {
   readonly transposition?: boolean
   readonly threatEval?: boolean
   readonly extensionMaxPlies?: number
+  readonly retainPartialRoot?: boolean
 }
 
 function createMatchEngine(config: MatchEngineConfig): Engine {
@@ -44,6 +45,7 @@ function createMatchEngine(config: MatchEngineConfig): Engine {
         ...(config.transposition === undefined ? {} : { transposition: config.transposition }),
         ...(config.threatEval === undefined ? {} : { threatEval: config.threatEval }),
         ...(config.extensionMaxPlies === undefined ? {} : { extensionMaxPlies: config.extensionMaxPlies }),
+        ...(config.retainPartialRoot === undefined ? {} : { retainPartialRoot: config.retainPartialRoot }),
       })
       if ('error' in outcome) throw new Error(outcome.error)
       return { ...outcome }

@@ -66,6 +66,8 @@ export interface EngineSpec {
   readonly threatEval?: boolean
   /** Phase 13B.2 实验 A：选择性战术延伸每条路径的额外层数（仅实验对照）。 */
   readonly extensionMaxPlies?: number
+  /** 时间管理 H-1：超时保留未满层已完整搜完的根着法。 */
+  readonly retainPartialRoot?: boolean
   readonly clock: 'real' | 'fixed'
   /**
    * 候选预筛覆盖。只能用于**对照实验**：生产路径不传它，默认关闭。

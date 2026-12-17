@@ -31,6 +31,13 @@ import { pointKey, type TacticCategory, type TimeoutClass } from './types'
  * 2. 四三验收全部关闭 VCF（`threatPlies: 0`），固定深度与真实时钟矩阵分开列。
  * 3. A/B 使用两个独立打包引擎（改动前 `base-13e6680.mjs` 与当前源码打包），
  *    同局面、同配置、交替先后顺序；固定深度与正式预算分开汇总。
+ *
+ * **历史脚本的语义锁定**：Phase 13B.1 的排序/截断对照针对 `search-4` 语义
+ * （威胁感知叶子评估尚未引入）。Phase 13B.2 把 `threatEval` 默认改为 `true`
+ * 后，本脚本的每个搜索入口与 A/B 引擎配置都显式传 `threatEval: false`，
+ * 这样用当前源码重打候选包或复跑本脚本时，仍对照 `search-4` 的叶子行为；
+ * 若要看 `search-5` 的威胁感知叶子，应走 `EVAL_MODE=phase13b2...` 或显式
+ * 覆盖 `threatEval: true` 的实验框架，不要直接改本文件。
  */
 
 const FIXED_BUDGET_MS = 1_000_000_000
@@ -237,7 +244,7 @@ function runMatrixRow(
   let hintMove: Point | null = null
   if (depth > 1) {
     const priorOptions = {
-      ...searchOptionsFor(DIFFICULTY_PARAMS.hard, { budgetMs: FIXED_BUDGET_MS }),
+      ...searchOptionsFor(DIFFICULTY_PARAMS.hard, { budgetMs: FIXED_BUDGET_MS, threatEval: false }),
       maxDepth: depth - 1,
       width,
       threatPlies: 0,
@@ -249,6 +256,7 @@ function runMatrixRow(
   const options = {
     ...searchOptionsFor(DIFFICULTY_PARAMS.hard, {
       budgetMs: clock === 'fixed' ? FIXED_BUDGET_MS : REAL_RUN_BUDGET_MS,
+      threatEval: false,
     }),
     maxDepth: depth,
     width,
@@ -297,7 +305,8 @@ function runVcfOffTiers(): FourThreeVcfOffRow[] {
   const rows: FourThreeVcfOffRow[] = []
   for (const entry of suite) {
     for (const difficulty of DIFFICULTIES) {
-      const result = runTacticsTier(entry, difficulty, { threatPlies: 0 })
+      // 历史 Phase 13B.1 VCF-off 回归固定为 search-4 叶子语义（见文件头注）。
+      const result = runTacticsTier(entry, difficulty, { threatPlies: 0, threatEval: false })
       const acceptedKeys = entry.derived.accepted.map(pointKey)
       rows.push({
         difficulty,
@@ -337,7 +346,7 @@ function runCounters(workloads: readonly Phase13bWorkload[]): SpecialPayload['co
       : workloads
     for (const workload of selected) {
       const options = {
-        ...searchOptionsFor(DIFFICULTY_PARAMS.hard, { budgetMs: FIXED_BUDGET_MS }),
+        ...searchOptionsFor(DIFFICULTY_PARAMS.hard, { budgetMs: FIXED_BUDGET_MS, threatEval: false }),
         maxDepth: config.maxDepth,
         width: config.width,
         threatPlies: 0,
@@ -603,6 +612,7 @@ export async function runPhase13b1Ab(options: {
       threatPlies: 0,
       threatThrees: false,
       transposition: true,
+      threatEval: false,
     }
     const candSpec: EngineSpec = { ...baseSpec, id: candidateEngineId, label: candidateEngineId }
     const base = await loadAbEngine(baseSpec, basePath)
@@ -632,6 +642,7 @@ export async function runPhase13b1Ab(options: {
       label: 'baseline-13e6680',
       difficulty,
       clock: 'real',
+      threatEval: false,
     }
     const candSpec: EngineSpec = { ...baseSpec, id: candidateEngineId, label: candidateEngineId }
     const base = await loadAbEngine(baseSpec, basePath)

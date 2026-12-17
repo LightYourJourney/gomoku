@@ -569,8 +569,11 @@ export function runPhase13b2Matches(options: {
   readonly maxDepth: number
   readonly difficulty: string
   readonly repeats?: number
+  readonly openings?: typeof EVAL_OPENINGS
+  readonly seed?: number
 }): Phase13b2MatchSummary[] {
   const out: Phase13b2MatchSummary[] = []
+  const openings = options.openings ?? EVAL_OPENINGS
   for (const variant of EXPERIMENT_VARIANTS.filter((item) => item.id !== 'control')) {
     const a: MatchEngineConfig = {
       id: `control-${options.clock}-${options.maxDepth}`,
@@ -581,6 +584,7 @@ export function runPhase13b2Matches(options: {
       width: DIFFICULTY_PARAMS[options.difficulty as keyof typeof DIFFICULTY_PARAMS].width,
       threatPlies: 0,
       threatEval: false,
+      retainPartialRoot: false,
     }
     const b: MatchEngineConfig = {
       id: `${variant.id}-${options.clock}-${options.maxDepth}`,
@@ -596,11 +600,11 @@ export function runPhase13b2Matches(options: {
     const result = runEvalMatch({
       a,
       b,
-      openings: EVAL_OPENINGS,
+      openings,
       repeats: options.repeats ?? 1,
       maxMoves: options.clock === 'fixed' ? 120 : 160,
       ...(options.clock === 'real' ? { abortAfterMs: 4000 } : {}),
-      seed: 0x9e3779b9,
+      seed: options.seed ?? 0x9e3779b9,
     })
     out.push({
       id: `${a.id}-vs-${b.id}`,
@@ -611,7 +615,7 @@ export function runPhase13b2Matches(options: {
       summary: result.summary,
       searchA: result.search.a,
       searchB: result.search.b,
-      openings: EVAL_OPENINGS.map((opening) => opening.id),
+      openings: openings.map((opening) => opening.id),
     })
   }
   return out

@@ -8,8 +8,10 @@ import {
   renderPhase13b2MatrixMarkdown,
   renderPhase13b2PerfMarkdown,
   renderPhase13b2TiersMarkdown,
+  runPhase13b2Matches,
   validateExtraTactics,
 } from './phase13b2'
+import { EVAL_OPENINGS } from './openings'
 import { buildSuite } from './tactics-run'
 import { boardLinesOf } from './goals'
 import { positionById } from './tactics'
@@ -80,5 +82,21 @@ describe('Phase 13B.2 实验框架（轻量自测；重实验由 yarn eval 运�
     expect(perf).toContain('固定深度（确定性时钟）')
     expect(perf).toContain('真实预算（各档正式参数）')
     expect(perf).toContain('计数器')
+  })
+
+  it('配对赛支持自定义开局子集与种子（更大样本模式的参数入口）', () => {
+    const rows = runPhase13b2Matches({
+      clock: 'fixed',
+      maxDepth: 1,
+      difficulty: 'beginner',
+      repeats: 1,
+      openings: [EVAL_OPENINGS[0]!],
+      seed: 0x1234567,
+    })
+    expect(rows).toHaveLength(3)
+    for (const row of rows) {
+      expect(row.openings).toEqual([EVAL_OPENINGS[0]!.id])
+      expect(row.summary.tally.games).toBe(2)
+    }
   })
 })

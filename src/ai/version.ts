@@ -10,5 +10,10 @@
  * 「3 子 + 2 空」窗口且能一步做活四/双四时，按 3 手内强制胜结算；显式
  * `threatEval: false` 可退回 search-4 的静态叶子评估。改变了低档浅层
  * 四三/VCF 题的选择与部分局面的根分值/节点数。
+ *
+ * search-6（Phase 13C / H-1 时间管理）：迭代加深在超时未满层里保留已完整
+ * 搜完的根着法，若它比上一层结果更好则采用（`retainPartialRoot` 默认开启，
+ * 显式 false 退回整层丢弃的 search-5 行为）。报告深度不把部分层冒充完整层；
+ * 只有超时路径会改变着法/分值，完整搜完的结果逐位不变。
  */
-export const ENGINE_VERSION = 'search-5'
+export const ENGINE_VERSION = 'search-6'
