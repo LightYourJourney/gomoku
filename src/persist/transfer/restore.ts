@@ -10,7 +10,7 @@ import {
 } from './format'
 
 /** 备份里一段的结果。`absent` = 文件里没有这一段；`skipped` = 有，但用户没选。 */
-export type SectionOutcome = 'merged' | 'restored' | 'skipped' | 'failed' | 'absent'
+export type SectionOutcome = 'merged' | 'restored' | 'skipped' | 'failed' | 'absent' | 'stale'
 
 /** 一次导入的分项结果——界面逐项如实说明。 */
 export interface RestoreOutcome {
@@ -56,6 +56,8 @@ export interface RestoreDeps {
   readonly records: Pick<GameRecordsStorage, 'importMany'>
   readonly positions: Pick<PositionStorage, 'list' | 'save'>
   readonly mergeProgress: (progress: BackupProgress) => Promise<void>
+  /** 只在实际覆盖前同步核对确认时的状态，不能在检查与写入之间再 await。 */
+  readonly canRestore?: (section: 'session' | 'preferences') => boolean
   readonly restorePreferences: (preferences: BackupPreferences) => void
   readonly restoreSession: (session: BackupSession) => void
   readonly now: () => number
@@ -71,10 +73,12 @@ async function restoreSection<T>(
   include: boolean,
   apply: (value: T) => void | Promise<void>,
   done: 'merged' | 'restored',
+  current?: () => boolean,
 ): Promise<SectionOutcome> {
   if (value === null) return 'absent'
   if (!include) return 'skipped'
   try {
+    if (current?.() === false) return 'stale'
     await apply(value)
     return done
   } catch {
@@ -114,8 +118,14 @@ export async function restoreImport(plan: RestorePlan, deps: RestoreDeps): Promi
 
   if (plan.kind === 'backup') {
     progress = await restoreSection(plan.progress, plan.include.progress, deps.mergeProgress, 'merged')
-    preferences = await restoreSection(plan.preferences, plan.include.preferences, deps.restorePreferences, 'restored')
-    session = await restoreSection(plan.session, plan.include.session, deps.restoreSession, 'restored')
+    preferences = await restoreSection(
+      plan.preferences, plan.include.preferences, deps.restorePreferences, 'restored',
+      () => deps.canRestore?.('preferences') ?? true,
+    )
+    session = await restoreSection(
+      plan.session, plan.include.session, deps.restoreSession, 'restored',
+      () => deps.canRestore?.('session') ?? true,
+    )
 
     if (plan.positions.length > 0 && plan.include.positions) {
       try {

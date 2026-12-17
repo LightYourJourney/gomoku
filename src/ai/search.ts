@@ -16,7 +16,7 @@ import {
   threatScoreWith,
   type ThreatScoreOut,
 } from './patterns'
-import { findForcedWin } from './threat'
+import { findForcedWin, isForcedWinStart, type ThreatSearchOptions } from './threat'
 import {
   computeKey,
   createTranspositionTable,
@@ -353,11 +353,10 @@ function orderMoves(
     if (mine.five) return { points: [], winNow: point }
 
     const theirs = analyzeFast(board, point, opponent)
-    // 单纯给双四/四三加分不够：对手有多个活三/四三时，同分的防点仍能挤掉致胜点。
-    // 对手下一手就能成五则必须先堵，不能抢做自己的活四；己方双成五点或四三
-    // 同样是必须保住、不能被对手防守分+普通进攻分之和高分挤掉的战术候选。
+    // 必防优先；没有必防时，双成五点已证明能赢，四三却可能被对手一挡反先。
+    // 两者同级会让高分四三挤掉全部胜着。这里只保护截断名额，不改排序分。
     let score = threatScoreWith(board, point, player, mine, mineScore)
-    const priority = theirs.five ? 2 : mine.winningPoints.length >= 2 || mineScore.fourThree ? 1 : 0
+    const priority = theirs.five ? 3 : mine.winningPoints.length >= 2 ? 2 : mineScore.fourThree ? 1 : 0
     score += threatScoreWith(board, point, opponent, theirs)
 
     if (tableMove !== null && point.x === tableMove.x && point.y === tableMove.y) score += 1_000_000
@@ -369,7 +368,7 @@ function orderMoves(
 
   scored.sort((a, b) => b.score - a.score)
   const kept = scored.slice(0, width)
-  // 仅当截断会漏掉所有必防点（或没有必防时的全部必胜双威胁）时，替换末位。
+  // 仅当截断会漏掉最高优先级的全部候选时，替换末位。
   // 已保留同类着法时，不扰动置换表 / 杀手着法带来的搜索顺序。
   if (strongest > 0 && kept.length > 0 && !kept.some((entry) => entry.priority === strongest)) {
     kept[kept.length - 1] = scored.find((entry) => entry.priority === strongest)!
@@ -453,18 +452,29 @@ function buildSuggestions(board: Board, player: Player, urgency: Urgency): MoveS
  * `confidence` 说的是这次搜索的结论是怎么来的；候选若全来自静态排序，
  * 界面在它们旁边标搜索结论的可靠度就是张冠李戴——第一个候选可能根本不是搜索选的那一手。
  */
-function leadWithChosenMove(outcome: SearchOutcome, board: Board, player: Player): SearchOutcome {
+function leadWithChosenMove(
+  outcome: SearchOutcome,
+  board: Board,
+  player: Player,
+  clock: Pick<ThreatSearchOptions, 'now' | 'deadline'>,
+): SearchOutcome {
   const chosen = outcome.move
   if (chosen === null) return outcome
   const first = suggestionAt(board, chosen, player)
   // 只在对手不能下一手成五时，双成五点才足以直接证明胜势。不能拿分值猜：
   // 必防捷径的贪心分也可能是 +WIN_SCORE。
-  const fork = (point: Point) => analyzeFast(board, point, player).winningPoints.length >= 2
-  const won = outcome.reason === 'win' || (outcome.reason !== 'block' && fork(chosen))
+  const threats = (point: Point) => analyzeFast(board, point, player).winningPoints.length
+  const count = threats(chosen)
+  // 单冲四也可能引出强制胜。只用提示剩余的时间，限定实际选中的首手，复核
+  // 最多七手的连续冲四（首着 + 四步强制应手 + 堵一端、另端成五）。
+  const won = outcome.reason === 'win' ||
+    (outcome.reason !== 'block' && count >= 2) ||
+    (outcome.reason === 'search' && count === 1 &&
+      isForcedWinStart(board, player, chosen, { ...clock, maxPlies: 7, allowThrees: false }))
   const rest = outcome.candidates.filter(({ move }) => {
     if (samePoint(move, chosen)) return false
     // 只证明了首着的杀棋，不能把未经验证的静态备选也推荐成胜着。
-    return !won || first.attack === 'five' || fork(move)
+    return !won || first.attack === 'five' || threats(move) >= 2
   })
   return {
     ...outcome,
@@ -502,6 +512,7 @@ function bestGreedy(
   const opponent = opponentOf(player)
   let best = candidates[0]
   let bestScore = -Infinity
+  let firstFourThree: { move: Point; score: number } | null = null
   const mineScore: ThreatScoreOut = { score: 0, fourThree: false }
 
   for (const point of candidates) {
@@ -509,15 +520,16 @@ function bestGreedy(
     const score =
       threatScoreWith(board, point, player, mine, mineScore) * params.attack +
       threatAt(board, point, opponent) * params.defense
-    // 对方能成五时调用方只传堵点；否则保住双四/四三，哪怕连第一层也没来得及搜完。
-    if (mine.winningPoints.length >= 2 || mineScore.fourThree) return { move: point, score }
+    // 对方能成五时调用方只传堵点；记下第一个四三，但继续找双成五点。
+    if (mine.winningPoints.length >= 2) return { move: point, score }
+    if (mineScore.fourThree) firstFourThree ??= { move: point, score }
     if (score > bestScore) {
       bestScore = score
       best = point
     }
   }
 
-  return { move: best, score: bestScore }
+  return firstFourThree ?? { move: best, score: bestScore }
 }
 
 /** 叶子上最多顺着「只有一个成五点、必须堵」的强制应手往下走几步。 */
@@ -581,12 +593,8 @@ export function settleLeaf(
   if (evaluator.hasFivePoint(player)) return WIN_SCORE - ply
 
   const opponent = opponentOf(player)
-  if (forcedLeft <= 0 || !evaluator.hasFivePoint(opponent)) {
-    if (
-      ctx.options?.threatEval === true &&
-      !evaluator.hasFivePoint(opponent) &&
-      evaluator.hasThreeWindow(player)
-    ) {
+  if (!evaluator.hasFivePoint(opponent)) {
+    if (ctx.options?.threatEval === true && evaluator.hasThreeWindow(player)) {
       countCall('threatEvalChecks')
       if (hasOpenFourMaker(board, player, evaluator.threeWindowLines(player))) {
         countCall('threatEvalHits')
@@ -599,6 +607,8 @@ export function settleLeaf(
 
   const threats = evaluator.fivePoints(opponent)
   if (threats.length !== 1) return -(WIN_SCORE - (ply + 1))
+  // 预算只限制再走一步；双成五点无需继续展开就能判负。
+  if (forcedLeft <= 0) return evaluator.score(player)
 
   const index = threats[0]!
   board[index] = player
@@ -813,9 +823,12 @@ export function searchBoard(
   options: SearchOptions,
   now: () => number,
 ): SearchOutcome {
-  const outcome = runSearch(board, player, options, now)
+  const startedAt = now()
+  const outcome = runSearch(board, player, options, now, startedAt)
   // `runSearch` 不改传入的棋盘，所以这里拿到的仍是搜索前的局面。
-  return options.diagnostics === true ? leadWithChosenMove(outcome, board, player) : outcome
+  return options.diagnostics === true
+    ? leadWithChosenMove(outcome, board, player, { now, deadline: startedAt + options.budgetMs })
+    : outcome
 }
 
 function runSearch(
@@ -823,8 +836,8 @@ function runSearch(
   player: Player,
   options: SearchOptions,
   now: () => number,
+  startedAt: number,
 ): SearchOutcome {
-  const startedAt = now()
   const own = board.slice()
   const opponent = opponentOf(player)
 

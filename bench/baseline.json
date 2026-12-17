@@ -1,5 +1,31 @@
 {
-  "artifact": "runs/8460212.json",
+  "artifact": "runs/search-6-ae88e991.json",
+  "provenance": {
+    "engineVersion": "search-6",
+    "command": "yarn bench:check",
+    "runtime": "Node 24.24.0 / Yarn 1.22.22 / Linux x64",
+    "sha256": "fcdf0c7affc134d8d8da5bceb2788eb398ff89e9d31f888e6b5ad8f9da8a1535",
+    "gitBlobs": {
+      "bench/engine.bench.ts": "90b51daec559c293b02bd0bb309ad1a3cc6ac745",
+      "vitest.bench.config.ts": "1769adc4369b15c8f92c0bc5abf51e01d41704a0",
+      "yarn.lock": "565d45d7758b99afdc517c7ffb8ec35137fa1cc8",
+      "src/core/board.ts": "34ce9c7415c49820fc988f5cb7d7cb7ed40b0754",
+      "src/core/types.ts": "2ce445a0a8f29773c8a4119b1d9b4a237f7c4200",
+      "src/lib/board-lines.ts": "dc02e332380e1b1841d163dd26cc70d91f21a40d",
+      "src/test/board-fixtures.ts": "ea10e05246dcb0ec26d3f22743e7669413e2e97e",
+      "src/ai/candidates.ts": "17e0e1ec2830b81634198aa367b3701e376348b3",
+      "src/ai/difficulty.ts": "2c25a21ee21e2fb3c69e313d7a03d6070c50a03b",
+      "src/ai/evaluate.ts": "37793f6bde32cc0f180a7748a7a47ff71244db4a",
+      "src/ai/incrementalEvaluate.ts": "25cd9799f0afda52908faa9b6ca220aaf54b4665",
+      "src/ai/metrics.ts": "4a59fe5ac2a559f804e10a943a756688cb0af384",
+      "src/ai/patterns.ts": "7bb7d9d313fedd1be70453a654ce9890ba34a758",
+      "src/ai/search.ts": "ae88e991790c27101d4702069e3634a5b35de032",
+      "src/ai/threat.ts": "b294e61adcd82ce71e9a2a111be831f8e584b56f",
+      "src/ai/transposition.ts": "d29d14b12b5c1537845084cf285a5c8ef46d5623",
+      "src/ai/types.ts": "35b1b4e2d0324e00a7dd43710f9352dfa6e20a7d",
+      "src/ai/version.ts": "932cc9c6b8ee99a58d752029d84c7bcc7155fcd6"
+    }
+  },
   "note": "断言行由 gated 决定，预算是冻结值。改这里 = 显式改基线，改动进 diff。",
   "maxBudgetRatio": 0.2,
   "rows": [

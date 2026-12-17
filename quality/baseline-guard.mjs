@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * 基线只许往严里改：自上一个发布标签（`v*`）以来的**每一个提交**（含合并进来的侧分支上的）都和它的父提交比，
+ * 基线只许往严里改：自上一个正式发布标签（`vX.Y.Z` 或带 +构建号）以来的**每一个提交**（含合并进来的侧分支上的）都和它的父提交比，
  * 测试条数不许降、跳过数不许升、包体预算不许放宽、探针覆盖不许少（行、每行已有的按钮与标题、有没有棋盘；
  * 删掉或换掉一个名字都算，基线里也不许有重复项——否则全换成同一个名字、个数不变就掏空了），
  * 基准基线（`bench/baseline.json`）不许删行、删不变量、取消断言，判等的期望值（各行的 depth / nodes / budgetMs、
@@ -27,7 +27,7 @@
  * 只看第一父会错判两种：丢掉侧分支调高的值被放行；带标记的调低经 `--no-ff` 合并反而判红。
  *
  * 用法：node quality/baseline-guard.mjs [起点]
- *   起点缺省为 HEAD 可达的最近一个 `v*` 标签。找不到起点时**失败关闭**——
+ *   起点缺省为 HEAD 之前第一父链上最近一个正式发布标签。找不到起点时**失败关闭**——
  *   CI 的 checkout 要 `fetch-depth: 0`（连同标签）才拿得到。
  *   只查已提交的历史，不查工作区：pre-push 要求工作区干净，CI 上本来就是干净的。
  */
@@ -60,17 +60,26 @@ const fail = (message) => {
 }
 
 let since = process.argv[2] ?? ''
+let ref = since
 if (since === '') {
+  // 只认正式版本（包括 v0.6.0+build.3 这样的构建号），不认草稿、预发布及旁支标签。
+  // 从 HEAD^1 回溯，不论 HEAD 上有几个标签，发布提交本身都必须接受审计。
+  const release = /^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/
+  const tags = git('tag', '--list', 'v*').split('\n').filter((tag) => release.test(tag))
+  if (tags.length === 0) fail('找不到正式发布标签（CI 的 checkout 要 fetch-depth: 0 才带标签）')
   try {
-    since = git('describe', '--tags', '--abbrev=0', '--match', 'v*', 'HEAD').trim()
+    since = git('describe', '--first-parent', '--tags', '--abbrev=0', ...tags.flatMap((tag) => ['--match', tag]), 'HEAD^1').trim()
+    ref = `refs/tags/${since}`
   } catch {
-    fail('找不到 HEAD 可达的 v* 发布标签（CI 的 checkout 要 fetch-depth: 0 才带标签）')
+    fail('HEAD 之前没有可用的正式发布标签；检查历史及标签，首次发布需显式给出审计起点')
   }
 }
+let base
 try {
-  git('rev-parse', '--verify', `${since}^{commit}`)
+  base = git('rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`).trim()
+  git('merge-base', '--is-ancestor', base, 'HEAD')
 } catch {
-  fail(`本地历史里找不到起点 ${since}`)
+  fail(`起点 ${since} 不存在或不是 HEAD 的祖先`)
 }
 
 /** 某个提交里的文件内容；那时还没有这个文件返回 null。 */
@@ -266,10 +275,11 @@ const report = (log, lines) => {
   if (lines.length > 10) log(`  ……还有 ${lines.length - 10} 处`)
 }
 
-const commits = git('rev-list', '--reverse', '--topo-order', '--parents', `${since}..HEAD`)
+const commits = git('rev-list', '--reverse', '--topo-order', '--parents', `${base}..HEAD`)
   .split('\n')
   .filter(Boolean)
   .map((line) => line.split(' '))
+if (commits.length === 0) fail(`起点 ${since} 与 HEAD 之间没有待审计的提交`)
 let blocked = 0
 for (const [commit, ...parents] of commits) {
   const found = new Map()

@@ -80,24 +80,39 @@ describe('棋谱库 —— IndexedDB', () => {
     expect(saved.winner).toBe(WHITE) // 黑认输，白胜
   })
 
-  it('和棋的 winner 是 null', async () => {
-    // 下一手填满的盘面 + 双方各半，构造和棋。225 格 = 113 黑 + 112 白，
-    // 这里只用一个能被 replay 判和的最小情形：满盘无五连由 nearlyFull 模式太贵，
-    // 直接用 0 手 + resignedBy null 不成局——改用「棋盘放满无五连」的经典上色模式。
-    // 225 点太慢，这里退而求其次：断言「没有胜负也没有认输」的输入推导为 null。
-    // 实际构造：只有 2 颗互不相邻的子，不可能五连，但游戏未结束，winner 应为 null。
-    const saved = (await indexedDbGameRecords.put({
-      moves: [
-        { x: 0, y: 0 }, { x: 14, y: 14 },
-      ],
-      firstPlayer: BLACK,
-      mode: 'pvp',
-      humanColor: BLACK,
-      difficulty: 'easy',
-      resignedBy: null,
-    })).record
-
+  it('合法满盘和棋可读回，winner 是 null', async () => {
+    const points = Array.from({ length: 225 }, (_, i) => ({ x: i % 15, y: Math.floor(i / 15) }))
+    const black = points.filter(({ x, y }) => (x + 2 * y) % 4 < 2)
+    const white = points.filter(({ x, y }) => (x + 2 * y) % 4 >= 2)
+    const moves = black.flatMap((point, i) => i < white.length ? [point, white[i]!] : [point])
+    const saved = (await indexedDbGameRecords.put({ ...winRecord(), moves })).record
     expect(saved.winner).toBeNull()
+    expect(await indexedDbGameRecords.get(saved.seq)).toMatchObject({ moves, winner: null })
+  })
+
+  it('无认输且未结束的旧记录不能当和棋，读列表标明跳过', async () => {
+    const before = (await indexedDbGameRecords.list()).skipped
+    await writeRaw({ ...winRecord(), moves: [{ x: 7, y: 7 }], seq: 955, schemaVersion: 1 })
+    try {
+      expect(await indexedDbGameRecords.get(955)).toBeNull()
+      expect(await indexedDbGameRecords.list()).toMatchObject({ records: [], skipped: before + 1 })
+    } finally {
+      await indexedDbGameRecords.delete(955)
+    }
+  })
+
+  it('分支替换元数据不写进存储记录', async () => {
+    const input = { ...resignRecord(), replacesSeq: 10, branchSourceSeq: 9 }
+    const added = vi.spyOn(IDBObjectStore.prototype, 'add')
+    try {
+      await saveGameReplacing(input, null, { independent: true })
+      const raw = added.mock.calls[0]![0]
+      expect(raw).toMatchObject({ schemaVersion: 1, winner: WHITE })
+      expect(raw).not.toHaveProperty('branchSourceSeq')
+      expect(raw).not.toHaveProperty('replacesSeq')
+    } finally {
+      added.mockRestore()
+    }
   })
 
   it('delete 后列表变短', async () => {

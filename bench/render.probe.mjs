@@ -2,30 +2,23 @@
  * 渲染性能探针：`yarn bench:render`。
  *
  * 跑在**生产构建**上（自己拉起 vite preview），量三件事：
- *   1. 首屏：TTFB / FCP / LCP，以及「应用自己的活」——从响应结束到
- *      `DOMContentLoaded`，也就是解析 HTML、执行 JS、挂载 React 这一段的耗时
- *   2. 落子一手的成本：从派发 click 到 React 提交完成的**同步**耗时
+ *   1. 首屏：TTFB / FCP / LCP，以及响应结束到 `DOMContentLoaded` 的间隔。
+ *      异步挂载可能在 DCL 之后，这一项不是 React 首次提交耗时
+ *   2. 落子一手的成本：分别量派发 click 到事件返回、到观察到对应棋子 DOM 的耗时
  *   3. DOM 元素总数
- *
- * 为什么同步计时就够：React 对离散事件（click）是同步刷新的，所以
- * `dispatchEvent` 返回时这一帧已经渲染完。机器负载只会把数字抬高，
- * 因此量出来的是**保守上界**——上界都很小的话，「不是热点」这个结论就成立。
  *
  * 与 `yarn bench` 分开：那个是引擎的纯计算基准，跑在 Node 里；
  * 这个要真浏览器，且只在改了棋盘/首屏渲染时才需要重跑。
  */
-import { spawn } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
-import { dirname, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from '@playwright/test'
 
-const PORT = 5183
-const BASE_URL = `http://127.0.0.1:${PORT}`
+import { startPreview } from './preview.mjs'
+import { measureBoardEvent } from './render-event.mjs'
+
 const MOVES = 30
 /** 长棋谱的手数。真人很少下到 100 手以上，200 是压力档。 */
 const LONG_RECORD_MOVES = 200
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 /**
  * 200 手的合法手顺。
@@ -87,33 +80,20 @@ async function seedRecords(page, records) {
   }, records)
 }
 
-function startPreview() {
-  const child = spawn(
-    'yarn',
-    ['vite', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort'],
-    { cwd: repoRoot, stdio: 'ignore' },
-  )
-  return child
-}
-
-async function waitForServer() {
-  for (let attempt = 0; attempt < 60; attempt++) {
-    try {
-      const response = await fetch(BASE_URL)
-      if (response.ok) return
-    } catch {
-      // 还没起来
-    }
-    await delay(500)
+function report(label, samples) {
+  console.log(`\n${label}（${samples.length} 次）`)
+  for (const [key, name] of [['dispatchMs', '事件返回'], ['domMs', '观察到目标 DOM']]) {
+    const sorted = samples.map((sample) => sample[key]).sort((a, b) => a - b)
+    const middle = sorted.length / 2
+    const median = (sorted[Math.floor(middle)] + sorted[Math.ceil(middle) - 1]) / 2
+    console.log(`  ${name}：中位 ${median.toFixed(2)} ms   最小 ${sorted[0].toFixed(2)}   最大 ${sorted.at(-1).toFixed(2)}`)
   }
-  throw new Error(`预览服务器在 ${BASE_URL} 上没起来——先跑一次 yarn build`)
 }
 
-const server = startPreview()
+const server = await startPreview()
+const BASE_URL = server.url
 let browser
 try {
-  await waitForServer()
-
   browser = await chromium.launch({ channel: 'chrome' })
   const page = await browser.newPage()
   // LCP 要在导航之前就开始观察，否则条目已经错过了
@@ -133,7 +113,7 @@ try {
     const fcp = performance.getEntriesByName('first-contentful-paint')[0]
     return {
       ttfb: Math.round(entry.responseStart),
-      appWork: Math.round(entry.domContentLoadedEventEnd - entry.responseEnd),
+      responseToDcl: Math.round(entry.domContentLoadedEventEnd - entry.responseEnd),
       fcp: fcp === undefined ? null : Math.round(fcp.startTime),
       lcp: Math.round(window.__lcp ?? 0),
     }
@@ -141,7 +121,7 @@ try {
 
   console.log(`首屏（${BASE_URL}）`)
   console.log(`  TTFB                 ${navigation.ttfb} ms`)
-  console.log(`  应用自身（响应→DCL）  ${navigation.appWork} ms`)
+  console.log(`  响应结束→DCL         ${navigation.responseToDcl} ms`)
   console.log(`  FCP                  ${navigation.fcp ?? '—'} ms`)
   console.log(`  LCP                  ${navigation.lcp} ms`)
 
@@ -154,21 +134,12 @@ try {
   }
 
   const samples = []
-  for (const [x, y] of points) {
-    samples.push(
-      await page.evaluate(([px, py]) => {
-        const cell = document.querySelector(`[data-testid="intersection-${px}-${py}"]`)
-        const start = performance.now()
-        cell.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-        return performance.now() - start
-      }, [x, y]),
-    )
+  for (const point of points) samples.push(await page.evaluate(measureBoardEvent, { point }))
+  const count = await page.getByTestId(/^stone-/).count()
+  if (samples.length !== MOVES || count !== MOVES) {
+    throw new Error(`期望 ${MOVES} 手，实测 ${samples.length} 次、${count} 颗棋子`)
   }
-
-  const sorted = [...samples].sort((a, b) => a - b)
-  const median = sorted[Math.floor(sorted.length / 2)]
-  console.log(`\n落子一手（click → React 提交，${samples.length} 手）`)
-  console.log(`  中位 ${median.toFixed(2)} ms   最小 ${sorted[0].toFixed(2)}   最大 ${sorted.at(-1).toFixed(2)}`)
+  report('落子一手 click', samples)
 
   const elements = await page.evaluate(() => document.getElementsByTagName('*').length)
   console.log(`\nDOM 元素总数  ${elements}`)
@@ -187,8 +158,8 @@ try {
     mode: 'pvp',
     humanColor: 1,
     difficulty: 'easy',
-    resignedBy: 1,
-    winner: 2,
+    resignedBy: moves.length % 2 === 0 ? 1 : 2,
+    winner: moves.length % 2 === 0 ? 2 : 1,
     createdAt: null,
     moves,
   })
@@ -219,11 +190,14 @@ try {
     ),
     elements: document.getElementsByTagName('*').length,
   }))
+  if (listStats.rows !== 50 || listStats.thumbs !== 50) {
+    throw new Error(`期望 50 局与 50 张缩略盘，实见 ${listStats.rows} 局与 ${listStats.thumbs} 张`)
+  }
   console.log(`\n棋谱库列表（${listStats.rows} 局，${listStats.thumbs} 张缩略盘）`)
-  console.log(`  点「复盘」到最后一行出现  ${listMs} ms（含读库）`)
+  console.log(`  点「复盘」到最新一行出现  ${listMs} ms（含读库）`)
   console.log(`  DOM 元素总数 ${listStats.elements}，其中缩略盘 ${listStats.thumbElements}`)
 
-  await seedRecords(page, [{ ...recordOf(1, LONG_MOVES), resignedBy: null, winner: null }])
+  await seedRecords(page, [recordOf(1, LONG_MOVES)])
   await page.reload()
   await page.getByRole('button', { name: '复盘', exact: true }).click()
   await page.getByTestId('record-1').click()
@@ -231,43 +205,10 @@ try {
 
   const seeks = [10, 50, 90, 130, 170, LONG_RECORD_MOVES - 1]
   const seekSamples = []
-  for (const target of seeks) {
-    seekSamples.push(
-      await page.evaluate(
-        ([value]) => {
-          const slider = document.querySelector('input[type="range"][aria-label="回放手数"]')
-          if (slider === null) throw new Error('找不到回放时间轴')
-          /*
-           * React 的受控 input 把实例上的 value setter 换掉了，直接
-           * `slider.value = x` **不会**触发 onChange——必须走**原型上**的原生
-           * setter，再把 input 事件派发出去。少了这一步，下面量到的会是一串 0，
-           * 而 0 看起来像「性能极好」。
-           */
-          const setter = Object.getOwnPropertyDescriptor(
-            window.HTMLInputElement.prototype,
-            'value',
-          ).set
-          const start = performance.now()
-          setter.call(slider, String(value))
-          slider.dispatchEvent(new Event('input', { bubbles: true }))
-          return performance.now() - start
-        },
-        [target],
-      ),
-    )
+  for (const seek of seeks) {
+    seekSamples.push(await page.evaluate(measureBoardEvent, { seek, total: LONG_RECORD_MOVES }))
   }
-
-  const sortedSeeks = [...seekSamples].sort((a, b) => a - b)
-  // 顺带把「真的走到了」印出来：拖动没生效时上面那串数全是 0，
-  // 而这一行会让它现形（落点会停在 0 / 200）
-  const landed = (await page.textContent('[data-testid="move-counter"]')) ?? ''
-  console.log(`\n拖动回放时间轴（${LONG_RECORD_MOVES} 手棋谱，${seeks.length} 次）`)
-  console.log(
-    `  中位 ${sortedSeeks[Math.floor(sortedSeeks.length / 2)].toFixed(2)} ms   ` +
-      `最小 ${sortedSeeks[0].toFixed(2)}   最大 ${sortedSeeks.at(-1).toFixed(2)}`,
-  )
-  console.log(`  末次落点 ${landed.replace(/\s+/g, ' ').trim()}`)
+  report(`拖动回放时间轴 input（${LONG_RECORD_MOVES} 手棋谱）`, seekSamples)
 } finally {
-  if (browser !== undefined) await browser.close()
-  server.kill()
+  await Promise.all([browser?.close(), server.close()])
 }

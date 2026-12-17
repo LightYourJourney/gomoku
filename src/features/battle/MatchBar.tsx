@@ -72,7 +72,8 @@ export function MatchBar({ game, mode, humanColor, difficulty, aiThinking, trail
        * 间隙再宽就折成两行、状态条从 30px 变 62px。放得下时两端对齐会把富余的宽度分给间隙，所以宽屏的样子不变。
        * 量法见 `e2e/refresh7-layout.spec.ts`。
        */
-      className="flex flex-wrap items-center justify-between gap-x-1 gap-y-1"
+      // 浮层以整条为定位基准：「?」折到下一行时未必还在右端。
+      className="relative flex flex-wrap items-center justify-between gap-x-1 gap-y-1"
     >
       <Side player={BLACK} mode={mode} humanColor={humanColor} difficulty={difficulty}
         active={playing && status.player === BLACK} />

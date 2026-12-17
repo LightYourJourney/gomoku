@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 
 import { DB_VERSION } from '../src/persist/schema'
-import { toGameFile } from '../src/persist/transfer/format'
+import { toBackupFile, toGameFile } from '../src/persist/transfer/format'
 
 /**
  * Phase 11A 的真实浏览器验收：文件真的被下载、真的从磁盘读回、真的穿过
@@ -175,6 +175,73 @@ test('完整备份 → 恢复棋谱、进度、偏好与会话；重复导入会
   await expect(fresh.getByTestId('import-result')).toContainText('跳过重复 1 条')
   await expect(fresh.getByTestId(/^record-/)).toHaveCount(1)
   await context.close()
+})
+
+test('恢复的终局：删除唯一棋谱或从文件补回，返回对战即显示实时存档状态', async ({ page }) => {
+  test.setTimeout(90_000)
+  await playNineMoveWin(page)
+  const { path } = await download(page, /导出棋谱/)
+  await page.reload()
+  await page.getByRole('button', { name: /^删除棋谱：/ }).click()
+  await page.getByRole('button', { name: /^确认删除棋谱：/ }).click()
+  await expect(page.getByText('还没有保存的对局')).toBeVisible()
+  await page.getByRole('button', { name: '对战', exact: true }).click()
+  await expect(page.getByRole('dialog')).toContainText('这局不在棋谱库')
+  await page.getByRole('button', { name: '看看棋盘' }).click()
+  await page.getByRole('button', { name: '复盘', exact: true }).click()
+  await page.reload()
+  await expect(page.getByText('还没有保存的对局')).toBeVisible()
+  await importFile(page, path)
+  await page.getByRole('button', { name: '对战', exact: true }).click()
+  await expect(page.getByRole('dialog')).toContainText('这局已存入棋谱库')
+  await expect(page.getByRole('button', { name: '复盘这一局' })).toHaveCount(0)
+})
+
+test('慢备份导入：浏览器后退并落子后，迟到的会话不能覆盖棋盘或自动存档', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('radio', { name: '本地双人' }).click()
+  await page.getByTestId('intersection-7-7').click()
+  await page.getByRole('button', { name: '复盘', exact: true }).click()
+  const game = {
+    firstPlayer: 1, mode: 'pvp', humanColor: 1, difficulty: 'easy',
+    moves: [{ x: 4, y: 4 }], resignedBy: 2,
+  } as const
+  const backup = toBackupFile({ games: [game], session: { ...game, schemaVersion: 3, resignedBy: null } })
+  await page.getByTestId('import-file').setInputFiles({
+    name: 'slow.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)),
+  })
+  await page.getByRole('switch', { name: '恢复上次对局会话' }).click()
+  // 只推迟首次真实棋谱事务的完成通知，不伪造存储结果，也不靠计时猜导入卡在哪一步。
+  await page.evaluate(() => {
+    const original = IDBDatabase.prototype.transaction
+    IDBDatabase.prototype.transaction = function (this: IDBDatabase, names, mode, options) {
+      const tx = original.call(this, names, mode, options)
+      if (mode === 'readwrite' && tx.objectStoreNames.contains('records')) {
+        IDBDatabase.prototype.transaction = original
+        tx.addEventListener('complete', (event) => {
+          event.stopImmediatePropagation()
+          document.body.dataset.importHeld = 'yes'
+          window.addEventListener('release-import', () => tx.oncomplete?.call(tx, event), { once: true })
+        })
+      }
+      return tx
+    }
+  })
+  await page.getByRole('button', { name: '确认导入' }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-import-held', 'yes')
+  await expect(page.getByRole('switch', { name: '恢复上次对局会话' })).toBeDisabled()
+  await page.goBack()
+  await page.getByTestId('intersection-6-6').click()
+  await expect(page.getByTestId(/^stone-/)).toHaveCount(2)
+  await page.evaluate(() => window.dispatchEvent(new Event('release-import')))
+  await expect(page.getByTestId('session-restore-error')).toContainText('跳过')
+  await expect(page.getByTestId('stone-7-7')).toBeVisible()
+  await expect(page.getByTestId('stone-6-6')).toBeVisible()
+  await page.reload()
+  await expect(page.getByTestId('stone-7-7')).toBeVisible()
+  await expect(page.getByTestId('stone-6-6')).toBeVisible()
+  await page.getByRole('button', { name: '复盘', exact: true }).click()
+  await expect(page.getByTestId(/^record-/)).toHaveCount(1)
 })
 
 test('棋谱事务失败时结果明说没有写入，不退到内存冒充可用', async ({ page }) => {

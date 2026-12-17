@@ -118,6 +118,19 @@ describe('数据管理面板 · 导出', () => {
     expect('progress' in payload).toBe(false)
   })
 
+  it('损坏局面没有进入完整备份时，说明跳过数并提醒保留本地数据', async () => {
+    const positions = { ...memoryPositions(), list: async () => ({ records: [], degraded: false, skipped: 2 }) }
+    render(
+      <DataManagementPanel positions={positions} storage={memoryGameRecords()} services={services()} onImported={vi.fn()} degraded={false} />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '完整备份' }))
+    expect((await readBlob()).positions).toEqual([])
+    const notice = await screen.findByTestId('export-notice')
+    expect(notice).toHaveTextContent('跳过 2 个损坏局面')
+    expect(notice).toHaveTextContent('请勿清除本地数据')
+    expect(notice).toHaveClass('text-warn')
+  })
+
   it('完整备份包含棋谱、进度、偏好与会话', async () => {
     const storage = memoryGameRecords()
     await storage.put(record())
@@ -248,6 +261,24 @@ describe('数据管理面板 · 导入', () => {
     expect(region).toContainElement(result)
     expect(screen.queryByTestId('export-notice')).not.toBeInTheDocument()
     expect(region).not.toHaveTextContent('已导出')
+  })
+
+  it('预览后原谱在别处被删除：「跳过重复」不得重新添加', async () => {
+    const storage = memoryGameRecords()
+    const original = await storage.put(record())
+    const writes = vi.spyOn(storage, 'importMany')
+    render(
+      <DataManagementPanel positions={memoryPositions()} storage={storage} services={services()} onImported={vi.fn()} degraded={false} />,
+    )
+    fireEvent.change(screen.getByTestId('import-file'), {
+      target: { files: [fileOf(toGameFile(record()))] },
+    })
+    const skip = await screen.findByRole('button', { name: '跳过重复' })
+    await storage.delete(original.record.seq)
+    fireEvent.click(skip)
+    expect(await screen.findByTestId('import-result')).toHaveTextContent('跳过重复 1 条')
+    expect(writes).not.toHaveBeenCalled()
+    expect((await storage.list()).records).toEqual([])
   })
 
   it('重复单盘：预览明确说会跳过，确认后仍是 1 条', async () => {
@@ -703,6 +734,57 @@ describe('数据管理面板 · 导入', () => {
 
     expect(await screen.findByTestId('import-result')).toHaveTextContent('无效 1 条')
     expect((await storage.list()).records).toHaveLength(1)
+  })
+
+  it.each(['保持', '换好文件', '换坏文件'])('确认后%s：锁定已提交选项，迟到的结果不接管新预览', async (replacement) => {
+    const storage = memoryGameRecords()
+    const api = services({ onSessionSkipped: vi.fn() })
+    const onImported = vi.fn()
+    let release!: () => void
+    const held = new Promise<void>((resolve) => { release = resolve })
+    const write = storage.importMany
+    vi.spyOn(storage, 'importMany').mockImplementationOnce(async (records) => {
+      await held
+      return write(records)
+    })
+    render(
+      <DataManagementPanel positions={memoryPositions()} storage={storage} services={api} onImported={onImported} degraded={false} />,
+    )
+    const input = screen.getByTestId('import-file')
+    const backup = toBackupFile({
+      games: [record()], session: SESSION, progress: PROGRESS, positions: [TENGEN],
+      preferences: { theme: 'dark', showCoords: true, soundEnabled: false },
+    })
+    fireEvent.change(input, { target: { files: [fileOf(backup)] } })
+    fireEvent.click(await screen.findByRole('switch', { name: '恢复上次对局会话' }))
+    fireEvent.click(screen.getByRole('button', { name: '确认导入' }))
+    expect(storage.importMany).toHaveBeenCalledOnce()
+    if (replacement === '保持') {
+      const switches = screen.getAllByRole('switch')
+      expect(switches).toHaveLength(4)
+      for (const toggle of switches) expect(toggle).toBeDisabled()
+    } else {
+      // 第二次选取的 change 事件迟到，也要让旧面板退出；文件无效时没有新弹窗接手。
+      const next = replacement === '换坏文件' ? new File(['{'], 'bad.json') : fileOf(toGameFile(otherRecord()))
+      fireEvent.change(input, { target: { files: [next] } })
+      if (replacement === '换坏文件') {
+        expect(await screen.findByTestId('import-error')).toHaveTextContent('不是合法的 JSON')
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      } else {
+        fireEvent.click(await screen.findByRole('button', { name: '确认导入' }))
+        expect(await screen.findByTestId('import-result')).toHaveTextContent('已导入 1 条')
+      }
+    }
+    release()
+    if (replacement === '保持') {
+      expect(await screen.findByTestId('import-result')).toHaveTextContent('当前对局会话：已恢复')
+      expect(api.onRestoreSession).toHaveBeenCalledOnce()
+    } else {
+      await waitFor(() => expect(api.onSessionSkipped).toHaveBeenCalledOnce())
+      expect(api.onRestoreSession).not.toHaveBeenCalled()
+      expect(onImported).toHaveBeenCalledTimes(replacement === '换坏文件' ? 0 : 1)
+    }
+    expect((await storage.list()).records).toHaveLength(replacement === '换好文件' ? 2 : 1)
   })
 
   it('慢文件解析未完成时又选择了另一个文件：慢文件晚到不覆盖后选文件的预览', async () => {

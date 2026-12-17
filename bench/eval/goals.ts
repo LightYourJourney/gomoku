@@ -101,7 +101,7 @@ export function deriveGoal(position: EvalPosition, board: Board = boardLinesOf(p
         goalKind: goal.kind,
         accepted: result.moves,
         exact: true,
-        basis: '精确 5 手穷举证明（覆盖非强制首手与对手全部相关应手；相关点半径 4），不含搜索引擎',
+        basis: '精确 5 手穷举证明（全盘首手与对手全部相关应手；应手半径 4，含弃手），不含搜索引擎',
         proofDepth: 5,
         nodes: result.nodes,
         limited: false,
@@ -256,7 +256,9 @@ export function judgeTacticCase(
     correct = null
     claimedForcedWin = reason === 'win'
     if (claimedForcedWin) {
-      const proof = proveForcingWin(board, position.player, { maxPlies: 13 })
+      const proof = legalMove
+        ? proveForcingWin(board, position.player, { maxPlies: 13, requiredFirst: move })
+        : { wins: false, limited: false }
       proverConfirmedForcedWin = proof.wins
       proverLimited = proof.limited
       unverifiedWinClaim = !proof.wins && !proof.limited

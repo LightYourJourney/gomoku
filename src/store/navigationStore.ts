@@ -12,6 +12,8 @@ export interface NavigationStore {
    * 教学 / 残局会展开上次停留的那节（裁定 17）——进度还没载入就等载入后再展开。
    */
   enterPage(page: Page): void
+  /** 用户已在对战页操作，取消裸根地址的自动恢复；不增加历史。 */
+  stayInBattle(): void
 }
 
 export interface NavigationDeps {
@@ -90,11 +92,18 @@ export function createNavigationStore(deps: NavigationDeps): UseBoundStore<Store
         go(route, options?.replace === true)
       },
 
+      stayInBattle() {
+        if (pending?.at !== 0 || navigations !== 0) return
+        pending = null
+        learn.getState().recordView('battle')
+      },
+
       enterPage(page) {
         const { route } = get()
         // 已经在这一页：在子页面里就回列表（推入一条历史），在列表就不动——连计数都不动，
         // 否则会让一次还在等进度载入的展开作废。
         if (route.page === page) {
+          if (page === 'battle') get().stayInBattle()
           if (visited(route) !== null || (route.page === 'review' && route.sub !== null)) go(pageRoute(page), false)
           return
         }
@@ -114,7 +123,7 @@ export function createNavigationStore(deps: NavigationDeps): UseBoundStore<Store
 
   /** 写学习进度里的两个位置字段（见上）。`before` 为 null 表示启动时的地址。 */
   function record(route: Route, before: Route | null): void {
-    if (route.page !== before?.page) learn.getState().recordView(route.page)
+    if (route.page !== before?.page || route.page === 'battle') learn.getState().recordView(route.page)
     const now = visited(route)
     if (now !== null) learn.getState().visit(now.kind, now.id)
     else if (before !== null && route.page === before.page && visited(before) !== null) learn.getState().visit(null)

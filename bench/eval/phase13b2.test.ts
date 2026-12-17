@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createBoard, idx } from '../../src/core/board'
 import { BLACK, WHITE } from '../../src/core/types'
 import {
+  runPhase13b2Tiers,
+  runPhase13b2Matches,
   EXPERIMENT_VARIANTS,
   PHASE13B2_EXTRA_TACTICS,
   renderPhase13b2MatchesMarkdown,
@@ -14,10 +16,50 @@ import { buildSuite } from './tactics-run'
 import { boardLinesOf } from './goals'
 import { positionById } from './tactics'
 import { traceSearch, verifyTraceMatchesProduction } from '../profile/phase13b2-trace'
-import { searchOptionsFor } from '../../src/ai/search'
+import { searchBoard, searchOptionsFor } from '../../src/ai/search'
 import { DIFFICULTY_PARAMS } from '../../src/ai/difficulty'
 
 describe('Phase 13B.2 实验框架（轻量自测；重实验由 yarn eval 运行）', () => {
+  it('入门档按正式参数评测，保留 0.6 防守权重；标准与补充题均经过正式引擎', () => {
+    // 一致性测试固定时钟，不把 CI 调度抖动混入参数断言。
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(0)
+    let rows
+    try {
+      rows = runPhase13b2Tiers(['beginner'])
+    } finally {
+      clock.mockRestore()
+    }
+    expect(rows).toHaveLength(100)
+    const standard = buildSuite()
+    const extra = buildSuite(PHASE13B2_EXTRA_TACTICS)
+    for (const entry of [...standard, ...extra]) {
+      const reference = searchBoard(entry.board, entry.position.player, searchOptionsFor(DIFFICULTY_PARAMS.beginner), () => 0)
+      const row = rows.find((item) => item.positionId === entry.position.id && item.variant === 'B' && item.difficulty === 'beginner')
+      expect(row?.score, entry.position.id).toBe(reference.score)
+      expect(row?.nodes, entry.position.id).toBe(reference.nodes)
+    }
+  })
+
+  it('每组配对赛遵守显式总预算，中止时只报告诊断而不输出可比较胜率', () => {
+    let tick = 0
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => tick++)
+    try {
+      const rows = runPhase13b2Matches({ clock: 'fixed', maxDepth: 1, difficulty: 'beginner', abortAfterMs: 1 })
+      expect(rows).toHaveLength(3)
+      for (const row of rows) {
+        expect(row.summary.tally.aborted).toBe(24)
+        expect(row).toMatchObject({ expectedGames: 24, comparable: false, abortAfterMs: 1 })
+        expect(row.summary.scoreRate).toBeNull()
+        expect(row.summary.ci).toBeNull()
+      }
+      const markdown = renderPhase13b2MatchesMarkdown(rows)
+      expect(markdown).toContain('不可比较')
+      expect(markdown).toContain('中止')
+    } finally {
+      clock.mockRestore()
+    }
+  })
+
   it('补充多手战术题通过结构与独立证明校验', () => {
     validateExtraTactics()
     expect(PHASE13B2_EXTRA_TACTICS).toHaveLength(3)

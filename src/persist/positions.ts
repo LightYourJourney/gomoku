@@ -35,6 +35,8 @@ export interface PositionInput {
 
 export interface PositionList {
   readonly records: readonly SavedPosition[]
+  /** 库中未通过校验的记录数；内存列表没有损坏记录。 */
+  readonly skipped?: number
   /** 列表里含只在本次会话里的记录（补写没完成，或整份列表来自内存兜底）。 */
   readonly degraded: boolean
   /**
@@ -214,13 +216,36 @@ function isFallbackId(id: number): boolean {
 let fallbackGeneration = 0
 
 /** 内存局面库。`count()` 是同步的：补写收尾要在同一个同步段里判「兜底空了没有」。 */
-export type MemoryPositions = PositionStorage & { readonly count: () => number }
+export type MemoryPositions = PositionStorage & {
+  readonly count: () => number
+  /** 与 pendingReplaces 登记在同一同步段，不能在中途被补写读走。 */
+  saveNow(input: PositionInput, id: number | null, now: () => number): SavePositionResult
+}
 
 export function memoryPositions(degraded = false): MemoryPositions {
   const byId = new Map<number, SavedPosition>()
   // 当兜底用时从本代号段起数；单独使用（测试）时仍从 1 起。
   if (degraded) fallbackGeneration += 1
   let nextId = degraded ? FALLBACK_ID_BASE + fallbackGeneration * FALLBACK_ID_STRIDE : 1
+
+  function saveNow(input: PositionInput, id: number | null, now: () => number): SavePositionResult {
+    const stamp = now()
+    const key = positionContentKey(input)
+    const duplicate = [...byId.values()].find((record) => record.contentKey === key)
+    if (duplicate !== undefined) {
+      if (id === null) return { record: duplicate, persisted: false, duplicate: true }
+      if (duplicate.id !== id) throw new Error('同一盘面已存在，未覆盖原记录')
+    }
+    if (degraded && id !== null && !byId.has(id)) throw new Error('局面已过期，请重新打开或另存')
+    const target = id === null ? nextId++ : id
+    const existing = byId.get(target)
+    const record: SavedPosition = {
+      ...positionPayload(input, existing?.createdAt ?? stamp, stamp),
+      id: target,
+    }
+    byId.set(target, record)
+    return { record, persisted: false, duplicate: false }
+  }
 
   return {
     count: () => byId.size,
@@ -235,22 +260,9 @@ export function memoryPositions(degraded = false): MemoryPositions {
     async get(id) {
       return byId.get(id) ?? null
     },
+    saveNow,
     async save(input, id, now) {
-      const stamp = now()
-      const key = positionContentKey(input)
-      const duplicate = [...byId.values()].find((record) => record.contentKey === key)
-      if (duplicate !== undefined) {
-        if (id === null) return { record: duplicate, persisted: false, duplicate: true }
-        if (duplicate.id !== id) throw new Error('同一盘面已存在，未覆盖原记录')
-      }
-      const target = id === null ? nextId++ : id
-      const existing = byId.get(target)
-      const record: SavedPosition = {
-        ...positionPayload(input, existing?.createdAt ?? stamp, stamp),
-        id: target,
-      }
-      byId.set(target, record)
-      return { record, persisted: false, duplicate: false }
+      return saveNow(input, id, now)
     },
     async delete(id) {
       return { deleted: byId.delete(id), persisted: false }
@@ -279,6 +291,11 @@ const pendingReplaces = new Map<number, number>()
 
 function resolveId(id: number): number {
   return drainedIds.get(id) ?? id
+}
+
+function pendingId(id: number): number | null {
+  for (const [temp, target] of pendingReplaces) if (target === id) return temp
+  return null
 }
 
 export function __setPositionsIndexedDbFactory(next: IDBFactory | null): void {
@@ -389,7 +406,7 @@ async function backfillContentKeys(db: IDBDatabase): Promise<void> {
  * 库恢复后把降级期间只在内存里的局面补写进库（同 `gameRecords.ts` 的 list）。
  *
  * 不做这一步：库短暂不可用时保存的局面，界面说「本次会话可用」，库一恢复、列表改读库，
- * 它就在同一个会话里消失了。按内容键去重：库里已有同一盘面就只记下对应关系。
+ * 它就在同一个会话里消失了。按内容键去重，但绝不指向碰巧同盘面的另一条。
  * 返回是否补写完；没补完时内存兜底原样保留，下一次列表再试。
  */
 let draining: Promise<boolean> | null = null
@@ -407,11 +424,8 @@ function drainFallback(): Promise<boolean> {
   return draining
 }
 
-/** 用兜底号读改删之前先等在飞的补写落定，再查改道表。 */
-async function settleDrain(): Promise<void> {
-  if (draining !== null) await draining
-}
-
+// 下方 get/save/delete 在入口直接等在飞的补写；没有补写时不要 await 空 Promise：
+// 解析兜底号到修改内存必须在同一个同步段，否则并发 list 会先取走过期快照。
 async function drainFallbackOnce(): Promise<boolean> {
   if (memoryFallback === null) return true
   const pending = [...(await memoryFallback.list()).records].reverse()
@@ -438,45 +452,25 @@ async function drainFallbackOnce(): Promise<boolean> {
             ? null
             : await readPosition(db, (store) => store.get(replaceTargetId))
         const duplicate = await readPosition(db, (store) => store.index(POSITIONS_CONTENT_INDEX).get(key))
-        /*
-         * 「覆盖原记录」只在不撞别的记录时做。降级期间把 A 改成了与库里 B 相同的盘面：
-         * 库正常时这次保存会被拒（「同一盘面已存在」），降级时它进了内存；这里若照旧覆盖 A，
-         * 会撞内容键的唯一索引、每次补写都失败——降级提示永不消失，那条编辑刷新后丢掉。
-         * 与库正常时同一口径：不动 A，落到下面「同一盘面已在库里」那一支。
-         */
+        // 同盘面不表示同一条。降级中把 A 编辑成 B，或把 B 当作新局面导入时，
+        // 既不动两条原记录，也不为兜底号建立通向 B 的改删捷径。
         if (replaceTarget !== null && (duplicate === null || duplicate.id === replaceTarget.id)) {
-          // 编辑的是库里已有的那条：覆盖写回原记录（保留它的创建时间），不多出一条。
           await writeRecord(db, {
             ...positionPayload(input, replaceTarget.createdAt ?? record.createdAt ?? 0, record.updatedAt ?? 0),
             id: replaceTarget.id,
           })
           drainedIds.set(record.id, replaceTarget.id)
-        } else {
-          if (duplicate !== null) {
-            /*
-             * 同一盘面已在库里（例如库里那条只差标题）。**把内存这份的标题与时间写上去**：
-             * 只按内容键判重就跳过，用户刚改的标题会悄悄丢掉。
-             */
-            await writeRecord(db, {
-              ...duplicate,
-              title: record.title,
-              provenance: record.provenance,
-              createdAt: duplicate.createdAt ?? record.createdAt ?? 0,
-              updatedAt: record.updatedAt ?? duplicate.updatedAt ?? 0,
-            })
-            drainedIds.set(record.id, duplicate.id)
-          } else {
-            const newId = await new Promise<IDBValidKey>((resolve, reject) => {
-              const tx = db.transaction(STORE, 'readwrite')
-              const request = tx.objectStore(STORE).add({
-                ...positionPayload(input, record.createdAt ?? 0, record.updatedAt ?? 0),
-              })
-              tx.oncomplete = () => resolve(request.result)
-              tx.onerror = () => reject(request.error ?? new Error('局面补写失败'))
-              tx.onabort = () => reject(request.error ?? new Error('局面补写被中止'))
-            })
-            drainedIds.set(record.id, Number(newId))
-          }
+        } else if (duplicate === null) {
+          const newId = await new Promise<IDBValidKey>((resolve, reject) => {
+            const tx = db.transaction(STORE, 'readwrite')
+            const request = tx.objectStore(STORE).add(
+              positionPayload(input, record.createdAt ?? 0, record.updatedAt ?? 0),
+            )
+            tx.oncomplete = () => resolve(request.result)
+            tx.onerror = () => reject(request.error ?? new Error('局面补写失败'))
+            tx.onabort = () => reject(request.error ?? new Error('局面补写被中止'))
+          })
+          drainedIds.set(record.id, Number(newId))
         }
         pendingReplaces.delete(record.id)
         await memoryFallback?.delete(record.id)
@@ -489,7 +483,7 @@ async function drainFallbackOnce(): Promise<boolean> {
   }
   /*
    * 兜底空了才放手。补写进行中另一笔保存可能刚好打开库失败、退进了同一个兜底（它在入口
-   * 等过 `settleDrain`，那时这一趟还没开始）：快照里的都出队了就整份丢掉，会把它一起丢了
+   * 检查过补写，那时这一趟还没开始）：快照里的都出队了就整份丢掉，会把它一起丢了
    * （2026-12-01 第六次审查）。它留着，下一次列表再补写。
    */
   if (complete && memoryFallback?.count() === 0) memoryFallback = null
@@ -539,14 +533,14 @@ export const indexedDbPositions: PositionStorage = {
         sortPositions,
       )
       // `degraded` 的含义：**列表里含只在本次会话里的记录**（或整份列表来自内存兜底）。
-      return { records, degraded: !drained || shownPending.length > 0 }
+      return { records, degraded: !drained || shownPending.length > 0, skipped: raw.length - fromDb.length }
     } catch {
       return fallbackToMemory().list()
     }
   },
 
   async get(requested) {
-    await settleDrain()
+    while (draining !== null) await draining
     const id = resolveId(requested)
     if (isFallbackId(id)) return (await memoryFallback?.get(id)) ?? null
     try {
@@ -558,11 +552,14 @@ export const indexedDbPositions: PositionStorage = {
   },
 
   async save(input, requested, now) {
-    // 补写进行中用兜底号保存：等它落定再改道（补写会把内存兜底里的那条出队丢掉）。
-    await settleDrain()
+    // 调用方还握着被编辑的原库号时也要先补写，否则旧的兜底会在成功保存后盖回来。
+    if (requested !== null && pendingId(resolveId(requested)) !== null) await drainFallback()
+    while (draining !== null) await draining
     const id = requested === null ? null : resolveId(requested)
-    // 兜底号只在内存兜底里有意义：覆盖它不能落到库里同号的另一条上。
+    // 冲突后失效的兜底号不能再写进空兜底，重新造出一条待补写的旧记录。
     if (id !== null && isFallbackId(id)) return fallbackToMemory().save(input, id, now)
+    const pending = id === null ? null : pendingId(id)
+    if (pending !== null) return fallbackToMemory().save(input, pending, now)
     const stamp = now()
     let db: IDBDatabase
     try {
@@ -578,22 +575,14 @@ export const indexedDbPositions: PositionStorage = {
        * 与库正常时同一口径拒掉。否则内存去重会把 A 的那条还回来、再把它的替换目标改写成 B——
        * 恢复后 B 被盖成 X、标题却是 A 的，A 的修改悄悄丢了。
        */
-      let targetFallbackId: number | null = null
-      if (id !== null) {
-        const key = positionContentKey(input)
-        const clash = (await fallbackToMemory().list()).records.find((record) => record.contentKey === key)
-        if (clash !== undefined && pendingReplaces.get(clash.id) !== id) {
-          throw new Error('同一盘面已存在，未覆盖原记录')
-        }
-        for (const [fid, target] of pendingReplaces) {
-          if (target === id) {
-            targetFallbackId = fid
-            break
-          }
-        }
+      // 打开库期间也可能已经开始补写；等它结束再看对应关系。查重、改内存、登记替换号不让出执行权。
+      while (draining !== null) await draining
+      const targetFallbackId = id === null ? null : pendingId(id)
+      const saved = fallbackToMemory().saveNow(input, targetFallbackId, () => stamp)
+      if (id !== null && targetFallbackId === null) {
+        if (saved.duplicate) throw new Error('同一盘面已存在，未覆盖原记录')
+        pendingReplaces.set(saved.record.id, id)
       }
-      const saved = await fallbackToMemory().save(input, targetFallbackId, () => stamp)
-      if (id !== null && targetFallbackId === null) pendingReplaces.set(saved.record.id, id)
       return saved
     }
 
@@ -634,8 +623,10 @@ export const indexedDbPositions: PositionStorage = {
   },
 
   async delete(requested) {
-    await settleDrain()
+    if (pendingId(resolveId(requested)) !== null) await drainFallback()
+    while (draining !== null) await draining
     const id = resolveId(requested)
+    if (pendingId(id) !== null) return { deleted: false, persisted: false }
     if (isFallbackId(id)) {
       pendingReplaces.delete(id)
       const result = (await memoryFallback?.delete(id)) ?? { deleted: false, persisted: false }

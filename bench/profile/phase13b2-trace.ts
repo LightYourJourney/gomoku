@@ -210,7 +210,7 @@ function traceOrderMoves(
     }
     const theirs = analyzeFast(board, point, opponent)
     const cd = threatScoreDetail(board, point, player, mine)
-    const priority = theirs.five ? 2 : mine.winningPoints.length >= 2 || cd.fourThree ? 1 : 0
+    const priority = theirs.five ? 3 : mine.winningPoints.length >= 2 ? 2 : cd.fourThree ? 1 : 0
     const own = cd.score
     const opp = threatScoreWith(board, point, opponent, theirs)
     let score = own + opp
@@ -303,12 +303,13 @@ function settleLeafTraced(
     return WIN_SCORE - ply
   }
   const opponent = opponentOf(player)
-  if (forcedLeft <= 0 || !evaluator.hasFivePoint(opponent)) return evaluator.score(player)
+  if (!evaluator.hasFivePoint(opponent)) return evaluator.score(player)
   const threats = evaluator.fivePoints(opponent)
   if (threats.length !== 1) {
     path.push({ player: opponent, index: threats[0] ?? -1, kind: 'terminal-loss' })
     return -(WIN_SCORE - (ply + 1))
   }
+  if (forcedLeft <= 0) return evaluator.score(player)
   const index = threats[0]!
   board[index] = player
   evaluator.place(index, player)

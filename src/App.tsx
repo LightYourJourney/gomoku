@@ -4,9 +4,8 @@ import { LearnScreen, PuzzleScreen, ReviewScreen, SharePreview } from './feature
 import { PageBoundary, PageLoading } from './features/shell/PageBoundary'
 import { AppHeader } from './features/shell/AppHeader'
 import { NoticeAnnouncer } from './features/shell/NoticeAnnouncer'
-import { indexedDbGameRecords } from './persist/gameRecords'
 import { indexedDbPositions } from './persist/positions'
-import { appEngine, useGameStore } from './store/useGameStore'
+import { appEngine, appGameRecords, useGameStore } from './store/useGameStore'
 import { useLearnStore } from './store/learnStore'
 import { useNavigationStore } from './store/navigationStore'
 import { useBoardMaterialEffect, useThemeEffect } from './store/settingsStore'
@@ -76,7 +75,7 @@ export default function App() {
             <SharePreview
               key={shareToken}
               token={shareToken}
-              games={indexedDbGameRecords}
+              games={appGameRecords}
               positions={indexedDbPositions}
               now={Date.now}
               onExit={exitShare}
@@ -131,7 +130,7 @@ export default function App() {
           {view === 'puzzles' && <PuzzleScreen />}
           {view === 'review' && (
             <ReviewScreen
-              storage={indexedDbGameRecords}
+              storage={appGameRecords}
               engine={appEngine}
               onRestoreSession={(session) => useGameStore.getState().restore(session)}
               onStartBranch={(input) => useGameStore.getState().startBranch(input)}

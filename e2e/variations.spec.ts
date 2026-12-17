@@ -14,14 +14,14 @@ test('分支：47 手棋谱第 26 手继续，AI 接管并保存独立棋谱', a
     for (let y = 2; y < 15; y++) filler.push({ x, y })
   }
   filler.push({ x: 0, y: 2 }, { x: 0, y: 4 }, { x: 0, y: 6 })
-  const winning: Point[] = [
+  const ending: Point[] = [
     { x: 0, y: 0 },
     { x: 1, y: 0 },
     { x: 2, y: 0 },
     { x: 3, y: 0 },
     { x: 4, y: 0 },
   ]
-  const moves = [...filler, ...winning]
+  const moves = [...filler, ...ending]
   expect(moves).toHaveLength(47)
 
   await seedGameRecords(page, [
@@ -32,7 +32,7 @@ test('分支：47 手棋谱第 26 手继续，AI 接管并保存独立棋谱', a
       mode: 'pvp',
       humanColor: BLACK,
       difficulty: 'easy',
-      resignedBy: null,
+      resignedBy: 2, // 最后五手黑白交替，并未成五；白方认输结束原局。
     },
   ])
 

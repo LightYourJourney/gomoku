@@ -1,4 +1,5 @@
 import { execFile, execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { promisify } from 'node:util'
 
 import { expect, test } from '@playwright/test'
@@ -83,13 +84,20 @@ test('构建版本标识可核对：应用版本、引擎版本与提交号', as
   })
 
   // 版本号是有意的硬编码：升级版本却忘了改这里，说明发布记录也会漏。
-  expect(info.app).toBe('0.14.0')
-  expect(info.engine).toBe('search-5')
+  expect(info.app).toBe('0.14.1')
+  expect(info.engine).toBe('search-6')
 
   // 只验 40 位十六进制不够——插件写死一个合法 SHA 也会通过。直接和当前
   // 检出比对：CI 必须完全相等；本地未提交的工作区允许 -dirty。
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
   expect(info.commit).toMatch(process.env.CI ? new RegExp(`^${head}$`) : new RegExp(`^${head}(-dirty)?$`))
+})
+
+test('发布包的第三方许可声明能按原文读取，不是 SPA 回退页', async ({ request }) => {
+  const res = await request.get('/THIRD_PARTY_NOTICES.txt')
+  expect(res.status()).toBe(200)
+  expect(res.headers()['content-type']).toMatch(/^text\/plain/)
+  expect(await res.text()).toBe(readFileSync('dist/THIRD_PARTY_NOTICES.txt', 'utf8'))
 })
 
 test('分享预览：标题、描述与图片都在，图片取得到', async ({ page, request }) => {

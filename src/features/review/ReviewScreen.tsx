@@ -26,7 +26,7 @@ import { useLearnStore } from '../../store/learnStore'
 import { useNavigationStore } from '../../store/navigationStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import { mergeProgress, saveProgressStrict } from '../../persist/progress'
-import { saveSession, SCHEMA_VERSION, type PersistedSession } from '../../persist/storage'
+import { loadSessionResult, saveSession, SCHEMA_VERSION, type PersistedSession } from '../../persist/storage'
 import { indexedDbPositions, type PositionStorage } from '../../persist/positions'
 import type { DataManagementServices } from './DataManagementPanel'
 import { GameLibrary } from './GameLibrary'
@@ -171,15 +171,33 @@ export function ReviewScreen({
       // 用**内存里的当前进度**合并：用户可能刚完成一节课，写入队列还没落盘；
       // 这时直接读库会读到旧值，合并完反而把刚完成的那一项盖掉。
       // `currentProgress` 先等旧写队列排空，避免严格写入后再被一笔更早的队列写覆盖。
+      const before = useLearnStore.getState().progress
       const current = await useLearnStore.getState().currentProgress()
       const merged = mergeProgress(current, incoming)
       // 导入必须知道是否真的落盘；失败时由面板标“失败”，不能显示“合并完成”。
       if (!(await saveProgressStrict(merged))) throw new Error('学习进度写入失败')
-      adoptProgress(merged, false)
+      adoptProgress(merged, false, before)
     },
     onRestorePreferences: (preferences) => {
       useSettingsStore.getState().restorePreferences(preferences)
     },
+    captureGuard: () => {
+      const { route } = useNavigationStore.getState()
+      const snapshot = useGameStore.getState()
+      const stored = JSON.stringify(loadSessionResult())
+      const settings = useSettingsStore.getState()
+      return (section) => {
+        if (route !== useNavigationStore.getState().route) return false
+        if (section === 'preferences') return settings === useSettingsStore.getState()
+        const live = useGameStore.getState()
+        // 新一局与旧局可以有完全相同的手顺。用不可变对象检查身份，同时保护另一标签的新存档。
+        return live.game === snapshot.game && live.mode === snapshot.mode && live.humanColor === snapshot.humanColor &&
+          live.difficulty === snapshot.difficulty && live.branch === snapshot.branch &&
+          stored === JSON.stringify(loadSessionResult())
+      }
+    },
+    // 离开页面后面板已卸载，通过常驻提示说明旧请求没有接管新局。
+    onSessionSkipped: () => useGameStore.getState().setSessionError('页面或对局已变化，已跳过备份中的会话。'),
     onRestoreSession: (session) => {
       const persisted = { ...session, schemaVersion: SCHEMA_VERSION }
       if (!saveSession(persisted)) throw new Error('会话写入失败')

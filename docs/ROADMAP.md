@@ -16,7 +16,7 @@
 | UI/UX 第五轮 | 收边：顶栏只建一次（底块真的滑）、二级页面拉齐、纯文字课页不画空框、手机横屏并排、盘上标记按盘面配色（2026-12-11） | ✅ 已随 0.11.0 发布（`d62ec2a` / `v0.11.0`，部署 `d96cae13…`；预览与生产 `e2e:remote` 326/326；见 [V5_FINISHING_EDGES](ui-redesign/V5_FINISHING_EDGES.md)） |
 | UI/UX 第六轮 | 对战页评审整改：提示说人话、终局去复盘、AI 说得出这一手做成了什么、新手引导、焦点环只在键盘聚焦时画与 H / U 快捷键、手机提示摘要（2026-12-11） | ✅ 已随 0.12.0 发布（`20f2664` / `v0.12.0`，部署 `8d9b9cd7…`；生产 `e2e:remote` 393/393；见 [V6_BATTLE_CRITIQUE](ui-redesign/V6_BATTLE_CRITIQUE.md)） |
 | UI/UX 第七轮 | 对战页复评审整改（29/40，做 22 条）：学习闭环收尾（提示摘要分攻守「成 / 堵」、认输保留 AI 解释、成五只说一句、终局后工具栏换成「复盘这一局」、状态条常驻「?」规则与快捷键、空盘右栏「本局」、「跳到棋盘」）；提示面板 14px 与说人话；大棋盘行号外移、深色黑点实心；棋谱纸与状态条棋罐、终局药丸浅底、终局弹窗不压棋谱；横屏右列 AI 一句；设置已在视口里时隐藏跳转键（2026-12-12） | ✅ 已随 0.12.0 发布（`20f2664` / `v0.12.0`，部署 `8d9b9cd7…`；生产 `e2e:remote` 393/393；与第六轮同一版；见 [V7_BATTLE_RECRITIQUE](ui-redesign/V7_BATTLE_RECRITIQUE.md)） |
-| 2026-12-17 Phase 13B.2 威胁感知叶子评估（0.14.0） | 威胁感知叶子评估（引擎 `search-5`，`threatEval` 默认开启、显式 `false` 退回 `search-4`）+ 关闭 VCF 矩阵/五档/性能/配对赛、3 道独立证明多手题与 `phase13b2` 研究归档；应用版本 `0.14.0` | ✅ 已随 0.14.0 发布（`6dd3fbe` / `v0.14.0`，生产部署 `bfc49e48…`，最终预览 `3e982c98…`；CI `49984961325` 六 job 全绿；预览/生产 `e2e:remote` 均 399/399；见 [发布说明](release/RELEASE_NOTES_0.14.0.md)、[部署记录](release/DEPLOYMENT_RECORD.md)、[RESULTS](ai-research/phase13b2/RESULTS.md)） |
+| 2026-12-17 Phase 13B.2 威胁感知叶子评估（0.14.0） | 威胁感知叶子评估（引擎 `search-5`，`threatEval` 默认开启、显式 `false` 退回 `search-4`）+ 关闭 VCF 矩阵/五档/性能/配对赛、3 道独立证明多手题与 `phase13b2` 研究归档；应用版本 `0.14.0` | ✅ 已随 0.14.0 发布（`6dd3fbe` / `v0.14.0`，生产部署 `bfc49e48…`，最终预览 `3e982c98…`；CI `49984961325` 六 job 全绿；早期预览 `5d31e1f8` 与生产 `e2e:remote` 各 399/399，最终预览仅核对资源及托管；见 [发布说明](release/RELEASE_NOTES_0.14.0.md)、[部署记录](release/DEPLOYMENT_RECORD.md)、[RESULTS](ai-research/phase13b2/RESULTS.md)） |
 | 2026-12-16 Phase 13B.1 四三候选保护（0.13.0） | 四三组合排序修复（引擎 `search-4`）、Phase 13A 评测体系与 Phase 13B.0 性能基线随版发布；应用版本 `0.13.0` | ✅ 已随 0.13.0 发布（`0cfc7e2` / `v0.13.0`，生产部署 `828d64b8…`，预览 `e1e848d2…`；CI `49796647799` 六 job 全绿；生产/预览 `e2e:remote` 见 [部署记录](release/DEPLOYMENT_RECORD.md)；引擎 `search-4`；见 [发布说明](release/RELEASE_NOTES_0.13.0.md)、[RESULTS](ai-research/phase13b/RESULTS.md)） |
 | 2026-12-15/16 四路审查整改（0.12.1） | 防止误删、意外落子与旧导入覆盖；保护探索分支、复盘编号与导入统计；修复引擎战术与提示；补慢网和棋谱库验收；应用版本号 0.12.1 正式收口 | ✅ 已随 0.12.1 发布（`f2d69aa` / `v0.12.1`，生产部署 `9128284a…`，预览 `1f4f6c3b…`；CI `49613413855` 六个 job 全绿；预览与生产 `e2e:remote` 均 399/399；引擎 `search-3`；见 [发布说明](release/RELEASE_NOTES_0.12.1.md)、[部署记录](release/DEPLOYMENT_RECORD.md)、[测试报告](TEST_REPORT.md)「〇之四十七」「〇之四十八」） |
 | Phase 08 | 独立产品验收审计（第三方视角，不改代码） | ✅ 达到发布候选标准（见 [审计报告](audit/POST_UI_REDESIGN_AUDIT.md)） |
@@ -27,7 +27,7 @@
 | Phase 10C | 生产搜索优化与引擎 A/B | ✅ 完成；固定深度 **2.27–2.30×**、真实 hard 对局 **1.64×**，行为逐位不变；增量评估已接入（见 [PHASE_10C](ai-research/PHASE_10C.md)） |
 | Phase 10D | 五档难度重新标定与实战体验 | ✅ 完成；梯度方向单调、无倒挂（低档合计 25–31%）；**参数全部保持不变**；专家 2600 ms 有实验支撑（见 [PHASE_10D](ai-research/PHASE_10D.md)） |
 | Phase 10E | AI 引擎独立审计与发布候选验收 | ✅ 完成；**无 P0/P1**；2.28× 与逐手等价独立复现；**有条件可以发布**（见 [PHASE_10E](ai-research/PHASE_10E_AUDIT.md)） |
-| Phase 13A | AI 评测体系 2.0：22 题标准战术集（19 正式 + 3 诊断）、只依赖 `core` 的独立证明器（1/3/5 手精确 + 连续冲四 ≤9 手）、搜索质量/性能/配对赛与元数据、40 条评测器自测；复现四三排序截断并区分低档深度问题 | ✅ 完成（**未修改引擎/难度/版本/UI，未发布**）：五档新版战术 14/14/19/19/19（严格通过同）；专家 P50/P90/P95 2600/2600/2600 ms、搜索超时 75%（1 分钟负载约 22–28，报告带高负载警告）；详见 [REPORT](ai-research/phase13a/REPORT.md)、[RESULTS](ai-research/phase13a/RESULTS.md) |
+| Phase 13A | AI 评测体系 2.0：22 题标准战术集（19 正式 + 3 诊断）、只依赖 `core` 的独立证明器（1/3/5 手精确 + 连续冲四 ≤9 手）、搜索质量/性能/配对赛与元数据、40 条评测器自测；复现四三排序截断并区分低档深度问题 | ✅ 完成（**当时未修改引擎/难度/版本/UI，评测工具后随 0.13.0 发布**）：五档新版战术 14/14/19/19/19（严格通过同）；专家 P50/P90/P95 2600/2600/2600 ms、搜索超时 75%（1 分钟负载约 22–28，报告带高负载警告）；详见 [REPORT](ai-research/phase13a/REPORT.md)、[RESULTS](ai-research/phase13a/RESULTS.md) |
 | Phase 13B.0 | Clean Benchmark & Performance Profiling：四类 8 局面性能基线、四类 CPU Profile、四三专项、独立微基准/内存/通信代理；不修改引擎 | ✅ 工具与诊断完成；后续于 2026-12-16 09:44 UTC 低负载窗口补得**干净基线**（`overloaded=false`，`search-3`，[runs/2026-12-16_09-44-24-273-phase13b-baseline.json](ai-research/phase13b/runs/2026-12-16_09-44-24-273-phase13b-baseline.json)）。见 [BASELINE](ai-research/phase13b/BASELINE.md)、[PROFILING](ai-research/phase13b/PROFILING.md)、[BOTTLENECKS](ai-research/phase13b/BOTTLENECKS.md)、[OPTIMIZATION_OPTIONS](ai-research/phase13b/OPTIMIZATION_OPTIONS.md)）：固定深度采样 `patterns.ts` 占 59.1%（`scanDirection` 39.0%），评估 6.5%，Near-full 候选生成+棋盘辅助约 75.7% |
 | Phase 13B.1 | Tactical Candidate Protection（A 层四三排序/截断修复）：`threatScoreWith` 单冲四分支经零分配预筛精确识别四三组合 + `orderMoves`/`bestGreedy` 复用已有 priority 保护己方四三；关闭 VCF 专项、22 题回归、固定/真实预算 A/B、缓存版本隔离、三视角独立审查及整改 | ✅ 已随 0.13.0 发布（`0cfc7e2` / `v0.13.0`，`search-4`，生产 `828d64b8…`，CI `49796647799` 全绿）：`four-three-truncation` 关闭 VCF 深度 2 宽度 6/10/14/20 全部保留并选 `(5,7)`（带 hint 名次 5）；`four-three-basic` 低档仍失败留 Phase 13B.2；22 题入门 14/19、初级 15/19（+1）、中/高/专家 19/19，历史通过保持；高分防守诱饵下 priority 保护成立；普通局面固定深度节点/着法不变；最终 A/B 高负载诊断（专家超时旧 2/32、新 1/32）与微基准/深搜预筛计数已归档，修改后干净基线待低负载复测；详见 [TACTICAL_CANDIDATE_PROTECTION](ai-research/phase13b/TACTICAL_CANDIDATE_PROTECTION.md)、[DESIGN_DECISIONS](ai-research/phase13b/DESIGN_DECISIONS.md)、[RESULTS](ai-research/phase13b/RESULTS.md)、[REGRESSION_REPORT](ai-research/phase13b/REGRESSION_REPORT.md) |
 | Phase 13B.2 | Tactical Horizon & Evaluation：根因分析（Horizon Effect + 叶子漏算一步活四强制胜）、方案 A/B/C 隔离实验、采用 B（威胁感知叶子评估，`threatEval` 默认开启，`ENGINE_VERSION=search-5`）、3 道新增多手题与证明、关闭 VCF 矩阵/五档/性能/配对赛、TDD+回归+基线显式更新 | ✅ 已随 0.14.0 发布（`6dd3fbe` / `v0.14.0`，`search-5`，生产 `bfc49e48…`，CI `49984961325` 全绿）：关闭 VCF 深度 1/2 五道四三/VCF 题由错变对；22 题五档 19/19、补充 3 题全过；B 固定深度节点 0.952–0.961×、真实预算超时与 Control 同（高级 0、专家 12/24 完成层）；A/C 未采用（节点 ~2×、高级 12/24 超时）；详见 [phase13b2/RESEARCH_PLAN](ai-research/phase13b2/RESEARCH_PLAN.md)、[BASELINE](ai-research/phase13b2/BASELINE.md)、[ROOT_CAUSE_ANALYSIS](ai-research/phase13b2/ROOT_CAUSE_ANALYSIS.md)、[ALGORITHM_COMPARISON](ai-research/phase13b2/ALGORITHM_COMPARISON.md)、[RESULTS](ai-research/phase13b2/RESULTS.md)、[REGRESSION_REPORT](ai-research/phase13b2/REGRESSION_REPORT.md) |
@@ -176,13 +176,13 @@ Phase 2 结束后跑过一轮两轴代码审查，另做了一轮 3 次自审 + 
 
 | 候选 | 实测 | 结论 |
 | --- | --- | --- |
-| 棋盘 225 个命中 `<rect>` 每帧重建 | 落子一手 click→React 提交中位 **0.30 ms** | 差三个数量级，加 `React.memo` 只换来一层要维护的依赖比较 |
+| 棋盘 225 个命中 `<rect>` 每帧重建 | 旧探针 click→事件返回中位 **0.30 ms** | 当时未引入 `React.memo`；旧数字不足以判断渲染成本 |
 | 把教学 / 题库拆出主包 | 首屏「应用自身」共 **136 ms**，拆出去的份额按源码算约两成 | 省个位数到几十毫秒，却要给教学页加 Suspense 边界、额外 chunk 请求与加载态 |
 
 **已知不足（不阻塞验收）**：
 
 - **性能结论有前提**：上面两条的「不做」建立在当前渲染路径上。若棋盘将来改成每帧重绘（拖拽预览、动画重采样），落子成本必须重量一遍再决定。
-- **`bench:render` 的数字受机器负载影响**：探针量的是墙钟时间，负载高时只会偏高（所以是保守上界）。要拿绝对值请在空闲机器上跑。
+- **`bench:render` 的数字受机器负载影响**：旧落子数据仅量到事件返回，不是渲染上界；请在空闲机器上按[新口径](TEST_REPORT.md#render-probe)复测。
 - ~~**基准仍不做断言**~~：**2026-10-13 已偿还**——`yarn bench` 有阈值了（`yarn bench:check`，
   只断言余量充足的行与机器无关的不变量），CI 里也在跑。`yarn bench:render` 仍是只产数字：
   它量的是墙钟时间（见上一条），跨机器设阈值会变成假红制造机。
@@ -612,7 +612,7 @@ ui:probe（**38 状态 / 308 张**，七条量化判据全过）✓。
 2026-12-09，在分支 `ui-refresh-3` 上完成（基于 `835edce` / `0.8.0`），同日快进合并到 `main` 并随 `0.9.0` 发布。
 第二轮立住了材质；这一轮补两件事：让棋盘之外的地方也用上棋谱的语汇，让动作有来有去。
 
-- [x] **方案**：拿 0.8.0 的截图重新审一遍；先量流畅度（首屏 FCP 136 ms、落子一手 0.2 ms），结论是不做性能优化。
+- [x] **方案**：拿 0.8.0 的截图重新审一遍；先量流畅度（首屏 FCP 136 ms、落子事件返回 0.2 ms），结论是不做性能优化。
 - [x] **所有者定夺四项**：标题用思源宋体；棋盘材质可选、只存本机；落子前确认、默认关；手机设置加直达键。
 - [x] **实施**：印在子上的手数、缩略盘、亏损分布与档位标记、离场的影子、标题字体子集、三种棋盘材质、
   落子前确认、设置直达键、换页淡入与面板展开。
@@ -1055,9 +1055,9 @@ AI 必防与取胜 + 五档实测深度节点（1/2/4/6/7 层，12→104,511 节
   truncation 22/174，根排序+完整 sort CPU 约 0.46 / 1.16 ms（中位；微基准有噪声），宽度 6–20 截断、30–40 包含；basic 低档仍受深度/评估限制。
   09:44 UTC 低负载窗口已补得 `overloaded=false` 的 `search-3` 干净基线（见 BASELINE.md 顶部补充）；优化建议与验证门槛见
   [OPTIMIZATION_OPTIONS](ai-research/phase13b/OPTIMIZATION_OPTIONS.md)。
-  **Phase 13B.1 已补（2026-12-16，本地分支，未发布）**：`threatScoreWith` 单冲四分支精确识别四三组合（`search-4`），
+  **Phase 13B.1 当时的分支结论（2026-12-16，随后随 0.13.0 发布，`0cfc7e2`）**：`threatScoreWith` 单冲四分支精确识别四三组合（`search-4`），
   `four-three-truncation` 关闭 VCF 深度 2 宽度 6–20 全部选中目标；`four-three-basic` 低档仍失败留 Phase 13B.2；
   22 题回归初级 14/19→15/19、中/高/专家 19/19；高负载 A/B 仅诊断。下一步优先：Phase 13B.2（入门/初级深度/评估、四三-basic 及
   深度 1 truncation），并在低负载窗口复测 performance A/B/micro、再评估其它组合威胁与专家时间管理。
-- **Phase 13B.2 已补并随 0.14.0 发布（2026-12-17，`6dd3fbe` / `v0.14.0`，`search-5`，生产 `bfc49e48…`、CI `49984961325` 六 job 全绿、预览/生产 `e2e:remote` 各 399/399）**：`search-4` 干净基线 ×3（`~/.gomoku-release-0.13.0` `0cfc7e2`）+ 低负载 CPU Profile；根因确认是 Horizon Effect + 叶子缺少「一步做活四/双四」强制胜结算（排序/截断/TT/Alpha-Beta 均证伪）；采用威胁感知叶子评估（`search-5`，`searchOptionsFor` 默认 `threatEval: true`，显式 false 退回），选择性战术延伸仅留实验开关。关闭 VCF 5 道四三/VCF 题深度 1/2 全对，22 题五档 19/19 + 3 道新增多手题全过，专家仍 12/24 超时（完成层）、高级 0；固定深度 B 节点略降，配对赛 B 对 Control d2/easy 63.6%、d1/beginner 66.7%（n=24/对，小样本）。未决：战术题天花板需更难多手题/更大配对赛；专家时间管理；旧 `phase13b1` A/B 脚本若复跑需显式 `threatEval:false`。
+- **Phase 13B.2 已补并随 0.14.0 发布（2026-12-17，`6dd3fbe` / `v0.14.0`，`search-5`，生产 `bfc49e48…`、CI `49984961325` 六 job 全绿、早期预览 `5d31e1f8` 与生产 `e2e:remote` 各 399/399，最终预览未重跑全套）**：`search-4` 干净基线 ×3（`~/.gomoku-release-0.13.0` `0cfc7e2`）+ 低负载 CPU Profile；根因确认是 Horizon Effect + 叶子缺少「一步做活四/双四」强制胜结算（排序/截断/TT/Alpha-Beta 均证伪）；采用威胁感知叶子评估（`search-5`，`searchOptionsFor` 默认 `threatEval: true`，显式 false 退回），选择性战术延伸仅留实验开关。关闭 VCF 5 道四三/VCF 题深度 1/2 全对，22 题五档 19/19 + 3 道新增多手题全过，专家仍 12/24 超时（完成层）、高级 0；固定深度 B 的平均节点略降，部分深搜盘面反增。历史配对赛 B 对 Control d2/easy 63.6%（95% 区间跨 50%）、d1/beginner 66.7%（旧脚本入门防守权重有误；均为小样本，不能直接推断当前棋力）。未决：战术题天花板需更难多手题/更大配对赛；专家时间管理；复跑旧 A/B 需使用当时的代码与配置，仅在后续引擎上关闭 `threatEval` 不能复现旧引擎。
 - **Web Worker 降级**：极老的浏览器不支持 module worker 时目前没有回退路径。

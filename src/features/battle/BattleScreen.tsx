@@ -227,7 +227,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
     [aiInfo, game.moves, game.firstPlayer],
   )
 
-  const { navigate } = useNavigationStore.getState()
+  const { navigate, stayInBattle } = useNavigationStore.getState()
   const openLearn = () => navigate({ page: 'learn', lesson: null })
   // 横屏右列要说的 AI 那一句（第七轮 F6）；与 AI 面板默认层同一个函数
   // AI 想着下一手或出错时不说：这时 aiInfo 还是上一手的，AI 面板默认层那一刻说的是「正在分析局面…」/ 错误
@@ -342,7 +342,12 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
   const dialog = confirm === null ? null : CONFIRM[confirm.kind]
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div
+      className="flex min-h-0 flex-1 flex-col"
+      onPointerDownCapture={stayInBattle}
+      onKeyDownCapture={stayInBattle}
+      onClickCapture={stayInBattle}
+    >
       {/*
         顶栏（`App` 里那一份）与药丸**不在一起**：任务书要求「状态紧邻」棋盘，而顶栏是全站共用的导航。
         状态挪下来之后顶栏在四个页面之间长得一样，状态也不跟导航抢位置。
@@ -416,7 +421,9 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
             手机横屏（`phone-landscape`）改成两列的网格：棋盘占左列、跨三行；状态条自动落在右列第一行、
             贴顶，提示摘要（有时）在第二行，操作栏钉在第三行、贴底（第六轮：不钉的话没有摘要时它会被自动排进中间那行）。DOM 次序不变（状态 → 棋盘 → 操作），读屏与 Tab 次序照旧。
           */
-          className="flex min-h-0 flex-col gap-1 px-3 py-1 wide-layout:px-4 phone-landscape:grid phone-landscape:grid-cols-[auto_minmax(0,1fr)] phone-landscape:grid-rows-[auto_minmax(0,1fr)_auto] phone-landscape:items-start phone-landscape:gap-x-4 phone-landscape:gap-y-2"
+          // 横屏大字：状态与工具栏换行后允许中列独立滚动，不能把棋盘挤到 0。
+          // 舞台至少容纳 320px 棋盘、2px 边框和 py-2；两侧边距不随字号放大挤掉棋盘宽度。
+          className="flex min-h-0 flex-col gap-1 px-3 py-1 wide-layout:overflow-y-auto wide-layout:px-[16px] wide-layout:[--board-stage-min:calc(322px+1rem)] phone-landscape:grid phone-landscape:grid-cols-[auto_minmax(0,1fr)] phone-landscape:grid-rows-[auto_minmax(0,1fr)_auto] phone-landscape:items-start phone-landscape:gap-x-4 phone-landscape:gap-y-2"
         >
           <MatchBar
             game={game}
