@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RulesHelp } from './RulesHelp'
 
@@ -45,6 +46,17 @@ describe('RulesHelp —— 状态条上的「?」', () => {
     fireEvent.click(screen.getByRole('button', { name: '去教学' }))
 
     expect(onOpenLearn).toHaveBeenCalledTimes(1)
+  })
+
+  // 「?」是裸 `<button>`（`InfoButton`）：按住回车时每个重复的 keydown 都会再点一次，浮层跟着一开一合
+  it('长按回车只点开一次，不跟着键盘重复一开一合', async () => {
+    const user = userEvent.setup()
+    setup()
+
+    trigger().focus()
+    await user.keyboard('{Enter>4/}')
+
+    expect(trigger()).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('再点一次收起；Escape 收起并把焦点还给「?」', () => {

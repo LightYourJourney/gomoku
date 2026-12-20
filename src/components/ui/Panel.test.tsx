@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { Panel } from './Panel'
 
@@ -173,5 +174,26 @@ describe('Panel 的折叠', () => {
       'false',
     )
     expect(screen.queryByText('内容')).not.toBeInTheDocument()
+  })
+
+  /*
+   * 原生按钮在每个带 `repeat` 的 keydown 上都再点一次：按住回车，面板按键盘重复速率开合，
+   * 松手时是开是合全凭运气（`Button` 已经拦了，这里的折叠头是裸 `<button>`）。
+   */
+  it('长按回车只开合一次；松手再按仍然有效', async () => {
+    const user = userEvent.setup()
+    render(
+      <Panel title="显示与声音" collapsible>
+        <p>内容</p>
+      </Panel>,
+    )
+
+    const toggle = screen.getByRole('button', { name: /显示与声音/ })
+    toggle.focus()
+    await user.keyboard('{Enter>4/}')
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+
+    await user.keyboard('{Enter}')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
   })
 })

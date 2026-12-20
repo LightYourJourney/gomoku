@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { cx } from '../../lib/cx'
+import { preventRepeatedEnter } from './preventRepeatedEnter'
 
 export interface SwitchProps {
   checked: boolean
@@ -33,6 +34,8 @@ export function Switch({ checked, onChange, label, description, disabled }: Swit
       aria-labelledby={labelId}
       aria-describedby={description === undefined ? undefined : descriptionId}
       onClick={() => onChange(!checked)}
+      // 按住回车不连翻：松手时停在哪一边不该凭运气
+      onKeyDown={preventRepeatedEnter}
       className="flex w-full items-center justify-between gap-3 rounded-lg px-1 py-2 text-left transition hover:bg-surface-2 active:brightness-95 disabled:opacity-40"
     >
       <span className="min-w-0">
