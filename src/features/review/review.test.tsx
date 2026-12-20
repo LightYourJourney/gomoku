@@ -159,6 +159,42 @@ describe('GameLibrary —— 时间、分批、删除（阶段 D）', () => {
     expect(screen.queryByRole('button', { name: /再显示/ })).not.toBeInTheDocument()
   })
 
+  /*
+   * 最后一批显示完，「再显示」这颗按钮自己就没了：它握着焦点被卸载，焦点掉到 `<body>`，
+   * 键盘用户得从页首重新 Tab 过五十多行才回到刚才的位置（2026-12-20 界面分路审查）。
+   * 落点是新露出来的第一局——接着往下看的就是它。
+   */
+  it('最后一批显示完，「再显示」随之消失：焦点落到新露出来的第一局，不掉到 body', async () => {
+    const storage = memoryGameRecords()
+    for (let i = 0; i < 60; i++) await storage.put(nineMoveRecord())
+    render(<GameLibrary storage={storage} onOpen={vi.fn()} onStartBattle={vi.fn()} />)
+    await screen.findAllByTestId(/^record-/)
+
+    const more = screen.getByRole('button', { name: /再显示 10 局/ })
+    more.focus()
+    fireEvent.click(more)
+
+    const rows = screen.getAllByTestId(/^record-/)
+    expect(rows).toHaveLength(60)
+    expect(screen.queryByRole('button', { name: /再显示/ })).not.toBeInTheDocument()
+    expect(rows[50]).toHaveFocus()
+  })
+
+  /* 后面还有下一批时按钮留在原地，焦点也留在它上面：想一路点到底的人不用每次再 Tab 过五十行。 */
+  it('后面还有下一批时，焦点留在「再显示」上', async () => {
+    const storage = memoryGameRecords()
+    for (let i = 0; i < 120; i++) await storage.put(nineMoveRecord())
+    render(<GameLibrary storage={storage} onOpen={vi.fn()} onStartBattle={vi.fn()} />)
+    await screen.findAllByTestId(/^record-/)
+
+    const more = screen.getByRole('button', { name: /再显示 50 局/ })
+    more.focus()
+    fireEvent.click(more)
+
+    expect(screen.getAllByTestId(/^record-/)).toHaveLength(100)
+    expect(screen.getByRole('button', { name: /再显示 20 局/ })).toHaveFocus()
+  })
+
   it('删除要二次确认：取消不删；确认后这一局从列表消失，库里也没了', async () => {
     const storage = memoryGameRecords()
     const keep = (await storage.put(threeMoveRecord())).record
