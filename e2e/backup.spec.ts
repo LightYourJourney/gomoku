@@ -67,7 +67,7 @@ test('单盘导出 → 换一个干净浏览器上下文导入 → 回放与刷�
   await expect(fresh.getByText('还没有保存的对局')).toBeVisible()
 
   await importFile(fresh, path)
-  expect(await fresh.getByTestId('import-result').textContent()).toContain('已导入 1 条')
+  await expect(fresh.getByTestId('import-result')).toContainText('已导入 1 条')
   await expect(fresh.getByTestId(/^record-/)).toHaveCount(1)
 
   await fresh.getByTestId(/^record-/).first().click()

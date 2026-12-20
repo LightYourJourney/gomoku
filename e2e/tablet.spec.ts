@@ -91,6 +91,8 @@ async function touchDrag(page: Page, from: { x: number; y: number }, dy: number)
 test.describe('平板横屏（1080×810）', () => {
   test('不横向溢出，棋盘是正方形且完整可见', async ({ page }) => {
     await page.goto('/')
+    // 界面可能晚于 `load` 才挂上去：空文档当然不溢出，等棋盘出来再量
+    await expect(page.getByTestId('board')).toBeVisible()
 
     expect(await horizontalOverflow(page)).toBe(0)
 
@@ -177,6 +179,8 @@ test.describe('平板竖屏（768×1024）', () => {
 
   test('退化为纵向堆叠，棋盘仍完整可见', async ({ page }) => {
     await page.goto('/')
+    // 界面可能晚于 `load` 才挂上去：空文档当然不溢出，等棋盘出来再量
+    await expect(page.getByTestId('board')).toBeVisible()
 
     expect(await horizontalOverflow(page)).toBe(0)
 

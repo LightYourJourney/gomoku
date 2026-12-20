@@ -123,6 +123,9 @@ test.describe('深色下的黑白小点（F5）', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto('/')
+    // 主题是界面挂载之后的 effect 才落到 <html> 上的（`useThemeEffect`），比小圆点出现晚一拍：
+    // 不等这一步，下面可能读到浅色那一套（黑点是渐变、不是 rgb(131, 134, 133)）
+    await expect(page.locator('html')).toHaveClass(/dark/)
     await expect(page.locator('.stone-dot-black').first()).toBeVisible()
     await settle(page)
 

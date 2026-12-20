@@ -478,6 +478,9 @@ test.describe('单栏右栏底部不留空白（F21）', () => {
     test(`${width}×${height}：右栏高度由内容决定，底部没有多出来的一大块`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       await page.goto('/')
+      // 界面可能晚于 `load` 才挂上去：不等的话下面的 `querySelector` 拿到 null，直接抛 TypeError
+      // （与 `layout.spec.ts`「1440 与 1439」那条在 WebKit 上量到 0 个侧栏是同一个成因）
+      await expect(page.locator('main > aside').first()).toBeAttached()
       const slack = await page.evaluate(() => {
         const aside = document.querySelector('main > aside')!
         const last = aside.lastElementChild!.getBoundingClientRect()

@@ -225,6 +225,8 @@ test.describe('外围小件（F10、F21、F22）', () => {
     await page.goto('/')
     const dot = page.locator('.stone-dot-black').first()
     await expect(dot).toBeVisible()
+    // 深色的类是挂载之后的 effect 才换上的：不等它，这一读量到的可能还是浅色，「深色下没有内描边」那一半就空转了
+    await expect(page.locator('html')).toHaveClass(/dark/)
     expect(await dot.evaluate((el) => getComputedStyle(el).boxShadow)).not.toContain('inset')
 
     await page.emulateMedia({ colorScheme: 'light' })
@@ -318,6 +320,8 @@ test.describe('窄屏的行号（F16）', () => {
   test('大棋盘上行号的字号跟着分档，往外挪的方向与所在一侧一致', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
+    // 界面可能晚于 `load` 才挂上去：不等棋盘出来，下面的 `querySelector` 拿到 null、`getComputedStyle` 直接抛错
+    await expect(page.getByTestId('board')).toBeVisible()
     const style = await page.evaluate(() => {
       const read = (side: string) => {
         const s = getComputedStyle(document.querySelector(`.board-coord-row-${side}`)!)
