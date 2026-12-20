@@ -56,6 +56,17 @@ export const appGameRecords: GameRecordsStorage = {
   },
 }
 
+/**
+ * 离开分享预览时把对局接回来：续走 AI，并补上分享通道的恢复（`restore` 的 `resumeAi: false`）
+ * 为了不在预览里开库而跳过的那次「这局在不在棋谱库」的查询。少了后一步，恢复出的终局在
+ * 这次会话里一直是 `idle`——终局弹窗既不说已存入、也不说不在库里。两步各自幂等。
+ */
+export function resumeAfterSharePreview(): void {
+  const state = useGameStore.getState()
+  state.requestAiMove()
+  state.refreshRestoredRecord()
+}
+
 /** 列表已移除这局，不再显示「已存入」或复盘入口。删除异步返回时也可能已开新局或正在重新入库。 */
 export function forgetDeletedRecord(seq: number): void {
   const { recordedSeq, recordSaveState } = useGameStore.getState()

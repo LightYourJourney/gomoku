@@ -1,6 +1,11 @@
-import { act, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import 'fake-indexeddb/auto'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
+import { BLACK } from './core/types'
+import { __setGameRecordsIndexedDbFactory, indexedDbGameRecords } from './persist/gameRecords'
+import { STORAGE_KEY, encodeSession } from './persist/storage'
+import { bootstrapStore, useGameStore } from './store/useGameStore'
 
 const NAV = { name: '主导航' } as const
 
@@ -63,5 +68,48 @@ describe('App —— 分享 token 跟着地址走', () => {
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
     expect(screen.getByRole('navigation', NAV)).toBeInTheDocument()
+  })
+})
+
+describe('App —— 离开分享预览后把对局接回来', () => {
+  /** 黑棋第 9 手横向成五的一局（本地双人，不依赖 Worker）。 */
+  const FINISHED = {
+    moves: [
+      { x: 3, y: 7 }, { x: 3, y: 9 }, { x: 4, y: 7 }, { x: 4, y: 9 },
+      { x: 5, y: 7 }, { x: 5, y: 9 }, { x: 6, y: 7 }, { x: 6, y: 9 },
+      { x: 7, y: 7 },
+    ],
+    firstPlayer: BLACK,
+    mode: 'pvp' as const,
+    humanColor: BLACK,
+    difficulty: 'easy' as const,
+    resignedBy: null,
+  }
+
+  beforeEach(() => {
+    // 每条用例一个空库、一份空存档；`useGameStore` 是模块级单例，自己复位。
+    indexedDB = new IDBFactory()
+    __setGameRecordsIndexedDbFactory(null)
+    useGameStore.getState().newGame({ mode: 'pvp' })
+    localStorage.clear()
+  })
+
+  it('冷启动打开分享链接再返回应用：恢复出的终局照样查一次「在不在棋谱库」', async () => {
+    /*
+     * 分享通道的恢复（`resumeAi: false`）为了不在预览里开库，跳过了这次查询；离开预览时只续走了 AI，
+     * 没人补查——终局弹窗于是只有「共 N 手。」，既不说已存入、也不说不在库里，直到刷新。
+     */
+    await indexedDbGameRecords.put(FINISHED)
+    localStorage.setItem(STORAGE_KEY, encodeSession(FINISHED))
+    setAddress('/#share=broken')
+    bootstrapStore({ resumeAi: false }) // `main.tsx` 在地址带分享 token 时走的就是这一支
+    render(<App />)
+    expect(useGameStore.getState().recordSaveState).toBe('idle')
+
+    fireEvent.click(await screen.findByRole('button', { name: '← 返回应用' }))
+
+    // 终局弹窗随对战页一起出来；库里有这一局，弹窗要说出来。
+    expect(await screen.findByRole('dialog')).toHaveTextContent(/共 9 手/)
+    expect(await screen.findByText(/这局已存入棋谱库/)).toBeInTheDocument()
   })
 })

@@ -5,7 +5,7 @@ import { PageBoundary, PageLoading } from './features/shell/PageBoundary'
 import { AppHeader } from './features/shell/AppHeader'
 import { NoticeAnnouncer } from './features/shell/NoticeAnnouncer'
 import { indexedDbPositions } from './persist/positions'
-import { appEngine, appGameRecords, useGameStore } from './store/useGameStore'
+import { appEngine, appGameRecords, resumeAfterSharePreview, useGameStore } from './store/useGameStore'
 import { useLearnStore } from './store/learnStore'
 import { useNavigationStore } from './store/navigationStore'
 import { useBoardMaterialEffect, useThemeEffect } from './store/settingsStore'
@@ -29,7 +29,7 @@ export default function App() {
   useEffect(() => {
     const handleHashChange = () => {
       const next = currentShareToken()
-      if (shouldResumeAiAfterHashChange(shareToken, next)) useGameStore.getState().requestAiMove()
+      if (shouldResumeAiAfterHashChange(shareToken, next)) resumeAfterSharePreview()
       else if (next !== null) useGameStore.getState().suspendAi()
       setShareToken(next)
     }
@@ -49,7 +49,7 @@ export default function App() {
       `${window.location.pathname}${window.location.search}`,
     )
     setShareToken(null)
-    useGameStore.getState().requestAiMove()
+    resumeAfterSharePreview()
   }
 
   const view = useNavigationStore((state) => state.route.page)

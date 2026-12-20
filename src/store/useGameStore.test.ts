@@ -5,7 +5,7 @@ import { __setGameRecordsIndexedDbFactory, indexedDbGameRecords, type GameRecord
 import { loadSessionResult } from '../persist/storage'
 import { toBackupFile } from '../persist/transfer/format'
 import { parseImportText } from '../persist/transfer/validate'
-import { appGameRecords, bootstrapStore, forgetDeletedRecord, useGameStore } from './useGameStore'
+import { appGameRecords, bootstrapStore, forgetDeletedRecord, resumeAfterSharePreview, useGameStore } from './useGameStore'
 
 /**
  * 应用单例的装配：终局入库、恢复时查库、自动存档。`gameStore.test.ts` 用的是注入的假回调，
@@ -219,6 +219,48 @@ describe('恢复终局时查库', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
 
     expect(state().recordSaveState).toBe('idle')
+  })
+})
+
+describe('离开分享预览', () => {
+  // 分享通道的恢复：不续走 AI、不开库查「在不在棋谱库」（预览阶段不碰本地库）。
+  const restoreForPreview = (session: typeof FINISHED) =>
+    state().restore({ schemaVersion: 3, ...session }, { resumeAi: false })
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+  it('恢复的是终局：预览期间不查库，离开时补查——在库里就说已存', async () => {
+    await indexedDbGameRecords.put(FINISHED)
+    const list = vi.spyOn(indexedDbGameRecords, 'list')
+    restoreForPreview(FINISHED)
+    await settle()
+    expect(list).not.toHaveBeenCalled()
+    expect(state().recordSaveState).toBe('idle')
+
+    resumeAfterSharePreview()
+
+    await vi.waitFor(() => expect(state().recordSaveState).toBe('saved'))
+    // 与刷新后恢复同一口径：知道在库里，但不拿编号，不进替换链。
+    expect(state().recordedSeq).toBeNull()
+  })
+
+  it('恢复的是终局、库里没有：离开时如实说不在棋谱库', async () => {
+    restoreForPreview(FINISHED)
+
+    resumeAfterSharePreview()
+
+    await vi.waitFor(() => expect(state().recordSaveState).toBe('absent'))
+  })
+
+  it('恢复的是进行中的对局：不查库，状态保持 idle', async () => {
+    const list = vi.spyOn(indexedDbGameRecords, 'list')
+    restoreForPreview({ ...FINISHED, moves: WIN.slice(0, 4) })
+
+    resumeAfterSharePreview()
+    await settle()
+
+    expect(list).not.toHaveBeenCalled()
+    expect(state().recordSaveState).toBe('idle')
+    expect(state().game.moves).toHaveLength(4)
   })
 })
 
