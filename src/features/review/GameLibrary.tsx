@@ -330,6 +330,8 @@ export function GameLibrary({
                   id={focusId('record', record.seq)}
                   data-testid={`record-${record.seq}`}
                   onClick={() => onOpen(record)}
+                  // 这一行会接过焦点（删掉上一局、最后一批显示完）：回车还按着时不该顺手把它打开
+                  onKeyDown={preventRepeatedEnter}
                   // 焦点环往里收：外面那张卡是 `overflow-hidden`，画在按钮外面的环会被裁掉
                   className="flex min-w-0 flex-[1_1_14rem] items-center gap-3 px-3 py-2 text-left transition hover:bg-surface-2 active:brightness-95 focus-visible:-outline-offset-2 sm:px-4"
                 >
