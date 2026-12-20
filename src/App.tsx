@@ -33,8 +33,13 @@ export default function App() {
       else if (next !== null) useGameStore.getState().suspendAi()
       setShareToken(next)
     }
-    window.addEventListener('hashchange', handleHashChange)
-    return () => window.removeEventListener('hashchange', handleHashChange)
+    // 两个事件都听：hash 变了却不来 hashchange 的情形是有的（WebKit 的同文档跳转若在它等导航策略时
+    // 被 replaceState 换过路径，只派发 popstate）。同一次跳转两个都来时第二次是空操作。
+    const events = ['hashchange', 'popstate'] as const
+    for (const type of events) window.addEventListener(type, handleHashChange)
+    return () => {
+      for (const type of events) window.removeEventListener(type, handleHashChange)
+    }
   }, [shareToken])
 
   function exitShare(): void {
