@@ -21,33 +21,60 @@ const THUMB = 'nav[aria-label="主导航"] .slide-thumb'
  * 同时数这个节点上 `transform` 的 `transitionrun`：逐帧采样在机器很忙时会漏帧——
  * 换到对战页那一下主线程要渲染整个对战页，200ms 的过渡可能整段落在一次长任务里
  * （合成线程照样在播，主线程的采样只看到起点和终点），Firefox 在高负载下这样红过一次。
+ *
+ * `slideMs`：只在「量途经位置」那一趟用——把这枚底块的过渡时长拉长（内联样式，只改时长；
+ * 过渡的属性与曲线仍是样式表里那一条）。见 `walkNav` 调用处的说明。
+ * 拉长之前先把样式表算出来的时长记下来（`seconds`）：拉长之后的那一趟证明不了「真实时长够不够滑」，
+ * 这个数由不拉长的那一趟来判。
  */
-async function startSampling(page: Page): Promise<void> {
-  await page.evaluate((selector) => {
-    const w = window as unknown as {
-      __thumbNode: Element | null
-      __thumbXs: Set<number>
-      __sampling: boolean
-      __thumbRuns: number
-    }
-    w.__thumbNode = document.querySelector(selector)
-    w.__thumbXs = new Set()
-    w.__sampling = true
-    w.__thumbRuns = 0
-    w.__thumbNode?.addEventListener('transitionrun', (event) => {
-      if ((event as TransitionEvent).propertyName === 'transform') w.__thumbRuns += 1
-    })
-    const tick = () => {
-      const node = document.querySelector(selector)
-      if (node) w.__thumbXs.add(Math.round(node.getBoundingClientRect().x))
-      if (w.__sampling) requestAnimationFrame(tick)
-    }
-    requestAnimationFrame(tick)
-  }, THUMB)
+async function startSampling(page: Page, slideMs?: number): Promise<void> {
+  await page.evaluate(
+    ({ selector, slideMs }) => {
+      const w = window as unknown as {
+        __thumbNode: HTMLElement | null
+        __thumbXs: Set<number>
+        __sampling: boolean
+        __thumbRuns: number
+        __thumbSeconds: number
+      }
+      w.__thumbNode = document.querySelector<HTMLElement>(selector)
+      w.__thumbXs = new Set()
+      w.__sampling = true
+      w.__thumbRuns = 0
+      // 计算值一律以秒序列化（`0.2s`）；读不到节点记 NaN，下面的 `>=` 断言自然会红
+      w.__thumbSeconds =
+        w.__thumbNode === null ? Number.NaN : Number.parseFloat(getComputedStyle(w.__thumbNode).transitionDuration)
+      if (slideMs !== undefined) w.__thumbNode?.style.setProperty('transition-duration', `${slideMs}ms`)
+      w.__thumbNode?.addEventListener('transitionrun', (event) => {
+        if ((event as TransitionEvent).propertyName === 'transform') w.__thumbRuns += 1
+      })
+      const tick = () => {
+        const node = document.querySelector(selector)
+        if (node) w.__thumbXs.add(Math.round(node.getBoundingClientRect().x))
+        if (w.__sampling) requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    },
+    { selector: THUMB, slideMs },
+  )
 }
 
-/** 等底块停稳（过渡 200ms，留足余量）后停止记录，返回「还是不是同一个节点」、途经的不同位置数与起了几次过渡。 */
-async function stopSampling(page: Page): Promise<{ same: boolean; positions: number; runs: number }> {
+interface ThumbSample {
+  /** 换页后底块还是不是原来那个节点 */
+  same: boolean
+  /** 途经的不同位置数（按整像素） */
+  positions: number
+  /** 这枚底块上起了几次 `transform` 过渡 */
+  runs: number
+  /** 点击之前、样式表算出来的过渡时长（秒）。放慢的那一趟从第二步起读到的是拉长后的值，不用它 */
+  seconds: number
+}
+
+/**
+ * 等底块停稳（过渡 200ms，留足余量）后停止记录。
+ * 放慢的那一趟（`slideMs`）到这时还在半路，那一趟只用得着途经的位置数。
+ */
+async function stopSampling(page: Page): Promise<ThumbSample> {
   await page.waitForTimeout(600)
   return page.evaluate((selector) => {
     const w = window as unknown as {
@@ -55,24 +82,26 @@ async function stopSampling(page: Page): Promise<{ same: boolean; positions: num
       __thumbXs: Set<number>
       __sampling: boolean
       __thumbRuns: number
+      __thumbSeconds: number
     }
     w.__sampling = false
     return {
       same: w.__thumbNode !== null && w.__thumbNode === document.querySelector(selector) && w.__thumbNode.isConnected,
       positions: w.__thumbXs.size,
       runs: w.__thumbRuns,
+      seconds: w.__thumbSeconds,
     }
   }, THUMB)
 }
 
-async function walkNav(page: Page): Promise<Array<{ name: string; same: boolean; positions: number; runs: number }>> {
+async function walkNav(page: Page, slideMs?: number): Promise<Array<ThumbSample & { name: string }>> {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
   const nav = page.getByRole('navigation', { name: '主导航' })
   await expect(nav.getByRole('button', { name: '对战', exact: true })).toHaveAttribute('aria-current', 'page')
-  const out: Array<{ name: string; same: boolean; positions: number; runs: number }> = []
+  const out: Array<ThumbSample & { name: string }> = []
   for (const name of ['教学', '残局', '复盘', '对战']) {
-    await startSampling(page)
+    await startSampling(page, slideMs)
     await nav.getByRole('button', { name, exact: true }).click()
     await expect(nav.getByRole('button', { name, exact: true })).toHaveAttribute('aria-current', 'page')
     out.push({ name, ...(await stopSampling(page)) })
@@ -81,13 +110,25 @@ async function walkNav(page: Page): Promise<Array<{ name: string; same: boolean;
 }
 
 test.describe('顶栏只建一次', () => {
-  test('换页时底块是同一个节点，并且真的滑过去（起了 transform 过渡，采样到的途经位置 ≥ 3 或过渡确实启动）', async ({ page }) => {
+  test('换页时底块是同一个节点，并且真的滑过去（按样式表的时长起了 transform 过渡；放慢之后采样到的途经位置 ≥ 3）', async ({ page }) => {
     for (const step of await walkNav(page)) {
       expect(step.same, `换到「${step.name}」后底块不是原来那个节点（顶栏被重建了）`).toBe(true)
       expect(step.runs, `换到「${step.name}」时底块上 transform 过渡的次数`).toBeGreaterThanOrEqual(1)
+      // 时长不是「有就行」：1ms 的过渡也会报 `transitionrun`，眼睛看到的却是直接跳过去。
+      // 0.1s 在 60Hz 下是 6 帧——原先「按真实时长采到 ≥ 3 个位置」要的就是这个量级（令牌 `--dur-slide` 现为 0.2s）
+      expect(step.seconds, `换到「${step.name}」前底块的 transition-duration（秒）`).toBeGreaterThanOrEqual(0.1)
     }
-    // 至少有一次换页里主线程采到了过程本身（不是只靠事件说「起了过渡」）
-    const sampled = (await walkNav(page)).filter((step) => step.positions >= 3)
+    /*
+     * 至少有一次换页里主线程采到了过程本身（不是只靠事件说「起了过渡」）。
+     *
+     * 这一趟把底块的过渡拉长到 2 秒再采。按真实的 200ms 采，判的其实是「主线程在 200ms 里抢不抢得到
+     * 3 帧」：换页那一下它正忙着渲染新页面，CI 的 WebKit 上四次换页全都只采到起点和终点（`Received: 0`，
+     * v0.12.1 的标签构建与 12-17 的 d1d2633 各红一次），与底块滑没滑无关。
+     * 「按样式表里的时长真的起了过渡」上一趟已经逐页判过（`runs` 与 `seconds`，那一趟不动时长）；这一趟要证的是
+     * 「过渡途经中间位置，不是从起点跳到终点」——拉长之后在 `stopSampling` 等的 600ms 里只走完一小段，
+     * 采到的全是途中位置，帧率再低也够 3 个。
+     */
+    const sampled = (await walkNav(page, 2000)).filter((step) => step.positions >= 3)
     expect(sampled.length, '四次换页里采样到途经 ≥ 3 个位置的次数').toBeGreaterThanOrEqual(1)
   })
 
