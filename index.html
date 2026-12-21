@@ -23,6 +23,12 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- 关了脚本的浏览器与不执行脚本的抓取方原先只拿到一张空白页。样式表照常加载，底色与字色跟浅色主题走。 -->
+    <noscript>
+      <p style="margin: 24px; font: 16px/1.6 system-ui, sans-serif">
+        Gomoku Lab 需要启用 JavaScript：规则、AI 与存档都在这台设备的浏览器里运行。请允许本站运行脚本后刷新页面。
+      </p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
