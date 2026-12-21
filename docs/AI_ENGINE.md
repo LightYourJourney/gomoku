@@ -588,11 +588,12 @@ Negamax + Alpha-Beta，配合迭代加深：
    评估合计 6.5%、TT 0.6%、GC 0.53%；排序平均打分 55.6 个候选、约 78% 被截断丢弃（上界）。历史“排序约 72%”方向成立，
    但“候选生成占 72%”不成立（纯 `candidateMoves` 全类别 5.1%；Near-full 因棋盘扫描占 35.2%，加辅助约 75.7%）。
    本次数据为高负载诊断而非干净基线；详见 [`ai-research/phase13b/PROFILING.md`](ai-research/phase13b/PROFILING.md)。
-   **2026-12-21 补了三处只提速、不改结论的捷径**（都在这条排序路径上，引擎版本不变）：
+   **2026-12-21 补了四处只提速、不改结论的捷径**（都在这条排序路径上，引擎版本不变）：
    ① `scanDirection` 先看落点沿该方向 ±2 格——一颗己方子都没有，就不可能凑出五连或成五点
    （含落点的五格窗口要 4 颗己方子，另外四格至少三颗，而每个窗口的「另外四格」至多两格落在 ±2 之外），直接返回、不枚举窗口；
    ② 四个方向都这样返回时 `analyzeFast` 交出同一个共用对象，`threatScoreWith` 认出它就不再跑连续口径（`analyzeRuns`，此时必然得 0）；
-   ③ `candidateMoves` 与 `analyzeRuns` 的界内判断展开成四个比较（整数坐标下与 `inBounds` 等价，同 `buildLine` 的写法）。
+   ③ `candidateMoves` 与 `analyzeRuns` 的界内判断展开成四个比较（整数坐标下与 `inBounds` 等价，同 `buildLine` 的写法）；
+   ④ `analyzeRuns` 只在连子总数为 2 或 3 时才读两端是否可延展（孤子与四以上本来就不计数）。
    稀疏盘面上绝大多数「候选 × 方向」落在 ① 里。判据是**输出逐位不变**：`search.equivalence.test.ts` 的四个固定深度快照一个数字没动，
    `patterns.test.ts` / `candidates.test.ts` 另有三条全盘差分与一条带顺序的候选差分（见「测试锚点」）。本条不写耗时数字——它没有经 `yarn bench` 归档。
 6. **提示的静态棋型分析历史测量约 0.53 ms**（`buildSuggestions`，44 个候选点、攻防各一次；见上方实测表）。这一条原先写的是「比搜索贵得多」——那是错的，差了三四个数量级。单次 `analyzePoint` 与 `analyzeFast` 的比是约 3.4 倍。
@@ -629,6 +630,11 @@ Negamax + Alpha-Beta，配合迭代加深：
 [`ai-research/SEARCH_OPTIMIZATION.md`](ai-research/SEARCH_OPTIMIZATION.md)。
 
 `src/ai/threat.test.ts` —— VCF 与 VCT 的命中与**不误报**（对手能反先成五时不算杀）、`maxPlies` 用尽即收手、超时绝不返回未验证的着法。
+2026-12-21 起补上冲四分支的不误报：① 一个手摆局面——两手冲四谁先谁后，一个是杀、一个是送（先冲的那手逼出的堵子顺手把对方接成四，
+下一手冲四不能无视它）；② 400 个随机局面上，`findForcedWin` 报出的每一条杀都沿它自己给的着法走到成五，裁判只有规则层的 `findWinLine`
+（攻方每手落下后守方不得有成五点、攻方必须真的做出成五点、手数不超过它自己报的 `plies`），首手同时要过 `isForcedWinStart`。
+起因：此前把冲四分支里「守方此刻有没有成五点」那道检查撤掉，`src/ai`、`src/learn`、`src/analysis`、`bench/strength`、`bench/eval` 的 666 条用例**全绿**
+（活四分支的同一道检查有用例）；现在这三条会红。
 
 `src/ai/transposition.test.ts` —— 键的一致性与独立性、同一局面（`hi`、`lo` 都相同）重写时保留更深条目（不同局面撞同一个 `hi` 时后来者直接覆盖）。
 
