@@ -106,8 +106,22 @@ export default defineConfig({
   // 写成构建期常量而不是运行时读 location：资源 URL 一旦生成就没法改，
   // 让产物自己知道它被放在哪，比运行时猜可靠。
   base: process.env.VITE_BASE ?? '/',
-  // Vite 从最终 chunk 的模块收集依赖和许可证；独立静态文件不增加 JS 解析负担。
-  build: { license: { fileName: NOTICES } },
+  build: {
+    // Vite 从最终 chunk 的模块收集依赖和许可证；独立静态文件不增加 JS 解析负担。
+    license: { fileName: NOTICES },
+    /*
+     * 不往入口包里塞 modulepreload 的 polyfill（Vite 默认会塞）。
+     *
+     * 它只对不认识 `<link rel="modulepreload">` 的浏览器（Safari 17 之前、Firefox 115 之前）起作用，而在这份产物里帮不上忙：
+     * polyfill 是入口模块体里的代码，要等入口静态 import 的分块（`index.html` 里预载的那一个）取完、链接完才执行，
+     * 这时再 `fetch` 一遍只是读缓存。动态 import 的依赖预载也不靠它：关掉之后 Vite 的预载辅助函数自己探测，
+     * 不支持 modulepreload 就退回 `<link rel="preload" as="script">`。
+     * 所以去掉它，功能不变，认识 modulepreload 的浏览器少解析一段进门就返回的代码，入口包 gzip 少约 220 B
+     * （前后各 `yarn build && yarn check:bundle` 量的）——体积预算贴着上限，这点余量值得拿回来。
+     * `index.html` 里的 `<link rel="modulepreload">` 仍由 Vite 生成，`check:bundle` 的入口口径不变。
+     */
+    modulePreload: { polyfill: false },
+  },
   plugins: [react(), tailwindcss(), buildInfo(), runtimeNotices()],
   server: {
     /*
