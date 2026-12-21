@@ -22,6 +22,9 @@ yarn install
 yarn dev          # 开发服务器
 ```
 
+需要 Node `^22.22.2 || ^24.15.0 || >=26`（按当前锁文件，开发依赖 `jsdom` 的 `engines` 最严；版本不够时 `yarn install` 直接报
+engine 不兼容）与 yarn 1.x。CI 钉在 Node 26.13.1（`.github/workflows/quality.yml`），仓库里没有别的版本固定文件。
+
 打开终端里提示的地址即可开始对局。首次开局默认玩家执黑、AI 初级难度。
 玩法、键位与常见问题见 **[docs/USAGE.md](docs/USAGE.md)**。
 
@@ -63,6 +66,11 @@ yarn dev          # 开发服务器
 | `yarn check:cycles` | 循环依赖闸门（madge）。**范围只到 `src/`**——`bench/`、`e2e/` 是脚本，循环风险低，但别以为全仓都查过。有环即红并点名环路 |
 | `yarn check:dupes` | 重复代码闸门（jscpd）。范围 `src/`、排除测试、**阈值 0**（零容忍），已接受的 2 个文件（教学内容字面量）显式豁免并在 `TECH_DEBT.md` 写明理由。**它只认逐字相同的克隆**：复制粘贴会红，**改掉标识符的复制不会**——别把它当成「重复实现」检测器 |
 | `yarn check:deadcode` | 死代码闸门（knip）。基线写在 `knip.jsonc` 里，**理由也在里面**——放行的是「只被签名引用的类型导出」整类（见 `TECH_DEBT.md` §1.3 的裁定），真·多余导出照样会红 |
+| `yarn check:layers` | 分层闸门：跨层 import 必须在允许表内（表在 `quality/layers.mjs`），纯逻辑层直接或间接都不得引入 React / Zustand / 测试库，也不许 `import.meta`、非字面量动态 import 这类绕路写法。**改允许表就是改分层**，先改 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| `yarn check:suppressions` | 类型压制闸门：纯逻辑层不许 `@ts-ignore` / `@ts-expect-error` / 三斜线指令 / 用 `declare` 补全局名字，`src` 全范围不许 `@ts-nocheck`，非测试代码不许 lint 禁用注释（`quality/no-ts-suppressions.mjs`） |
+| `yarn check:baseline` | 基线守卫：自上一个发布标签起逐提交与父提交比，测试条数、包体预算、探针覆盖、基准基线只许往严里改。真要调低，在**那个提交**的信息里写 `[baseline-down]` 和理由（`quality/baseline-guard.mjs`） |
+| `yarn check:e2e-skips <报告.json>…` | e2e 的运行期判据：读 Playwright JSON 报告，条数必须等于基线，跳过、预期失败、重试才过的用例一条也不许有。不在 `yarn gates` 里，CI 的四个 e2e job 跑完各查一次 |
+| `yarn ui:probe` | UI 探针：真实 dev server + 本机 Chrome，对一批受控界面状态 × 视口 × 主题截图，并量 DOM 指标（尺寸、字号、命中区、对比度、溢出）。`--out <目录>` 相对 `docs/ui-redesign/screenshots/`（不带时是 `before/` 基线，那里已有量测就拒绝覆盖）；`yarn check:coverage` 读的是 `--out ci` 的产物 |
 
 提交前的完整清单见 [AGENTS.md](AGENTS.md)。
 
