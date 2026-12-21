@@ -465,15 +465,15 @@ function analyzeRuns(board: Board, point: Point, player: Player): ShapeCount {
     while (at(dir, backward) === player) backward--
 
     const total = forward - backward - 1
+    // 只有二和三才计数：孤子（最常见）与四以上不必再读两端。
+    if (total < 2 || total > 3) continue
     const openEnds = (at(dir, forward) === 0 ? 1 : 0) + (at(dir, backward) === 0 ? 1 : 0)
 
     if (total === 3) {
       if (openEnds === 2) counts.openThree++
       else if (openEnds === 1) counts.three++
-    } else if (total === 2) {
-      if (openEnds === 2) counts.openTwo++
-      else if (openEnds === 1) counts.two++
-    }
+    } else if (openEnds === 2) counts.openTwo++
+    else if (openEnds === 1) counts.two++
   }
 
   return counts
