@@ -221,6 +221,18 @@ describe('isForcedWinStart —— 某一手是不是取胜链的第一步', () =
     expect(isForcedWinStart(ONE_END_BLOCKED, BLACK, { x: 0, y: 0 }, options())).toBe(false)
   })
 
+  it('盘上有现成的成五点时，只有走它才算；走别处不因为「反正能成五」就算数', () => {
+    // 黑冲四，唯一的成五点是 H12（7,3）。问的是「玩家走的这一手」，不是「局面有没有杀」：
+    // 走了别处，白堵上 H12 就没有了。判题与提示都靠这个区别——不然残局里随便落一子都判对。
+    const rushFour = boardFromLines(['...............', '...............', '...............', '..WBBBB........'])
+
+    expect(isForcedWinStart(rushFour, BLACK, { x: 7, y: 3 }, options())).toBe(true)
+    // 紧挨着的一手与远处的一手，都不是
+    expect(isForcedWinStart(rushFour, BLACK, { x: 8, y: 3 }, options())).toBe(false)
+    expect(isForcedWinStart(rushFour, BLACK, { x: 7, y: 4 }, options())).toBe(false)
+    expect(isForcedWinStart(rushFour, BLACK, { x: 12, y: 12 }, options())).toBe(false)
+  })
+
   it('落在已占用的点上为假', () => {
     expect(isForcedWinStart(ONE_END_BLOCKED, BLACK, { x: 4, y: 7 }, options())).toBe(false)
   })

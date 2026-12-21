@@ -374,6 +374,34 @@ describe('searchBoard —— 置换表与注入时钟', () => {
     expect(shallow.score).toBe(deep.score)
   })
 
+  it('内部节点判出的必胜分带着距离：黑做活四、白堵一头、黑在 ply 2 成五，就是 WIN_SCORE - 2', () => {
+    /*
+     * 上一条只要求「深浅两次同分」，两边都返回不带距离的 `WIN_SCORE` 也照样相等——
+     * 撤掉 `negamax` 里的 `- ply` 它是绿的。距离是「越早赢越好、越晚输越好」的全部依据：
+     * 没有它，三手杀与七手杀同分，引擎会在能收的时候绕路。
+     * 这里不开算杀、不开威胁叶子结算（`threatEval` 缺省），必胜分只能来自内部节点的成五判定。
+     */
+    const mustWin = boardFromLines(['...............', '...............', '....BBB........'])
+    const base = {
+      width: 10,
+      budgetMs: 60_000,
+      transposition: true,
+      threatPlies: 0,
+      threatThrees: false,
+      attack: 1,
+      defense: 1,
+    }
+
+    for (const maxDepth of [3, 4, 5]) {
+      const result = searchBoard(mustWin, BLACK, { ...base, maxDepth }, clock)
+
+      expect(result.reason, `maxDepth=${maxDepth}`).toBe('search')
+      expect(result.score, `maxDepth=${maxDepth}`).toBe(WIN_SCORE - 2)
+      // 根上那一手必须真的做出活四：(3,2) 或 (7,2)
+      expect([{ x: 3, y: 2 }, { x: 7, y: 2 }], `maxDepth=${maxDepth}`).toContainEqual(result.move)
+    }
+  })
+
   it('必胜分存表/查表的换算：同一局面在不同 ply 命中时，距根步数按命中处重算', () => {
     // 归一化本身的单测。在当前引擎里它是**防御性**的：表只活在一次搜索内，
     // 而每一层恰好落一子，同一局面在一次搜索里只会出现在同一个 ply——上面那条
@@ -453,6 +481,56 @@ describe('searchBoard —— 置换表与注入时钟', () => {
       expect(result.move, `extra=${extra}`).toEqual(reference.move)
       expect(result.score, `extra=${extra}`).toBe(reference.score)
     }
+  })
+
+  it('时钟在任何一次读数上过期，交出的都逐项等于「此前最后一层完整搜索」的结果', () => {
+    /*
+     * 上一条只让时钟在第 2 层**刚开始**时过期（多读 1 / 3 / 10 次）。那时接住它的是 `searchRoot`
+     * 循环开头的检查；而过期点落在**最后一个根着法的子树里**时，循环已经没有下一轮了，
+     * 只剩循环之后那一道检查——撤掉它，这一层会带着一个半截子树的垃圾分值被当成搜完的
+     * （`reason: 'search'`），而上一条照样绿。每 `width` 次超时里就有一次落在这一段。
+     *
+     * 所以这里把过期点扫一遍：先量出搜完第 1、2、3 层各要读几次时钟，再让时钟在
+     * 「第 c 次读数之后」过期，c 取遍第 2 层的全程与第 3 层的收尾段。
+     */
+    const complete = [1, 2, 3].map((maxDepth) => {
+      let reads = 0
+      const outcome = searchBoard(MIDGAME, WHITE, { ...options, maxDepth, budgetMs: 1_000_000 }, () => {
+        reads++
+        return 0
+      })
+      expect(outcome.reason).toBe('search')
+      expect(outcome.depth).toBe(maxDepth)
+      return { reads, outcome }
+    })
+    const [one, two, three] = complete as [(typeof complete)[0], (typeof complete)[0], (typeof complete)[0]]
+    expect(one.reads).toBeLessThan(two.reads)
+    expect(two.reads).toBeLessThan(three.reads)
+
+    const cutoffs: number[] = []
+    for (let c = one.reads; c <= two.reads; c++) cutoffs.push(c)
+    for (let c = three.reads - 80; c <= three.reads; c++) cutoffs.push(c)
+
+    let partial = 0
+    for (const cutoff of cutoffs) {
+      let ticks = 0
+      const result = searchBoard(MIDGAME, WHITE, { ...options, maxDepth: 3, budgetMs: 100 }, () => {
+        ticks++
+        return ticks <= cutoff ? 0 : 1_000_000
+      })
+
+      // 第 d 层算搜完，当且仅当它用到的每一次读数都还在预算内。
+      const done = [...complete].reverse().find((layer) => layer.reads <= cutoff)!
+      const where = `第 ${cutoff} 次读数之后过期`
+      expect(result.depth, where).toBe(done.outcome.depth)
+      expect(result.move, where).toEqual(done.outcome.move)
+      expect(result.score, where).toBe(done.outcome.score)
+      expect(result.reason, where).toBe(done === three ? 'search' : 'timeout')
+      if (result.reason === 'timeout') partial++
+    }
+
+    // 扫到的点里绝大多数都得是「半路过期」，否则上面的断言没有对着要守的那条路径。
+    expect(partial).toBeGreaterThan(cutoffs.length - 5)
   })
 })
 
@@ -648,6 +726,34 @@ describe('searchBoard —— 提示用的候选与紧急度', () => {
     const mustBlock = boardFromLines(['...............', '...............', '..BWWWW........'])
 
     expect(searchBoard(mustBlock, BLACK, base, clock).urgency).toBe('mustBlock')
+  })
+
+  it('对手有两个成五点时，堵其中一个顺手做出活四也仍是必防，不标必胜', () => {
+    /*
+     * 白横向活四（成五点 D12、I12），黑竖向有活三。黑堵 I12（8,3）顺手把竖线接成活四——
+     * 「一手做出两个成五点」平时足以证明胜势，但那是在**对手下一手不能成五**的前提下；
+     * 这里白走 D12 就成五，黑的活四来不及兑现。提示若据此标成「必胜」就是把输棋说成赢棋。
+     */
+    const board = boardFromLines([
+      '...............',
+      '...............',
+      '...............',
+      '....WWWW.......',
+      '........B......',
+      '........B......',
+      '........B......',
+    ])
+
+    const result = searchBoard(board, BLACK, base, clock)
+
+    expect(result.reason).toBe('block')
+    expect(result.move).toEqual({ x: 8, y: 3 })
+    expect(result.urgency).toBe('mustBlock')
+    // 候选只列堵点；另一个堵点 D12 也在，面板据此提示「无法全堵」
+    expect(result.candidates.map(({ move }) => move)).toEqual([
+      { x: 8, y: 3 },
+      { x: 3, y: 3 },
+    ])
   })
 
   it('双方都无立即威胁时紧急度为 normal', () => {

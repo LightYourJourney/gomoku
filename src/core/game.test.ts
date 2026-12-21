@@ -396,6 +396,24 @@ describe('resign', () => {
     const state = resign(createGame(), 1)
     expect(applyMove(state, { x: 7, y: 7 })).toEqual({ ok: false, error: 'game_over' })
   })
+
+  it('认输不是一手棋：版本号与手顺不变，悔一手就回到对局中、认输标记随之清掉', () => {
+    const playing = mustMove(createGame(), { x: 7, y: 7 }, { x: 8, y: 8 }, { x: 7, y: 8 })
+    const resigned = resign(playing, WHITE)
+
+    expect(resigned.version).toBe(playing.version)
+    expect(resigned.moves).toEqual(playing.moves)
+    expect(resigned.board).toEqual(playing.board)
+    // 原状态没有被改写
+    expect(playing.status).toBe('playing')
+    expect(playing.winner).toBeNull()
+
+    const undone = undo(resigned)
+    expect(undone.status).toBe('playing')
+    expect(undone.winner).toBeNull()
+    expect(undone.moves).toHaveLength(2)
+    expect(undone.current).toBe(BLACK)
+  })
 })
 
 describe('resignerOf', () => {
@@ -476,6 +494,31 @@ describe('replay', () => {
     expect(state.board).toEqual(createGame().board)
     expect(state.status).toBe('playing')
     expect(state.current).toBe(1)
+  })
+
+  it.each([
+    ['重复落子', { x: 7, y: 7 }],
+    ['越界', { x: BOARD_SIZE, y: 3 }],
+    ['非整数坐标', { x: 7.5, y: 7 }],
+  ] as const)('手顺中间混入非法手（%s）：到那一手为止，后面的不跳过去接着下', (_name, illegal) => {
+    /*
+     * RULES.md「非法手顺的容错」：遇到非法手就停，**不能**跳过它继续重放——跳过会让后面每一手的
+     * 颜色都错位。此前本文件里的非法手全在手顺**末尾**，「停下」与「跳过」在那里分辨不出来。
+     */
+    const state = replay([{ x: 7, y: 7 }, { x: 8, y: 8 }, illegal, { x: 9, y: 9 }, { x: 10, y: 10 }])
+
+    expect(state.moves).toEqual([
+      { x: 7, y: 7 },
+      { x: 8, y: 8 },
+    ])
+    expect(state.version).toBe(2)
+    expect(state.current).toBe(BLACK)
+    expect(state.lastMove).toEqual({ x: 8, y: 8 })
+    expect(state.status).toBe('playing')
+    // 非法手之后的两手一颗都没落下
+    expect(state.board[idx(9, 9)]).toBe(0)
+    expect(state.board[idx(10, 10)]).toBe(0)
+    expect(state.board.filter((cell) => cell !== 0)).toHaveLength(2)
   })
 })
 
