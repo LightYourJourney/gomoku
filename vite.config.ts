@@ -57,8 +57,11 @@ function buildInfo(): Plugin {
 }
 
 const NOTICES = 'THIRD_PARTY_NOTICES.txt'
+// 自托管的标题字体：思源宋体的改名子集，SIL OFL 1.1（来历见 src/assets/fonts/subset.py）。
+const FONT_ASSET = /(^|\/)title-serif-[^/]+\.woff2$/
+const FONT_NOTICE = 'src/assets/fonts/OFL.txt'
 
-// Vite 的自动清单只看分块中的 node_modules 模块，漏掉 CSS 预检样式和虚拟模块注入的预加载代码。
+// Vite 的自动清单只看分块中的 node_modules 模块，漏掉 CSS 预检样式、虚拟模块注入的预加载代码和随包分发的字体。
 function runtimeNotices(): Plugin {
   return {
     name: 'gomoku-runtime-notices',
@@ -79,6 +82,18 @@ function runtimeNotices(): Plugin {
           const end = name === 'vite' ? text.indexOf('\n# Licenses of bundled dependencies') : text.length
           if (license !== 'MIT' || end <= 0) throw new Error(`请复核 ${name} 的许可证和正文范围`)
           asset.source += `\n## ${name} - ${version} (${license})\n\n${text.slice(0, end).trim()}\n`
+        }
+        /*
+         * OFL 第 2 条：字体随软件分发时，每份副本都要带上版权声明与授权全文。字体文件自己的 name 表里
+         * 只有版权行、一句授权摘要和网址，全文原先只在仓库里（`OFL.txt`），生产包里没有。
+         * 认不出的字体直接让构建失败：新增字体必须先确认授权、把声明补进来，不能悄悄随包发出去。
+         */
+        const fonts = Object.keys(bundle).filter((file) => /\.(woff2?|ttf|otf)$/.test(file))
+        const unknown = fonts.filter((file) => !FONT_ASSET.test(file))
+        if (unknown.length > 0) throw new Error(`请复核新增字体的授权并补进 ${NOTICES}：${unknown.join('、')}`)
+        for (const file of fonts) {
+          const text = readFileSync(resolve(import.meta.dirname, FONT_NOTICE), 'utf8').replaceAll('\r\n', '\n')
+          asset.source += `\n## Gomoku Lab Title (${file}) - subset of Source Han Serif SC SemiBold (OFL-1.1)\n\n${text.trim()}\n`
         }
       },
     },

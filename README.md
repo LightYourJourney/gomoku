@@ -29,7 +29,7 @@ yarn dev          # 开发服务器
 | 命令 | 作用 |
 | --- | --- |
 | `yarn dev` | 启动开发服务器 |
-| `yarn build` | 类型检查 + 生产构建，产物在 `dist/`，含随包生成的 `THIRD_PARTY_NOTICES.txt` |
+| `yarn build` | 类型检查 + 生产构建，产物在 `dist/`，含随包生成的 `THIRD_PARTY_NOTICES.txt`（运行时依赖的许可全文，以及自托管标题字体的 OFL 全文） |
 | `yarn preview` | 预览生产构建 |
 | `yarn typecheck` | 类型检查（应用代码 + E2E 代码 + 基准脚本 + 纯逻辑层的无 DOM 检查 `tsconfig.pure.json`） |
 | `yarn test` | 单元 / 组件测试（Vitest） |

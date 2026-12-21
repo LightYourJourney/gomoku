@@ -30,7 +30,8 @@
 ## B. 构建产物
 
 - [ ] `dist/` 只含预期文件：`index.html`、`assets/*`、`favicon.svg`、`og.jpg`、`robots.txt`、`404.html`、`_headers`、`_redirects`、`THIRD_PARTY_NOTICES.txt`
-- [ ] `yarn check:bundle` 核对实际依赖版本和完整许可证；预览与生产 `/THIRD_PARTY_NOTICES.txt` 均与本地文本相同，不是回退的 HTML
+- [ ] `yarn check:bundle` 核对实际依赖版本和完整许可证；预览与生产 `/THIRD_PARTY_NOTICES.txt` 均与本地文本相同，不是回退的 HTML；
+      文件末尾带着标题字体的 OFL 全文（构建时由 `vite.config.ts` 从 `src/assets/fonts/OFL.txt` 追加，门禁不查这一段）
 - [ ] 无 `.map`、无 `.env`、无 `localhost` / `127.0.0.1`
 - [ ] `dist/index.html` 无内联 `<script>`；资源路径带正确的 base
 - [ ] Worker chunk 存在，且被 `index-*.js` 以同源相对路径引用
