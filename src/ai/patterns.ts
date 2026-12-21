@@ -1,4 +1,4 @@
-import { DIRECTIONS, idx, inBounds } from '../core/board'
+import { DIRECTIONS, idx } from '../core/board'
 import { BOARD_SIZE, WIN_LENGTH, type Board, type Player, type Point } from '../core/types'
 import { countCall } from './metrics'
 import { WIN_SCORE, type ThreatKind } from './types'
@@ -34,6 +34,15 @@ export interface FastThreat {
    */
   readonly winningPoints: readonly Point[]
 }
+
+/**
+ * 四个方向 ±2 格内都没有己方子时 `analyzeFast` 交出的共用结果（见 `scanDirection` 开头的预检）。
+ *
+ * 它同时是一个**只提速、不改结论**的记号：`threatScoreWith` 认出它就知道连续口径
+ * （`analyzeRuns`）也只会得 0——落点四周紧邻处没有己方子，连二都凑不出——不必再扫。
+ * 认不出（调用方自己拼了一个等值的对象）就照常扫，答案相同。
+ */
+const QUIET: FastThreat = { five: false, openFour: false, four: false, winningPoints: [] }
 
 /** 某一手在四个方向上分别形成的棋型计数。 */
 export interface ShapeCount {
@@ -178,7 +187,7 @@ function scanDirection(
   point: Point,
   player: Player,
   dir: Point,
-): DirectionScan {
+): DirectionScan | null {
   /*
    * 界外落点退回数组版：`base + stride * step` 在 x 越界时仍可能落在 0..224 里，
    * 于是会读到**无关行**的格子。生产调用点全部来自界内的 `candidateMoves`，
@@ -216,6 +225,22 @@ function scanDirection(
   const base = idx(point.x, point.y)
   // 行/列方向在索引空间上的步长；换行跨边界由下面的边界检查挡住。
   const stride = dy * BOARD_SIZE + dx
+
+  /*
+   * 先看落点两侧各两格：一颗己方子都没有，这个方向就凑不出五连或成五点。
+   * 含落点的五格窗口要数出 4 颗己方子，另外四格里至少得有三颗；五个窗口各自的
+   * 「另外四格」都至多有两格落在 ±2 之外，所以 ±2 之内必有己方子。稀疏的盘面上
+   * 绝大多数「候选 × 方向」在这里就返回，不必再枚举窗口。
+   */
+  if (
+    (backwardSteps < 1 || board[base - stride] !== player) &&
+    (forwardSteps < 1 || board[base + stride] !== player) &&
+    (backwardSteps < 2 || board[base - stride * 2] !== player) &&
+    (forwardSteps < 2 || board[base + stride * 2] !== player)
+  ) {
+    return null
+  }
+
   const winningSteps: number[] = []
 
   for (let start = -WINDOW_RADIUS; start <= 0; start++) {
@@ -223,7 +248,9 @@ function scanDirection(
     if (start < -backwardSteps || start + WIN_LENGTH - 1 > forwardSteps) continue
 
     let own = 0
-    let emptyStep = -1
+    // 0 是落点自己，永远不是空位，拿它当「还没见过空位」的记号。
+    // （原先用 -1，而 -1 … -4 都是合法的步数：落点负方向一侧的空位因此从不触发下面的提前作废。）
+    let emptyStep = 0
     let blocked = false
 
     for (let k = 0; k < WIN_LENGTH; k++) {
@@ -238,7 +265,7 @@ function scanDirection(
       if (cell === player) {
         own++
       } else if (cell === 0) {
-        if (emptyStep >= 0) {
+        if (emptyStep !== 0) {
           blocked = true
           break
         }
@@ -348,7 +375,7 @@ export function completesFive(board: Board, point: Point, player: Player): boole
    * 差分测试兜底。而 `scanDirection` 本身已经是无物化的版本（不建 9 格缓冲），
    * 它省下的正是这里想省的那部分——多写一份只是把同一段逻辑多维护一次。
    */
-  return DIRECTIONS.some((dir) => scanDirection(board, point, player, dir).five)
+  return DIRECTIONS.some((dir) => scanDirection(board, point, player, dir)?.five)
 }
 
 /**
@@ -371,9 +398,12 @@ export function analyzeFast(board: Board, point: Point, player: Player): FastThr
   const winningPoints: Point[] = []
   let five = false
   let maxWinningInOneDirection = 0
+  let quiet = true
 
   for (const dir of DIRECTIONS) {
     const scan = scanDirection(board, point, player, dir)
+    if (scan === null) continue
+    quiet = false
 
     if (scan.five) {
       five = true
@@ -392,6 +422,7 @@ export function analyzeFast(board: Board, point: Point, player: Player): FastThr
     }
   }
 
+  if (quiet) return QUIET
   if (five) {
     return { five: true, openFour: false, four: false, winningPoints: [] }
   }
@@ -418,21 +449,23 @@ export function analyzeFast(board: Board, point: Point, player: Player): FastThr
 function analyzeRuns(board: Board, point: Point, player: Player): ShapeCount {
   const counts = createShapeCount()
 
-  const isEmptyAt = (x: number, y: number): boolean => inBounds(x, y) && board[idx(x, y)] === 0
-  const isOwn = (x: number, y: number): boolean =>
-    inBounds(x, y) && board[idx(x, y)] === player
+  // 沿 `dir` 走 `step` 格读到什么；棋盘外面读成 -1——既不是空位，也不是己方子。
+  // 只展开边界判断（同 `buildLine`）：这里每个候选每个方向都要读四格以上。
+  const at = (dir: Point, step: number): number => {
+    const x = point.x + dir.x * step
+    const y = point.y + dir.y * step
+    return x < 0 || x >= BOARD_SIZE || y < 0 || y >= BOARD_SIZE ? -1 : board[idx(x, y)]!
+  }
 
   for (const dir of DIRECTIONS) {
-    let forward = 0
-    while (isOwn(point.x + dir.x * (forward + 1), point.y + dir.y * (forward + 1))) forward++
+    let forward = 1
+    while (at(dir, forward) === player) forward++
 
-    let backward = 0
-    while (isOwn(point.x - dir.x * (backward + 1), point.y - dir.y * (backward + 1))) backward++
+    let backward = -1
+    while (at(dir, backward) === player) backward--
 
-    const total = forward + backward + 1
-    const openEnds =
-      (isEmptyAt(point.x + dir.x * (forward + 1), point.y + dir.y * (forward + 1)) ? 1 : 0) +
-      (isEmptyAt(point.x - dir.x * (backward + 1), point.y - dir.y * (backward + 1)) ? 1 : 0)
+    const total = forward - backward - 1
+    const openEnds = (at(dir, forward) === 0 ? 1 : 0) + (at(dir, backward) === 0 ? 1 : 0)
 
     if (total === 3) {
       if (openEnds === 2) counts.openThree++
@@ -646,7 +679,7 @@ export function threatScoreWith(
       }
     }
   } else {
-    score = shapeScore(analyzeRuns(board, point, player))
+    score = fast === QUIET ? 0 : shapeScore(analyzeRuns(board, point, player))
   }
 
   if (out !== undefined) {

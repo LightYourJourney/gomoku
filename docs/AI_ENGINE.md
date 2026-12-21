@@ -588,6 +588,13 @@ Negamax + Alpha-Beta，配合迭代加深：
    评估合计 6.5%、TT 0.6%、GC 0.53%；排序平均打分 55.6 个候选、约 78% 被截断丢弃（上界）。历史“排序约 72%”方向成立，
    但“候选生成占 72%”不成立（纯 `candidateMoves` 全类别 5.1%；Near-full 因棋盘扫描占 35.2%，加辅助约 75.7%）。
    本次数据为高负载诊断而非干净基线；详见 [`ai-research/phase13b/PROFILING.md`](ai-research/phase13b/PROFILING.md)。
+   **2026-12-21 补了三处只提速、不改结论的捷径**（都在这条排序路径上，引擎版本不变）：
+   ① `scanDirection` 先看落点沿该方向 ±2 格——一颗己方子都没有，就不可能凑出五连或成五点
+   （含落点的五格窗口要 4 颗己方子，另外四格至少三颗，而每个窗口的「另外四格」至多两格落在 ±2 之外），直接返回、不枚举窗口；
+   ② 四个方向都这样返回时 `analyzeFast` 交出同一个共用对象，`threatScoreWith` 认出它就不再跑连续口径（`analyzeRuns`，此时必然得 0）；
+   ③ `candidateMoves` 与 `analyzeRuns` 的界内判断展开成四个比较（整数坐标下与 `inBounds` 等价，同 `buildLine` 的写法）。
+   稀疏盘面上绝大多数「候选 × 方向」落在 ① 里。判据是**输出逐位不变**：`search.equivalence.test.ts` 的四个固定深度快照一个数字没动，
+   `patterns.test.ts` / `candidates.test.ts` 另有三条全盘差分与一条带顺序的候选差分（见「测试锚点」）。本条不写耗时数字——它没有经 `yarn bench` 归档。
 6. **提示的静态棋型分析历史测量约 0.53 ms**（`buildSuggestions`，44 个候选点、攻防各一次；见上方实测表）。这一条原先写的是「比搜索贵得多」——那是错的，差了三四个数量级。单次 `analyzePoint` 与 `analyzeFast` 的比是约 3.4 倍。
 7. **四三排序问题已在 Phase 13B.1（`search-4`）修复；低档浅层四三/VCF 问题在 Phase 13B.2（`search-5`）由威胁感知叶子评估修复**。`search-4` 的 `threatScoreWith()` 在单冲四分支精确识别另一方向活三并返回四三组合分（124,000 起）；`search-5` 在 `settleLeaf` 中，当轮走方存在「3 子 + 2 空」窗口且存在一步做出 ≥2 个成五点的落点（活四/双四）时按 3 手内强制胜结算（`WIN_SCORE - (ply + 2)`），并以可选 `threatEval` 开关默认开启；`false` 只关闭这项叶子识别，不撤销 `search-6` 的排序保护、强制应手边界或提示复核。关闭 VCF 时 `four-three-truncation` / `four-three-basic` / `four-three-edge` / `four-three-midgame` / `vcf-two-step` 深度 1/2 均由错变对（宽度 6/10/14 全一致），22 题五档均为 19/19；新增 3 道多手补充题由独立证明器验证并全过。剩余局限：五档战术题已现天花板，需更难多手/反先题集才能区分梯度；专家档 12/24 超时（2600 ms 贴满预算、完成层）的时间管理问题未改；威胁感知只覆盖「一步做活四/双四」的 3 手强制胜，更长强制链/VCT 仍维持原状。Phase 13B.1 结果见 [`ai-research/phase13b/RESULTS.md`](ai-research/phase13b/RESULTS.md)，13B.2 见 [`ai-research/phase13b2/RESULTS.md`](ai-research/phase13b2/RESULTS.md)。保护只作用于进入完整排序的候选，不能恢复实验预筛已排除的点；五档均未启用预筛。
 
@@ -602,6 +609,12 @@ Negamax + Alpha-Beta，配合迭代加深：
 
 `src/ai/patterns.test.ts` —— 窗口枚举的棋型判定，含隔子型（`mm.mm` 能看见）与贴边棋型（贴边的四不是活四）；
 另有 `analyzeFast`（直扫窗口）与 `analyzeDirection`（数组版）在 20 个种子 × 60 手随机棋局上的逐项差分。
+2026-12-21 起再加「稀疏预检与安静点捷径不改结论」三条：240 个随机簇局面 × 全盘 225 点 × 黑白两方，`analyzeFast` 与数组版逐项相同；
+`threatScoreWith` 拿到共用的安静结果与拿到等值副本得分相同，且都等于测试里另写的朴素连续口径。
+把预检的 ±2 收成 ±1、把「有一个方向安静」当成「全安静」、或把界外读成空位，各自都会红（已逐个改坏验证）。
+
+`src/ai/candidates.test.ts` —— 候选只落在已有棋子邻域、不含已占点、不重复、贴角不越界；另有 200 个随机棋盘 × 两种半径与朴素实现的
+**带顺序**差分（候选的先后决定同分着法进搜索树的次序，顺序变了固定深度的节点数就会变）。
 
 `src/ai/fourThree.test.ts` —— Phase 13B.1 结构/性质测试：合成诱饵局面下四三排序分高于活四诱饵、关闭 VCF 深度 2/宽度 1/6/10/14/20 均选中四三、8 种对称×黑白互换一致、`orderRootCandidates()` 候选数 ≤ width/合法不重复/包含四三目标、高分防守诱饵（总分 >124,000）下 priority 仍保住四三、多诱饵不扩张、对手立即成五仍优先防守；`patterns.test.ts` 新增连续/隔子/边角/隔子冲四四三、单冲四+眠三/活二不误抬、双四/活四不变、预筛与 `analyzePoint` 随机差分与计数器分支测试。`bench/eval/phase13b1.test.ts` 用 `orderRootCandidates()` 验证排序探针与真实根排序/ hint 加分一致。
 

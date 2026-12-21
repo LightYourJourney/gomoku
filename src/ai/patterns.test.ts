@@ -1045,3 +1045,160 @@ describe('threatScoreWith —— 四三组合威胁排序分', () => {
     }
   })
 })
+
+/**
+ * 两处**只提速、不改结论**的捷径（2026-12-21）：
+ *
+ * 1. `scanDirection` 开头的预检——落点沿该方向 ±2 格内没有己方子就不枚举窗口；
+ * 2. 四个方向都被预检挡下时 `analyzeFast` 交出同一个共用对象，`threatScoreWith` 认出它就不再跑
+ *    连续口径（`analyzeRuns`）。
+ *
+ * 搜索每个节点对每个候选各算两次这条路径，所以它们必须与「不走捷径」逐点同答案——
+ * 下面三条用例各拿一份独立的参照去对：数组版（`analyzeDirection`）、等值副本、朴素的连续口径。
+ * 撤掉或改错任一处捷径（把 ±2 收成 ±1、只要有一个方向安静就当全安静、界外读成空位……）都会红。
+ */
+describe('稀疏预检与安静点捷径不改结论（差分）', () => {
+  /** 中央 9×9 随机落子（密度可调）——既有大片四周无子的点，也有足够多的四与三。 */
+  function clusterBoard(random: () => number, density: number): Board {
+    const board = createBoard()
+    for (let y = 0; y < 15; y++) {
+      for (let x = 0; x < 15; x++) {
+        // 边上也零星放几颗：贴边的读格正是界外判断最容易出错的地方。
+        const inner = x >= 3 && x <= 11 && y >= 3 && y <= 11
+        const r = random()
+        const p = inner ? density : 0.04
+        if (r < p) board[y * 15 + x] = BLACK
+        else if (r < p * 2) board[y * 15 + x] = WHITE
+      }
+    }
+    return board
+  }
+
+  /** 朴素的连续口径：逐格读、界外当「被堵」。与 `analyzeRuns` 的实现方式无关。 */
+  function referenceRunsScore(board: Board, point: Point, player: Player): number {
+    const read = (x: number, y: number): number =>
+      Number.isInteger(x) && Number.isInteger(y) && x >= 0 && x < 15 && y >= 0 && y < 15
+        ? board[y * 15 + x]!
+        : -1
+    const patch: Partial<ShapeCount> = {}
+    const bump = (key: 'openThree' | 'three' | 'openTwo' | 'two') => {
+      patch[key] = (patch[key] ?? 0) + 1
+    }
+
+    for (const dir of DIRECTIONS) {
+      let forward = 0
+      while (read(point.x + dir.x * (forward + 1), point.y + dir.y * (forward + 1)) === player) forward++
+      let backward = 0
+      while (read(point.x - dir.x * (backward + 1), point.y - dir.y * (backward + 1)) === player) backward++
+
+      const total = forward + backward + 1
+      const openEnds =
+        (read(point.x + dir.x * (forward + 1), point.y + dir.y * (forward + 1)) === 0 ? 1 : 0) +
+        (read(point.x - dir.x * (backward + 1), point.y - dir.y * (backward + 1)) === 0 ? 1 : 0)
+
+      if (total === 3 && openEnds === 2) bump('openThree')
+      else if (total === 3 && openEnds === 1) bump('three')
+      else if (total === 2 && openEnds === 2) bump('openTwo')
+      else if (total === 2 && openEnds === 1) bump('two')
+    }
+
+    return shapeScore(counts(patch))
+  }
+
+  const ROUNDS = 240
+  /** 空盘上任意一点都是「四个方向全安静」，拿到的就是那个共用对象。 */
+  const quiet = analyzeFast(createBoard(), { x: 7, y: 7 }, BLACK)
+
+  it('analyzeFast 在全盘每个点上与数组版逐项一致（含四周无己方子的点）', () => {
+    const mismatches: string[] = []
+    let comparisons = 0
+    let quietPoints = 0
+    let withWinningPoints = 0
+
+    for (let round = 0; round < ROUNDS; round++) {
+      const random = mulberry32(0x51de + round)
+      const board = clusterBoard(random, 0.06 + (round % 6) * 0.03)
+
+      for (let at = 0; at < CELL_COUNT; at++) {
+        const point = { x: at % 15, y: Math.floor(at / 15) }
+        for (const player of [BLACK, WHITE]) {
+          comparisons++
+          const fast = analyzeFast(board, point, player)
+          const reference = referenceFast(board, point, player)
+          if (fast === quiet) quietPoints++
+          if (reference.five || reference.winningPoints.length > 0) withWinningPoints++
+          if (
+            (fast.five !== reference.five ||
+              fast.openFour !== reference.openFour ||
+              fast.four !== reference.four ||
+              JSON.stringify(fast.winningPoints) !== JSON.stringify(reference.winningPoints)) &&
+            mismatches.length < 20
+          ) {
+            mismatches.push(
+              `第 ${round} 轮，点 (${point.x},${point.y})，${player === BLACK ? '黑' : '白'}：` +
+                `${JSON.stringify(fast)} ≠ ${JSON.stringify(reference)}`,
+            )
+          }
+        }
+      }
+    }
+
+    expect(comparisons).toBe(ROUNDS * CELL_COUNT * 2)
+    // 两类点都得真的出现过，否则「没有不一致」是空洞的。
+    expect(quietPoints).toBeGreaterThan(10_000)
+    expect(withWinningPoints).toBeGreaterThan(1_000)
+    expect(mismatches).toEqual([])
+  })
+
+  it('共用的安静结果不带任何威胁；有己方邻子的点不共用它', () => {
+    expect(quiet).toEqual({ five: false, openFour: false, four: false, winningPoints: [] })
+    // 只要有一个方向的 ±2 内有己方子，就不是那个共用对象——即便它的四个字段碰巧一样。
+    const oneNeighbor = boardFromLines([...Array.from({ length: 7 }, () => ''), '.........B.....'])
+    const nearby = analyzeFast(oneNeighbor, { x: 7, y: 7 }, BLACK)
+    expect(nearby).toEqual(quiet)
+    expect(nearby).not.toBe(quiet)
+    // 对手的子不算：对黑是「有邻子」的点，对白仍是全安静。
+    expect(analyzeFast(oneNeighbor, { x: 7, y: 7 }, WHITE)).toBe(quiet)
+  })
+
+  it('threatScoreWith：认出共用的安静结果与拿到等值副本得分相同，且都等于朴素连续口径', () => {
+    const mismatches: string[] = []
+    let quietPoints = 0
+    let runPoints = 0
+    let scoredRuns = 0
+
+    for (let round = 0; round < ROUNDS; round++) {
+      const random = mulberry32(0xa11ce + round)
+      const board = clusterBoard(random, 0.06 + (round % 6) * 0.03)
+
+      for (let at = 0; at < CELL_COUNT; at++) {
+        if (board[at] !== 0) continue
+        const point = { x: at % 15, y: Math.floor(at / 15) }
+        for (const player of [BLACK, WHITE]) {
+          const fast = analyzeFast(board, point, player)
+          const viaShared = threatScoreWith(board, point, player, fast)
+          // 展开成新对象：`threatScoreWith` 认不出它，只能老老实实跑完整条路径。
+          const viaCopy = threatScoreWith(board, point, player, { ...fast })
+          let expected = viaCopy
+          if (fast === quiet) quietPoints++
+          if (!fast.five && fast.winningPoints.length === 0) {
+            runPoints++
+            expected = referenceRunsScore(board, point, player)
+            if (expected > 0) scoredRuns++
+          }
+          if ((viaShared !== viaCopy || viaShared !== expected) && mismatches.length < 20) {
+            mismatches.push(
+              `第 ${round} 轮，点 (${point.x},${point.y})，${player === BLACK ? '黑' : '白'}：` +
+                `共用 ${viaShared}，副本 ${viaCopy}，朴素口径 ${expected}`,
+            )
+          }
+        }
+      }
+    }
+
+    expect(quietPoints).toBeGreaterThan(10_000)
+    expect(runPoints).toBeGreaterThan(quietPoints)
+    expect(scoredRuns).toBeGreaterThan(5_000)
+    expect(mismatches).toEqual([])
+  })
+})

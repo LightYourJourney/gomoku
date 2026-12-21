@@ -1,4 +1,4 @@
-import { idx, inBounds } from '../core/board'
+import { idx } from '../core/board'
 import { BOARD_SIZE, CELL_COUNT, type Board, type Point } from '../core/types'
 import { countCall } from './metrics'
 
@@ -28,7 +28,8 @@ export function candidateMoves(board: Board, radius: number = NEIGHBOR_RADIUS): 
         for (let dx = -radius; dx <= radius; dx++) {
           const nx = x + dx
           const ny = y + dy
-          if (!inBounds(nx, ny)) continue
+          // 只展开边界判断（整数坐标下与 `inBounds` 等价）：每个节点都要跑这一遍。
+          if (nx < 0 || nx >= BOARD_SIZE || ny < 0 || ny >= BOARD_SIZE) continue
 
           const index = idx(nx, ny)
           if (board[index] !== 0 || seen[index] === 1) continue
