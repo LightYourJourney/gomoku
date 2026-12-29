@@ -230,8 +230,9 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
   const { navigate, stayInBattle } = useNavigationStore.getState()
   const openLearn = () => navigate({ page: 'learn', lesson: null })
   // 横屏右列要说的 AI 那一句（第七轮 F6）；与 AI 面板默认层同一个函数
-  // AI 想着下一手或出错时不说：这时 aiInfo 还是上一手的，AI 面板默认层那一刻说的是「正在分析局面…」/ 错误
-  const aiLine = aiInfo === null || aiThinking || aiError !== null ? null : describeAiMove(aiInfo, moveShape)
+  // AI 想着下一手时不说：这时 aiInfo 还是上一手的，AI 面板默认层那一刻说的是「正在分析局面…」。
+  // 出错时照样说上一手那一句（第八轮，所有者定 L-20：与右栏一致）
+  const aiLine = aiInfo === null || aiThinking ? null : describeAiMove(aiInfo, moveShape)
   /*
    * 终局去复盘（第六轮 F3）。**有可能复盘**就给这颗键，拿到入库编号才启用：
    * - 正在入库（`saving`）：`pending`。弹窗常以这个状态打开，存完才冒出一颗键的话主按钮会在手指下换位；
@@ -418,12 +419,14 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
         <div
           data-testid="battle-center-column"
           /*
-            手机横屏（`phone-landscape`）改成两列的网格：棋盘占左列、跨三行；状态条自动落在右列第一行、
-            贴顶，提示摘要（有时）在第二行，操作栏钉在第三行、贴底（第六轮：不钉的话没有摘要时它会被自动排进中间那行）。DOM 次序不变（状态 → 棋盘 → 操作），读屏与 Tab 次序照旧。
+            手机横屏（`phone-landscape`）时棋盘脱离版面固定在左（见 `BoardStage`），中列是一列的网格，从顶栏
+            （3.75rem + 1px 下边线）底下一直到棋盘底边：状态条在第一行，提示摘要与 AI 那一句在第二行（靠上），
+            操作栏钉在第三行，与棋盘底边齐平（不钉的话没有摘要时它会被自动排进中间那行）。
+            DOM 次序不变（状态 → 棋盘 → 操作），读屏与 Tab 次序照旧。
           */
           // 横屏大字：状态与工具栏换行后允许中列独立滚动，不能把棋盘挤到 0。
           // 舞台至少容纳 320px 棋盘、2px 边框和 py-2；两侧边距不随字号放大挤掉棋盘宽度。
-          className="flex min-h-0 flex-col gap-1 px-3 py-1 wide-layout:overflow-y-auto wide-layout:px-[16px] wide-layout:[--board-stage-min:calc(322px+1rem)] phone-landscape:grid phone-landscape:grid-cols-[auto_minmax(0,1fr)] phone-landscape:grid-rows-[auto_minmax(0,1fr)_auto] phone-landscape:items-start phone-landscape:gap-x-4 phone-landscape:gap-y-2"
+          className="flex min-h-0 flex-col gap-1 px-3 py-1 wide-layout:overflow-y-auto wide-layout:px-[16px] wide-layout:[--board-stage-min:calc(322px+1rem)] phone-landscape:grid phone-landscape:min-h-[calc(var(--landscape-board)+8px-3.75rem-1px)] phone-landscape:grid-cols-[minmax(0,1fr)] phone-landscape:grid-rows-[auto_1fr_auto] phone-landscape:gap-y-2"
         >
           <MatchBar
             game={game}
@@ -434,17 +437,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
             trailing={<RulesHelp onOpenLearn={openLearn} />}
           />
 
-          {/*
-            手机横屏下棋盘容器是正方形，边长 = 视口高减 66px（顶栏 61 + 中列上沿 4 + 1px 余量）；
-            容器上下内边距在这一档收到 8px（平时 12px），棋盘 = 边长 − 16 − 2（边框）：
-            844×390 → 306、863×360 → 276、915×412 → 328。
-            变体规则生成在无变体的工具类之后，这里的 `h-` / `py-` 能盖过 `BoardStage` 自己那一档
-            （它注释里说「调用方传没用」指的是同一变体下的同名工具类，不是这里）。
-          */}
-          <BoardStage
-            ref={stageRef}
-            className="wide-layout:flex-1 phone-landscape:col-start-1 phone-landscape:row-span-3 phone-landscape:row-start-1 phone-landscape:h-[calc(100dvh-4.125rem)] phone-landscape:w-[calc(100dvh-4.125rem)] phone-landscape:py-2"
-          >
+          <BoardStage ref={stageRef} className="wide-layout:flex-1">
             <Board
               board={game.board}
               lastMove={game.lastMove}
@@ -484,7 +477,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
             review={review}
             reviewPrimary={lostToAi}
             // 手机横屏钉在右列第三行（见上面中列网格的注释）。自己带定位类，不靠父级按 role 去够它
-            className="phone-landscape:col-start-2 phone-landscape:row-start-3"
+            className="phone-landscape:row-start-3"
           />
 
           {/*
@@ -499,7 +492,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
             */
             <div
               className={cx(
-                'phone-landscape:col-start-2 phone-landscape:row-start-2 phone-landscape:self-start',
+                'phone-landscape:row-start-2 phone-landscape:self-start',
                 hasHint ? 'wide-layout:hidden' : 'hidden phone-landscape:block',
               )}
             >

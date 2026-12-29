@@ -74,9 +74,12 @@ export function applyTheme(
   }
 
   queued.set(root, theme)
-  doc.startViewTransition(() => {
+  const transition = doc.startViewTransition(() => {
     const latest = queued.get(root) ?? theme
     queued.delete(root)
     paintTheme(latest, root)
   })
+  // 过渡被浏览器跳过（页面转后台、视口变了）时回调照常跑、主题照样换，只是 `ready` 以 AbortError 拒绝；
+  // 没人接就是控制台里一条「Uncaught (in promise)」。
+  void transition.ready.catch(() => {})
 }

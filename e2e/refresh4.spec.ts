@@ -188,6 +188,11 @@ test.describe('换主题', () => {
     await toggle.click()
     await expect(html).toHaveClass(/dark/)
 
+    // 钩子是在过渡的 `ready` 兑现时记数的，比「dark 类换上」晚一帧：Chrome 一定支持，等它真的记下来再读，
+    // 否则紧跟着的这一读若落在那一帧里，拿到的还是空的（下面那条 toHaveLength(1) 就红了）
+    if (browserName === 'chromium') {
+      await expect.poll(() => page.evaluate(() => (window as unknown as { __vt: string[] }).__vt.length)).toBe(1)
+    }
     // 不支持 View Transitions 的引擎里没有东西可读，是空的；支持的引擎里必须是「旧的不画、新的正常叠、没有动画」
     const seen = await page.evaluate(() => (window as unknown as { __vt: string[] }).__vt)
     for (const entry of seen) expect(entry).toBe('none|normal|none')
@@ -220,6 +225,9 @@ test.describe('换主题', () => {
       target.evaluate((el) => getComputedStyle(el).getPropertyValue('--c-accent').trim())
     const board = page.getByTestId('board')
 
+    // 主题是界面挂载之后才落到 <html> 上的（`useThemeEffect`），而 <body> 一直都在：
+    // 不等这一步，下面那一读可能赶在挂载之前，读到的是浅色那一套
+    await expect(page.locator('html')).toHaveClass(/dark/)
     // 页面自己（按钮、导航）仍是深色主题的亮强调色
     expect(await read(page.locator('body'))).toBe('#58b9a1')
     // 灯下榧木是亮底：盘上换成浅色主题那一套
@@ -326,15 +334,17 @@ test.describe('终局时棋盘不压暗', () => {
     })
   }
 
-  for (const [width, height] of [
-    [1440, 900],
-    // 768 档视口改矮（原 1024）：第七轮去掉右栏 flex-1、终局不出空的 AI 提示后，768×1024 的终局页面只比视口长约 100px，
-    // 落完子页面已自动滚到底，缩放之后只剩约 30px 可滚（< 下面要求的 40）。
-    [768, 760],
+  for (const [width, height, boardScrolls] of [
+    [1440, 900, false],
+    // 768 档视口改矮（原 1024）：第七轮去掉右栏 flex-1、终局不出空的 AI 提示后，768×1024 的终局页面只比视口长约 100px。
+    // 但缩放前后高都要大于宽：横着的窗口从第八轮起归手机横屏（下面最后一档），不是单栏。
+    [768, 840, true],
     // 390 档同理改矮（原 844）：Firefox 字形偏宽，终局页面在 390×844 下缩放后只剩约 27px 可滚
-    [390, 760],
+    [390, 760, true],
+    // 缩到 728×700 时从两栏换成手机横屏：棋盘固定在左，页面滚了它也不动
+    [768, 760, false],
   ] as const) {
-    test(`${width} 宽：洞压在棋盘上，缩放窗口、滚动页面之后仍然压着`, async ({ page }) => {
+    test(`${width}×${height}：洞压在棋盘上，缩放窗口、滚动页面之后仍然压着`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       await playNineMoveWin(page)
 
@@ -343,12 +353,14 @@ test.describe('终局时棋盘不压暗', () => {
       await page.setViewportSize({ width: width - 40, height: height - 60 })
       await expect.poll(() => holeOffset(page), { message: '缩放窗口之后' }).toBeLessThanOrEqual(1)
 
+      // 落子时页面可能已经自己滚到底，先回到顶上，不然剩下的余量不够滚
+      await page.evaluate(() => window.scrollTo(0, 0))
       const before = await page.getByTestId('board').boundingBox()
       // 鼠标挪到页面左上角空处再滚：矮视口里终局弹窗压在刚点过的棋盘位置上，滚轮停在弹窗上会被它的 overscroll-contain 吃掉
       await page.mouse.move(4, 4)
       await page.mouse.wheel(0, 160)
-      // 单栏布局（768 / 390）里页面比视口长，棋盘必须真的被滚走了一段——否则下面量的还是初始位置
-      if (width < 1024) {
+      // 单栏布局里页面比视口长，棋盘必须真的被滚走了一段——否则下面量的还是初始位置
+      if (boardScrolls) {
         await expect
           .poll(async () => (before?.y ?? 0) - ((await page.getByTestId('board').boundingBox())?.y ?? 0), {
             message: '页面没有滚动，这一步没在量「滚动之后」',

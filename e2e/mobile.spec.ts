@@ -21,6 +21,8 @@ test.beforeEach(async ({ page }) => {
 
 test('页面不出现横向滚动', async ({ page }) => {
   await page.goto('/')
+  // 界面可能晚于 `load` 才挂上去：空文档当然不溢出，不等棋盘出来这条就是空转
+  await expect(page.getByTestId('board')).toBeVisible()
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -42,6 +44,8 @@ test('棋盘是正方形，并且完整落在视口宽度内', async ({ page }) 
 
 test('手指在棋盘上拖动不会滚页面', async ({ page }) => {
   await page.goto('/')
+  // 界面可能晚于 `load` 才挂上去：那时文档只有一屏高，下面这条前提会在空文档上红
+  await expect(page.getByTestId('board')).toBeVisible()
 
   // 页面本身必须是可以滚的，否则这条用例证明不了任何事。
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(

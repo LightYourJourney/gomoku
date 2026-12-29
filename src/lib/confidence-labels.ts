@@ -12,12 +12,13 @@ import type { Confidence } from '../ai/types'
  * 「深度 N 层」，标签里再写一遍是重复。
  *
  * 没有哪一类叫「精确」：搜满一层的初级搜索不是精确结论。也没有哪一类叫「启发式」：
- * 搜完六层再超时，交出来的是一次完整的六层搜索，不是猜测。
+ * 搜完六层再超时，交出来的是限时内已搜完的最佳结论（至少完整搜完过一层，或未满层里
+ * 已完整搜完的更高根着法），不是猜测。
  */
 export const CONFIDENCE_LABELS: Record<Confidence, string> = {
   shortcut: '规则/快速路径判定',
   complete: '搜满档位深度',
-  partial: '限时内未搜满，取已搜完的层',
+  partial: '限时内未搜满，取已搜完的最佳结论',
   fallback: '一步贪心兜底',
 }
 

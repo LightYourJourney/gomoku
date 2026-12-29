@@ -56,9 +56,12 @@ export interface ModalProps {
 
 /** 停靠在 `beside` 右侧时与它、与视口右沿各留的空隙。 */
 const SIDE_GAP = 16
-/** 停靠时弹窗的最大 / 最小宽度：最大与居中那档的 `max-w-sm` 一致；窄于最小宽度就不停靠。 */
+/**
+ * 停靠时弹窗的最大 / 最小宽度：最大与居中那档的 `max-w-sm` 一致；窄于最小宽度就不停靠。
+ * 最小取 260：手机横屏 640×360 下棋盘右侧只剩 274px，退回贴下沿会盖住棋盘。
+ */
 const SIDE_MAX_WIDTH = 384
-const SIDE_MIN_WIDTH = 280
+const SIDE_MIN_WIDTH = 260
 /** 遮罩自带的内边距（`p-4`），弹窗与视口边缘至少留这么多 */
 const OVERLAY_PAD = 16
 

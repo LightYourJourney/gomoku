@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { cx } from '../../lib/cx'
 import { motionClass } from '../../lib/motion'
+import { preventRepeatedEnter } from './preventRepeatedEnter'
 
 /** 内容区留白。三档够用：常规、紧凑（列表）、宽松（空状态）。 */
 export type PanelPadding = 'normal' | 'tight' | 'roomy'
@@ -113,6 +114,8 @@ export function Panel({
                   setToggled(true)
                   setOpen((value) => !value)
                 }}
+                // 按住回车不连着开合
+                onKeyDown={preventRepeatedEnter}
                 // `min-h-7`（28px）：探针的 `smallTargets` 量到过 20px——
                 // 标题文字本身只有 20px 高，**低于 WCAG 2.5.8 的 24px 下限**。
                 // 判据是「under24 里只允许剩下棋盘交叉点」，由 `yarn ui:probe` 守。

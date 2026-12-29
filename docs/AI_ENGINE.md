@@ -396,6 +396,16 @@ Negamax + Alpha-Beta，配合迭代加深：
 
 详见 [`ai-research/phase13b2/RESEARCH_PLAN.md`](ai-research/phase13b2/RESEARCH_PLAN.md)、[`BASELINE.md`](ai-research/phase13b2/BASELINE.md)、[`ROOT_CAUSE_ANALYSIS.md`](ai-research/phase13b2/ROOT_CAUSE_ANALYSIS.md)、[`ALGORITHM_COMPARISON.md`](ai-research/phase13b2/ALGORITHM_COMPARISON.md)、[`RESULTS.md`](ai-research/phase13b2/RESULTS.md)、[`REGRESSION_REPORT.md`](ai-research/phase13b2/REGRESSION_REPORT.md)。
 
+### Phase 13C H-1 时间管理、更难多手题集与更大配对赛（2026-12-17，`search-7`，0.15.0 候选）
+
+本阶段补完 Phase 13B.2 遗留的专家时间管理、战术梯度天花板与配对赛样本，并锁定旧脚本语义；**未改难度参数、VCF 开关、Worker 协议、数据格式或规则**。研究文档见 [`ai-research/phase13c/RESULTS.md`](ai-research/phase13c/RESULTS.md)，原始数据在 `docs/ai-research/phase13c/runs/`。
+
+- **H-1 时间管理（`SearchOptions.retainPartialRoot`，默认开启）**：`searchRoot` 区分已完整搜完的根着法与 deadline 打断的根着法；被打断的根着法整支丢弃（不用过期后的静态估值）。上一层最佳着法因 hint 加分排第一；超时未满层里若出现**另一手**完整搜完且同深度更高的根着法，保留它并沿用其分值，`depth` 仍报告最后一层全部根着法搜完的深度（不把部分层冒充完整层）；同一手保留上一层完整结果，零层仍走贪心兜底。显式 `retainPartialRoot: false` 恢复整层丢弃。完整搜完搜索与固定深度 golden 逐位不变。
+- **确定性验证**：`src/ai/timeManagement.test.ts` 用注入时钟按读取次数过期，覆盖关闭回退、开启采用未满层完成根着法（`(4,4)`/`-12800`，与完整 depth 2 一致）、同手保留上一层、零层兜底、完整搜完一致及合法/深度不虚报。真实预算对照（8 局面 ×3 重复，`overloaded=false`）：专家 12/24 超时（与 `search-5` 同），H-1 开启 3/24 着法变化（全部为 `opening-adjacent` 的 `(6,8) 0 → (6,7) 1600`，depth 6 timeout）；高级 0 超时/0 变化；耗时分布同量级（P90/P95 仍贴 2600 ms）。**超时率与等待未减少**，只利用原本丢弃的未满层完整根结论。`search-7` 上重跑两次，超时数不变，着法变化一次 3/24、一次 0/24：这个局面要在 2600 ms 内搜到约 3.9 万个节点才会改着，机器慢一点就不出现（见 [RESULTS §2.4](ai-research/phase13c/RESULTS.md)）。
+- **更难多手题集**：`bench/eval/phase13c.ts` 新增 4 道独立证明 VCF 题（`long-vcf-7` / `long-vcf-9` / `long-vcf-9-b` / `long-vcf-11`；目标 `forcing-win 7/9/9/11`，可接受首手由独立证明器现算，不写答案坐标），五档真实预算 `overloaded=false` 通过率 **0/4、0/4、1/4、3/4、4/4**（入门/初级全错；中级仅 7 手题靠主搜索 d4；高级靠 VCF9 解 7/9/9-b；专家 VCF13 解 11 手题）；全部合法、0 超时。`search-7` 重跑除耗时外逐项相同。
+- **更大配对赛**：12 固定 + 28 随机 4 手开局（固定种子）× 换色，独立对局 80 局/对，开局簇 Bootstrap 2,000 次 95% CI，固定深度、关闭 VCF。`search-7` 上 d1/beginner 全部下完，**B 70.0%**（Control 30.0%，22.5–37.5%）；d2/easy 有对局撞到 120 手上限，按 0.14.1 起的规则不给得分率（B 胜局较多）。2026-12-29 更正：原先写的「160 局/对」把同样的对局算了两遍，「d2/easy B 63.0%」也不再作为结论。仍是固定深度小样本对照，不外推真实预算棋力。
+- **版本与历史脚本**：`ENGINE_VERSION` 递增 `search-6 → search-7`。本阶段开发时曾自称 `search-6`，与同日随 0.14.1 发布的 `search-6`（战术排序与提示复核）撞号；2026-12-29 合并时改号，两边改动都保留。随应用 `0.15.0` 进入发布候选。`bench/eval/phase13b1.ts` 的所有搜索入口与 A/B 引擎配置显式 `threatEval:false`，复跑时不启用威胁感知叶子（新增测试），但不等于复现 `search-4`；旧 `phase13b2` 中相关待办已更新。超时可靠度文案同步改为「限时内未搜满，取已搜完的最佳结论」（`partial`）。
+
 ## 实测
 
 数字全部由 `yarn bench` 跑出来（`bench/engine.bench.ts`）。搜索表每个用例重复 5 次，取**耗时居中那一次运行的完整记录**——不能 depth 取最大值、节点与耗时各取中位数，那样一行里的三个数可能来自三次不同的运行，凑成一个从未真实出现过的组合。
@@ -588,20 +598,37 @@ Negamax + Alpha-Beta，配合迭代加深：
    评估合计 6.5%、TT 0.6%、GC 0.53%；排序平均打分 55.6 个候选、约 78% 被截断丢弃（上界）。历史“排序约 72%”方向成立，
    但“候选生成占 72%”不成立（纯 `candidateMoves` 全类别 5.1%；Near-full 因棋盘扫描占 35.2%，加辅助约 75.7%）。
    本次数据为高负载诊断而非干净基线；详见 [`ai-research/phase13b/PROFILING.md`](ai-research/phase13b/PROFILING.md)。
+   **2026-12-21 补了四处只提速、不改结论的捷径**（都在这条排序路径上，引擎版本不变）：
+   ① `scanDirection` 先看落点沿该方向 ±2 格——一颗己方子都没有，就不可能凑出五连或成五点
+   （含落点的五格窗口要 4 颗己方子，另外四格至少三颗，而每个窗口的「另外四格」至多两格落在 ±2 之外），直接返回、不枚举窗口；
+   ② 四个方向都这样返回时 `analyzeFast` 交出同一个共用对象，`threatScoreWith` 认出它就不再跑连续口径（`analyzeRuns`，此时必然得 0）；
+   ③ `candidateMoves` 与 `analyzeRuns` 的界内判断展开成四个比较（整数坐标下与 `inBounds` 等价，同 `buildLine` 的写法）；
+   ④ `analyzeRuns` 只在连子总数为 2 或 3 时才读两端是否可延展（孤子与四以上本来就不计数）。
+   稀疏盘面上绝大多数「候选 × 方向」落在 ① 里。判据是**输出逐位不变**：`search.equivalence.test.ts` 的四个固定深度快照一个数字没动，
+   `patterns.test.ts` / `candidates.test.ts` 另有三条全盘差分与一条带顺序的候选差分（见「测试锚点」）。本条不写耗时数字——它没有经 `yarn bench` 归档。
 6. **提示的静态棋型分析历史测量约 0.53 ms**（`buildSuggestions`，44 个候选点、攻防各一次；见上方实测表）。这一条原先写的是「比搜索贵得多」——那是错的，差了三四个数量级。单次 `analyzePoint` 与 `analyzeFast` 的比是约 3.4 倍。
-7. **四三排序问题已在 Phase 13B.1（`search-4`）修复；低档浅层四三/VCF 问题在 Phase 13B.2（`search-5`）由威胁感知叶子评估修复**。`search-4` 的 `threatScoreWith()` 在单冲四分支精确识别另一方向活三并返回四三组合分（124,000 起）；`search-5` 在 `settleLeaf` 中，当轮走方存在「3 子 + 2 空」窗口且存在一步做出 ≥2 个成五点的落点（活四/双四）时按 3 手内强制胜结算（`WIN_SCORE - (ply + 2)`），并以可选 `threatEval` 开关默认开启；`false` 只关闭这项叶子识别，不撤销 `search-6` 的排序保护、强制应手边界或提示复核。关闭 VCF 时 `four-three-truncation` / `four-three-basic` / `four-three-edge` / `four-three-midgame` / `vcf-two-step` 深度 1/2 均由错变对（宽度 6/10/14 全一致），22 题五档均为 19/19；新增 3 道多手补充题由独立证明器验证并全过。剩余局限：五档战术题已现天花板，需更难多手/反先题集才能区分梯度；专家档 12/24 超时（2600 ms 贴满预算、完成层）的时间管理问题未改；威胁感知只覆盖「一步做活四/双四」的 3 手强制胜，更长强制链/VCT 仍维持原状。Phase 13B.1 结果见 [`ai-research/phase13b/RESULTS.md`](ai-research/phase13b/RESULTS.md)，13B.2 见 [`ai-research/phase13b2/RESULTS.md`](ai-research/phase13b2/RESULTS.md)。保护只作用于进入完整排序的候选，不能恢复实验预筛已排除的点；五档均未启用预筛。
+7. **四三排序问题已在 Phase 13B.1（`search-4`）修复；低档浅层四三/VCF 问题在 Phase 13B.2（`search-5`）由威胁感知叶子评估修复**。`search-4` 的 `threatScoreWith()` 在单冲四分支精确识别另一方向活三并返回四三组合分（124,000 起）；`search-5` 在 `settleLeaf` 中，当轮走方存在「3 子 + 2 空」窗口且存在一步做出 ≥2 个成五点的落点（活四/双四）时按 3 手内强制胜结算（`WIN_SCORE - (ply + 2)`），并以可选 `threatEval` 开关默认开启；`false` 只关闭这项叶子识别，不撤销 `search-6` 的排序保护、强制应手边界或提示复核。关闭 VCF 时 `four-three-truncation` / `four-three-basic` / `four-three-edge` / `four-three-midgame` / `vcf-two-step` 深度 1/2 均由错变对（宽度 6/10/14 全一致），22 题五档均为 19/19；新增 3 道多手补充题由独立证明器验证并全过。后续 Phase 13C 已补 7/9/11 手 VCF 题集与 H-1 时间管理（`search-7`，超时数不变，只改用未满层里已搜完的更高根结论）；威胁感知只覆盖「一步做活四/双四」的 3 手强制胜，更长非强制 VCT 仍维持原状。Phase 13B.1 结果见 [`ai-research/phase13b/RESULTS.md`](ai-research/phase13b/RESULTS.md)，13B.2 见 [`ai-research/phase13b2/RESULTS.md`](ai-research/phase13b2/RESULTS.md)，13C 见 [`ai-research/phase13c/RESULTS.md`](ai-research/phase13c/RESULTS.md)。保护只作用于进入完整排序的候选，不能恢复实验预筛已排除的点；五档均未启用预筛。
 
 ## 测试锚点
 
 `src/ai/tacticalProof.test.ts` —— 合法手顺复现四三遭反先、三手双胜被挤出、五手冲四提示与七手强制链；规则层逐格检查成五点，并验证宽度 1、换色、零预算、关闭威胁叶子评估和被反先的反例。
 
 `src/ai/search.test.ts` —— 必胜与必防、战术判断、开局与边界、时间预算、置换表与注入时钟（含必胜分值不随深度漂移）、提示候选与紧急度、难度差异。
+2026-12-21 起另钉三处此前「撤掉也全绿」的语义（逐个改坏验证过）：**时钟在任何一次读数上过期**，交出的都逐项等于此前最后一层完整搜索的结果
+（把过期点扫遍第 2 层全程与第 3 层收尾段——过期点落在最后一个根着法的子树里时，只有 `searchRoot` 循环之后那一道检查接得住）；
+**内部节点的必胜分带距离**（`WIN_SCORE - 2`，不是光要求深浅两次同分）；**对手有两个成五点时，堵一个顺手成活四仍是必防**，提示不标必胜。
 
 `src/ai/search.equivalence.test.ts` —— **纯性能优化的行为红线**：四个固定深度局面的
 着法 / 分值 / 节点数 / `ttHits` / 深度 / 原因快照。优化若不改策略，这些数字一个都不能变。
 
 `src/ai/patterns.test.ts` —— 窗口枚举的棋型判定，含隔子型（`mm.mm` 能看见）与贴边棋型（贴边的四不是活四）；
 另有 `analyzeFast`（直扫窗口）与 `analyzeDirection`（数组版）在 20 个种子 × 60 手随机棋局上的逐项差分。
+2026-12-21 起再加「稀疏预检与安静点捷径不改结论」三条：240 个随机簇局面 × 全盘 225 点 × 黑白两方，`analyzeFast` 与数组版逐项相同；
+`threatScoreWith` 拿到共用的安静结果与拿到等值副本得分相同，且都等于测试里另写的朴素连续口径。
+把预检的 ±2 收成 ±1、把「有一个方向安静」当成「全安静」、或把界外读成空位，各自都会红（已逐个改坏验证）。
+
+`src/ai/candidates.test.ts` —— 候选只落在已有棋子邻域、不含已占点、不重复、贴角不越界；另有 200 个随机棋盘 × 两种半径与朴素实现的
+**带顺序**差分（候选的先后决定同分着法进搜索树的次序，顺序变了固定深度的节点数就会变）。
 
 `src/ai/fourThree.test.ts` —— Phase 13B.1 结构/性质测试：合成诱饵局面下四三排序分高于活四诱饵、关闭 VCF 深度 2/宽度 1/6/10/14/20 均选中四三、8 种对称×黑白互换一致、`orderRootCandidates()` 候选数 ≤ width/合法不重复/包含四三目标、高分防守诱饵（总分 >124,000）下 priority 仍保住四三、多诱饵不扩张、对手立即成五仍优先防守；`patterns.test.ts` 新增连续/隔子/边角/隔子冲四四三、单冲四+眠三/活二不误抬、双四/活四不变、预筛与 `analyzePoint` 随机差分与计数器分支测试。`bench/eval/phase13b1.test.ts` 用 `orderRootCandidates()` 验证排序探针与真实根排序/ hint 加分一致。
 
@@ -616,6 +643,12 @@ Negamax + Alpha-Beta，配合迭代加深：
 [`ai-research/SEARCH_OPTIMIZATION.md`](ai-research/SEARCH_OPTIMIZATION.md)。
 
 `src/ai/threat.test.ts` —— VCF 与 VCT 的命中与**不误报**（对手能反先成五时不算杀）、`maxPlies` 用尽即收手、超时绝不返回未验证的着法。
+2026-12-21 起补上冲四分支的不误报：① 一个手摆局面——两手冲四谁先谁后，一个是杀、一个是送（先冲的那手逼出的堵子顺手把对方接成四，
+下一手冲四不能无视它）；② 400 个随机局面上，`findForcedWin` 报出的每一条杀都沿它自己给的着法走到成五，裁判只有规则层的 `findWinLine`
+（攻方每手落下后守方不得有成五点、攻方必须真的做出成五点、手数不超过它自己报的 `plies`），首手同时要过 `isForcedWinStart`。
+起因：此前把冲四分支里「守方此刻有没有成五点」那道检查撤掉，`src/ai`、`src/learn`、`src/analysis`、`bench/strength`、`bench/eval` 的 666 条用例**全绿**
+（活四分支的同一道检查有用例）；现在这三条会红。
+`isForcedWinStart` 另加一条：盘上有现成的成五点时只有走它才算，走别处不因为「反正能成五」就判成取胜链的起点（判题与提示都靠这个区别）。
 
 `src/ai/transposition.test.ts` —— 键的一致性与独立性、同一局面（`hi`、`lo` 都相同）重写时保留更深条目（不同局面撞同一个 `hi` 时后来者直接覆盖）。
 
@@ -637,7 +670,7 @@ Negamax + Alpha-Beta，配合迭代加深：
 
 `bench/eval/phase13b1.ts` —— **Phase 13B.1 四三专项与 A/B**：`EVAL_MODE=phase13b1` 输出关闭 VCF 的排序/保留/决策矩阵、四三相关题正式预算回归与新计数器；`EVAL_MODE=phase13b1ab`（可配 `EVAL_PHASE13B1_KIND=fixed|real`）用旧/新独立引擎包交替对照固定深度与真实预算。原始数据见 [`ai-research/phase13b/runs/phase13b1/`](ai-research/phase13b/runs/phase13b1/)。
 
-`src/ai/tacticalHorizon.test.ts` —— Phase 13B.2 威胁感知叶子评估（B）与选择性战术延伸（A）的性质/负向测试（默认开关、不误报、预算/计时/计数器约束）；`bench/eval/phase13b2.ts`、`bench/profile/phase13b2-trace.ts` 为 13B.2 实验框架与隔离追踪器。
+`src/ai/tacticalHorizon.test.ts` —— Phase 13B.2 威胁感知叶子评估（B）与选择性战术延伸（A）的性质/负向测试（默认开关、不误报、预算/计时/计数器约束）；`bench/eval/phase13b2.ts`、`bench/profile/phase13b2-trace.ts` 为 13B.2 实验框架与隔离追踪器。`src/ai/timeManagement.test.ts` —— Phase 13C H-1 部分根着法保留的确定性测试；`bench/eval/phase13c.ts`、`bench/eval/phase13c.test.ts` 为长 VCF 新题集、H-1 对照与自测。
 
 `bench/eval/phase13b-baseline.ts` 与 `bench/profile/phase13b*.profile.ts` —— **Phase 13B.0 性能基线/剖析**：
 `EVAL_MODE=baseline13b` 跑四类 8 局面 × 5 档 × 3 重复（120 主搜索 + 40 算杀探针行）；剖析脚本分别覆盖
@@ -663,13 +696,15 @@ Negamax + Alpha-Beta，配合迭代加深：
 | 概念 | 当前值 | 何时变化 |
 | --- | --- | --- |
 | 应用版本 | 见 `package.json` 和构建产物的 `app-version` | 对外发布时 |
-| 引擎语义版本 | `search-6`（`src/ai/version.ts` 当前源码；`v0.14.0` 为 `search-5`；`v0.13.0` 为 `search-4`；`v0.12.1` 为 `search-3`；标签 `v0.12.0` 的 `20f2664` 为 `search-2`） | **搜索决策语义**变化时（同一局面给出不同着法/评分）；纯性能优化不递增 |
+| 引擎语义版本 | `search-7`（`src/ai/version.ts` 当前源码，0.15.0 候选；`v0.14.1` 为 `search-6`；`v0.14.0` 为 `search-5`；`v0.13.0` 为 `search-4`；`v0.12.1` 为 `search-3`；标签 `v0.12.0` 的 `20f2664` 为 `search-2`） | **搜索决策语义**变化时（同一局面给出不同着法/评分）；纯性能优化不递增 |
 | Worker 请求协议 | 无独立版本号：`requestId` + `gameVersion` 双闸门 | 消息字段或配对方语义变化时 |
 | 构建来源 | 见构建产物的 `build-commit` 与[部署记录](release/DEPLOYMENT_RECORD.md) | 每次构建/部署 |
 
 为什么 Phase 10C 不递增 `ENGINE_VERSION`：它只改执行速度，固定深度快照、
 107 个配对手与 4 局棋谱的决策全部一致；递增会让复盘分析缓存无谓失效，
 也会把「更快」误读成「换了一个引擎」。实现变了、语义没变，用提交号区分。
+
+`search-7`（Phase 13C）相对 `search-6`：超时路径新增 H-1 时间管理，`searchOptionsFor` 默认 `retainPartialRoot: true`；迭代加深某层超时时，若未满层中已有**另一手**完整搜完的根着法且同深度下更高，则采用它的着法与分值（`depth` 仍为最后完整搜完的深度，`reason` 仍为 `timeout`）；被 deadline 打断的根着法与零层贪心兜底不变，显式 `retainPartialRoot: false` 恢复整层丢弃。它不是历史引擎切换器：一层的根着法全部搜完后不再多读一次时钟，恰好此刻到点会保留这一层，`search-6` 会丢掉它。完整搜完的搜索、固定深度 golden、难度参数、VCF、Worker 协议与公开字段形态不变；真实预算专家对照跑了两次：一次 3/24 着法变化（`opening-adjacent` (6,8)→(6,7)），一次没有变化，取决于机器当时的速度；超时数不变。详见 [phase13c/RESULTS.md](ai-research/phase13c/RESULTS.md)。
 
 `search-6` 相对 `search-5` 修复以下三类反例（手顺见 `src/ai/tacticalProof.test.ts`），复盘缓存键随版本自动隔离：
 

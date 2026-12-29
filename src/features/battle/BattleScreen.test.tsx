@@ -834,7 +834,6 @@ describe('BattleScreen —— 横屏操作栏的定位', () => {
     setup()
 
     const bar = screen.getByRole('group', { name: '对局操作' })
-    expect(bar.className).toContain('phone-landscape:col-start-2')
     expect(bar.className).toContain('phone-landscape:row-start-3')
     expect(screen.getByTestId('battle-center-column').className).not.toContain('role=group')
   })
@@ -1065,7 +1064,6 @@ describe('BattleScreen —— 横屏右列的 AI 那一句（F6）', () => {
     expect(line).toHaveTextContent('这一手做成了活三。')
     expect(line.className.split(/\s+/)).toContain('hidden')
     expect(line.className).toContain('phone-landscape:block')
-    expect(line.parentElement!.className).toContain('phone-landscape:col-start-2')
     expect(line.parentElement!.className).toContain('phone-landscape:row-start-2')
   })
 
@@ -1085,12 +1083,13 @@ describe('BattleScreen —— 横屏右列的 AI 那一句（F6）', () => {
     expect(screen.queryByTestId('landscape-ai-move')).not.toBeInTheDocument()
   })
 
-  it('AI 出错：不出', () => {
+  /* 第八轮（所有者定，L-20）：两处一致——右栏出错时照样留着上一手，这一句也留着 */
+  it('AI 出错：照旧显示上一手那一句', () => {
     useGameStore.setState({ aiInfo: info })
     setup(gameOf(AI_THREE))
 
     act(() => useGameStore.setState({ aiError: '引擎出错了' }))
-    expect(screen.queryByTestId('landscape-ai-move')).not.toBeInTheDocument()
+    expect(screen.getByTestId('landscape-ai-move')).toHaveTextContent('这一手做成了活三。')
   })
 
   it('与提示摘要同在第二行：摘要照旧在，不因此换位', () => {

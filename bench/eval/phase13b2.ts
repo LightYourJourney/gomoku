@@ -532,6 +532,8 @@ export function runPhase13b2Matches(options: {
   readonly maxDepth: number
   readonly difficulty: Difficulty
   readonly repeats?: number
+  readonly openings?: typeof EVAL_OPENINGS
+  readonly seed?: number
   /** 每个变体对照组的墙钟总预算；不指定时只使用逐手预算和手数上限。 */
   readonly abortAfterMs?: number
 }): Phase13b2MatchSummary[] {
@@ -540,7 +542,8 @@ export function runPhase13b2Matches(options: {
   if (options.abortAfterMs !== undefined && (!Number.isSafeInteger(options.abortAfterMs) || options.abortAfterMs < 1)) {
     throw new Error('配对赛总预算必须为正整数毫秒')
   }
-  const expectedGames = EVAL_OPENINGS.length * repeats * 2
+  const openings = options.openings ?? EVAL_OPENINGS
+  const expectedGames = openings.length * repeats * 2
   const suffix = options.clock === 'fixed' ? `fixed-${options.maxDepth}` : `real-${options.difficulty}`
   const out: Phase13b2MatchSummary[] = []
   for (const variant of EXPERIMENT_VARIANTS.filter((item) => item.id !== 'control')) {
@@ -553,6 +556,7 @@ export function runPhase13b2Matches(options: {
       width: DIFFICULTY_PARAMS[options.difficulty].width,
       threatPlies: 0,
       threatEval: false,
+      retainPartialRoot: false,
     }
     const b: MatchEngineConfig = {
       id: `${variant.id}-${suffix}`,
@@ -568,11 +572,11 @@ export function runPhase13b2Matches(options: {
     const result = runEvalMatch({
       a,
       b,
-      openings: EVAL_OPENINGS,
+      openings,
       repeats,
       maxMoves: options.clock === 'fixed' ? 120 : 160,
       ...(options.abortAfterMs === undefined ? {} : { abortAfterMs: options.abortAfterMs }),
-      seed: 0x9e3779b9,
+      seed: options.seed ?? 0x9e3779b9,
     })
     // 只要有一局未完成，就不能拿剩余样本冒充完整的先后手对照。
     const { tally } = result.summary
@@ -589,7 +593,7 @@ export function runPhase13b2Matches(options: {
       summary: comparable ? result.summary : { ...result.summary, scoreRate: null, ci: null, elo: null },
       searchA: result.search.a,
       searchB: result.search.b,
-      openings: EVAL_OPENINGS.map((opening) => opening.id),
+      openings: openings.map((opening) => opening.id),
     })
   }
   return out

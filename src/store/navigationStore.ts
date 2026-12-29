@@ -78,7 +78,9 @@ export function createNavigationStore(deps: NavigationDeps): UseBoundStore<Store
       const url = formatRoute(route, base)
       if (url !== win.location.pathname) {
         const target = `${url}${win.location.search}`
-        if (replace) win.history.replaceState(null, '', target)
+        // 换掉当前这条历史时 hash 留着：分享链接就是 `/#share=…`，冷启动恢复上次那一页若把它换没了，
+        // 地址栏里的链接丢了，还没派发的 hashchange 读到的也是空 hash（预览不出现）。推入的是新位置，不带。
+        if (replace) win.history.replaceState(null, '', target + win.location.hash)
         else win.history.pushState(null, '', target)
       }
       navigations += 1

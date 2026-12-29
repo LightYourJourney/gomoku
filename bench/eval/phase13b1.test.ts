@@ -4,6 +4,7 @@ import { orderRootCandidates } from '../../src/ai/search'
 import { boardLinesOf } from './goals'
 import { probeRootRanking } from './phase13b1'
 import { positionById } from './tactics'
+import { buildSuite, runTacticsTier } from './tactics-run'
 
 describe('Phase 13B.1 排序探针与真实根排序一致', () => {
   const position = positionById('four-three-truncation')!
@@ -58,5 +59,17 @@ describe('Phase 13B.1 排序探针与真实根排序一致', () => {
     expect(probe.winNow).toBe(true)
     expect(probe.rankBeforeTruncation).toBeNull()
     expect(probe.retainedAfterTruncation).toBe(false)
+  })
+})
+
+
+describe('Phase 13B.1 历史搜索入口锁定 search-4 叶子语义', () => {
+  it('显式 threatEval:false 时固定深度对照仍复现 search-4 的 (6,8)，默认威胁感知开启为 (5,7)', () => {
+    const entry = buildSuite([positionById('four-three-basic')])[0]!
+    const base = { clock: 'fixed' as const, fixedDepth: 2, width: 10, threatPlies: 0 }
+    const old = runTacticsTier(entry, 'easy', { ...base, threatEval: false })
+    const current = runTacticsTier(entry, 'easy', base)
+    expect(old.moveKey).toBe('6,8')
+    expect(current.moveKey).toBe('5,7')
   })
 })

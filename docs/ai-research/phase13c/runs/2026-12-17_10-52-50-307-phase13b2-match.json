@@ -1,0 +1,1520 @@
+{
+  "meta": {
+    "schemaVersion": "phase13a/eval-1",
+    "kind": "phase13b2-match",
+    "generatedAt": "2026-12-17T10:52:50.281Z",
+    "startedAt": "2026-12-17T10:52:24.096Z",
+    "durationMs": 26185,
+    "command": "EVAL_MODE=phase13b2matches EVAL_PHASE13B2_CLOCK=fixed EVAL_PHASE13B2_DEPTH=1 EVAL_PHASE13B2_DIFFICULTY=beginner EVAL_PHASE13B2_REPEATS=2 EVAL_PHASE13B2_RANDOM_COUNT=28 EVAL_PHASE13B2_RANDOM_SEED=1374504715 EVAL_PHASE13B2_RANDOM_PLIES=4 EVAL_PHASE13B2_SEED=2654435769 yarn eval",
+    "commit": "b70ffef75c6dc7f4acdd08ddf828d70ce1e5ca1c",
+    "dirty": false,
+    "engineVersion": "search-6",
+    "node": "v26.15.0",
+    "v8": "14.6.202.34-node.58",
+    "platform": "darwin",
+    "osRelease": "27.2.0",
+    "arch": "arm64",
+    "cpuModel": "Apple M3",
+    "cpuCount": 8,
+    "loadAverage": [
+      3.5244140625,
+      3.45361328125,
+      4.822265625
+    ],
+    "loadStartAverage": [
+      3.5029296875,
+      3.4345703125,
+      4.86572265625
+    ],
+    "overloaded": false,
+    "rules": "15×15 自由规则（无禁手/无三三禁手；五连及以上即胜；黑先）",
+    "evaluatorDigest": "7496fe634bf46e33",
+    "seed": null,
+    "sampleSize": 480,
+    "config": {
+      "clock": "fixed",
+      "maxDepth": 1,
+      "difficulty": "beginner",
+      "repeats": 2,
+      "openings": [
+        "center-adjacent",
+        "center-diagonal",
+        "center-knight",
+        "center-far",
+        "offset-first",
+        "branch-a",
+        "branch-b",
+        "three-each",
+        "edge-side",
+        "four-ply-wide",
+        "four-ply-diagonal",
+        "midgame-six",
+        "random-1374504715-4-1",
+        "random-1374504715-4-2",
+        "random-1374504715-4-3",
+        "random-1374504715-4-4",
+        "random-1374504715-4-5",
+        "random-1374504715-4-6",
+        "random-1374504715-4-7",
+        "random-1374504715-4-8",
+        "random-1374504715-4-9",
+        "random-1374504715-4-10",
+        "random-1374504715-4-11",
+        "random-1374504715-4-12",
+        "random-1374504715-4-13",
+        "random-1374504715-4-14",
+        "random-1374504715-4-15",
+        "random-1374504715-4-16",
+        "random-1374504715-4-17",
+        "random-1374504715-4-18",
+        "random-1374504715-4-19",
+        "random-1374504715-4-20",
+        "random-1374504715-4-21",
+        "random-1374504715-4-22",
+        "random-1374504715-4-23",
+        "random-1374504715-4-24",
+        "random-1374504715-4-25",
+        "random-1374504715-4-26",
+        "random-1374504715-4-27",
+        "random-1374504715-4-28"
+      ],
+      "randomOpenings": {
+        "seed": 1374504715,
+        "count": 28,
+        "plies": 4
+      },
+      "seed": 2654435769,
+      "bootstrapSamples": 2000
+    },
+    "notes": [
+      "配对赛复用 Phase 13A 的先后手对称编排与开局簇 Bootstrap 2,000 次，固定种子。",
+      "固定深度模式仅用于确定性算法对照（clock=fixed）；真实预算模式受负载影响。",
+      "每对与 Control（search-4 语义：threatEval 与 retainPartialRoot 均关闭）对比，均为关闭 VCF 下的实验配置。"
+    ],
+    "outputFile": "docs/ai-research/phase13c/runs/2026-12-17_10-52-50-307-phase13b2-match.json"
+  },
+  "rows": [
+    {
+      "id": "control-fixed-1-vs-A2-fixed-1",
+      "variant": "A2",
+      "clock": "fixed",
+      "maxDepth": 1,
+      "difficulty": "beginner",
+      "summary": {
+        "aId": "control-fixed-1",
+        "bId": "A2-fixed-1",
+        "tally": {
+          "games": 160,
+          "scored": 158,
+          "aWins": 30,
+          "bWins": 128,
+          "draws": 0,
+          "moveLimit": 2,
+          "aborted": 0,
+          "illegalMove": 0,
+          "noMove": 0,
+          "engineError": 0,
+          "environmentError": 0
+        },
+        "scoreRate": 0.189873417721519,
+        "ci": {
+          "low": 0.11392405063291139,
+          "high": 0.26582278481012656,
+          "level": 0.95,
+          "samples": 2000
+        },
+        "elo": -252.03548597128238,
+        "asBlack": {
+          "games": 80,
+          "wins": 24,
+          "draws": 0,
+          "losses": 56,
+          "scoreRate": 0.3
+        },
+        "asWhite": {
+          "games": 78,
+          "wins": 6,
+          "draws": 0,
+          "losses": 72,
+          "scoreRate": 0.07692307692307693
+        },
+        "bAsBlack": {
+          "games": 80,
+          "wins": 56,
+          "draws": 0,
+          "losses": 24,
+          "scoreRate": 0.7
+        },
+        "bAsWhite": {
+          "games": 78,
+          "wins": 72,
+          "draws": 0,
+          "losses": 6,
+          "scoreRate": 0.9230769230769231
+        },
+        "perOpening": [
+          {
+            "opening": "center-adjacent",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "center-diagonal",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "center-knight",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "center-far",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "offset-first",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "branch-a",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "move-limit×2"
+          },
+          {
+            "opening": "branch-b",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "three-each",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "edge-side",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "four-ply-wide",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "four-ply-diagonal",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "midgame-six",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-1",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-2",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-3",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-4",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-5",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "white-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-6",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-7",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-8",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-9",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-10",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-11",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-12",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-13",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "white-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-14",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-15",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-16",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-17",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-18",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-19",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "white-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-20",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-21",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-22",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-23",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-24",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-25",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-26",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-27",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-28",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          }
+        ]
+      },
+      "searchA": {
+        "moves": 2048,
+        "avgNodes": 9.84375,
+        "medianNodes": 12,
+        "maxNodes": 12,
+        "avgDepth": 0.8203125,
+        "avgElapsedMs": 0,
+        "medianElapsedMs": 0,
+        "p90ElapsedMs": 0,
+        "p95ElapsedMs": 0,
+        "maxElapsedMs": 0,
+        "depthHistogram": {
+          "0": 368,
+          "1": 1680
+        },
+        "timeoutRate": 0,
+        "budgetUtilization": null,
+        "ttHits": 0,
+        "timeouts": 0,
+        "shortcuts": 368,
+        "searched": 1680,
+        "phases": {
+          "opening": {
+            "moves": 1082,
+            "avgNodes": 10.646950092421442,
+            "maxNodes": 12,
+            "avgDepth": 0.8872458410351202,
+            "avgElapsedMs": 0
+          },
+          "middle": {
+            "moves": 778,
+            "avgNodes": 9.007712082262211,
+            "maxNodes": 12,
+            "avgDepth": 0.7506426735218509,
+            "avgElapsedMs": 0
+          },
+          "end": {
+            "moves": 188,
+            "avgNodes": 8.680851063829786,
+            "maxNodes": 12,
+            "avgDepth": 0.723404255319149,
+            "avgElapsedMs": 0
+          }
+        }
+      },
+      "searchB": {
+        "moves": 2096,
+        "avgNodes": 34.0763358778626,
+        "medianNodes": 39,
+        "maxNodes": 109,
+        "avgDepth": 0.8979007633587787,
+        "avgElapsedMs": 0,
+        "medianElapsedMs": 0,
+        "p90ElapsedMs": 0,
+        "p95ElapsedMs": 0,
+        "maxElapsedMs": 0,
+        "depthHistogram": {
+          "0": 214,
+          "1": 1882
+        },
+        "timeoutRate": 0,
+        "budgetUtilization": null,
+        "ttHits": 0,
+        "timeouts": 0,
+        "shortcuts": 214,
+        "searched": 1882,
+        "phases": {
+          "opening": {
+            "moves": 1114,
+            "avgNodes": 28.427289048473966,
+            "maxNodes": 78,
+            "avgDepth": 0.9030520646319569,
+            "avgElapsedMs": 0
+          },
+          "middle": {
+            "moves": 792,
+            "avgNodes": 40.86616161616162,
+            "maxNodes": 109,
+            "avgDepth": 0.8939393939393939,
+            "avgElapsedMs": 0
+          },
+          "end": {
+            "moves": 190,
+            "avgNodes": 38.89473684210526,
+            "maxNodes": 76,
+            "avgDepth": 0.8842105263157894,
+            "avgElapsedMs": 0
+          }
+        }
+      },
+      "openings": [
+        "center-adjacent",
+        "center-diagonal",
+        "center-knight",
+        "center-far",
+        "offset-first",
+        "branch-a",
+        "branch-b",
+        "three-each",
+        "edge-side",
+        "four-ply-wide",
+        "four-ply-diagonal",
+        "midgame-six",
+        "random-1374504715-4-1",
+        "random-1374504715-4-2",
+        "random-1374504715-4-3",
+        "random-1374504715-4-4",
+        "random-1374504715-4-5",
+        "random-1374504715-4-6",
+        "random-1374504715-4-7",
+        "random-1374504715-4-8",
+        "random-1374504715-4-9",
+        "random-1374504715-4-10",
+        "random-1374504715-4-11",
+        "random-1374504715-4-12",
+        "random-1374504715-4-13",
+        "random-1374504715-4-14",
+        "random-1374504715-4-15",
+        "random-1374504715-4-16",
+        "random-1374504715-4-17",
+        "random-1374504715-4-18",
+        "random-1374504715-4-19",
+        "random-1374504715-4-20",
+        "random-1374504715-4-21",
+        "random-1374504715-4-22",
+        "random-1374504715-4-23",
+        "random-1374504715-4-24",
+        "random-1374504715-4-25",
+        "random-1374504715-4-26",
+        "random-1374504715-4-27",
+        "random-1374504715-4-28"
+      ]
+    },
+    {
+      "id": "control-fixed-1-vs-B-fixed-1",
+      "variant": "B",
+      "clock": "fixed",
+      "maxDepth": 1,
+      "difficulty": "beginner",
+      "summary": {
+        "aId": "control-fixed-1",
+        "bId": "B-fixed-1",
+        "tally": {
+          "games": 160,
+          "scored": 160,
+          "aWins": 48,
+          "bWins": 112,
+          "draws": 0,
+          "moveLimit": 0,
+          "aborted": 0,
+          "illegalMove": 0,
+          "noMove": 0,
+          "engineError": 0,
+          "environmentError": 0
+        },
+        "scoreRate": 0.3,
+        "ci": {
+          "low": 0.225,
+          "high": 0.375,
+          "level": 0.95,
+          "samples": 2000
+        },
+        "elo": -147.19071411783779,
+        "asBlack": {
+          "games": 80,
+          "wins": 38,
+          "draws": 0,
+          "losses": 42,
+          "scoreRate": 0.475
+        },
+        "asWhite": {
+          "games": 80,
+          "wins": 10,
+          "draws": 0,
+          "losses": 70,
+          "scoreRate": 0.125
+        },
+        "bAsBlack": {
+          "games": 80,
+          "wins": 42,
+          "draws": 0,
+          "losses": 38,
+          "scoreRate": 0.525
+        },
+        "bAsWhite": {
+          "games": 80,
+          "wins": 70,
+          "draws": 0,
+          "losses": 10,
+          "scoreRate": 0.875
+        },
+        "perOpening": [
+          {
+            "opening": "center-adjacent",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "center-diagonal",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "center-knight",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "center-far",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "offset-first",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "white-win×2"
+          },
+          {
+            "opening": "branch-a",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "branch-b",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "three-each",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "edge-side",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "four-ply-wide",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "four-ply-diagonal",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "midgame-six",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-1",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-2",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "white-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-3",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-4",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-5",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-6",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-7",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-8",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-9",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-10",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-11",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-12",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-13",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "white-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-14",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-15",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-16",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-17",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-18",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-19",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "white-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-20",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-21",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-22",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-23",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-24",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-25",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-26",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-27",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-28",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "white-win×2"
+          }
+        ]
+      },
+      "searchA": {
+        "moves": 1898,
+        "avgNodes": 10.64699683877766,
+        "medianNodes": 12,
+        "maxNodes": 12,
+        "avgDepth": 0.8872497365648051,
+        "avgElapsedMs": 0,
+        "medianElapsedMs": 0,
+        "p90ElapsedMs": 0,
+        "p95ElapsedMs": 0,
+        "maxElapsedMs": 0,
+        "depthHistogram": {
+          "0": 214,
+          "1": 1684
+        },
+        "timeoutRate": 0,
+        "budgetUtilization": null,
+        "ttHits": 0,
+        "timeouts": 0,
+        "shortcuts": 214,
+        "searched": 1684,
+        "phases": {
+          "opening": {
+            "moves": 1090,
+            "avgNodes": 11.009174311926605,
+            "maxNodes": 12,
+            "avgDepth": 0.9174311926605505,
+            "avgElapsedMs": 0
+          },
+          "middle": {
+            "moves": 728,
+            "avgNodes": 10.31868131868132,
+            "maxNodes": 12,
+            "avgDepth": 0.8598901098901099,
+            "avgElapsedMs": 0
+          },
+          "end": {
+            "moves": 80,
+            "avgNodes": 8.7,
+            "maxNodes": 12,
+            "avgDepth": 0.725,
+            "avgElapsedMs": 0
+          }
+        }
+      },
+      "searchB": {
+        "moves": 1930,
+        "avgNodes": 10.507772020725389,
+        "medianNodes": 12,
+        "maxNodes": 12,
+        "avgDepth": 0.8756476683937824,
+        "avgElapsedMs": 0,
+        "medianElapsedMs": 0,
+        "p90ElapsedMs": 0,
+        "p95ElapsedMs": 0,
+        "maxElapsedMs": 0,
+        "depthHistogram": {
+          "0": 240,
+          "1": 1690
+        },
+        "timeoutRate": 0,
+        "budgetUtilization": null,
+        "ttHits": 0,
+        "timeouts": 0,
+        "shortcuts": 240,
+        "searched": 1690,
+        "phases": {
+          "opening": {
+            "moves": 1120,
+            "avgNodes": 10.8,
+            "maxNodes": 12,
+            "avgDepth": 0.9,
+            "avgElapsedMs": 0
+          },
+          "middle": {
+            "moves": 726,
+            "avgNodes": 10.181818181818182,
+            "maxNodes": 12,
+            "avgDepth": 0.8484848484848485,
+            "avgElapsedMs": 0
+          },
+          "end": {
+            "moves": 84,
+            "avgNodes": 9.428571428571429,
+            "maxNodes": 12,
+            "avgDepth": 0.7857142857142857,
+            "avgElapsedMs": 0
+          }
+        }
+      },
+      "openings": [
+        "center-adjacent",
+        "center-diagonal",
+        "center-knight",
+        "center-far",
+        "offset-first",
+        "branch-a",
+        "branch-b",
+        "three-each",
+        "edge-side",
+        "four-ply-wide",
+        "four-ply-diagonal",
+        "midgame-six",
+        "random-1374504715-4-1",
+        "random-1374504715-4-2",
+        "random-1374504715-4-3",
+        "random-1374504715-4-4",
+        "random-1374504715-4-5",
+        "random-1374504715-4-6",
+        "random-1374504715-4-7",
+        "random-1374504715-4-8",
+        "random-1374504715-4-9",
+        "random-1374504715-4-10",
+        "random-1374504715-4-11",
+        "random-1374504715-4-12",
+        "random-1374504715-4-13",
+        "random-1374504715-4-14",
+        "random-1374504715-4-15",
+        "random-1374504715-4-16",
+        "random-1374504715-4-17",
+        "random-1374504715-4-18",
+        "random-1374504715-4-19",
+        "random-1374504715-4-20",
+        "random-1374504715-4-21",
+        "random-1374504715-4-22",
+        "random-1374504715-4-23",
+        "random-1374504715-4-24",
+        "random-1374504715-4-25",
+        "random-1374504715-4-26",
+        "random-1374504715-4-27",
+        "random-1374504715-4-28"
+      ]
+    },
+    {
+      "id": "control-fixed-1-vs-C2-fixed-1",
+      "variant": "C2",
+      "clock": "fixed",
+      "maxDepth": 1,
+      "difficulty": "beginner",
+      "summary": {
+        "aId": "control-fixed-1",
+        "bId": "C2-fixed-1",
+        "tally": {
+          "games": 160,
+          "scored": 158,
+          "aWins": 30,
+          "bWins": 128,
+          "draws": 0,
+          "moveLimit": 2,
+          "aborted": 0,
+          "illegalMove": 0,
+          "noMove": 0,
+          "engineError": 0,
+          "environmentError": 0
+        },
+        "scoreRate": 0.189873417721519,
+        "ci": {
+          "low": 0.11538461538461539,
+          "high": 0.2727272727272727,
+          "level": 0.95,
+          "samples": 2000
+        },
+        "elo": -252.03548597128238,
+        "asBlack": {
+          "games": 78,
+          "wins": 24,
+          "draws": 0,
+          "losses": 54,
+          "scoreRate": 0.3076923076923077
+        },
+        "asWhite": {
+          "games": 80,
+          "wins": 6,
+          "draws": 0,
+          "losses": 74,
+          "scoreRate": 0.075
+        },
+        "bAsBlack": {
+          "games": 78,
+          "wins": 54,
+          "draws": 0,
+          "losses": 24,
+          "scoreRate": 0.6923076923076923
+        },
+        "bAsWhite": {
+          "games": 80,
+          "wins": 74,
+          "draws": 0,
+          "losses": 6,
+          "scoreRate": 0.925
+        },
+        "perOpening": [
+          {
+            "opening": "center-adjacent",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "center-diagonal",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "center-knight",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "center-far",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "offset-first",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "branch-a",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "branch-b",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "three-each",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "edge-side",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "four-ply-wide",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "four-ply-diagonal",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "midgame-six",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-1",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-2",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-3",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-4",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-5",
+            "repeats": 2,
+            "aScoreRate": 1,
+            "aBlackOutcomes": "move-limit×2",
+            "bBlackOutcomes": "white-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-6",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-7",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-8",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-9",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-10",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-11",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-12",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-13",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "white-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-14",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-15",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-16",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-17",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-18",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-19",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "white-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-20",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-21",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-22",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-23",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-24",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-25",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-26",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-27",
+            "repeats": 2,
+            "aScoreRate": 0,
+            "aBlackOutcomes": "white-win×2",
+            "bBlackOutcomes": "black-win×2"
+          },
+          {
+            "opening": "random-1374504715-4-28",
+            "repeats": 2,
+            "aScoreRate": 0.5,
+            "aBlackOutcomes": "black-win×2",
+            "bBlackOutcomes": "black-win×2"
+          }
+        ]
+      },
+      "searchA": {
+        "moves": 2102,
+        "avgNodes": 9.92197906755471,
+        "medianNodes": 12,
+        "maxNodes": 12,
+        "avgDepth": 0.8268315889628924,
+        "avgElapsedMs": 0,
+        "medianElapsedMs": 0,
+        "p90ElapsedMs": 0,
+        "p95ElapsedMs": 0,
+        "maxElapsedMs": 0,
+        "depthHistogram": {
+          "0": 364,
+          "1": 1738
+        },
+        "timeoutRate": 0,
+        "budgetUtilization": null,
+        "ttHits": 0,
+        "timeouts": 0,
+        "shortcuts": 364,
+        "searched": 1738,
+        "phases": {
+          "opening": {
+            "moves": 1082,
+            "avgNodes": 10.691312384473198,
+            "maxNodes": 12,
+            "avgDepth": 0.8909426987060998,
+            "avgElapsedMs": 0
+          },
+          "middle": {
+            "moves": 832,
+            "avgNodes": 9.173076923076923,
+            "maxNodes": 12,
+            "avgDepth": 0.7644230769230769,
+            "avgElapsedMs": 0
+          },
+          "end": {
+            "moves": 188,
+            "avgNodes": 8.808510638297872,
+            "maxNodes": 12,
+            "avgDepth": 0.7340425531914894,
+            "avgElapsedMs": 0
+          }
+        }
+      },
+      "searchB": {
+        "moves": 2152,
+        "avgNodes": 34.489776951672866,
+        "medianNodes": 39,
+        "maxNodes": 94,
+        "avgDepth": 0.8884758364312267,
+        "avgElapsedMs": 0,
+        "medianElapsedMs": 0,
+        "p90ElapsedMs": 0,
+        "p95ElapsedMs": 0,
+        "maxElapsedMs": 0,
+        "depthHistogram": {
+          "0": 240,
+          "1": 1912
+        },
+        "timeoutRate": 0,
+        "budgetUtilization": null,
+        "ttHits": 0,
+        "timeouts": 0,
+        "shortcuts": 240,
+        "searched": 1912,
+        "phases": {
+          "opening": {
+            "moves": 1116,
+            "avgNodes": 28.81362007168459,
+            "maxNodes": 83,
+            "avgDepth": 0.9050179211469535,
+            "avgElapsedMs": 0
+          },
+          "middle": {
+            "moves": 846,
+            "avgNodes": 40.43026004728132,
+            "maxNodes": 94,
+            "avgDepth": 0.8770685579196218,
+            "avgElapsedMs": 0
+          },
+          "end": {
+            "moves": 190,
+            "avgNodes": 41.37894736842105,
+            "maxNodes": 85,
+            "avgDepth": 0.8421052631578947,
+            "avgElapsedMs": 0
+          }
+        }
+      },
+      "openings": [
+        "center-adjacent",
+        "center-diagonal",
+        "center-knight",
+        "center-far",
+        "offset-first",
+        "branch-a",
+        "branch-b",
+        "three-each",
+        "edge-side",
+        "four-ply-wide",
+        "four-ply-diagonal",
+        "midgame-six",
+        "random-1374504715-4-1",
+        "random-1374504715-4-2",
+        "random-1374504715-4-3",
+        "random-1374504715-4-4",
+        "random-1374504715-4-5",
+        "random-1374504715-4-6",
+        "random-1374504715-4-7",
+        "random-1374504715-4-8",
+        "random-1374504715-4-9",
+        "random-1374504715-4-10",
+        "random-1374504715-4-11",
+        "random-1374504715-4-12",
+        "random-1374504715-4-13",
+        "random-1374504715-4-14",
+        "random-1374504715-4-15",
+        "random-1374504715-4-16",
+        "random-1374504715-4-17",
+        "random-1374504715-4-18",
+        "random-1374504715-4-19",
+        "random-1374504715-4-20",
+        "random-1374504715-4-21",
+        "random-1374504715-4-22",
+        "random-1374504715-4-23",
+        "random-1374504715-4-24",
+        "random-1374504715-4-25",
+        "random-1374504715-4-26",
+        "random-1374504715-4-27",
+        "random-1374504715-4-28"
+      ]
+    }
+  ]
+}

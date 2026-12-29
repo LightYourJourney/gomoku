@@ -831,7 +831,7 @@ REMOTE_BASE=https://gomoku-lab.pages.dev yarn e2e:remote
 
 - 部署前跑全档：`yarn lint && yarn typecheck && yarn test && yarn build && yarn e2e && yarn e2e:prod && yarn gates && yarn bench:check`；
   界面结构有改动的，还要等 CI 的 `probe`（`yarn ui:probe --out ci` + 覆盖棘轮）与 `browsers` / `browsers-full` 全绿。
-- `e2e:remote` 的当前期望是 **326/326**（0.11.0 起；预览与生产各跑一次）。本机网络不稳时默认并发会让一批 `page.goto` 撞上 `ERR_TIMED_OUT`（0.7.6 预览实测），用 `--workers=2` 跑。
+- `e2e:remote` 跑的是 Chrome 主套件，期望条数等于 `quality/tests.baseline.json` 的 `e2eTotal`（0.14.1 时 **410/410**；这里原先写的 326/326 是 0.11.0 的读数），预览与生产各跑一次。本机网络不稳时默认并发会让一批 `page.goto` 撞上 `ERR_TIMED_OUT`（0.7.6 预览实测），用 `--workers=2` 跑。
 - 部署前在发布提交的独立工作区里构建（`git worktree add --detach <dir> <提交>`），保证 `build-commit` 与发布提交一致，不被之后的本地文档提交带偏。
 - **标签在写上线记录之前推**（0.7.5 起）：生产验收通过后，趁发布提交还是当前检出的提交，`git tag vX.Y.Z && git push origin vX.Y.Z`，然后才写上线记录提交。顺序反过来的话，标签指向的发布提交已不是 HEAD，`.githooks/pre-push` 会拒绝（它只能测当前检出的提交），只剩 `--no-verify` 一条路——0.7.4 就是这样推的标签。
 

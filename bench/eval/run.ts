@@ -52,6 +52,15 @@ import {
   runPhase13b2Tiers,
   validateExtraTactics,
 } from './phase13b2'
+import {
+  PHASE13C_HARD_TACTICS,
+  phase13cLoadAtStart,
+  renderPhase13cH1Markdown,
+  renderPhase13cHardTacticsMarkdown,
+  runPhase13cH1,
+  runPhase13cHardTactics,
+  validateHardTactics,
+} from './phase13c'
 import { renderMatchMarkdown, runEvalMatch, type MatchEngineConfig, type MatchPayload } from './match'
 import { pct } from './stats'
 
@@ -75,6 +84,8 @@ const RESULT_PREFIX: Record<string, string> = {
   phase13b2tiers: 'phase13b2-tiers',
   phase13b2perf: 'phase13b2-perf',
   phase13b2matches: 'phase13b2-match',
+  phase13chard: 'phase13c-hard-tactics',
+  phase13ch1: 'phase13c-h1',
 }
 
 function env(name: string): string | undefined {
@@ -509,24 +520,37 @@ function runPhase13b2MatchesMode(): void {
   const maxDepth = positiveInt('EVAL_PHASE13B2_DEPTH', 2)
   const difficulty = difficultyEnv('EVAL_PHASE13B2_DIFFICULTY', 'easy')
   const repeats = positiveInt('EVAL_PHASE13B2_REPEATS', 1)
+  const randomCount = envInt('EVAL_PHASE13B2_RANDOM_COUNT', 0) ?? 0
+  const randomSeed = envInt('EVAL_PHASE13B2_RANDOM_SEED', 0) ?? 0x51ed270b
+  const randomPlies = positiveInt('EVAL_PHASE13B2_RANDOM_PLIES', 4)
+  const seed = envInt('EVAL_PHASE13B2_SEED', 0) ?? 0x9e3779b9
+  const openings = randomCount === 0
+    ? EVAL_OPENINGS
+    : [...EVAL_OPENINGS, ...randomOpenings(randomSeed, randomCount, randomPlies, EVAL_OPENINGS)]
   const abortAfterMs = envInt('EVAL_MATCH_ABORT_MS', 1)
-  const rows = runPhase13b2Matches({ clock, maxDepth, difficulty, repeats, abortAfterMs })
+  const rows = runPhase13b2Matches({ clock, maxDepth, difficulty, repeats, openings, seed, abortAfterMs })
   const capArg = abortAfterMs === undefined ? '' : ` EVAL_MATCH_ABORT_MS=${abortAfterMs}`
   const meta = phase13b2Meta(
     'phase13b2-match',
-    env('EVAL_COMMAND') ?? `EVAL_MODE=phase13b2matches EVAL_PHASE13B2_CLOCK=${clock} EVAL_PHASE13B2_DEPTH=${maxDepth} EVAL_PHASE13B2_DIFFICULTY=${difficulty} EVAL_PHASE13B2_REPEATS=${repeats}${capArg} yarn eval`,
+    env('EVAL_COMMAND') ?? `EVAL_MODE=phase13b2matches EVAL_PHASE13B2_CLOCK=${clock} EVAL_PHASE13B2_DEPTH=${maxDepth} EVAL_PHASE13B2_DIFFICULTY=${difficulty} EVAL_PHASE13B2_REPEATS=${repeats} EVAL_PHASE13B2_RANDOM_COUNT=${randomCount} EVAL_PHASE13B2_RANDOM_SEED=${randomSeed} EVAL_PHASE13B2_RANDOM_PLIES=${randomPlies} EVAL_PHASE13B2_SEED=${seed}${capArg} yarn eval`,
     {
-      clock, maxDepth: clock === 'fixed' ? maxDepth : null, difficulty, repeats,
-      abortAfterMs: abortAfterMs ?? null, openings: rows[0]?.openings ?? [],
-      seed: 0x9e3779b9, bootstrapSamples: 2000,
+      clock,
+      maxDepth: clock === 'fixed' ? maxDepth : null,
+      difficulty,
+      repeats,
+      abortAfterMs: abortAfterMs ?? null,
+      openings: rows[0]?.openings ?? [],
+      randomOpenings: randomCount === 0 ? null : { seed: randomSeed, count: randomCount, plies: randomPlies },
+      seed,
+      bootstrapSamples: 2000,
     },
     rows.reduce((sum, row) => sum + row.summary.tally.games, 0),
     startedAt,
     loadStart,
     [
-      '配对赛复用 Phase 13A 的先后手对称编排与开局簇 Bootstrap 2,000 次，固定种子 0x9e3779b9。',
+      '配对赛复用 Phase 13A 的先后手对称编排与开局簇 Bootstrap 2,000 次，固定种子。',
       '固定深度模式仅用于确定性算法对照（clock=fixed）；真实预算模式受负载影响。',
-      '每对只与 Control（当前引擎关闭两个实验开关）对比，均为关闭 VCF 下的实验配置。',
+      '每对只与 Control（当前引擎关闭 threatEval 与 retainPartialRoot）对比，均为关闭 VCF 下的实验配置。',
     ],
   )
   const markdown = [renderMetaHeader(meta), '', renderPhase13b2MatchesMarkdown(rows), ''].join('\n')
@@ -540,6 +564,93 @@ function runPhase13b2MatchesMode(): void {
   if (rows.some(({ summary: { tally: t } }) => t.games !== t.scored + t.moveLimit)) {
     throw new Error('配对赛发生中止或异常；诊断结果已保存，请核对总预算与引擎状态')
   }
+}
+
+function runPhase13cHardTacticsMode(): void {
+  const startedAt = new Date()
+  const loadStart = phase13cLoadAtStart()
+  validateHardTactics()
+  const rows = runPhase13cHardTactics()
+  const meta = phase13b2Meta(
+    'phase13c-hard-tactics',
+    env('EVAL_COMMAND') ?? 'EVAL_MODE=phase13chard yarn eval',
+    {
+      ids: PHASE13C_HARD_TACTICS.map((position) => position.id),
+      goals: PHASE13C_HARD_TACTICS.map((position) => ({ id: position.id, goal: position.goal })),
+      difficulties: DIFFICULTIES,
+      budgetMs: Object.fromEntries(DIFFICULTIES.map((difficulty) => [difficulty, DIFFICULTY_PARAMS[difficulty].budgetMs])),
+    },
+    rows.length,
+    startedAt,
+    loadStart,
+    [
+      'Phase 13C 更难多手题：7/9/11 手连续冲四；答案只由独立证明器现算。',
+      '真实时钟 + 各档正式参数（含默认 VCF 层数）；高负载时耗时与超时分类只作诊断，固定时钟检查为确定性对照。',
+    ],
+  )
+  const markdown = [renderMetaHeader(meta), '', renderPhase13cHardTacticsMarkdown(rows), ''].join('\n')
+  const payload = { meta, rows }
+  const written = writeExperiment(RESULT_PREFIX.phase13chard!, payload, markdown)
+  console.log(`\n=== Phase 13C 更难多手题 ===`)
+  for (const difficulty of DIFFICULTIES) {
+    const subset = rows.filter((row) => row.difficulty === difficulty)
+    console.log(
+      `${DIFFICULTY_LABELS[difficulty]}\t通过 ${subset.filter((row) => row.correct === true).length}/${subset.length}\t` +
+        `超时 ${subset.filter((row) => row.timedOut).length}`,
+    )
+  }
+  console.log(`结果：${written.jsonPath}\n      ${written.markdownPath}`)
+}
+
+function parseCompleted<T extends Difficulty>(value: string | undefined, fallback: readonly T[]): readonly T[] {
+  if (value === undefined) return fallback
+  const parts = value.split(',').filter((part) => part !== '')
+  for (const part of parts) if (!isDifficulty(part)) throw new Error(`未知难度：${part}`)
+  return parts as T[]
+}
+
+function runPhase13cH1Mode(): void {
+  const startedAt = new Date()
+  const loadStart = phase13cLoadAtStart()
+  const difficulties = parseCompleted(env('EVAL_PHASE13C_DIFFICULTIES'), ['hard', 'expert'] as const)
+  const repeats = positiveInt('EVAL_PHASE13C_REPEATS', 1)
+  const workloads = buildPhase13bWorkloads().map((workload) => ({
+    id: workload.id,
+    category: workload.category,
+    note: workload.note,
+    lines: workload.lines,
+    player: workload.player,
+    board: workload.board,
+  }))
+  const result = runPhase13cH1({ difficulties, repeats, workloads })
+  const meta = phase13b2Meta(
+    'phase13c-h1',
+    env('EVAL_COMMAND') ?? `EVAL_MODE=phase13ch1 EVAL_PHASE13C_DIFFICULTIES=${difficulties.join(',')} EVAL_PHASE13C_REPEATS=${repeats} yarn eval`,
+    {
+      difficulties,
+      repeats,
+      retainPartialRoot: result.retention,
+      workloads: workloads.map((workload) => workload.id),
+    },
+    result.rows.length,
+    startedAt,
+    loadStart,
+    [
+      'H-1 时间管理：同一工作负载交替跑 retainPartialRoot 关/开，记录着法/深度/节点/超时。',
+      '真实时钟结果受共享机负载影响；高负载下只作行为诊断，不能当棋力结论。',
+    ],
+  )
+  const payload = { meta, ...result }
+  const markdown = renderPhase13cH1Markdown(result, meta)
+  const written = writeExperiment(RESULT_PREFIX.phase13ch1!, payload, markdown)
+  console.log(`\n=== Phase 13C H-1 时间管理对照 ===`)
+  for (const row of result.summary) {
+    console.log(
+      `${{ hard: '高级', medium: '中级', expert: '专家', easy: '初级', beginner: '入门' }[row.difficulty]}\t${row.retain ? '开' : '关'}\t` +
+        `样本 ${row.runs}\t超时 ${row.timeouts}\t着法变化 ${row.retain ? row.moveDiffsAgainstOff : '—'}\t平均深度 ${row.avgDepth.toFixed(2)}`,
+    )
+  }
+  console.log(`结果：${written.jsonPath}\n      ${written.markdownPath}`)
 }
 
 const MATCH_MODES: Record<string, { openings: readonly string[]; repeats: number; maxMoves: number }> = {
@@ -734,12 +845,14 @@ test('Phase 13A evaluation runner', async () => {
   else if (mode === 'phase13b2tiers') runPhase13b2TiersMode()
   else if (mode === 'phase13b2perf') runPhase13b2PerfMode()
   else if (mode === 'phase13b2matches') runPhase13b2MatchesMode()
+  else if (mode === 'phase13chard') runPhase13cHardTacticsMode()
+  else if (mode === 'phase13ch1') runPhase13cH1Mode()
   else if (mode === 'all') {
     console.warn('EVAL_MODE=all 依次运行 tactics + search + perf；不包含 matches（配对赛请单独传 EVAL_MODE=matches）')
     runTacticsMode()
     runSearchMode()
     runPerfMode()
   } else {
-    throw new Error(`未知 EVAL_MODE=${mode}（可选：tactics / search / perf / matches / baseline13b / phase13b1 / phase13b1ab / phase13b2matrix / phase13b2tiers / phase13b2perf / phase13b2matches / all）`)
+    throw new Error(`未知 EVAL_MODE=${mode}（可选：tactics / search / perf / matches / baseline13b / phase13b1 / phase13b1ab / phase13b2matrix / phase13b2tiers / phase13b2perf / phase13b2matches / phase13chard / phase13ch1 / all）`)
   }
 }, 30 * 60_000)

@@ -1,4 +1,5 @@
 import { cx } from '../../lib/cx'
+import { preventRepeatedEnter } from './preventRepeatedEnter'
 
 /**
  * 「?」展开按钮。
@@ -44,6 +45,8 @@ export function InfoButton({ open, onToggle, label, controls, className }: InfoB
       aria-label={label}
       title={label}
       onClick={onToggle}
+      // 裸 `<button>` 不走 `Button` 的默认拦截：按住回车会跟着键盘重复一开一合
+      onKeyDown={preventRepeatedEnter}
       className={cx(
         'grid h-7 w-7 shrink-0 place-items-center rounded-full border border-border text-xs font-semibold text-muted transition hover:border-border-strong hover:text-fg',
         className,

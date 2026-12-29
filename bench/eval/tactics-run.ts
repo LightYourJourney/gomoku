@@ -70,6 +70,10 @@ export interface TacticsRunOptions {
   readonly threatPlies?: number
   readonly threatThrees?: boolean
   readonly transposition?: boolean
+  /** 实验覆盖：显式关闭/开启威胁感知叶子评估；缺省沿用 `searchOptionsFor` 默认。 */
+  readonly threatEval?: boolean
+  /** 实验覆盖：显式关闭/开启部分根着法保留时间管理；缺省沿用默认。 */
+  readonly retainPartialRoot?: boolean
   readonly budgetOverride?: number
 }
 
@@ -93,6 +97,8 @@ export function runTacticsTier(
     ...(options.threatPlies === undefined ? {} : { threatPlies: options.threatPlies }),
     ...(options.threatThrees === undefined ? {} : { threatThrees: options.threatThrees }),
     ...(options.transposition === undefined ? {} : { transposition: options.transposition }),
+    ...(options.threatEval === undefined ? {} : { threatEval: options.threatEval }),
+    ...(options.retainPartialRoot === undefined ? {} : { retainPartialRoot: options.retainPartialRoot }),
   })
   return {
     ...judgeTacticCase(position, board, derived, outcome),

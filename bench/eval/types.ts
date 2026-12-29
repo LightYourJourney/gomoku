@@ -31,7 +31,7 @@ export type TacticGoal =
   /** 精确 5 手内强制胜（A→B→A→B→A），含双活三这类非强制首手。 */
   | { readonly kind: 'win-within-5' }
   /** 连续冲四模型内 ≤maxPlies 强制胜（VCF / 四三链）。 */
-  | { readonly kind: 'forcing-win'; readonly maxPlies: 3 | 5 | 7 | 9 }
+  | { readonly kind: 'forcing-win'; readonly maxPlies: 3 | 5 | 7 | 9 | 11 | 13 }
   /** 不让对手在 maxPlies 内精确强制取胜。 */
   | { readonly kind: 'defend-forcing-win'; readonly maxPlies: 3 | 5 }
   /** 必败局面：只记录选择与防守画像，不计分。 */

@@ -1,7 +1,7 @@
 # Phase 13B.2 — 实验结果（最终采用）
 
 > 以下是 Phase 13B.2 运行当时的历史记录，不代表现行引擎；本次按归档纠正指纹、计数与适用范围，原始数据不改。
-> 引擎：`search-5`（由 `search-4` 递增）；应用版本 `0.13.0` 不变；分支 `phase13b/tactical-horizon-evaluation`（未推送/未合并/未发布）。
+> 引擎：`search-5`（由 `search-4` 递增）；研究阶段应用版本 `0.13.0` 不变，随后已随 0.14.0 发布（`6dd3fbe` / `v0.14.0`，生产 `bfc49e48…`，CI `49984961325` 六 job 全绿）；分支 `phase13b/tactical-horizon-evaluation`。
 > 最终结果文件均在 **低负载 `overloaded=false`** 窗口取得；`search-4` 基线在干净 worktree `~/.gomoku-release-0.13.0`（`0cfc7e2`）取得。原始数据：[`runs/`](runs/)，中间试跑：[`runs/superseded/phase13b2-pre-final/`](runs/superseded/phase13b2-pre-final/)。
 
 ## 0. 最终采用文件
@@ -169,4 +169,4 @@
   2. 固定深度 1/2 浅层问题修复后，入门/初级与高档在正常对局的棋力差距主要看中等深度与时间预算；建议用更大样本配对赛（真实预算、更多开局、重复）与外部引擎校准。
   3. 专家档 12/24 超时（贴满 2600 ms，完成层）是既有时间管理问题（ROADMAP 长期待办），本阶段未改预算/时间管理；可考虑未来部分迭代层保留或更优时间分配。
   4. 本阶段只验证「一步做活四/双四」这一 3 手强制胜；更长的强制链（如需要两层活三的 VCT）仍依赖 VCF/VCT 开关与搜索深度，未在 B 中扩展。
-  5. `bench/eval` 中 13B.1 旧脚本（`phase13b1`/`phase13b1ab`）的候选 bundle 仍按 `search-4` 源码语义编写；未重跑，后续若复跑需把 `threatEval:false` 显式传给旧/新对照。
+  5. `bench/eval` 中 13B.1 旧脚本（`phase13b1`/`phase13b1ab`）已由 Phase 13C 在所有搜索入口与 A/B 引擎配置显式传 `threatEval:false`（并补测试）。`search-6`（0.14.1）起排序保护与强制应手边界也变了，用当前源码复跑不等于复现 `search-4`。

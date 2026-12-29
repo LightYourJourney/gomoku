@@ -39,6 +39,7 @@ function optionsFromSpec(spec: EngineSpec, params: DifficultyParams): SearchOpti
     ...(spec.prescreen === undefined ? {} : { prescreen: spec.prescreen }),
     ...(spec.threatEval === undefined ? {} : { threatEval: spec.threatEval }),
     ...(spec.extensionMaxPlies === undefined ? {} : { extension: { maxPlies: spec.extensionMaxPlies } }),
+    ...(spec.retainPartialRoot === undefined ? {} : { retainPartialRoot: spec.retainPartialRoot }),
   }
 }
 

@@ -3905,6 +3905,101 @@ N = 库里预先灌入的棋谱数；入库 = 空盘认输到出现「已存入�
 
 **0.14.0 发布与上线（2026-12-17）**：发布提交 `6dd3fbe`（`5fc1e6c` Phase 13B.2 + `9aec68e` 0.14.0 发布准备 + `6dd3fbe` 覆盖基线一对一更新）/ 标签 `v0.14.0`。`main` push CI run `49984961325` 六个 job（fast / e2e / browsers / browsers-full / probe / bench）全绿；此前首次分支/发布推送 `9aec68e` 的 CI `49979915261` 因 `probe` 覆盖基线旧节点数（复盘卡片 619/588 → search-5 的 618/543）红 1 job，`6dd3fbe` 显式更新 32 条按钮名并写 `[baseline-down]` 理由后，本机 `yarn ui:probe --out ci`（38 状态 / 308 张截图 / 七条量化判据通过）与 `yarn check:coverage`（308 条 / 6344 条实比）通过，CI 全绿。标签 CI run `49988168251` 六个 job 全部 success。预览 `5d31e1f8`（`9aec68e`）与生产 `bfc49e48`（`6dd3fbe`）remote e2e 各 **399 / 399**（--workers=1；20.6 / 9.5 分钟）；最终预览 `3e982c98`（`6dd3fbe`）复核 meta/路由/安全头/缓存头/全部 dist 资源 200（应用资源与 `5d31e1f8` 相同，仅 `build-commit` meta 不同，未重跑全量 e2e）。详见 `docs/release/DEPLOYMENT_RECORD.md`、`docs/release/RELEASE_NOTES_0.14.0.md`。
 
+---
+
+## 〇之五十四、Phase 13C — H-1 时间管理、长 VCF 题集与更大配对赛（`search-7`，本地分支，未发布）
+
+> 以下为合并 0.14.1 之前的读数：当时引擎自称 `search-6`（`search-5` + H-1），不是随 0.14.1 发布的 `search-6`。2026-12-29 合并后改为 `search-7`；其中配对赛的局数与 d2 得分率、H-1 的着法变化次数已更正，见「〇之五十五」。
+
+**范围**：分支 `phase13c/hard-tactics-time-management`（基于 `main` `d1d2633` / 0.14.0 上线记录）；未推送、未合并、未发布。应用版本 `0.14.0` 不变；引擎 `search-5 → search-6`。研究文档见 [ai-research/phase13c/](ai-research/phase13c/)（`RESULTS.md`、`runs/README.md`），原始数据在 `docs/ai-research/phase13c/runs/`。
+
+**核心改动**：
+- `src/ai/search.ts`：新增 `SearchOptions.retainPartialRoot`（`searchOptionsFor` 默认 `true`，显式 `false` 退回 `search-5` 的整层丢弃）；`searchRoot` 返回 `{ complete, best }`，只把未过期时完整结束的根着法记入集合，被 deadline 打断的根着法整支丢弃；`runSearch` 超时时若 `best.depth ≥ 1` 且未满层已完整根着法给出**另一手**、同深度更高，则采用其 move/score，`depth` 仍为上一层完整搜完的深度（不把部分层当完整层）；同手保留上一层结果，零层仍走贪心兜底。
+- `src/ai/version.ts` `search-5 → search-6`；`src/ai/types.ts` 注释与超时可靠度文案（`confidence-labels.ts`、`AiPanel.tsx`）改为「限时内未搜满，取已搜完的最佳结论」，同步 3 个 UI 测试；版本断言改为 `search-6`（`review.test.tsx`、`e2e/review.spec.ts`、`e2e/prod.spec.ts`、`bench/eval/eval.test.ts`）。
+- 评测：新增 `bench/eval/phase13c.ts`（4 道长 VCF 题、H-1 对照与渲染）、`bench/eval/phase13c.test.ts`；`bench/eval/run.ts` 新增 `EVAL_MODE=phase13chard` / `phase13ch1`；`phase13b2.ts`/`run.ts` 配对赛支持随机开局数/种子/重复；`engine.ts`、`match.ts`、`strength/{types,local,bundle-engine}` 传递 `retainPartialRoot`；`phase13b1.ts` 全部搜索入口与 A/B `EngineSpec` 显式 `threatEval:false`（`tactics-run.ts` 增加覆盖，新增测试）；`phase13b2.ts` Control 显式关闭 `retainPartialRoot`。
+- 测试：`src/ai/timeManagement.test.ts` 7 条（H-1 确定性场景）、`bench/eval/phase13c.test.ts` 4 条、`phase13b1.test.ts` +1、`phase13b2.test.ts` +1；`quality/tests.baseline.json` 2522→2535。
+- 文档：新增 `docs/ai-research/phase13c/{RESULTS.md,runs/README.md}` 与原始数据；更新 `docs/AI_ENGINE.md`、`docs/ROADMAP.md`、本报告；同步清理 `docs/ai-research/phase13b2/`、`docs/ai-research/phase13b/` 研究快照中旧「未发布/未推送」状态表述。
+
+**实验结果（全部 `overloaded=false`、`meta.dirty=false`）**：
+- 长 VCF 新题 4 道 ×5 档真实预算（`EVAL_MODE=phase13chard`，`2026-12-17_10-40-17-637`）：通过率入门 **0/4**、初级 **0/4**、中级 **1/4**（仅 `long-vcf-7`）、高级 **3/4**（7/9/9-b）、专家 **4/4**；全部合法 20/20，0 超时。固定深度交叉核对同样 0/0/1/3/4。
+- H-1 对照（`EVAL_MODE=phase13ch1 EVAL_PHASE13C_DIFFICULTIES=hard,expert EVAL_PHASE13C_REPEATS=3`，`2026-12-17_10-55-01-394`）：8 局面 ×3 重复 ×关/开 =96 样本，全部合法；高级 0 超时/0 变化；专家 12/24 超时不变（完成层 12、零层兜底 0），H-1 开时 3/24 着法变化（`opening-adjacent` 三次均由 `(6,8)`/0 变为 `(6,7)`/1600，depth 6 timeout）；平均深度相同，P90/P95 仍 2600 ms。
+- 更大配对赛（40 开局=12 固定+28 随机 4 手（种子 1374504715），×2 重复×换色=160 局/对，固定种子 2654435769，固定深度、关闭 VCF）：`2026-12-17_10-52-23-454`（d2/easy，负载 3.94/3.66/5.41→3.50/3.43/4.87）B 对 Control 变体得分率 **63.0%**（Control 37.0%，CI 26.8–47.3%）；`2026-12-17_10-52-50-307`（d1/beginner，负载 3.50/3.43/4.87→3.52/3.45/4.82）B **70.0%**（Control 30.0%，CI 22.5–37.5%）；A2/C2 分别为 68.4/68.8% 与 81.0/81.0%（成本问题未采用）。
+
+**验证**：
+| 检查 | 命令 | 结果 |
+| --- | --- | --- |
+| Lint / 类型 | `yarn lint`、`yarn typecheck` | 通过 |
+| 单元测试 | `yarn test` | 通过：127 文件 **2535/2535**（0 跳过 / 0 待办 / 0 `.fails`） |
+| 构建 | `yarn build` | 通过（meta `app-version=0.14.0`、`engine-version=search-6`；无 `.map`） |
+| 项目闸门 | `yarn gates` | 通过（环 0 / 死码 / 重复 0 / 测试棘轮 2535 / 入口 JS gzip **114,716 B** ≤ 118,000 B / 全部 JS **170,555 B** ≤ 174,000 B / 分层 / 类型压制 / 基线守卫自 v0.14.0 起 7 提交通过） |
+| 基准门禁 | `yarn bench:check` | 通过：断言行 **19/19** 一致、跳过 6（冻结 `gated=false`）、不变量 **29** 项一致（H-1 未改 `bench/baseline.json`） |
+| 目标 E2E | `yarn playwright test e2e/review.spec.ts --workers=1`、`yarn e2e:prod --workers=1` | 通过：review **22/22**、prod **13/13**（均断言 `search-6`；负载 4.01/6.38/7.31 附近） |
+
+未在本地重跑全量 `yarn e2e` / `e2e:browsers*` / `ui:probe`（本分支仅引擎超时路径、3 处测试/文案版本字样与文档变更，不涉及布局/命中区；全档留给推送后的 CI 或后续发布流程，不冒充已跑）。
+
+---
+
+## 〇之五十五、合并 0.14.1 与 Phase 13C（2026-12-29，`search-7`，本地分支，未发布）
+
+**范围**：把 `main` 的 0.14.1（`d6d1efc`）及其部署记录（`f9018b9`）合入 `phase13c/hard-tactics-time-management`，合并提交 `21171ea`、`e423c80`。应用版本 `0.14.1` 不变，未推送、未发布。
+
+**合并时查出的问题与处置**：
+
+| 查出 | 处置 |
+| --- | --- |
+| 两边都把引擎叫 `search-6`，语义不同；`main` 那份已随 0.14.1 上线 | 两边改动都保留，改号 `search-7`，复盘缓存键随之隔离 |
+| 配对赛的预期局数写死为固定开局集的条数，自选开局全部下完也会判「不可比较」 | 按实际传入的开局数算，`phase13b2.test.ts` 补断言 |
+| 随机开局没有排除与固定开局对称等价的盘面，0.14.1 起遇到这种盘面会直接报错 | 生成时传入固定开局集 |
+| Phase 13C 配对赛写「160 局/对」，其中每局都重复算了两遍；40 个开局里有一对镜像；d2 三组都有对局撞手数上限，得分率按新规则不成立 | 更正文档并用 `search-7` 重跑，见 [RESULTS §4](ai-research/phase13c/RESULTS.md) |
+| H-1 的「3/24 着法变化」不是固定比例：同一提交隔三分钟再跑就是 0/24，取决于机器当时的速度 | 两次结果都归档，文档改写，见 [RESULTS §2.4](ai-research/phase13c/RESULTS.md) |
+| 文档写「关掉 `threatEval` 复跑仍是 `search-4` 语义」，合入 0.14.1 的排序与强制应手改动后不再成立 | 改写相关说明与 `phase13b1.ts` 文件头注 |
+
+**验证**：
+
+| 检查 | 命令 | 结果 |
+| --- | --- | --- |
+| Lint / 类型 / 构建 | `yarn lint`、`yarn typecheck`、`yarn build` | 通过 |
+| 单元测试 | `yarn test --maxWorkers=2` | 133 文件 **2597/2597** |
+| E2E | `yarn playwright test --workers=1`，分两片 | **410/410**，0 重试 |
+| 生产构建冒烟 | `yarn e2e:prod --workers=1` | **14/14** |
+| 项目闸门 | `yarn gates` | 八道全过；入口 JS gzip 115,262 B ≤ 118,000 B，全部 JS 171,796 B ≤ 174,000 B；基线守卫自 v0.14.0 起 15 个提交通过 |
+| 基准门禁 | `yarn bench:check` | 断言行 **19/19**，跳过 6，不变量 **29** 项一致 |
+| 界面探针与覆盖 | `yarn ui:probe --out ci`、`yarn check:coverage` | 38 个状态 / 308 条，七条判据通过；实比 6344 条，覆盖未缩小 |
+| H-1 对照（真实时钟） | `EVAL_MODE=phase13ch1 EVAL_PHASE13C_DIFFICULTIES=hard,expert EVAL_PHASE13C_REPEATS=3 yarn eval`，`search-7` 两次、合并前提交一次 | 288 个样本全部合法；高级 0 超时，专家每次 12/24 超时、零层兜底 0；`search-7` 着法变化 3/24 和 0/24，合并前提交 3/24 |
+| 长 VCF 题（真实时钟） | `EVAL_MODE=phase13chard yarn eval` | 五档 0/0/1/3/4，0 超时；20 行除耗时外与合并前逐项相同 |
+| 配对赛（固定深度） | `EVAL_MODE=phase13b2matches`，参数见 [runs/README](ai-research/phase13c/runs/README.md) | d1/入门 B 对 Control 70.0%；d2/初级三组都不可比较 |
+
+没有在本地跑 Firefox / WebKit 的 `e2e:browsers` 与 `e2e:browsers:full`，留给推送后的 CI。
+
+## 〇之五十六、0.15.0 发布候选（2026-12-29，应用 `0.15.0` / 引擎 `search-7`，未上线）
+
+**范围**：分支 `release/0.15.0`。Phase 13C（见〇之五十五）加上三部分：`review/full-audit`（`d410875`）、`review/build-engine-wip`（`8b3fc1f`）、UI 第八轮矮横屏布局（`fe58f57`，方案与量测见 [V8_LANDSCAPE_BOARD](ui-redesign/V8_LANDSCAPE_BOARD.md)）。
+
+**验证**（本机，2026-12-29）：
+
+| 检查 | 命令 | 结果 |
+| --- | --- | --- |
+| Lint / 类型 / 构建 | `yarn lint`、`yarn typecheck`、`yarn build` | 通过 |
+| 单元测试 | `yarn test --maxWorkers=2` | 134 文件 **2642/2642** |
+| E2E（Chrome） | `yarn playwright test --workers=1` | **440/440**，0 重试 |
+| Firefox / WebKit，受布局影响的 5 份 | `playwright.browsers-full.config.ts`，`refresh8`、`refresh4`、`refresh5`、`refresh7-layout`、`layout` | **338/338**；终审后「用方向键移动棋盘焦点」一条也放进这两个引擎，另跑 **2/2** |
+| 生产构建冒烟 | `yarn e2e:prod --workers=1` | **14/14** |
+| 项目闸门 | `yarn gates` | 八道全过；入口 JS gzip 115,378 B ≤ 118,000 B，全部 JS 172,055 B ≤ 174,000 B；基线守卫自 v0.14.0 起 47 个提交通过 |
+| 基准门禁 | `yarn bench:check` | 断言行 **19/19**，跳过 6，不变量 **29** 项一致 |
+| 界面探针与覆盖 | `yarn ui:probe --out ci`、`yarn check:coverage` | 38 个状态 / 308 条，七条判据通过；实比 6344 条，覆盖未缩小 |
+| 常规视口的几何对比 | 一次性脚本，新旧代码各量九个视口 × 六个页面状态的顶栏、工具栏、棋盘与侧栏 | 54 行逐字相同（精确到 0.01px） |
+| 触屏与安全区 | 一次性脚本，844×390 触屏模拟；852×343 模拟 iPhone 15 的安全区 | 右列滚动后点棋盘四角都落准；安全区内棋盘 312px，不进刘海与手势条 |
+
+**跑的过程中出过的问题**：
+
+- e2e 第一次全量（439 条）红 1 条：`refresh4`「洞压在棋盘上」拿 768×760 缩到 728×700 当单栏量，这个尺寸现在归手机横屏、棋盘不随页面滚。产品行为是对的，单栏改用竖着的窗口，原尺寸留作单独一条「从两栏缩进手机横屏」。
+- 方案里「右列不小于 260px」一项让 560–605 宽的横屏到不了 320，实现时查出并去掉。
+- 发版前独立终审（只读）没有发现会破坏既有行为的问题。它查出 `timeManagement.test.ts`「被 deadline 打断的根着法不会进入保留集合」守不住名字里说的事：
+  把半截分值并进保留集合，原用例照样全绿。改成逐个过期点核对「采用的分值不高于完整下一层的最佳分」，同一处改坏后在第 34 次读数过期时变红（−800 对 −12800）。
+- 终审另用打包后的新旧引擎核对了排序提速：684,600 个点位的棋型结果、240 次固定深度搜索（含节点数）都相同。
+
+**没验的**：Mac Safari、iPhone Safari 真机与真实读屏，等项目负责人在预览站上验。`e2e:browsers` 与 `e2e:browsers:full` 的全量由 CI 跑。Phase 13C 按真实时间计时的读数取自 `e423c80`，排序提速并入之后没有重跑。
+
 <a id="render-probe"></a>
 
 ## 2026-12-17 · 六路审查：发布与测量复核

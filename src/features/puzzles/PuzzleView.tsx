@@ -76,7 +76,8 @@ export function PuzzleView({ puzzle, exit, onExit }: PuzzleViewProps) {
       variant="flush"
       // 返回 / 标题工具栏是页面级控件，交给壳渲染在顶栏正下方
       toolbar={
-        <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
+        // 手机横屏时工具栏只有棋盘右边那一列：长题名放不下就换行，不截断
+        <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2 phone-landscape:flex-wrap">
           <Button onClick={onExit}>← 残局列表</Button>
           {/*
             题名是这一页的**主标题**，用 `h1`（§3.2 的「页面标题」档 20/28/600）。

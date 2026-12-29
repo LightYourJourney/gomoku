@@ -67,4 +67,4 @@
 - TDD：先写 `src/ai/tacticalHorizon.test.ts`（性质/负向测试）确认核心断言失败，再实现 B/A；`src/ai/search.equivalence.test.ts` 显式记录 `search-5` 策略变更（`quiet-midgame` 分值 1600→999994、节点 862→795；`double-three` 800→-0、节点 286→288；`endgame` 节点 272→273；着法不变）。
 - `bench/baseline.json` 中三行节点数因显式策略变更更新（easy 中盘 74→64、medium 中盘 680→645、medium 双三 652→667），`bench:check` 通过（19/19 断言、29 不变量、6 跳过）。
 - 关闭 `threatEval`（`false`）时 `SearchOptions` 与 `search-4` 行为逐字段一致（`tacticalHorizon.test.ts` 的显式关闭对照；`traceSearch` 一致性测试用 `threatEval:false` 复现旧值 `(6,8)`）；默认开启时只在有 3 子+2 空窗口的叶子进入检查分支。
-- `ENGINE_VERSION = 'search-5'`；复盘缓存键 `v2:${ENGINE_VERSION}:...` 自动隔离旧 `search-4` 结果；界面/e2e/单测版本断言更新；应用版本保持 `0.13.0`，未推送、未合并、未部署。
+- `ENGINE_VERSION = 'search-5'`；复盘缓存键 `v2:${ENGINE_VERSION}:...` 自动隔离旧 `search-4` 结果；界面/e2e/单测版本断言更新；研究阶段应用版本保持 `0.13.0`；随后已随 0.14.0 发布（`6dd3fbe` / `v0.14.0`，生产 `bfc49e48…`，CI `49984961325` 六 job 全绿）。

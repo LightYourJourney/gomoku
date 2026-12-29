@@ -80,9 +80,9 @@ analysis   learn        ← 分析结论与教学内容（两条互不依赖的�
 `analyze.ts` 定义单手结论（`MoveVerdict`：同视界分差（不可比时为空）+ 引擎出处，含引擎首选的 `reason`）、分差口径 `horizonLoss`、结论文案与缓存键。口径的理由与实测见 `AI_ENGINE.md` 的「复盘分差的口径」。**只做纯函数，不发请求**——请求编排在 store 层。结论里没有「最佳 / 失误」这类固定档位：把连续的分差压进几个标签等于替玩家下结论，而且阈值一拍脑袋就会把「稍有出入」说成「失误」。
 
 **`store/`** —— 状态编排。
-`gameStore.ts` 是对局与 AI 请求的状态机（工厂函数 `createGameStore(engine)`，可注入假引擎测试）；`useGameStore.ts` 组装真实引擎与存档，是应用唯一的单例入口；`learnStore.ts` 是学习进度（工厂函数 `createLearnStore(storage)`，可注入假存储测试；`progress.lastView` / `lastVisited` 两个位置字段由导航 store 写）；写入走串行 latest-wins 队列，`flush()` 只等队列排空，**不承诺已落盘**；`currentProgress()` 先 flush、读库，返回时重新取内存进度，两处完成项取并集；备份严格写入期间内存若有新变化，再合并并补写——备份导出与导入合并都用它，否则库里的旧值会少掉刚完成的那一项、或在合并时盖掉它；`navigationStore.ts` 是应用内导航：位置以地址为准（路径路由，地址规则是 `lib/routes.ts` 的两个纯函数），切页面、进出子页面 `pushState`，`popstate` 时从地址读；点顶栏进教学 / 残局时展开上次那节、冷启动打开裸的根地址且用户未选择或操作对战时回到上次那一页，都在这里做（裁定 17）；位置字段按是否主动修改分别恢复（明确的 `battle`、`null` 不算未修改），落盘交给 `learnStore` 的同一条队列；`settingsStore.ts` 是主题、坐标、音效等偏好——进完整备份的是前三项，**只存本机、不进备份**的另有三项：棋盘材质、落子前确认、对战页新手引导是否看过（`battleIntroSeen`，第六轮；`LocalPreferences` 与 `PreferencesSnapshot` 是两个类型，备份格式只认后者）。`battleIntroSeen` 由 `markBattleIntroSeen()` 置位、幂等，写 localStorage 失败时**不翻转** `persistFailed`（`quietWrite`：用户什么都没改，不该为它弹「设置没能保存」，代价只是下次打开再看一遍引导）；`replayStore.ts` 是回放器（棋谱 + 游标 + 派生局面 + 自动播放 + 播放速度）——**回放位置只有这一个游标**，时间轴、步进按钮、跳到开局/终局、点分析结论跳转全都只经它走，界面上不存在第二份「当前第几手」；`analysisStore.ts` 是分析管线（逐局面排队、请求共享、会话内缓存）；`editorStore.ts` 是局面编辑器的局部快照历史、工具与只读分析状态（`version` 闸门；不碰 gameStore）；`recordNotifier.ts` 是终局入库链（从 `gameStore.ts` 平移出来，阶段 E）：只在「进行中 → 终局」时回调 `onGameEnd`，写入排成串行链、`replacesSeq` 轮到时才读，局号闸门挡住迟到的结果，只写回 `recordSaveState` / `recordedSeq` 两个字段；`SeqHolder` 按局隔离（每局一个持有者），`reset()` 后旧局排队中的写入仍替换旧局自己那条，不会读到被清空的号、也不会顶掉新局的棋谱；`gameStore.ts` 的 `startBranch` 是棋谱探索分支的唯一接管入口——只用合法前缀经 `replay()` 构建，清空旧 AI/提示/保存状态，并在 AI 回合立即续走；`gameStore.resign` **只在 AI 正在思考时才清 `aiInfo`**（第七轮）：那时 `aiInfo` 还是两手之前的，已经对不上现在的棋盘；不在思考时保留——认输不改盘面，AI 最后一手的解释仍对得上（悔棋、开新局照旧清）；`requestCounter.ts` 是**全局唯一**的请求号计数器——对局、提示、分析、编辑器请求共用它。
+`gameStore.ts` 是对局与 AI 请求的状态机（工厂函数 `createGameStore(engine)`，可注入假引擎测试）；`useGameStore.ts` 组装真实引擎与存档，是应用唯一的单例入口；`learnStore.ts` 是学习进度（工厂函数 `createLearnStore(storage)`，可注入假存储测试；`progress.lastView` / `lastVisited` 两个位置字段由导航 store 写）；写入走串行 latest-wins 队列，`flush()` 只等队列排空，**不承诺已落盘**；`currentProgress()` 先 flush、读库，返回时重新取内存进度，两处完成项取并集；备份严格写入期间内存若有新变化，再合并并补写——备份导出与导入合并都用它，否则库里的旧值会少掉刚完成的那一项、或在合并时盖掉它；`navigationStore.ts` 是应用内导航：位置以地址为准（路径路由，地址规则是 `lib/routes.ts` 的两个纯函数），切页面、进出子页面 `pushState`，`popstate` 时从地址读；用 `replaceState` 换掉当前这条历史时（冷启动恢复、认不出的子地址回列表、棋谱旧号改道）**保留 hash**——分享链接就是 `/#share=…`，换没了地址栏里的链接就丢了，尚未派发的 `hashchange` 读到的也是空 hash；推入新位置不带旧 hash；点顶栏进教学 / 残局时展开上次那节、冷启动打开裸的根地址且用户未选择或操作对战时回到上次那一页，都在这里做（裁定 17）；位置字段按是否主动修改分别恢复（明确的 `battle`、`null` 不算未修改），落盘交给 `learnStore` 的同一条队列；`settingsStore.ts` 是主题、坐标、音效等偏好——进完整备份的是前三项，**只存本机、不进备份**的另有三项：棋盘材质、落子前确认、对战页新手引导是否看过（`battleIntroSeen`，第六轮；`LocalPreferences` 与 `PreferencesSnapshot` 是两个类型，备份格式只认后者）。`battleIntroSeen` 由 `markBattleIntroSeen()` 置位、幂等，写 localStorage 失败时**不翻转** `persistFailed`（`quietWrite`：用户什么都没改，不该为它弹「设置没能保存」，代价只是下次打开再看一遍引导）；`replayStore.ts` 是回放器（棋谱 + 游标 + 派生局面 + 自动播放 + 播放速度）——**回放位置只有这一个游标**，时间轴、步进按钮、跳到开局/终局、点分析结论跳转全都只经它走，界面上不存在第二份「当前第几手」；`analysisStore.ts` 是分析管线（逐局面排队、请求共享、会话内缓存）；`editorStore.ts` 是局面编辑器的局部快照历史、工具与只读分析状态（`version` 闸门；不碰 gameStore）；`recordNotifier.ts` 是终局入库链（从 `gameStore.ts` 平移出来，阶段 E）：只在「进行中 → 终局」时回调 `onGameEnd`，写入排成串行链、`replacesSeq` 轮到时才读，局号闸门挡住迟到的结果，只写回 `recordSaveState` / `recordedSeq` 两个字段；`SeqHolder` 按局隔离（每局一个持有者），`reset()` 后旧局排队中的写入仍替换旧局自己那条，不会读到被清空的号、也不会顶掉新局的棋谱；`gameStore.ts` 的 `startBranch` 是棋谱探索分支的唯一接管入口——只用合法前缀经 `replay()` 构建，清空旧 AI/提示/保存状态，并在 AI 回合立即续走；`gameStore.resign` **只在 AI 正在思考时才清 `aiInfo`**（第七轮）：那时 `aiInfo` 还是两手之前的，已经对不上现在的棋盘；不在思考时保留——认输不改盘面，AI 最后一手的解释仍对得上（悔棋、开新局照旧清）；`requestCounter.ts` 是**全局唯一**的请求号计数器——对局、提示、分析、编辑器请求共用它。
 
-**`sharing/`** —— 分享协议。`link.ts` 负责版本化外壳、base64url、FNV-1a 完整性校验、严格解码，以及整盘/局面分享内容与 URL 的生成；内容复用 Phase 11A/11B 的文件格式与校验器。`features/sharing/SharePreview.tsx` 负责只读预览与显式导入，`App.tsx` 只识别 `#share=` Fragment（取 token 的 `sharing/token.ts` 无依赖，入口包不必为此带上解码与校验）。分享链接的路径一律是应用根，不带页面地址。
+**`sharing/`** —— 分享协议。`link.ts` 负责版本化外壳、base64url、FNV-1a 完整性校验、严格解码，以及整盘/局面分享内容与 URL 的生成；内容复用 Phase 11A/11B 的文件格式与校验器。`features/sharing/SharePreview.tsx` 负责只读预览与显式导入，`App.tsx` 只识别 `#share=` Fragment（取 token 的 `sharing/token.ts` 无依赖，入口包不必为此带上解码与校验）；它在 `hashchange` 与 `popstate` 两个事件上都从地址重读 token——hash 变了却不来 `hashchange` 的情形是有的（WebKit 的同文档跳转先定性、再异步过导航策略，这期间路径若被「恢复上次那一页」的 `replaceState` 换过，改地址时只派发 `popstate`），同一次跳转两个事件都来时第二次是空操作。离开预览（「返回应用」或后退到普通地址）走 `store/useGameStore.ts` 的 `resumeAfterSharePreview()`：续走 AI，并补上分享通道的恢复（`restore` 的 `resumeAi: false`）为了不在预览里开库而跳过的那次「这局在不在棋谱库」查询。分享链接的路径一律是应用根，不带页面地址。
 
 **`persist/`** —— 存档。
 `storage.ts` 负责对局存档的序列化与**结构校验**（localStorage）；`progress.ts` 负责学习进度、`gameRecords.ts` 负责多局棋谱（两者都在 IndexedDB）——它的 `list()` **从不上抛**（每一步失败都落内存兜底），所以把「读不出来」的几种情形**分开报**：`degraded`（列表里含只在本次会话里的记录，或整份列表来自内存兜底）、`libraryUnreadable`（库本身读不出来，列表**只有**本次会话里的记录——这时「空列表」不等于「库是空的」，导出据此如实说明）与 `skipped`（库里读到了但没通过校验；只数库里的，不被并进列表的内存记录抵消）。界面靠这几个信号如实说明，不会把它们一起说成「你还没下过棋」。棋谱的写入有两条：`put` 只写；`putReplacing` 在**一个读写事务**里找旧条（号，或内容身份）→ 写新 → 删旧，终局入库（`saveGameReplacing`）走它，「同一局只留一条」不再靠多个事务加补偿。`delete` 返回 `{ persisted }`——库打不开时只删得了内存兜底里的那份，界面据此不说「已删除」。降级内存兜底的棋谱号从 1,000,000,000,000（`FALLBACK_SEQ_BASE`）起，**每个兜底实例再占一个独立号段**（`FALLBACK_SEQ_STRIDE`，同一会话多次降级不撞号），`get` / `delete` / `putReplacing` 按号段路由，避免与库里自增号撞车、按号删掉库里另一局真实棋谱。库恢复后 `list()` 把内存里的记录补写进库：**一笔事务**里按内容身份去重、写新，并删掉它们各自要替换的旧条（`pendingTargets`：保留「替换谁」与是否独立成条，内存里再终局时一并传给新号）；补写后「兜底号 → 库号」记在 `drainedSeqs`，入库链与界面手里的旧号照样找得到那一条。要删的旧条在写之前一次定好、不再参与查重，同一批里的普通记录按内容合并。`allowContentMatch: false` 限制按号替换时的选旧规则，不改变普通记录补写时的合并；没有旧号且禁止匹配的新记录、标为 `independent` 的探索分支不参与合并，哪怕与来源或其他分支手顺相同也只按显式编号替换；补写失败时同样单独列出。补写同一时刻只跑一趟（并发的 `list()` 复用），按号读改删的调用先等在飞的补写落定再改道——补写拿的是快照、成功后整份丢弃，途中写进内存的会跟着丢。补写没完成时列表 = 库里的 + 仍在内存里的。可选字段 `createdAt`（下完的时间，时钟由 `useGameStore` 注入）不递增 `schemaVersion`，缺失读成 null；`schema.ts` 是**库名、版本与建表的唯一出处**——两个模块共用一个库，各写一份版本号的话，先打开的那个只建自己的表，另一个同版本打开不触发升级、表不存在，事务失败后被内存兜底吞掉，症状是「界面说已保存、刷新就没了」。两处同一条口径：任何一处不符合预期都当作没有数据，宁可重来也不把半成品灌进状态机。
@@ -258,10 +258,13 @@ Phase 03 之前它是一圈 `--c-danger` 的红环：`danger` 是「认输 / 错
 
 **布局预算由 e2e 钉住**（`e2e/layout.spec.ts`）：e2e 覆盖的常规视口下棋盘 ≥ 320px 且为正方形；
 **宽度 ≥1024 且高度 ≥900** 时 ≥ 620px（低高度窗口里棋盘受高度约束，1024×768
-实测 597px）；两栏/三栏下棋盘与侧栏互不压盖。高度极小的横屏窗口（900×480 /
-915×412）物理上放不下 `320 + 顶栏 + 工具栏`，**这一档只有下限断言（棋盘 ≥ 200px，`e2e/layout.spec.ts`「极小横屏」），也不是被
-接受为合规**——它是规范 §7.5.1 的绝对措辞与物理限制的冲突，记录在
-`ui-redesign/KNOWN_ISSUES.md` M-3。
+实测 597px）；两栏/三栏下棋盘与侧栏互不压盖。
+
+**手机横屏的棋盘不在文档流里**（`phone-landscape`，第八轮）：`BoardStage` 固定在左边，根容器（`App` 的 `ROOT_CLASS`）
+用同一个变量 `--landscape-board` 让出左边那一条，顶栏、页面工具栏、侧栏照原来的次序排在右边、随文档滚。
+变体带 `:root:has([data-board-stage])`，没有棋盘的页面不受影响。两条要记住的约束：棋盘的祖先不能有 `transform`；
+`Board` 按吸顶栏补滚焦点格时，要先判顶栏与格子横向有没有重叠。六种棋盘页的 ≥ 320px 由 `e2e/refresh8.spec.ts` 守着；
+可用高不到 330px 的横屏例外，见 `ui-redesign/KNOWN_ISSUES.md` M-3。
 
 ## 键盘与无障碍
 
@@ -320,6 +323,11 @@ WCAG AA 的 4.5:1。`faint` / `good` / `warn` / `accent` 的值就是按它反�
 不存在——项目没有 Service Worker）落到页面一级的 `PageBoundary`：以页面为 key，给刷新提示，顶栏还在、换一页即重置；
 页面自己渲染出错不归它管，原样抛给根部的 `AppErrorBoundary`。门禁 `quality/bundle-budget.mjs` 管两条上限：入口（`index.html`
 的入口脚本 + modulepreload）与全部 JS。
+
+入口包不带 Vite 的 modulepreload polyfill（`vite.config.ts` 的 `build.modulePreload.polyfill: false`）。`index.html` 里那条
+`<link rel="modulepreload">` 与动态 import 的依赖预载都还在。不认识 modulepreload 的旧浏览器（Safari 17 之前、Firefox 115 之前）
+本来也指望不上它：polyfill 住在入口模块体里，入口静态 import 的分块取完之后才执行；关掉后动态 import 的依赖预载由 Vite 的
+辅助函数退回 `<link rel="preload" as="script">`。功能不变，入口包少一段新浏览器上进门就返回的代码。
 
 ## 错误边界
 

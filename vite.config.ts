@@ -57,8 +57,11 @@ function buildInfo(): Plugin {
 }
 
 const NOTICES = 'THIRD_PARTY_NOTICES.txt'
+// 自托管的标题字体：思源宋体的改名子集，SIL OFL 1.1（来历见 src/assets/fonts/subset.py）。
+const FONT_ASSET = /(^|\/)title-serif-[^/]+\.woff2$/
+const FONT_NOTICE = 'src/assets/fonts/OFL.txt'
 
-// Vite 的自动清单只看分块中的 node_modules 模块，漏掉 CSS 预检样式和虚拟模块注入的预加载代码。
+// Vite 的自动清单只看分块中的 node_modules 模块，漏掉 CSS 预检样式、虚拟模块注入的预加载代码和随包分发的字体。
 function runtimeNotices(): Plugin {
   return {
     name: 'gomoku-runtime-notices',
@@ -80,6 +83,18 @@ function runtimeNotices(): Plugin {
           if (license !== 'MIT' || end <= 0) throw new Error(`请复核 ${name} 的许可证和正文范围`)
           asset.source += `\n## ${name} - ${version} (${license})\n\n${text.slice(0, end).trim()}\n`
         }
+        /*
+         * OFL 第 2 条：字体随软件分发时，每份副本都要带上版权声明与授权全文。字体文件自己的 name 表里
+         * 只有版权行、一句授权摘要和网址，全文原先只在仓库里（`OFL.txt`），生产包里没有。
+         * 认不出的字体直接让构建失败：新增字体必须先确认授权、把声明补进来，不能悄悄随包发出去。
+         */
+        const fonts = Object.keys(bundle).filter((file) => /\.(woff2?|ttf|otf)$/.test(file))
+        const unknown = fonts.filter((file) => !FONT_ASSET.test(file))
+        if (unknown.length > 0) throw new Error(`请复核新增字体的授权并补进 ${NOTICES}：${unknown.join('、')}`)
+        for (const file of fonts) {
+          const text = readFileSync(resolve(import.meta.dirname, FONT_NOTICE), 'utf8').replaceAll('\r\n', '\n')
+          asset.source += `\n## Gomoku Lab Title (${file}) - subset of Source Han Serif SC SemiBold (OFL-1.1)\n\n${text.trim()}\n`
+        }
       },
     },
   }
@@ -91,8 +106,22 @@ export default defineConfig({
   // 写成构建期常量而不是运行时读 location：资源 URL 一旦生成就没法改，
   // 让产物自己知道它被放在哪，比运行时猜可靠。
   base: process.env.VITE_BASE ?? '/',
-  // Vite 从最终 chunk 的模块收集依赖和许可证；独立静态文件不增加 JS 解析负担。
-  build: { license: { fileName: NOTICES } },
+  build: {
+    // Vite 从最终 chunk 的模块收集依赖和许可证；独立静态文件不增加 JS 解析负担。
+    license: { fileName: NOTICES },
+    /*
+     * 不往入口包里塞 modulepreload 的 polyfill（Vite 默认会塞）。
+     *
+     * 它只对不认识 `<link rel="modulepreload">` 的浏览器（Safari 17 之前、Firefox 115 之前）起作用，而在这份产物里帮不上忙：
+     * polyfill 是入口模块体里的代码，要等入口静态 import 的分块（`index.html` 里预载的那一个）取完、链接完才执行，
+     * 这时再 `fetch` 一遍只是读缓存。动态 import 的依赖预载也不靠它：关掉之后 Vite 的预载辅助函数自己探测，
+     * 不支持 modulepreload 就退回 `<link rel="preload" as="script">`。
+     * 所以去掉它，功能不变，认识 modulepreload 的浏览器少解析一段进门就返回的代码，入口包 gzip 少约 220 B
+     * （前后各 `yarn build && yarn check:bundle` 量的）——体积预算贴着上限，这点余量值得拿回来。
+     * `index.html` 里的 `<link rel="modulepreload">` 仍由 Vite 生成，`check:bundle` 的入口口径不变。
+     */
+    modulePreload: { polyfill: false },
+  },
   plugins: [react(), tailwindcss(), buildInfo(), runtimeNotices()],
   server: {
     /*

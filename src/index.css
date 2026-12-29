@@ -20,8 +20,8 @@
  * `wide-layout` 解除固定高度，而对战页的容器条件仍是 `lg:`，768–1023 横屏下
  * 前者命中、后者不命中，`h-auto` 的 `container-type: size` 容器拿不到确定高度，
  * **棋盘塌成 0×0**（`e2e/layout.spec.ts`「对战页在 768–1023 横屏」钉着这一格）。
- * 收回单列也不合规：那一档的固定高是 `min(100vw−0.5rem, 56dvh)` 减 `py-3` 的
- * 24px——900×500 下即 `280 − 24 = 256px`，低于 §7.5.1 的 320px。
+ * 当时收回单列也不合规：那一档的固定高是 `min(100vw−0.5rem, 56dvh)` 减 `py-3` 的
+ * 24px——900×500 下即 `280 − 24 = 256px`，低于 §7.5.1 的 320px（第八轮给单列加了下限，见 `BoardStage`）。
  */
 @custom-variant wide-layout {
   @media (min-width: 1024px), (min-width: 768px) and (orientation: landscape) and (min-height: 500px) {
@@ -30,16 +30,22 @@
 }
 
 /*
- * 手机横屏（第五轮，所有者定）。高度不到 480 的横屏手机：顶栏、状态行、操作栏原先横着摞在棋盘上下，
- * 棋盘只剩 230px（844×390），左右各空出 300 多像素（KNOWN_ISSUES M-3）。这一档对战页改成并排：
- * 棋盘在左、吃满顶栏以下的高度，状态与操作在右边一列。
+ * 手机横屏（第八轮，`docs/ui-redesign/V8_LANDSCAPE_BOARD.md`）：横屏、进不了两栏，**而且这一页有棋盘**。
+ * 棋盘固定在左（`BoardStage`），顶栏、工具栏、状态与面板全在右列（`App` 的 `ROOT_CLASS` 给左侧留出棋盘那一条）。
+ * 顶栏横着摞在上面时棋盘放不下 320px（844×390 对战页只有 306、编辑器 192，KNOWN_ISSUES M-3）。
  *
- * **与 `wide-layout` 互斥**：它要求 `max-width: 1023px`，而 `wide-layout` 在 1023 以下要求
- * 高度 ≥ 500——两边不会同时命中。宽 1024 以上的矮窗口（桌面浏览器拉扁）仍归 `wide-layout`，不进这一档。
+ * **宽高条件是 `wide-layout` 在 560–1023 之间的补集**：560–767 的横屏不论多高，768–1023 的只收高度不到 500 的，
+ * 两边不会同时命中，中间也不留空档。宽 1024 以上的矮窗口（桌面浏览器拉扁）仍归 `wide-layout`。
+ *
+ * `:root:has([data-board-stage])`：列表页与纯文字讲解步骤没有棋盘，照旧顶栏在上、通栏。
+ * 不认识 `:has()` 的浏览器整条不生效，退回单列。
  */
 @custom-variant phone-landscape {
-  @media (orientation: landscape) and (max-height: 480px) and (max-width: 1023px) {
-    @slot;
+  @media (orientation: landscape) and (width >= 560px) and (width < 768px),
+    (orientation: landscape) and (width >= 768px) and (width < 1024px) and (height < 500px) {
+    &:where(:root:has([data-board-stage]) *) {
+      @slot;
+    }
   }
 }
 
@@ -124,6 +130,16 @@
 
   /* 遮罩：只压暗、不模糊——终局弹窗停靠在棋盘旁边，就是为了让人还看得清那五颗子 */
   --c-scrim: rgb(22 26 23 / 0.28);
+
+  /*
+   * 手机横屏下固定棋盘的边长（含上下各 1px 边框），根容器的左侧留白与棋盘容器共用。取两项里小的：
+   * 视口高减上下各 4px；右列留 300px 后剩下的宽，但不低于 322（320 的棋盘 + 边框）——窗口再窄就让右列让。
+   * 300 之外的 24px 是棋盘左右两侧的 12px。用 `svh` 不用 `dvh`：手机浏览器的地址栏收放时棋盘不跟着变大变小。
+   */
+  --landscape-board: min(
+    100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 8px,
+    max(322px, 100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 324px)
+  );
 
   /* 面板几乎不靠阴影分层（靠底色与细线），这一档只是一道贴地的接触影 */
   --shadow-panel: 0 1px 2px rgb(22 26 23 / 0.06);

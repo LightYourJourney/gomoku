@@ -1,5 +1,6 @@
 import { Profiler } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UseBoundStore, StoreApi } from 'zustand'
 import { BLACK, BOARD_SIZE, type Point } from '../../core/types'
@@ -157,6 +158,84 @@ describe('GameLibrary —— 时间、分批、删除（阶段 D）', () => {
 
     await screen.findAllByTestId(/^record-/)
     expect(screen.queryByRole('button', { name: /再显示/ })).not.toBeInTheDocument()
+  })
+
+  /*
+   * 最后一批显示完，「再显示」这颗按钮自己就没了：它握着焦点被卸载，焦点掉到 `<body>`，
+   * 键盘用户得从页首重新 Tab 过五十多行才回到刚才的位置（2026-12-20 界面分路审查）。
+   * 落点是新露出来的第一局——接着往下看的就是它。
+   */
+  it('最后一批显示完，「再显示」随之消失：焦点落到新露出来的第一局，不掉到 body', async () => {
+    const storage = memoryGameRecords()
+    for (let i = 0; i < 60; i++) await storage.put(nineMoveRecord())
+    render(<GameLibrary storage={storage} onOpen={vi.fn()} onStartBattle={vi.fn()} />)
+    await screen.findAllByTestId(/^record-/)
+
+    const more = screen.getByRole('button', { name: /再显示 10 局/ })
+    more.focus()
+    fireEvent.click(more)
+
+    const rows = screen.getAllByTestId(/^record-/)
+    expect(rows).toHaveLength(60)
+    expect(screen.queryByRole('button', { name: /再显示/ })).not.toBeInTheDocument()
+    expect(rows[50]).toHaveFocus()
+  })
+
+  /* 后面还有下一批时按钮留在原地，焦点也留在它上面：想一路点到底的人不用每次再 Tab 过五十行。 */
+  it('后面还有下一批时，焦点留在「再显示」上', async () => {
+    const storage = memoryGameRecords()
+    for (let i = 0; i < 120; i++) await storage.put(nineMoveRecord())
+    render(<GameLibrary storage={storage} onOpen={vi.fn()} onStartBattle={vi.fn()} />)
+    await screen.findAllByTestId(/^record-/)
+
+    const more = screen.getByRole('button', { name: /再显示 50 局/ })
+    more.focus()
+    fireEvent.click(more)
+
+    expect(screen.getAllByTestId(/^record-/)).toHaveLength(100)
+    expect(screen.getByRole('button', { name: /再显示 20 局/ })).toHaveFocus()
+  })
+
+  /*
+   * 长按回车。删掉一局、最后一批显示完之后，焦点都交给一行棋谱——那一行是裸 `<button>`，
+   * 原生按钮在每个带 `repeat` 的 keydown 上都再点一次：回车按得久一点，接过焦点的那一局就被打开了
+   * （`Button` 默认拦了，见 `preventRepeatedEnter`；这一行没走 `Button`。2026-12-20 界面分路审查）。
+   */
+  it('长按回车确认删除：只删这一局，接过焦点的下一局不会被顺手打开', async () => {
+    const user = userEvent.setup()
+    const storage = memoryGameRecords()
+    const keep = (await storage.put(threeMoveRecord())).record
+    const gone = (await storage.put(nineMoveRecord())).record
+    const onOpen = vi.fn()
+    render(<GameLibrary storage={storage} onOpen={onOpen} onStartBattle={vi.fn()} />)
+    await screen.findAllByTestId(/^record-/)
+
+    fireEvent.click(screen.getByRole('button', { name: /^删除棋谱：黑方胜，时间未知（第 \d+ 条）$/ }))
+    expect(screen.getByRole('button', { name: /^确认删除棋谱：黑方胜/ })).toHaveFocus()
+    await user.keyboard('{Enter>4/}')
+
+    await waitFor(() => expect(screen.queryByTestId(`record-${gone.seq}`)).not.toBeInTheDocument())
+    expect(screen.getByTestId(`record-${keep.seq}`)).toHaveFocus()
+    expect(onOpen).not.toHaveBeenCalled()
+
+    // 松手再按，照常打开
+    await user.keyboard('{Enter}')
+    expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ seq: keep.seq }))
+  })
+
+  it('长按回车显示最后一批：接过焦点的那一局不会被顺手打开', async () => {
+    const user = userEvent.setup()
+    const storage = memoryGameRecords()
+    for (let i = 0; i < 60; i++) await storage.put(nineMoveRecord())
+    const onOpen = vi.fn()
+    render(<GameLibrary storage={storage} onOpen={onOpen} onStartBattle={vi.fn()} />)
+    await screen.findAllByTestId(/^record-/)
+
+    screen.getByRole('button', { name: /再显示 10 局/ }).focus()
+    await user.keyboard('{Enter>4/}')
+
+    expect(screen.getAllByTestId(/^record-/)[50]).toHaveFocus()
+    expect(onOpen).not.toHaveBeenCalled()
   })
 
   it('删除要二次确认：取消不删；确认后这一局从列表消失，库里也没了', async () => {

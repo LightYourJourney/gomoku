@@ -5,7 +5,7 @@ import { PageBoundary, PageLoading } from './features/shell/PageBoundary'
 import { AppHeader } from './features/shell/AppHeader'
 import { NoticeAnnouncer } from './features/shell/NoticeAnnouncer'
 import { indexedDbPositions } from './persist/positions'
-import { appEngine, appGameRecords, useGameStore } from './store/useGameStore'
+import { appEngine, appGameRecords, resumeAfterSharePreview, useGameStore } from './store/useGameStore'
 import { useLearnStore } from './store/learnStore'
 import { useNavigationStore } from './store/navigationStore'
 import { useBoardMaterialEffect, useThemeEffect } from './store/settingsStore'
@@ -17,9 +17,9 @@ function currentShareToken(): string | null {
   return shareTokenFromHash(window.location.hash)
 }
 
-/** 四个模块页与分享预览共用同一套根容器：安全区、滚动模式只在这里改。 */
+/** 四个模块页与分享预览共用同一套根容器：安全区、滚动模式只在这里改。手机横屏时左侧留给固定的棋盘（见 `BoardStage`）。 */
 const ROOT_CLASS =
-  'flex min-h-dvh flex-col bg-bg pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] text-fg wide-layout:h-dvh wide-layout:overflow-hidden'
+  'flex min-h-dvh flex-col bg-bg pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] text-fg wide-layout:h-dvh wide-layout:overflow-hidden phone-landscape:pl-[calc(env(safe-area-inset-left)+var(--landscape-board)+24px)]'
 
 export default function App() {
   useThemeEffect()
@@ -29,12 +29,17 @@ export default function App() {
   useEffect(() => {
     const handleHashChange = () => {
       const next = currentShareToken()
-      if (shouldResumeAiAfterHashChange(shareToken, next)) useGameStore.getState().requestAiMove()
+      if (shouldResumeAiAfterHashChange(shareToken, next)) resumeAfterSharePreview()
       else if (next !== null) useGameStore.getState().suspendAi()
       setShareToken(next)
     }
-    window.addEventListener('hashchange', handleHashChange)
-    return () => window.removeEventListener('hashchange', handleHashChange)
+    // 两个事件都听：hash 变了却不来 hashchange 的情形是有的（WebKit 的同文档跳转若在它等导航策略时
+    // 被 replaceState 换过路径，只派发 popstate）。同一次跳转两个都来时第二次是空操作。
+    const events = ['hashchange', 'popstate'] as const
+    for (const type of events) window.addEventListener(type, handleHashChange)
+    return () => {
+      for (const type of events) window.removeEventListener(type, handleHashChange)
+    }
   }, [shareToken])
 
   function exitShare(): void {
@@ -44,7 +49,7 @@ export default function App() {
       `${window.location.pathname}${window.location.search}`,
     )
     setShareToken(null)
-    useGameStore.getState().requestAiMove()
+    resumeAfterSharePreview()
   }
 
   const view = useNavigationStore((state) => state.route.page)
@@ -97,7 +102,7 @@ export default function App() {
         确定高度，**棋盘整块消失**（实测 0×0；`e2e/layout.spec.ts` 的
         「对战页在 768–1023 横屏」钉着它）。
 
-        单列本身也给不出合规棋盘：那一档的固定高是 `min(100vw−0.5rem, 56dvh)`
+        当时单列本身也给不出合规棋盘：那一档的固定高是 `min(100vw−0.5rem, 56dvh)`
         减掉 `py-3` 的 24px——900×500 下即 `280 − 24 = 256px`，低于
         `DESIGN.md` §7.5.1 的 320px。所以不是把条件收回去，而是让对战页
         和另外三页一样，够宽就两栏、就 `h-dvh`、就各自滚。

@@ -89,6 +89,24 @@ describe('导航 —— 地址就是位置', () => {
     expect(window.location.pathname).toBe('/before')
   })
 
+  it('replace 换的是同一条历史：hash 留着', () => {
+    const { nav } = setup('/learn/nope#share=abc')
+
+    nav.getState().navigate({ page: 'learn', lesson: null }, { replace: true })
+
+    expect(window.location.pathname).toBe('/learn')
+    expect(window.location.hash).toBe('#share=abc')
+  })
+
+  it('推入的是新位置：不带上一个地址的 hash', () => {
+    const { nav } = setup('/learn#top')
+
+    nav.getState().navigate({ page: 'review', sub: null })
+
+    expect(window.location.pathname).toBe('/review')
+    expect(window.location.hash).toBe('')
+  })
+
   it('去当前所在的地址不多一条历史', async () => {
     window.history.replaceState(null, '', '/before')
     window.history.pushState(null, '', '/learn')
@@ -254,6 +272,31 @@ describe('导航 —— 冷启动', () => {
     await tick()
 
     expect(nav.getState().route).toEqual({ page: 'review', sub: null })
+  })
+
+  it('裸的根地址带着分享 hash：恢复上次那一页时不能把 hash 换掉', async () => {
+    // 分享链接就是 `/#share=…`。恢复用 replaceState 换地址，丢了 hash 的话：地址栏里的链接没了
+    //（刷新即失去预览），尚未派发的 hashchange 读到的也是空 hash——预览永远不出现。
+    const { nav } = setup('/#share=abc', { lastView: 'review' })
+    await tick()
+
+    expect(nav.getState().route).toEqual({ page: 'review', sub: null })
+    expect(window.location.pathname).toBe('/review')
+    expect(window.location.hash).toBe('#share=abc')
+  })
+
+  it('进度载入前地址被换上分享 hash（同文档跳转）：载入后的恢复保留它', async () => {
+    const { nav, learn, release } = setup('/', { lastView: 'learn', lastVisited: { kind: 'lesson', id: 'intro' } }, { load: false })
+    learn.getState().bootstrap()
+
+    // 浏览器先改地址、再异步派发 hashchange；恢复正好落在这两步之间。
+    window.location.hash = '#share=abc'
+    release()
+    await tick()
+
+    expect(nav.getState().route).toEqual({ page: 'learn', lesson: 'intro' })
+    expect(window.location.pathname).toBe('/learn/intro')
+    expect(window.location.hash).toBe('#share=abc')
   })
 
   it('地址里有页面时不看上次的位置', async () => {

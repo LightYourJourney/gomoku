@@ -72,6 +72,7 @@ export function createEngine(spec) {
     ...(spec.threatThrees === undefined ? {} : { threatThrees: spec.threatThrees }),
     ...(spec.threatEval === undefined ? {} : { threatEval: spec.threatEval }),
     ...(spec.extensionMaxPlies === undefined ? {} : { extension: { maxPlies: spec.extensionMaxPlies } }),
+    ...(spec.retainPartialRoot === undefined ? {} : { retainPartialRoot: spec.retainPartialRoot }),
   }
   const clock = spec.clock === 'fixed' ? FIXED_CLOCK : Date.now
 

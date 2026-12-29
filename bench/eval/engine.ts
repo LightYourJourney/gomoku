@@ -31,6 +31,8 @@ export interface EvalEngineConfig {
   readonly threatEval?: boolean
   /** Phase 13B.2 实验 A：选择性战术延伸路径预算。 */
   readonly extensionMaxPlies?: number
+  /** 时间管理 H-1：超时保留未满层已完整搜完的根着法（缺省沿用 searchOptionsFor 默认 true）。 */
+  readonly retainPartialRoot?: boolean
 }
 
 function resolveBudgetMs(config: EvalEngineConfig): number {
@@ -47,7 +49,10 @@ export function runEngine(board: Board, player: Player, config: EvalEngineConfig
     throw new Error('确定性模式必须显式给 maxDepth')
   }
 
-  const baseOptions = searchOptionsFor(params, { budgetMs: resolveBudgetMs(config) })
+  const baseOptions = searchOptionsFor(params, {
+    budgetMs: resolveBudgetMs(config),
+    ...(config.retainPartialRoot === undefined ? {} : { retainPartialRoot: config.retainPartialRoot }),
+  })
   const options = {
     ...baseOptions,
     ...(config.maxDepth === undefined ? {} : { maxDepth: config.maxDepth }),

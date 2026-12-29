@@ -1,6 +1,6 @@
 # Phase 13B.1 — 回归与验证报告
 
-> 范围：本地分支 `phase13b/tactical-candidate-protection`（基于 `13e6680`，`main` 不变）。本阶段不推送、不合并、不部署 Cloudflare、不打标签、不发布 GitHub Release；应用版本保持 `0.12.1`，引擎从 `search-3` 升为 `search-4`。原始实验数据见 [runs/phase13b1/](runs/phase13b1/) 与 [RESULTS.md](RESULTS.md)。
+> 范围：本地分支 `phase13b/tactical-candidate-protection`（基于 `13e6680`）。研究阶段不推送、不合并、不部署 Cloudflare、不打标签；随后已随 0.13.0 发布（`0cfc7e2` / `v0.13.0`，应用版本 `0.13.0`，引擎 `search-4`，生产 `828d64b8…`，CI `49796647799` 六 job 全绿）。原始实验数据见 [runs/phase13b1/](runs/phase13b1/) 与 [RESULTS.md](RESULTS.md)。
 
 ## 1. 变更清单
 
@@ -38,7 +38,7 @@
 
 **未运行项与理由（不冒充已通过）**：
 
-- 全量 `yarn e2e`（399 条）、`yarn e2e:browsers*`、`yarn ui:probe`：本阶段无界面布局/样式、交互结构改动，仅引擎`search-4`版本文本与两个相关 E2E 已按真实浏览器复核；共享机负载 40–200 期间全量 E2E/探针不具可判读性，按任务书「E2E 按修改范围和门禁判断」执行。CI 快档（lint/typecheck/test/build/gates）与 `bench:check` 已本地全过；其余全档 job 留给推送时的既有 CI workflow（本阶段未推送）。
+- 全量 `yarn e2e`（399 条）、`yarn e2e:browsers*`、`yarn ui:probe`：本阶段无界面布局/样式、交互结构改动，仅引擎`search-4`版本文本与两个相关 E2E 已按真实浏览器复核；共享机负载 40–200 期间全量 E2E/探针不具可判读性，按任务书「E2E 按修改范围和门禁判断」执行。CI 快档（lint/typecheck/test/build/gates）与 `bench:check` 已本地全过；其余全档 job 留给推送时的既有 CI workflow（研究阶段未推送；随后 0.13.0 发布的 CI 六 job 全绿）。
 - 修改后 `EVAL_MODE=baseline13b` 最终归档 `2026-12-16_10-47-19-140-phase13b-baseline`，但当时负载尖峰 `overloaded=true`（load 32.9/24.3/33.7 → 48.5/30.2/35.2），只能作诊断；此前较低负载的中间运行在 `superseded/`。无法在共享机上获得修改后干净基线，已在 RESULTS.md §4 如实标注，未修改环境判定标准。
 
 ## 3. 版本与缓存隔离核对
@@ -48,7 +48,7 @@
 - `src/store/analysisStore.ts`：复盘分析缓存为实例内 `Map`（不落盘，刷新为空），键经 `cacheKey()`；分析目标记录 `engineVersion: ENGINE_VERSION`；换成 `search-4` 后同一会话旧 `search-3` 键不会命中，不会复用旧结论。
 - `src/persist/transfer/format.ts`：导出/备份 `source.engineVersion` 使用 `ENGINE_VERSION`（`search-4`）；校验器只要求字符串；不影响旧文件导入。
 - 界面标注：`ReviewScreen.tsx` 与 `PositionEditor.tsx` 显示 `ENGINE_VERSION`；对应单测 `review.test.tsx`、`PositionEditor.test.tsx` 通过；E2E `review.spec.ts`、`prod.spec.ts` 已更新并通过。
-- 应用版本 `package.json` 仍为 `0.12.1`；未改 Worker 协议/请求字段；未发布。
+- 研究阶段应用版本 `package.json` 仍为 `0.12.1`；未改 Worker 协议/请求字段；随后已随 0.13.0 发布（应用版本 `0.13.0`）。
 
 ## 4. 约束与测试纪律核对
 
