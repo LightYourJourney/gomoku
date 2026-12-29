@@ -169,6 +169,19 @@ describe('有限层证明', () => {
     expect(keys(allWinWithin5Moves(board, 1).moves)).toEqual(['5,7'])
   })
 
+  it('两条独立活三：远处让一手也能在五手内取胜，全部 213 个空位都应被枚举', () => {
+    const board = boardOf([
+      [5, 4, 1], [6, 4, 1], [7, 4, 1], [5, 9, 1], [6, 9, 1], [7, 9, 1],
+      [0, 1, 2], [0, 5, 2], [0, 9, 2], [2, 0, 2], [2, 3, 2], [2, 7, 2],
+    ])
+    const far = proveWinWithin5(board, 1, { requiredFirst: { x: 14, y: 14 } })
+    expect(far).toMatchObject({ wins: true, limited: false, plies: 5 })
+    const result = allWinWithin5Moves(board, 1)
+    expect(result.limited).toBe(false)
+    expect(new Set(keys(result.moves)).size).toBe(213)
+    expect(result.moves.every(({ x, y }) => board[idx(x, y)] === 0)).toBe(true)
+  })
+
   it('已有立即成五时仍列出全部可接受首手', () => {
     const board = boardOf([
       [5, 7, 1],

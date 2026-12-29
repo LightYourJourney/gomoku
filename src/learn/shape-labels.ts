@@ -53,11 +53,11 @@ export type DefinedThreat = Exclude<ThreatKind, 'none'>
 export const THREAT_GLOSSARY: Record<DefinedThreat, { definition: string; lessonId: string }> = {
   five: { definition: '五个或更多同色棋子连成一线，这一方立刻获胜。', lessonId: 'rules' },
   openFour: {
-    definition: '四颗子连成一线，两端都能补成五子。对手只能堵一头，堵不住。',
+    definition: '四颗子连成一线，两端都能补成五子。对手若不能直接赢，就来不及堵住两头。',
     lessonId: 'four',
   },
   four: {
-    definition: '四颗子在一条线上（中间可以隔一格），但只有一个点能补成五子。对手不堵就输，所以必须应。',
+    definition: '四颗子在一条线上（中间可以隔一格），但只有一个点能补成五子。对手若不能直接赢，就得堵住这个点。',
     lessonId: 'four',
   },
   openThree: {

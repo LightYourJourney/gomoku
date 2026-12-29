@@ -21,8 +21,8 @@ export interface LearnStore {
   readonly persistState: 'idle' | 'saving' | 'retrying' | 'failed'
 
   bootstrap(): void
-  /** 导入备份后用合并结果替换内存态；写入走同一条串行队列。 */
-  adoptProgress(progress: LearningProgress, persist?: boolean): void
+  /** 导入期间内存进度若已偏离 before，保留新进展与位置并走原队列补写。 */
+  adoptProgress(progress: LearningProgress, persist?: boolean, before?: LearningProgress): void
   /**
    * 等所有已排队的写入结束。
    *
@@ -31,7 +31,7 @@ export interface LearnStore {
    */
   flush(): Promise<void>
   /**
-   * 此刻真实的进度：先等写队列排空，载入过就用**内存里的**，否则才读存储。
+   * 此刻真实的进度：先等写队列排空，读存储后再与最新内存进度取并集。
    *
    * 备份与导入合并都要用它，不能直接读存储：写入失败（配额满）或还在队列里时，
    * 库里是旧值，拿它导出会少掉刚完成的那一项，拿它合并会把那一项盖掉。
@@ -69,6 +69,18 @@ export function createLearnStore(storage: ProgressStorage): UseBoundStore<StoreA
      * 操作根本没被记住（刷新之后退回原样）。所以挂起，载入后补写。
      */
     let pendingPersist = false
+    // battle 与 null 既是初始值，也可能是用户的明确选择。两个位置独立恢复。
+    let viewEdited = false
+    let visitEdited = false
+
+    function mergeStored(stored: LearningProgress): LearningProgress {
+      const { loaded, progress } = get()
+      return unionCompleted(stored, {
+        ...progress,
+        lastView: loaded || viewEdited ? progress.lastView : stored.lastView,
+        lastVisited: loaded || visitEdited ? progress.lastVisited : stored.lastVisited,
+      })
+    }
 
     /**
      * 队列里最新的一份待写状态；`null` 表示没有待写。
@@ -162,32 +174,7 @@ export function createLearnStore(storage: ProgressStorage): UseBoundStore<StoreA
           (stored) => {
             // 载入期间用户可能已经做完一节课或通过导入接管了进度（adoptProgress）。
             // 后到的旧数据不能把已有进展或接管后的位置盖掉。
-            const current = get().progress
-            if (get().loaded) {
-              set({
-                progress: {
-                  ...current,
-                  completedLessons: [
-                    ...new Set([...stored.completedLessons, ...current.completedLessons]),
-                  ],
-                  solvedPuzzles: [...new Set([...stored.solvedPuzzles, ...current.solvedPuzzles])],
-                },
-              })
-              pendingPersist = false
-              return
-            }
-            set({
-              progress: {
-                schemaVersion: stored.schemaVersion,
-                completedLessons: [
-                  ...new Set([...stored.completedLessons, ...current.completedLessons]),
-                ],
-                solvedPuzzles: [...new Set([...stored.solvedPuzzles, ...current.solvedPuzzles])],
-                lastVisited: current.lastVisited ?? stored.lastVisited,
-                lastView: current.lastView === 'battle' ? stored.lastView : current.lastView,
-              },
-              loaded: true,
-            })
+            set({ progress: mergeStored(stored), loaded: true })
 
             // 把载入期间挂起的那次写入补上
             if (pendingPersist) {
@@ -207,14 +194,21 @@ export function createLearnStore(storage: ProgressStorage): UseBoundStore<StoreA
       },
 
       recordView(view) {
+        if (!get().loaded) {
+          viewEdited = true
+          pendingPersist = true
+        }
         update({ lastView: view })
       },
 
-      adoptProgress(progress, shouldPersist = true) {
+      adoptProgress(merged, shouldPersist = true, before) {
+        const current = get().progress
+        const changed = before !== undefined && before !== current
+        const progress = changed ? unionCompleted(merged, current) : merged
         pendingPersist = false
         set({ progress, loaded: true })
         // 不用再写 = 调用方已经严格写成功了，之前那次失败随之作废。
-        if (shouldPersist) persist(progress)
+        if (shouldPersist || changed) persist(get().progress)
         else set({ persistState: 'idle' })
       },
 
@@ -222,12 +216,8 @@ export function createLearnStore(storage: ProgressStorage): UseBoundStore<StoreA
 
       async currentProgress() {
         await flush()
-        const live = get()
-        const stored = await storage.load()
-        if (!live.loaded) return stored
-        // 内存里的是这次会话的真相（写失败时库里是旧值），但启动那次读失败时它缺了库里的那一份：
-        // 两边取并集，位置以内存为准。存储读不出来时 `load` 回落到内存兜底，并集等于内存本身。
-        return unionCompleted(stored, live.progress)
+        // 慢读期间可能完成新题，且写库失败；不要提前抓内存快照。
+        return mergeStored(await storage.load())
       },
 
       retryPersist() {
@@ -244,6 +234,10 @@ export function createLearnStore(storage: ProgressStorage): UseBoundStore<StoreA
       },
 
       visit(kind, id) {
+        if (!get().loaded) {
+          visitEdited = true
+          pendingPersist = true
+        }
         update({ lastVisited: kind === null || id === undefined ? null : { kind, id } })
       },
 

@@ -524,16 +524,21 @@ function runPhase13b2MatchesMode(): void {
   const randomSeed = envInt('EVAL_PHASE13B2_RANDOM_SEED', 0) ?? 0x51ed270b
   const randomPlies = positiveInt('EVAL_PHASE13B2_RANDOM_PLIES', 4)
   const seed = envInt('EVAL_PHASE13B2_SEED', 0) ?? 0x9e3779b9
-  const openings = randomCount === 0 ? EVAL_OPENINGS : [...EVAL_OPENINGS, ...randomOpenings(randomSeed, randomCount, randomPlies)]
-  const rows = runPhase13b2Matches({ clock, maxDepth, difficulty, repeats, openings, seed })
+  const openings = randomCount === 0
+    ? EVAL_OPENINGS
+    : [...EVAL_OPENINGS, ...randomOpenings(randomSeed, randomCount, randomPlies, EVAL_OPENINGS)]
+  const abortAfterMs = envInt('EVAL_MATCH_ABORT_MS', 1)
+  const rows = runPhase13b2Matches({ clock, maxDepth, difficulty, repeats, openings, seed, abortAfterMs })
+  const capArg = abortAfterMs === undefined ? '' : ` EVAL_MATCH_ABORT_MS=${abortAfterMs}`
   const meta = phase13b2Meta(
     'phase13b2-match',
-    env('EVAL_COMMAND') ?? `EVAL_MODE=phase13b2matches EVAL_PHASE13B2_CLOCK=${clock} EVAL_PHASE13B2_DEPTH=${maxDepth} EVAL_PHASE13B2_DIFFICULTY=${difficulty} EVAL_PHASE13B2_REPEATS=${repeats} EVAL_PHASE13B2_RANDOM_COUNT=${randomCount} EVAL_PHASE13B2_RANDOM_SEED=${randomSeed} EVAL_PHASE13B2_RANDOM_PLIES=${randomPlies} EVAL_PHASE13B2_SEED=${seed} yarn eval`,
+    env('EVAL_COMMAND') ?? `EVAL_MODE=phase13b2matches EVAL_PHASE13B2_CLOCK=${clock} EVAL_PHASE13B2_DEPTH=${maxDepth} EVAL_PHASE13B2_DIFFICULTY=${difficulty} EVAL_PHASE13B2_REPEATS=${repeats} EVAL_PHASE13B2_RANDOM_COUNT=${randomCount} EVAL_PHASE13B2_RANDOM_SEED=${randomSeed} EVAL_PHASE13B2_RANDOM_PLIES=${randomPlies} EVAL_PHASE13B2_SEED=${seed}${capArg} yarn eval`,
     {
       clock,
-      maxDepth,
+      maxDepth: clock === 'fixed' ? maxDepth : null,
       difficulty,
       repeats,
+      abortAfterMs: abortAfterMs ?? null,
       openings: rows[0]?.openings ?? [],
       randomOpenings: randomCount === 0 ? null : { seed: randomSeed, count: randomCount, plies: randomPlies },
       seed,
@@ -545,13 +550,20 @@ function runPhase13b2MatchesMode(): void {
     [
       '配对赛复用 Phase 13A 的先后手对称编排与开局簇 Bootstrap 2,000 次，固定种子。',
       '固定深度模式仅用于确定性算法对照（clock=fixed）；真实预算模式受负载影响。',
-      '每对与 Control（search-4 语义：threatEval 与 retainPartialRoot 均关闭）对比，均为关闭 VCF 下的实验配置。',
+      '每对只与 Control（当前引擎关闭 threatEval 与 retainPartialRoot）对比，均为关闭 VCF 下的实验配置。',
     ],
   )
   const markdown = [renderMetaHeader(meta), '', renderPhase13b2MatchesMarkdown(rows), ''].join('\n')
   const payload = { meta, rows }
   const written = writeExperiment(RESULT_PREFIX.phase13b2matches!, payload, markdown)
   console.log(`Phase 13B.2 配对赛：${written.jsonPath}`)
+  for (const row of rows) {
+    const tally = row.summary.tally
+    console.log(`${row.id}：完成 ${tally.scored}/${row.expectedGames}，中止 ${tally.aborted}，${row.comparable ? '完成配对' : '不可比较'}`)
+  }
+  if (rows.some(({ summary: { tally: t } }) => t.games !== t.scored + t.moveLimit)) {
+    throw new Error('配对赛发生中止或异常；诊断结果已保存，请核对总预算与引擎状态')
+  }
 }
 
 function runPhase13cHardTacticsMode(): void {
@@ -730,7 +742,7 @@ function runMatchesMode(): void {
   if (randomSeed !== undefined || randomCountRaw !== undefined) {
     random = { seed: randomSeed ?? 0, count: randomCountRaw ?? 2, plies: randomPlies }
   }
-  const generated = random === null ? [] : randomOpenings(random.seed, random.count, random.plies)
+  const generated = random === null ? [] : randomOpenings(random.seed, random.count, random.plies, selected)
   const openings = [...selected, ...generated]
   if (new Set(openings.map((opening) => opening.id)).size !== openings.length) {
     throw new Error('开局 id 重复：请检查 EVAL_MATCH_OPENINGS 与随机开局参数')

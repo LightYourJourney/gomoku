@@ -192,7 +192,7 @@ export function PositionEditor({
     setSavedId(null)
     setPicked(null)
     setConfirmDelete(false)
-    setTitle(`棋谱 #${record.seq} 第 ${n} 手`)
+    setTitle(`棋谱第 ${n} 手`)
     flash(`已载入棋谱 #${record.seq} 第 ${n} 手`)
   }
 
@@ -220,22 +220,28 @@ export function PositionEditor({
       覆盖时撞上别的记录走的是上面的报错，不到这里。
     */
     const { duplicate } = result
-    if (stillOpen()) {
+    if (stillOpen() && !duplicate) {
       setSavedId(result.record.id)
       setPicked(null)
       setConfirmDelete(false)
       // 保存在飞时用户又改了名称：留着刚输入的，不拿保存结果冲掉。
-      if (!duplicate) setTitle((current) => (current === typed ? result.record.title : current))
+      setTitle((current) => (current === typed ? result.record.title : current))
     }
     try {
       const refreshed = await refreshSaved()
-      /*
-       * 刚才那条可能已经补写回库、换了号（库不可用期间保存的只进了内存兜底，号是兜底号；
-       * 这次列表顺带把它补写进库，拿到库里的新号）。按内容键把选择改到列表里那条上——
-       * 内容键在补写前后不变，且在库里唯一。不改的话「最近保存」与删除区块按号找不到它。
-       */
-      const canonical = refreshed.find((entry) => entry.contentKey === result.record.contentKey)
-      if (canonical !== undefined && stillOpen()) setSavedId(canonical.id)
+      // 补写后只有存储层能确认新号。另一条记录碰巧同盘面时不能改选它，
+      // 否则下一次保存或删除会落到别人那条上。
+      if (!duplicate && stillOpen() && !refreshed.some((entry) => entry.id === result.record.id)) {
+        const canonical = await positions.get(result.record.id)
+        if (stillOpen()) {
+          setSavedId(canonical?.id ?? null)
+          if (canonical === null) {
+            fail('原记录已不可用或盘面重复，未覆盖其他局面。当前编辑仍在，请另存或重新打开。')
+            setSaving(false)
+            return
+          }
+        }
+      }
     } catch {
       // 保存已经成功；列表刷新失败不该把结果改写成“保存失败”。
     }

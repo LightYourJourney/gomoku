@@ -208,6 +208,32 @@ describe('导航 —— 进模块自动展开上次那节（裁定 17）', () =>
 })
 
 describe('导航 —— 冷启动', () => {
+  it('裸根点当前的对战页也算选择：慢进度不能把用户送回旧课', async () => {
+    const lastVisited = { kind: 'lesson', id: 'rules' } as const
+    const { nav, learn, release } = setup('/', { lastView: 'learn', lastVisited }, { load: false })
+    learn.getState().bootstrap()
+    nav.getState().enterPage('battle')
+    release()
+    await tick()
+    expect(nav.getState().route).toEqual({ page: 'battle' })
+    expect(window.location.pathname).toBe('/')
+    expect(learn.getState().progress).toMatchObject({ lastView: 'battle', lastVisited })
+  })
+
+  it('载入时从课程退到列表：不能复活已清掉的访问记录', async () => {
+    const { nav, learn, release } = setup('/learn/three', {
+      lastView: 'learn', lastVisited: { kind: 'lesson', id: 'rules' },
+    }, { load: false })
+    learn.getState().bootstrap()
+    nav.getState().enterPage('learn')
+    release()
+    await tick()
+    expect(learn.getState().progress.lastVisited).toBeNull()
+    nav.getState().enterPage('battle')
+    nav.getState().enterPage('learn')
+    expect(window.location.pathname).toBe('/learn')
+  })
+
   it('裸的根地址：进度载入后回到上次那一页（及那一节），换掉而不是多一条历史', async () => {
     window.history.replaceState(null, '', '/before')
     window.history.pushState(null, '', '/')

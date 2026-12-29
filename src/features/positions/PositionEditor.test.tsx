@@ -5,7 +5,7 @@ import type { SearchResponse } from '../../ai/types'
 import { ENGINE_VERSION } from '../../ai/version'
 import { BLACK } from '../../core/types'
 import { memoryGameRecords } from '../../persist/gameRecords'
-import { inputFromPosition, memoryPositions } from '../../persist/positions'
+import { inputFromPosition, memoryPositions, positionContentKey } from '../../persist/positions'
 import { applyEdit, createPosition } from '../../core/position'
 import { MAX_IMPORT_BYTES } from '../../persist/transfer/validate'
 import { toPositionFile } from '../../persist/transfer/position'
@@ -490,10 +490,37 @@ describe('PositionEditor —— 保存与载入', () => {
  * 那层没有任何路径走得到，已移除；这里钉的就是保存后改号这一步。）
  */
 describe('PositionEditor —— 补写回库换了号之后', () => {
+  it('降级期间 A 改成 B 的盘面：恢复后不把打开的记录切到 B，也不能误删 B', async () => {
+    const positions = memoryPositions()
+    const a = await positions.save(inputFromPosition(createPosition(), '甲', null), null, () => 1)
+    const other = inputFromPosition(applyEdit(createPosition(), { x: 7, y: 7 }, 'black'), '乙', null)
+    await positions.save(other, null, () => 2)
+    const save = vi.spyOn(positions, 'save').mockResolvedValueOnce({
+      record: { ...a.record, ...other, id: 900_000, contentKey: positionContentKey(other) },
+      persisted: false, duplicate: false,
+    })
+    setup({ positions })
+    await screen.findByRole('option', { name: '甲' })
+    fireEvent.change(screen.getByLabelText('打开已保存局面'), { target: { value: String(a.record.id) } })
+    fireEvent.click(screen.getByRole('button', { name: '打开' }))
+    fireEvent.click(screen.getByTestId('intersection-7-7'))
+    fireEvent.click(screen.getByRole('button', { name: '保存局面' }))
+    await waitFor(() => expect(save).toHaveBeenCalled())
+    await waitFor(() => expect(screen.getByLabelText('打开已保存局面')).toHaveValue(''))
+    expect(screen.getByTestId('position-error')).toHaveTextContent(/未覆盖/)
+    expect(screen.queryByRole('button', { name: '删除已保存局面' })).not.toBeInTheDocument()
+    expect(screen.getByTestId('stone-7-7')).toBeVisible()
+  })
+
   it('保存后列表里那条换了号：选择跟到新号上，最近保存与删除仍在，删的也是新号', async () => {
     const base = memoryPositions()
     const positions = {
       ...base,
+      // 兜底号只能由存储层确认已补写到 5 号，不能按盘面推断。
+      get: async (id: number) => {
+        const saved = await base.get(id === 900_000 ? 1 : id)
+        return saved === null ? null : { ...saved, id: 5 }
+      },
       // 保存返回兜底号；随后列表里同一条的号已经变成库号。
       save: async (input: Parameters<typeof base.save>[0], id: number | null, now: () => number) => {
         const result = await base.save(input, id, now)
@@ -716,7 +743,7 @@ describe('PositionEditor —— 读写在飞时换了当前局面', () => {
     await saveSettled()
 
     expect(screen.getByLabelText('打开已保存局面')).toHaveValue('')
-    expect(screen.getByLabelText('局面名称')).toHaveValue('棋谱 #1 第 2 手')
+    expect(screen.getByLabelText('局面名称')).toHaveValue('棋谱第 2 手')
   })
 
   it('保存在飞时导入了局面文件：回来后不把选择改回原来那条', async () => {
@@ -912,8 +939,8 @@ describe('PositionEditor —— 重复盘面与另存为', () => {
     fireEvent.click(screen.getByRole('button', { name: '打开' }))
   }
 
-  it('摆出已存的盘面、换个名字保存：如实说没有重复保存，名称框不动，当前记录指向已存的那条', async () => {
-    const { base, jia } = await savedJia()
+  it('摆出已存的盘面、换个名字保存：不重复、不改名称，也不暗中选中已有记录', async () => {
+    const { base } = await savedJia()
     // 库写得进去时（persisted）只说这一句
     const positions = {
       ...base,
@@ -927,7 +954,7 @@ describe('PositionEditor —— 重复盘面与另存为', () => {
 
     expect(await screen.findByTestId('position-notice')).toHaveTextContent(/^同一盘面已存为「甲」，没有重复保存$/)
     expect(nameInput()).toHaveValue('乙')
-    expect(screen.getByLabelText('打开已保存局面')).toHaveValue(String(jia.id))
+    expect(screen.getByLabelText('打开已保存局面')).toHaveValue('')
     expect((await base.list()).records.map((record) => record.title)).toEqual(['甲'])
   })
 

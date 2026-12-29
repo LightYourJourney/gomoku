@@ -57,6 +57,43 @@ beforeEach(() => {
 })
 
 describe('currentProgress：给备份/合并取「此刻真实的进度」', () => {
+  it('等慢读取时新完成的一课即使落盘失败，备份也包含它和库里的旧记录', async () => {
+    state().bootstrap()
+    await tick()
+    let release!: (p: LearningProgress) => void
+    storage.load = () => new Promise((resolve) => { release = resolve })
+    const exporting = state().currentProgress()
+    await tick()
+    storage.setFailSave(true)
+    state().completeLesson('three')
+    await state().flush()
+    expect(state().persistState).toBe('failed')
+    release({ ...EMPTY_PROGRESS, completedLessons: ['rules'] })
+    expect((await exporting).completedLessons).toEqual(['rules', 'three'])
+  })
+
+  it('冷启动尚未结束也合并当前完成项，未动过的位置仍用存储值', async () => {
+    storage.saved = { ...EMPTY_PROGRESS, lastView: 'learn', completedLessons: ['rules'] }
+    state().solvePuzzle('win-h')
+    expect(await state().currentProgress()).toEqual({ ...storage.saved, solvedPuzzles: ['win-h'] })
+  })
+
+  it('严格写入期间新完成的项目和刚切换的位置，接管备份时保留并补写', async () => {
+    state().bootstrap()
+    await tick()
+    const before = state().progress
+    state().solvePuzzle('win-h')
+    state().recordView('puzzles')
+    await state().flush()
+    const imported = { ...EMPTY_PROGRESS, completedLessons: ['rules'] }
+    storage.saved = imported
+    state().adoptProgress(imported, false, before)
+    await state().flush()
+    const expected = { ...imported, solvedPuzzles: ['win-h'], lastView: 'puzzles' }
+    expect(state().progress).toEqual(expected)
+    expect(storage.saved).toEqual(expected)
+  })
+
   it('落盘失败后取到的是内存里的新进度，而不是库里那份旧的', async () => {
     // 完整备份原先直接读库：配额满时完成的那一课只在内存里，备份里就缺了它。
     state().bootstrap()
@@ -79,6 +116,31 @@ describe('currentProgress：给备份/合并取「此刻真实的进度」', () 
 })
 
 describe('载入', () => {
+  it('主动写入默认值也算选择：只覆盖改过的字段，合并完成项并落盘', async () => {
+    storage.saved = {
+      ...EMPTY_PROGRESS, lastView: 'learn', lastVisited: { kind: 'lesson', id: 'rules' },
+      completedLessons: ['two'],
+    }
+    state().bootstrap()
+    state().recordView('battle')
+    await tick()
+    await state().flush()
+    expect(storage.saved.lastView).toBe('battle')
+    expect(state().progress).toEqual({
+      ...EMPTY_PROGRESS, lastVisited: { kind: 'lesson', id: 'rules' }, completedLessons: ['two'],
+    })
+  })
+
+  it('载入前直接清空访问记录不恢复旧课，也不抹掉未动的页面', async () => {
+    storage.saved = { ...EMPTY_PROGRESS, lastView: 'learn', lastVisited: { kind: 'lesson', id: 'rules' } }
+    state().bootstrap()
+    state().visit(null)
+    await tick()
+    await state().flush()
+    expect(storage.saved).toEqual({ ...EMPTY_PROGRESS, lastView: 'learn' })
+    expect(state().progress).toEqual(storage.saved)
+  })
+
   it('载入前 loaded 为 false，载入后为 true', async () => {
     expect(state().loaded).toBe(false)
 

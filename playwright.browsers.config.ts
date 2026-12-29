@@ -10,7 +10,7 @@ import { defineConfig, devices } from '@playwright/test'
 /**
  * 端口表（每条通道独占一个；`reuseExistingServer` 恒为 false，端口被占就响亮失败、不复用）：
  * 5181 e2e（dev）· 5182 e2e:prod（dist 预览）· 5183 render 探针 · 5184 ui 探针 ·
- * 5185 e2e:browsers · 5186 e2e:browsers:full。曾经这里与 prod 共用 5182：prod 通道的预览
+ * 5185 e2e:browsers · 5186 e2e:browsers:full。render / smooth 则由各自的 Vite 实例绑定临时端口。曾经这里与 prod 共用 5182：prod 通道的预览
  * 还没退出时跑本通道，测到的是 dist 而不是 dev 源码，照样全绿。
  */
 const PORT = 5185

@@ -1,4 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
 /*
@@ -84,6 +86,27 @@ if (entry > ENTRY_LIMIT) {
 }
 if (total > TOTAL_LIMIT) {
   console.error(`✗ 全部 JS gzip ${total} B 超过预算 ${TOTAL_LIMIT} B（${all.length} 个文件）`)
+  failed = true
+}
+// 让生产包携带第三方声明，且必须是当前安装版本的完整许可证；不能只看文件名或 MIT 字样。
+const require = createRequire(import.meta.url)
+try {
+  const notices = readFileSync(`${dir}/THIRD_PARTY_NOTICES.txt`, 'utf8').replaceAll('\r\n', '\n')
+  for (const name of ['react', 'react-dom', 'scheduler', 'zustand', 'tailwindcss', 'vite']) {
+    const from = name === 'scheduler' ? createRequire(require.resolve('react-dom')) : require
+    const manifest = from.resolve(`${name}/package.json`)
+    const { version } = JSON.parse(readFileSync(manifest, 'utf8'))
+    const file = name === 'vite' ? 'LICENSE.md' : 'LICENSE'
+    const full = readFileSync(join(dirname(manifest), file), 'utf8').trim().replaceAll('\r\n', '\n')
+    // 浏览器收到的是 Vite 的运行时辅助代码，不是命令行工具内打包的所有依赖。
+    const license = name === 'vite' ? full.split('\n# Licenses of bundled dependencies')[0].trim() : full
+    if (!license || !notices.includes(`## ${name} - ${version} (MIT)\n\n${license}`)) {
+      console.error(`✗ THIRD_PARTY_NOTICES.txt 缺少 ${name}@${version} 的完整许可声明`)
+      failed = true
+    }
+  }
+} catch (error) {
+  console.error(`✗ 读不到第三方许可声明：${error.message}`)
   failed = true
 }
 if (failed) process.exit(1)

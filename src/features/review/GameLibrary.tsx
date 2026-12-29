@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { DIFFICULTY_LABELS } from '../../ai/difficulty'
 import { MiniBoard } from '../../components/board/MiniBoard'
 import { replay } from '../../core/game'
@@ -150,11 +150,14 @@ export function GameLibrary({
   // 「不能撤销」那句警告：焦点直接送到「确认删除」，不挂到按钮的描述上读屏就念不到它
   const deleteWarningId = `${idBase}-delete-warning`
   const pendingFocus = useRef<string | null>(null)
-  useEffect(() => {
+  // 在目标挂载的同一次提交中、绘制前接回焦点，避免异步 effect 留出焦点落在 body 的一帧。
+  useLayoutEffect(() => {
     const id = pendingFocus.current
     if (id === null) return
+    const target = document.getElementById(id)
+    if (target === null) return
     pendingFocus.current = null
-    document.getElementById(id)?.focus()
+    target.focus()
     // 「不能撤销」的警告在按钮下面另起一行：删最后一行时 `focus()` 只把按钮滚进来，
     // 警告留在视口下沿之外（390×844 实测只露上沿）。把它也滚进来。jsdom 没有 scrollIntoView。
     if (id.startsWith(`${idBase}-confirm-`)) {

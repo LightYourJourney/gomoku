@@ -116,8 +116,27 @@ yarn vitest run bench/eval
 `EVAL_MATCH_A_*` / `EVAL_MATCH_B_*`（难度、FIXED、BUDGET、WIDTH、THREAT_PLIES、ID）以及
 `EVAL_COMMAND`（覆盖写入元数据的复现命令）。随机开局用
 `EVAL_MATCH_RANDOM_SEED` / `EVAL_MATCH_RANDOM_COUNT` / `EVAL_MATCH_RANDOM_PLIES`（2–10 偶数）
-追加到开局列表；同一开局 id 重复会直接报错。所有数值覆盖项都会校验为正整数/非负整数，
+追加到开局列表；同一开局 id 重复或旋转、镜像后棋色及盘面相同会直接报错。所有数值覆盖项都会校验为正整数/非负整数，
 真实模式与固定深度模式不允许混用；同一方同时给 FIXED 与 BUDGET 会直接报错。
+
+### 4.1 审查修正（开局集 v3、Phase 13B.2 的测量口径）
+
+- 标准集的 `center-knight` 改为真马步 (8,5)，不再与斜应 (8,8) 镜像重复。原始 v2 报告仍按历史手顺解释。
+  固定、随机和混合列表按保留棋色的八种棋盘对称去重，同色交换着子顺序不算新盘；要重复测量请使用 `repeats`。
+  随机开局固定黑天元，两手盘面在半径 2 内只有 5 个对称类；需求多时按需扩展白二手半径，
+  上限 35 类（含已选）。更长手顺仍在已有棋子半径 2 内逐手生成。
+- `phase13b2tiers` 和 `phase13b2perf` 的正式时钟分支通过 `runEngine` 使用对应档位的完整参数，
+  包括入门 `defense=0.6`。补充题单独关闭 VCF；实验开关只覆盖注明的字段，Control 不代表历史引擎。
+  安静局面诊断要在引擎实际首着上找到连续冲四证明，其他胜着不算。
+- `EVAL_MODE=phase13b2matches` 可设 `EVAL_MATCH_ABORT_MS`，含义是**每个变体对 Control 的整组墙钟预算**，
+  在每步前检查，不能中断已经开始的同步搜索。默认不设置这一截止点；仍有手数上限与运行器上限。
+  真实模式按档位使用每手预算，`EVAL_PHASE13B2_DEPTH` 只对 fixed 生效。
+  报告按组写明预期局数、完成局数和中止局数；只有全部换色配对均计分时 `comparable=true`。
+  不完整时汇总得分率、区间、Elo 均为空；触发中止或异常时保存诊断并以非零状态退出，单纯触及手数上限不算和棋。
+- 数值门禁引用的 [冻结产物](../../../bench/runs/search-6-ae88e991.json) 由 `yarn bench:check` 生成；
+  [基线](../../../bench/baseline.json) 中的 `provenance` 记录了运行时、产物 SHA-256 与被测实现的 Git blob，
+  文件名后缀为 `src/ai/search.ts` 对象号前八位。自测校验摘要并用原门禁重放归档。
+  只有被断言的行和不变量必须一致，6 条速度敏感行保持原来的非断言口径。
 
 ## 5. 结果与可追溯性
 

@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, resolve } from 'node:path'
 
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -55,13 +56,44 @@ function buildInfo(): Plugin {
   }
 }
 
+const NOTICES = 'THIRD_PARTY_NOTICES.txt'
+
+// Vite 的自动清单只看分块中的 node_modules 模块，漏掉 CSS 预检样式和虚拟模块注入的预加载代码。
+function runtimeNotices(): Plugin {
+  return {
+    name: 'gomoku-runtime-notices',
+    apply: 'build',
+    generateBundle: {
+      order: 'post',
+      handler(_, bundle) {
+        const asset = bundle[NOTICES]
+        if (asset?.type !== 'asset' || typeof asset.source !== 'string') {
+          throw new Error(`缺少 Vite 生成的 ${NOTICES} 文本`)
+        }
+        const require = createRequire(import.meta.url)
+        for (const name of ['tailwindcss', 'vite']) {
+          const manifest = require.resolve(`${name}/package.json`)
+          const { version, license } = JSON.parse(readFileSync(manifest, 'utf8'))
+          const file = name === 'vite' ? 'LICENSE.md' : 'LICENSE'
+          const text = readFileSync(resolve(dirname(manifest), file), 'utf8').replaceAll('\r\n', '\n')
+          const end = name === 'vite' ? text.indexOf('\n# Licenses of bundled dependencies') : text.length
+          if (license !== 'MIT' || end <= 0) throw new Error(`请复核 ${name} 的许可证和正文范围`)
+          asset.source += `\n## ${name} - ${version} (${license})\n\n${text.slice(0, end).trim()}\n`
+        }
+      },
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   // 部署到子路径时用 `VITE_BASE=/gomoku/ yarn build`；默认根路径。
   // 写成构建期常量而不是运行时读 location：资源 URL 一旦生成就没法改，
   // 让产物自己知道它被放在哪，比运行时猜可靠。
   base: process.env.VITE_BASE ?? '/',
-  plugins: [react(), tailwindcss(), buildInfo()],
+  // Vite 从最终 chunk 的模块收集依赖和许可证；独立静态文件不增加 JS 解析负担。
+  build: { license: { fileName: NOTICES } },
+  plugins: [react(), tailwindcss(), buildInfo(), runtimeNotices()],
   server: {
     /*
      * **别让「不在模块图里的文件」触发整页重载。**
@@ -101,7 +133,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     // `bench/strength` 是评测器自身的单元测试：它们必须与产品测试一样每次提交都跑，
     // 否则「评测器算错了」只会在真正做强度对比时才暴露（而那时更容易怀疑引擎）。
-    include: ['src/**/*.test.{ts,tsx}', 'bench/strength/**/*.test.ts', 'bench/eval/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}', 'bench/strength/**/*.test.ts', 'bench/eval/**/*.test.ts', 'quality/**/*.test.mjs'],
     /*
      * 默认的 5 秒在**负载机器上会假红**——这条是量出来的，不是猜的。
      *

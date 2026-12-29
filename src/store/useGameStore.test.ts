@@ -5,7 +5,7 @@ import { __setGameRecordsIndexedDbFactory, indexedDbGameRecords, type GameRecord
 import { loadSessionResult } from '../persist/storage'
 import { toBackupFile } from '../persist/transfer/format'
 import { parseImportText } from '../persist/transfer/validate'
-import { bootstrapStore, useGameStore } from './useGameStore'
+import { appGameRecords, bootstrapStore, forgetDeletedRecord, useGameStore } from './useGameStore'
 
 /**
  * 应用单例的装配：终局入库、恢复时查库、自动存档。`gameStore.test.ts` 用的是注入的假回调，
@@ -165,6 +165,41 @@ describe('探索分支的降级与补写', () => {
 describe('恢复终局时查库', () => {
   const restoreFinished = (difficulty: 'easy' | 'hard') =>
     state().restore({ schemaVersion: 3, ...FINISHED, difficulty })
+
+  it('恢复后补导入同谱，立刻更新“未保存”且不加入历史替换链', async () => {
+    restoreFinished('easy')
+    await vi.waitFor(() => expect(state().recordSaveState).toBe('absent'))
+    await appGameRecords.importMany([FINISHED])
+    await vi.waitFor(() => expect(state().recordSaveState).toBe('saved'))
+    expect(state().recordedSeq).toBeNull()
+  })
+
+  it('恢复终局后删除：仍有同谱才继续报已存，且不会获得可替换的编号', async () => {
+    const first = await indexedDbGameRecords.put(FINISHED)
+    const second = await indexedDbGameRecords.put(FINISHED)
+    restoreFinished('easy')
+    await vi.waitFor(() => expect(state().recordSaveState).toBe('saved'))
+    for (const row of [first, second]) {
+      await indexedDbGameRecords.delete(row.record.seq)
+      forgetDeletedRecord(row.record.seq)
+      await vi.waitFor(() => expect(state().recordSaveState).toBe(row === first ? 'saved' : 'absent'))
+      expect(state().recordedSeq).toBeNull()
+    }
+  })
+
+  it('同一恢复局的早期查库结果不能覆盖删除后的新结论', async () => {
+    const row = await indexedDbGameRecords.put(FINISHED)
+    const old = await indexedDbGameRecords.list()
+    let release!: () => void
+    const held = new Promise<void>((resolve) => { release = resolve })
+    vi.spyOn(indexedDbGameRecords, 'list').mockImplementationOnce(async () => { await held; return old })
+    restoreFinished('easy')
+    await indexedDbGameRecords.delete(row.record.seq)
+    forgetDeletedRecord(row.record.seq)
+    release()
+    await vi.waitFor(() => expect(state().recordSaveState).toBe('absent'))
+    expect(state().recordedSeq).toBeNull()
+  })
 
   it('终局后改过难度再刷新：同一手顺仍算已在库里', async () => {
     await indexedDbGameRecords.put(FINISHED)

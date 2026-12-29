@@ -217,7 +217,11 @@ export function createLaneEngine(spawn: Spawn): LaneEngine {
     },
     warmUp() {
       if (disposed) return
-      play.warm()
+      try {
+        play.warm()
+      } catch {
+        // 环境可能不支持 Worker。只忽略预热失败；真正落子时重新创建，异常仍交给请求方。
+      }
     },
   }
 }

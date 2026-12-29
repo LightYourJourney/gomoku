@@ -228,7 +228,7 @@ test('编辑器：v3 库升级到 v4 后旧进度与棋谱仍在', async ({ page
           mode: 'pvp',
           humanColor: 1,
           difficulty: 'easy',
-          resignedBy: null,
+          resignedBy: 1, // 合法的两手认输局；未终局的旧坏谱不应冒充和棋。
         })
         tx.oncomplete = () => {
           db.close()

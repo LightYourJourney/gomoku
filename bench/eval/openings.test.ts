@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { EVAL_OPENINGS, openingHasEarlyForce, openingStateOf, randomOpenings } from './openings'
+import { EVAL_OPENINGS, openingClass, openingHasEarlyForce, openingStateOf, randomOpenings } from './openings'
 
 describe('Phase 13A 开局集', () => {
   it('id 唯一，所有开局合法且未分胜负', () => {
     const ids = EVAL_OPENINGS.map((opening) => opening.id)
     expect(new Set(ids).size).toBe(ids.length)
+    expect(new Set(EVAL_OPENINGS.map(openingClass)).size).toBe(ids.length)
     for (const opening of EVAL_OPENINGS) {
       const state = openingStateOf(opening)
       expect(state.status).toBe('playing')
@@ -29,6 +30,18 @@ describe('Phase 13A 开局集', () => {
       ),
     )
     expect(replies.size).toBeGreaterThanOrEqual(4)
+  })
+
+  it('两手开局按棋盘对称类去重，随机补充也不重复既选样本', () => {
+    const twoPly = EVAL_OPENINGS.filter(({ moves }) => moves.length === 2 && moves[0]!.x === 7 && moves[0]!.y === 7)
+    const generated = randomOpenings(0, 12, 2, twoPly)
+    expect(generated).toHaveLength(12)
+    const classes = [...twoPly, ...generated].map(({ moves }) => {
+      const reply = moves[1]!
+      return [Math.abs(reply.x - 7), Math.abs(reply.y - 7)].sort().join(',')
+    })
+    expect(new Set(classes).size).toBe(classes.length)
+    expect(() => randomOpenings(0, 36, 2)).toThrow(/35/)
   })
 
   it('随机开局由种子完全复现，且每条都合法、无早期强制胜', () => {

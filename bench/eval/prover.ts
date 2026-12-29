@@ -12,9 +12,9 @@ import { BOARD_SIZE, CELL_COUNT, type Board, type Player, type Point } from '../
  * 能证明什么、不能证明什么，见 `docs/ai-research/phase13a/PROVER.md`：
  * - `winWithin1` / `winWithin3` / `winWithin5` 是**精确的有限层证明**；
  * - `forcingWin` 是**连续冲四模型**（VCF 与四三链）内的精确证明；
- * - 所有搜索都把落点限制在「已有棋子 4 格以内」。理由：一个 5 连窗口里
+ * - 需要制造或阻止威胁的着法只需查「已有棋子 4 格以内」。理由：一个 5 连窗口里
  *   最远的棋子只差 4 格；对最多 5 手的证明，范围外的落子既不能参与成五，
- *   也不能挡住范围内的成五点（证明细节见 PROVER.md）。
+ *   也不能挡住范围内的成五点。但弃一手也可能获胜，故枚举五手胜首手必须扫全盘。
  */
 
 const PROOF_RADIUS = 4
@@ -492,10 +492,11 @@ function winIn5WithMove(
     const replyThreat = threatsThroughMove(after, reply, opponent)
     if (replyThreat.five) return FAIL(state)
     const afterReply = withStone(after, reply, opponent)
-    const child = winIn3Scan(afterReply, player, state, undefined, {
-      knownOpponentWinningPoints: replyThreat.winningPoints,
-    })
-    if (!child.wins) return FAIL(state)
+    // 多数应手并不破坏弃手时找到的胜着。先在新盘上复核它；若已失效，再完整搜索。
+    if (budgetExhausted(state)) return FAIL(state)
+    const ctx = { knownOpponentWinningPoints: replyThreat.winningPoints }
+    if (passCheck.move !== null && winIn3Scan(afterReply, player, state, passCheck.move, ctx).wins) continue
+    if (!winIn3Scan(afterReply, player, state, undefined, ctx).wins) return FAIL(state)
   }
 
   return {
@@ -736,7 +737,8 @@ export function allWinWithin5Moves(board: Board, player: Player, nodeLimit = 20_
   }
 
   const oppWinsBefore = winningPoints(board, opponent)
-  for (const move of relevantPoints(board)) {
+  // 即使没有现成的成五点，也可能已有两条独立活三；远处让一手仍能在五手内赢。
+  for (const move of allEmptyPoints(board)) {
     if (budgetExhausted(state)) break
     const proof = winIn5WithMove(board, player, move, state, oppWinsBefore)
     if (proof.limited) {

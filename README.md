@@ -29,7 +29,7 @@ yarn dev          # 开发服务器
 | 命令 | 作用 |
 | --- | --- |
 | `yarn dev` | 启动开发服务器 |
-| `yarn build` | 类型检查 + 生产构建，产物在 `dist/` |
+| `yarn build` | 类型检查 + 生产构建，产物在 `dist/`，含随包生成的 `THIRD_PARTY_NOTICES.txt` |
 | `yarn preview` | 预览生产构建 |
 | `yarn typecheck` | 类型检查（应用代码 + E2E 代码 + 基准脚本 + 纯逻辑层的无 DOM 检查 `tsconfig.pure.json`） |
 | `yarn test` | 单元 / 组件测试（Vitest） |
@@ -41,7 +41,7 @@ yarn dev          # 开发服务器
 | `yarn e2e:remote` | 对部署站点跑 Chrome 主套件（默认生产站，`REMOTE_BASE=…` 可指向预览部署），不含本机 `prod.spec.ts` |
 | `yarn bench` | 引擎基准（约一两分钟），数字见 [docs/AI_ENGINE.md](docs/AI_ENGINE.md) 的「实测」 |
 | `yarn bench:check` | 引擎基准**数值门禁**：`yarn bench` + 断言。只断言余量充足的行（`bench/baseline.json` 里 `gated` 冻结），跳过的逐行打印原因 |
-| `yarn bench:render` | 首屏与落子成本的浏览器实测，数字见 [docs/TEST_REPORT.md](docs/TEST_REPORT.md) |
+| `yarn bench:render` | 首屏、落子和回放的浏览器实测；分别报告事件返回和目标 DOM 出现的耗时，说明见 [docs/TEST_REPORT.md](docs/TEST_REPORT.md) |
 | `yarn bench:learn` | 教学/残局判题与求解的纯函数耗时（CPU 最小值最慢 9.08 ms 求解 / 4.32 ms 判题；空载 wall 4.81–5.15 / 2.39–2.97 ms），写 `bench/learn-last-run.json` |
 | `yarn bench:blocking` | 真实浏览器页内耗时探针：提示点击 → DOM 变更（需先 `yarn preview --port 5192`；数字随机器负载变化） |
 | `yarn bench:queue` | AI 请求在 Worker 里的**排队时间**探针：思考中悔棋再落子、连续悔棋堆积、求提示后落子，以及 Worker 重建代价（需先 `yarn build && yarn preview --port 5192`）。不改产品代码，只在页面里给 Worker 的收发打时间戳 |
@@ -55,7 +55,7 @@ yarn dev          # 开发服务器
 | `yarn gates` | 八道防退化闸门串跑（`check:cycles` + `check:deadcode` + `check:dupes` + `check:tests` + `check:bundle` + `check:layers` + `check:suppressions` + `check:baseline`）。**pre-push 钩子跑的就是它**，见 [AGENTS.md](AGENTS.md) |
 | `yarn check:tests` | 测试条数棘轮：单测/e2e 条数不许跌，跳过数不许涨。删用例、加 `.skip` 都会红，要减就显式改 `quality/tests.baseline.json`。e2e 的跳过有两道：**静态**扫 `e2e/` 下所有 `.ts`（含 `helpers/`），代码里出现 `skip` / `fixme` / `fail` 就算——`playwright --list` 对跳过的用例不打标记；**运行期**由 `yarn check:e2e-skips` 读 Playwright JSON 报告，被跳过或预期失败的用例一条也不许有（CI 的 e2e / browsers / browsers-full 三个 job 跑完就查），别名、helper 里的跳过静态认不出也逃不掉；重试后才通过（flaky）的用例同样判红 |
 | `yarn check:coverage` | 覆盖棘轮：探针扫到的状态、每行的控件与棋盘，必须是入库基线的**超集**。**基线**的来源是 `docs/ui-redesign/screenshots/ci/measurements.json`（2026-11-15 重拍，写在 `quality/coverage.baseline.json` 的 `source` 里）。**脚本没有默认值**：必须用 `--current` 指定本次探针产物（`yarn check:coverage` 里固定传 `docs/ui-redesign/screenshots/ci/measurements.json`，与 CI 完全一致）；不给就退出 2 并打印用法——曾经那个默认值指向旧快照，本地跑永远恒绿。**改了界面之后要在 CI 的 probe job 里跑**（本地单跑用的是上一期产物，不是这次的新量测） |
-| `yarn check:bundle` | JS 体积预算：入口（`index.html` 的入口脚本 + `modulepreload`）gzip 后 ≤ **118,000 B**、`dist/assets` 全部 JS gzip 后 ≤ **174,000 B**（`quality/bundle-budget.mjs`）。上限按 2026-11-18 拆包后的实测（入口约 98.5 kB、总量约 147.7 kB）留出约 10% 余量，之后 0.9.0 与第六轮两次经所有者裁定上调（理由写在该文件开头）：真要涨，先说明为什么这笔代码必须进主包 |
+| `yarn check:bundle` | 核验实际安装版本的 React、React DOM、scheduler、Zustand、Tailwind CSS 和 Vite 核心代码的完整许可声明；JS 体积预算：入口（`index.html` 的入口脚本 + `modulepreload`）gzip 后 ≤ **118,000 B**、`dist/assets` 全部 JS gzip 后 ≤ **174,000 B**（`quality/bundle-budget.mjs`）。上限按 2026-11-18 拆包后的实测（入口约 98.5 kB、总量约 147.7 kB）留出约 10% 余量，之后 0.9.0 与第六轮两次经所有者裁定上调（理由写在该文件开头）：真要涨，先说明为什么这笔代码必须进主包 |
 | `yarn check:cycles` | 循环依赖闸门（madge）。**范围只到 `src/`**——`bench/`、`e2e/` 是脚本，循环风险低，但别以为全仓都查过。有环即红并点名环路 |
 | `yarn check:dupes` | 重复代码闸门（jscpd）。范围 `src/`、排除测试、**阈值 0**（零容忍），已接受的 2 个文件（教学内容字面量）显式豁免并在 `TECH_DEBT.md` 写明理由。**它只认逐字相同的克隆**：复制粘贴会红，**改掉标识符的复制不会**——别把它当成「重复实现」检测器 |
 | `yarn check:deadcode` | 死代码闸门（knip）。基线写在 `knip.jsonc` 里，**理由也在里面**——放行的是「只被签名引用的类型导出」整类（见 `TECH_DEBT.md` §1.3 的裁定），真·多余导出照样会红 |
@@ -171,10 +171,9 @@ bench/         引擎基准、渲染探针与棋力评测；`bench/strength/*.te
 本地生产冒烟还会检查版本标识、分享预览、慢网直达、省流量模式、分块加载失败和棋谱库探针。
 
 关键实现都有反向验证记录（改坏实现确认用例会红），详见 [docs/TEST_REPORT.md](docs/TEST_REPORT.md)。
-性能数字全部可复跑：`yarn bench`（引擎）与 `yarn bench:render`
-（Phase 07 实测首屏 FCP / LCP **240 ms**、落子一手 **0.20 ms** 中位；
-更早一次首屏是 188 ms——同一份产物口径，差的是机器负载不是代码，
-见 [FINAL_TEST_REPORT](docs/ui-redesign/FINAL_TEST_REPORT.md) §5）。
+性能复测：`yarn bench`（引擎）与 `yarn bench:render`（浏览器）。旧版 Phase 07 的 **0.20 ms** 是
+派发点击至事件返回的中位数，不是 React 提交或绘制耗时。新版逐手等到目标棋子出现在 DOM 中，
+再记录第二项耗时；[测量边界与复测](docs/TEST_REPORT.md#render-probe)中有对照。
 
 ## 已知限制
 

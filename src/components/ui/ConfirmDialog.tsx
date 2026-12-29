@@ -49,7 +49,8 @@ export function ConfirmDialog({
       title={title}
       onClose={onCancel}
       footer={
-        <>
+        // 一列要容得下「确认重新开始」；大字、窄屏下折成两行，Tab 顺序不变。
+        <div className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2">
           <Button block onClick={onCancel}>
             取消
           </Button>
@@ -58,9 +59,9 @@ export function ConfirmDialog({
             variant={tone === 'danger' ? 'danger' : 'primary'}
             onClick={onConfirm}
           >
-            {confirmLabel}
+            <span className="whitespace-normal">{confirmLabel}</span>
           </Button>
-        </>
+        </div>
       }
     >
       {description}

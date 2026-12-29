@@ -448,7 +448,19 @@ export function Board({
     if (!unclaimed) return
     // 从 body 接回焦点时不滚页面（玩家可能正看着别处）；方向键在格子间移焦点时
     // 必须照常滚动，否则高倍缩放下焦点格会移出视口。
-    focusCellRef.current?.focus(onCell ? undefined : { preventScroll: true })
+    const cell = focusCellRef.current
+    if (cell === null) return
+    cell.focus(onCell ? undefined : { preventScroll: true })
+    // 浏览器认为吸顶栏后面也在视口内。只在格间移动时按顶栏实际下沿补滚，
+    // 不影响 AI 思考后接回焦点，也不把换行或告警条的高度写死。
+    if (onCell && active !== cell && window.scrollY > 0) {
+      const header = document.querySelector('[data-sticky-header]')
+      if (header === null) return
+      // 焦点环的外晕会超出格子，给它留四分之一格的余量。
+      const rect = cell.getBoundingClientRect()
+      const offset = rect.top - rect.height / 4 - header.getBoundingClientRect().bottom
+      if (offset < 0) window.scrollBy(0, Math.floor(offset))
+    }
   }, [focused, interactive])
 
   const handleKeyDown = (event: ReactKeyboardEvent, point: Point): void => {

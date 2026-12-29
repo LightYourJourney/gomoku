@@ -137,7 +137,13 @@ function deriveWinner(winner: Player | null, resignedBy: Player | null): Player 
 
 export function createGameRecord(input: GameRecordInput): Omit<GameRecord, 'seq' | 'schemaVersion'> {
   return {
-    ...input,
+    // 调用方可能还持有探索分支来源、替换目标等内部字段；只存棋谱契约里的字段。
+    moves: input.moves,
+    firstPlayer: input.firstPlayer,
+    mode: input.mode,
+    humanColor: input.humanColor,
+    difficulty: input.difficulty,
+    resignedBy: input.resignedBy,
     winner: deriveWinner(replay(input.moves, input.firstPlayer).winner, input.resignedBy),
     createdAt: millisOrNull(input.createdAt),
   }
@@ -170,7 +176,8 @@ function parseRecord(value: unknown): GameRecord | null {
   // 读到库里就必须是完整合法手顺：非法/重复/终局后落子都整条拒绝，
   // 不能把截断后的前 35 手当成一局棋展示或再导出。
   if (!replayed.ok) return null
-  if (resignedBy !== null && replayed.state.status !== 'playing') return null
+  // 未自然终局时必须有认输方；五连/满盘后不能再认输。
+  if ((resignedBy !== null) !== (replayed.state.status === 'playing')) return null
 
   return {
     seq: raw.seq,

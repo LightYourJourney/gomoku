@@ -11,9 +11,12 @@
  * `threatEval: false` 可退回 search-4 的静态叶子评估。改变了低档浅层
  * 四三/VCF 题的选择与部分局面的根分值/节点数。
  *
- * search-6（Phase 13C / H-1 时间管理）：迭代加深在超时未满层里保留已完整
+ * search-6：必防之后优先保护双成五点，再保护可能被反先的四三；
+ * 强制应手走到上限时仍判定已有的双胜。提示单独复核首着的短冲四链。
+ *
+ * search-7（Phase 13C / H-1 时间管理）：迭代加深在超时未满层里保留已完整
  * 搜完的根着法，若它比上一层结果更好则采用（`retainPartialRoot` 默认开启，
- * 显式 false 退回整层丢弃的 search-5 行为）。报告深度不把部分层冒充完整层；
+ * 显式 false 退回整层丢弃的 search-6 行为）。报告深度不把部分层冒充完整层；
  * 只有超时路径会改变着法/分值，完整搜完的结果逐位不变。
  */
-export const ENGINE_VERSION = 'search-6'
+export const ENGINE_VERSION = 'search-7'

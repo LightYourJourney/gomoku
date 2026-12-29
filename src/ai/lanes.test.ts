@@ -324,6 +324,21 @@ describe('createLaneEngine —— 释放', () => {
 })
 
 describe('createLaneEngine —— 预热', () => {
+  it('首次建 Worker 失败不打断挂载，真正的落子仍可重新创建并收到响应', async () => {
+    const { engine, workers } = harness({ failSpawnAt: 0 })
+    expect(() => engine.warmUp()).not.toThrow()
+    const play = request('play')
+    const pending = engine.search(play)
+    workers[1]!.reply()
+    await expect(pending).resolves.toMatchObject({ requestId: play.requestId })
+  })
+
+  it('Worker 长期不可用也只忽略预热，不吞掉实际请求的错误', async () => {
+    const engine = createLaneEngine(() => { throw new Error('环境没有 Worker') })
+    expect(() => engine.warmUp()).not.toThrow()
+    await expect(engine.search(request('play'))).rejects.toThrow('环境没有 Worker')
+  })
+
   it('warmUp 提前建好落子 Worker，第一手不再等 Worker 启动；只建一次，不碰只读车道', () => {
     const { engine, workers } = harness()
 

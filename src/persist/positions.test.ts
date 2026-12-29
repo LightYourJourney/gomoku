@@ -198,6 +198,26 @@ describe('局面库 —— 校验与迁移', () => {
     db.close()
   })
 
+  it('损坏局面从列表过滤，但仍有跳过计数供完整备份提示', async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VERSION)
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+    const tx = db.transaction(POSITIONS_STORE, 'readwrite')
+    tx.objectStore(POSITIONS_STORE).put({ schemaVersion: 2, id: 99, cells: [1] })
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(tx.error)
+    })
+    db.close()
+    try {
+      expect(await indexedDbPositions.list()).toMatchObject({ records: [], skipped: 1, degraded: false })
+    } finally {
+      await indexedDbPositions.delete(99)
+    }
+  })
+
   it('回填遇到唯一键冲突只跳过该条，不中止后续回填', async () => {
     const cellsA = Array.from({ length: 225 }, () => 0)
     cellsA[7 * 15 + 7] = BLACK
@@ -690,12 +710,14 @@ describe('局面库 —— 降级期间编辑、多轮降级、只改标题', ()
     expect(first.degraded).toBe(false)
     const second = await indexedDbPositions.list()
     expect(second.degraded).toBe(false)
-    // 与库正常时同一口径：不覆盖 A；那个盘面已经是 B，标题按「同一盘面」的规则写到 B 上。
-    expect((await indexedDbPositions.get(a.record.id))?.title).toBe('A')
-    expect((await indexedDbPositions.get(b.record.id))?.title).toBe('改成了 B 的盘面')
+    expect(await indexedDbPositions.get(a.record.id)).toEqual(a.record)
+    expect(await indexedDbPositions.get(b.record.id)).toEqual(b.record)
     expect(second.records).toHaveLength(2)
-    // 界面手里的兜底号指向那个盘面所在的记录。
-    expect((await indexedDbPositions.get(edited.record.id))?.id).toBe(b.record.id)
+    // 旧兜底号失效：后续读、改、删都不能指向 B。
+    expect(await indexedDbPositions.get(edited.record.id)).toBeNull()
+    await expect(indexedDbPositions.save(record('误改', 4), edited.record.id, at(3_000))).rejects.toThrow()
+    expect((await indexedDbPositions.delete(edited.record.id)).deleted).toBe(false)
+    expect((await indexedDbPositions.list()).records).toEqual([b.record, a.record])
   })
 
   it('补写失败期间，列表里只出现编辑后的那条，不同时列出被它替换的旧记录', async () => {
@@ -741,6 +763,48 @@ describe('局面库 —— 降级期间编辑、多轮降级、只改标题', ()
     }
   })
 
+  it('先更新兜底号、同一轮刷新：旧补写快照不能吞掉已确认的更新', async () => {
+    const original = await indexedDbPositions.save(record('A', 7), null, at(1_000))
+    down = true
+    const edited = await indexedDbPositions.save(record('B', 4), original.record.id, at(2_000))
+    down = false
+    const [saved] = await Promise.all([
+      indexedDbPositions.save(record('C', 5), edited.record.id, at(3_000)),
+      indexedDbPositions.list(),
+    ])
+    expect(saved.record.title).toBe('C')
+    const list = await indexedDbPositions.list()
+    expect(list.records).toMatchObject([{ id: original.record.id, title: 'C', updatedAt: 3_000 }])
+  })
+
+  it.each(['改', '删'])('用原库号先%s再刷新：旧兜底必须跟着一起失效', async (operation) => {
+    const original = await indexedDbPositions.save(record('A', 7), null, at(1_000))
+    down = true
+    const edited = await indexedDbPositions.save(record('B', 4), original.record.id, at(2_000))
+    down = false
+    const [change] = await Promise.all([
+      operation === '改' ? indexedDbPositions.save(record('C', 3), original.record.id, at(3_000))
+        : indexedDbPositions.delete(original.record.id),
+      indexedDbPositions.list(),
+    ])
+    expect(change.persisted).toBe(true)
+    expect((await indexedDbPositions.list()).records.map((row) => row.title)).toEqual(operation === '改' ? ['C'] : [])
+    expect((await indexedDbPositions.get(edited.record.id))?.title).toBe(operation === '改' ? 'C' : undefined)
+  })
+
+  it('先删除兜底号、同一轮刷新：旧补写快照不能复活已删除的局面', async () => {
+    down = true
+    const saved = await indexedDbPositions.save(record('已删', 4), null, at(1_000))
+    down = false
+    const [deleted] = await Promise.all([
+      indexedDbPositions.delete(saved.record.id),
+      indexedDbPositions.list(),
+    ])
+    expect(deleted.deleted).toBe(true)
+    expect((await indexedDbPositions.list()).records).toEqual([])
+    expect(await indexedDbPositions.get(saved.record.id)).toBeNull()
+  })
+
   it('两个 list() 同时补写：都不报降级，记录不重复', async () => {
     down = true
     await indexedDbPositions.save(record('会话里存的', 7), null, at(1_000))
@@ -761,7 +825,7 @@ describe('局面库 —— 降级期间编辑、多轮降级、只改标题', ()
     expect((await indexedDbPositions.list()).libraryUnreadable ?? false).toBe(false)
   })
 
-  it('只改了标题：补写时把标题写上去，不按内容键判重丢掉', async () => {
+  it('降级中新增（包括导入）同盘面不等于重命名：恢复时不改库里原条', async () => {
     await indexedDbPositions.save(record('旧标题', 7), null, at(1_000))
 
     down = true
@@ -769,8 +833,8 @@ describe('局面库 —— 降级期间编辑、多轮降级、只改标题', ()
     down = false
 
     const list = await indexedDbPositions.list()
-    expect(list.records.map((entry) => entry.title)).toEqual(['新标题'])
-    expect(list.records[0]!.updatedAt).toBe(2_000)
+    expect(list.records.map((entry) => entry.title)).toEqual(['旧标题'])
+    expect(list.records[0]!.updatedAt).toBe(1_000)
   })
 
   /*
@@ -923,8 +987,8 @@ describe('局面库 —— 降级期间编辑、多轮降级、只改标题', ()
 
     const list = await indexedDbPositions.list()
     expect(list.degraded).toBe(false)
-    expect(list.records.map((entry) => entry.title)).toEqual(['新标题'])
-    expect((await indexedDbPositions.get(88))?.title).toBe('新标题')
+    expect(list.records.map((entry) => entry.title)).toEqual(['v1 旧标题'])
+    expect(await indexedDbPositions.get(88)).toMatchObject({ title: 'v1 旧标题', updatedAt: null })
   })
 
   it('降级期间两次按库号编辑同一局面：保留最新标题与盘面，仅留一条', async () => {

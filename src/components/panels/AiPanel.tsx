@@ -162,7 +162,16 @@ export function AiPanel({ thinking, info, error, canRetry, onRetry, onDismissErr
           */}
           <div className="mt-2 flex items-center gap-2">
             {canRetry && (
-              <Button ref={retryRef} variant="ghost" size="sm" onClick={onRetry}>
+              <Button
+                ref={retryRef}
+                variant="ghost"
+                size="sm"
+                onClick={(event) => {
+                  // 重试一开始按钮就卸载，把焦点交给持续显示的分析状态。
+                  handoff(event.currentTarget, () => stateRef.current)
+                  onRetry()
+                }}
+              >
                 重试
               </Button>
             )}

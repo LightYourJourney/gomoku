@@ -129,6 +129,8 @@ export interface GameStore {
     session: PersistedSession | null,
     options?: { readonly resumeAi?: boolean },
   ): void
+  /** 库内容变化后重查恢复局，只改展示状态，不加入替换链。 */
+  refreshRestoredRecord(): void
   setSessionError(message: string | null): void
   setSessionSaveFailed(failed: boolean): void
   /**
@@ -298,6 +300,8 @@ export function createGameStore(
   const store = create<GameStore>()((set, get) => {
     const notifier = createRecordNotifier(options.onGameEnd, set)
     const notifyGameEnd = notifier.notifyGameEnd
+    let restoredEnd: GameState | null = null
+    let lookup = 0
 
     return {
       game: createGame(),
@@ -391,40 +395,29 @@ export function createGameStore(
           ...TRANSIENT_RESET,
         })
 
-        /*
-         * 恢复出的终局要能回答「这局在不在棋谱库」。恢复本身不入库，所以不能在
-         * `idle` 上撒谎说「已存入」，也不能什么都不说——按内容身份查一次库即可。
-         * 只在状态没变（用户没在这期间开新局/落子）时写回；查不了就保持 idle。
-         */
-        const restored = get()
-        // 分享预览通道（`resumeAi: false`）同样不查：查库要打开 IndexedDB（库不存在时
-        // 会新建，`list()` 还会补写内存兜底的记录），而预览阶段承诺不碰任何写入 API
-        // （`docs/sharing/SECURITY_MODEL.md` §3）。这时保持 idle——「查不了就不说」。
-        const preview = options.resumeAi === false
-        if (restored.game.status !== 'playing' && !preview && deps.findSavedGame !== undefined) {
-          // 用对局对象本身做配对，不用 version：version 等于手数，0 手认输局与刚开的
-          // 新局 version 都是 0。对局状态不可变，任何开新局/落子/悔棋都换一个新对象。
-          const restoredGame = restored.game
-          void deps
-            .findSavedGame({
-              moves: restored.game.moves,
-              firstPlayer: restored.game.firstPlayer,
-              mode: restored.mode,
-              humanColor: restored.humanColor,
-              difficulty: restored.difficulty,
-              resignedBy: resignerOf(restored.game),
-            })
-            .then((found) => {
-              const now = get()
-              if (found === null || now.game !== restoredGame || now.recordSaveState !== 'idle') return
-              set({ recordSaveState: found ? 'saved' : 'absent' })
-            })
-            .catch(() => {})
-        }
+        // 预览只恢复内存，不打开可能触发补写的 IndexedDB；用户显式导入时再核验。
+        const game = get().game
+        restoredEnd = game.status === 'playing' ? null : game
+        if (options.resumeAi !== false) get().refreshRestoredRecord()
 
         // 存档时若正轮到 AI（刷新页面时它还在思考），恢复后要接着把这局走完。
         // 分享预览关掉这道续走：打开链接不得改变本地对局。
         if (options.resumeAi !== false) get().requestAiMove()
+      },
+
+      refreshRestoredRecord() {
+        const { game, mode, humanColor, difficulty, recordSaveState } = get()
+        if (game !== restoredEnd || deps.findSavedGame === undefined) return
+        const token = ++lookup
+        // 无法查证时既不宣称已存，也不说一定未存。
+        if (recordSaveState !== 'idle') set({ recordSaveState: 'idle' })
+        void deps.findSavedGame({
+          moves: game.moves, firstPlayer: game.firstPlayer, mode, humanColor, difficulty,
+          resignedBy: resignerOf(game),
+        }).then((found) => {
+          if (found === null || token !== lookup || get().game !== game) return
+          set({ recordSaveState: found ? 'saved' : 'absent' })
+        }).catch(() => {})
       },
 
       setMode(mode) {

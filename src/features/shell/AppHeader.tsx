@@ -364,7 +364,7 @@ export function AppHeader({ children, showNav = true }: AppHeaderProps) {
      * （390×844 滚动 500 后 top=-500），现在也住在这里。
      * 宽屏下提示落进顶栏那一行的空闲处、不增加顶栏高度（见 `HeaderNotices`）。
      */
-    <div className="sticky top-0 z-20 shrink-0">
+    <div data-sticky-header="" className="sticky top-0 z-20 shrink-0">
       {/* `@container`：导航的排法要按这条顶栏的宽度（rem）来定，见下面导航那一段 */}
       <header className="@container flex min-h-15 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface px-4 py-3 lg:px-6">
         <BrandMark />

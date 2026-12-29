@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { analyzePoint, hasDoubleThreat } from '../ai/patterns'
+import { analyzePoint, hasDoubleThreat, isWinningPoint } from '../ai/patterns'
 import { pointFromIdx } from '../core/board'
+import { replay } from '../core/game'
 import { findWinLine } from '../core/rules'
-import { BLACK, WHITE, type Point } from '../core/types'
+import { BLACK, WHITE, type Board, type Player, type Point } from '../core/types'
 import { parseBoardLines } from '../lib/board-lines'
 import { formatPoint } from '../lib/coords'
 import { solveMove } from './hints'
@@ -126,6 +127,41 @@ function acceptedPoints(practice: Practice): Point[] {
   }
   return accepted
 }
+
+describe('课程讲解、提示与判题一致', () => {
+  it('第三课的三级提示优先补中间，另外两个跳活三仍判对', () => {
+    const practice = LESSONS.find((lesson) => lesson.id === 'three')!.practice
+    const board = parseBoardLines(practice.board.lines)
+    expect(acceptedPoints(practice).map(formatPoint)).toEqual(['E8', 'G8', 'I8'])
+    expect(solveMove(board, practice.player, practice.goal, NOW)).toEqual({ x: 6, y: 7 })
+  })
+
+  it('第七课反例：黑 H8 四三，白 D8 防守兼反先，形成 D4、D9 两个成五点', () => {
+    const step = LESSONS.find((lesson) => lesson.id === 'combo')!.steps[1]!
+    // E8 C8 H11 D5 F8 I8 H10 D6 G8 D7 H8
+    const game = replay([
+      { x: 4, y: 7 }, { x: 2, y: 7 }, { x: 7, y: 4 }, { x: 3, y: 10 },
+      { x: 5, y: 7 }, { x: 8, y: 7 }, { x: 7, y: 5 }, { x: 3, y: 9 },
+      { x: 6, y: 7 }, { x: 3, y: 8 }, { x: 7, y: 7 },
+    ])
+    expect(game.moves).toHaveLength(11)
+    expect(game.status).toBe('playing')
+    expect(step.board).toBeDefined()
+    expect(parseBoardLines(step.board!.lines)).toEqual(game.board)
+    expect(analyzePoint(game.board, game.lastMove!, BLACK)).toMatchObject({ four: 1, openThree: 1 })
+    const reply = step.marks![0]!.point
+    expect(formatPoint(reply)).toBe('D8')
+    const wins = (board: Board, player: Player) =>
+      Array.from({ length: board.length }, (_, i) => pointFromIdx(i))
+        .filter((p, i) => board[i] === 0 && isWinningPoint(board, p, player))
+        .map(formatPoint)
+    expect(wins(game.board, BLACK)).toEqual(['D8'])
+    expect(wins(game.board, WHITE)).toEqual([])
+    const after = applyToBoard(game.board, reply, WHITE)
+    expect(wins(after, WHITE)).toEqual(['D9', 'D4'])
+    expect(wins(after, BLACK)).toEqual([])
+  })
+})
 
 /**
  * 双重威胁题判对的点必须**真的是双重威胁**。

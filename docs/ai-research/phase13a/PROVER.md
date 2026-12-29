@@ -20,7 +20,7 @@
 | --- | --- | --- | --- |
 | `winningPoints` | 规则扫描：全部 5 格窗口里「4 己方 + 1 空」 | 1 | 精确、完整 |
 | `proveWinWithin3` / `allWinWithin3Moves` | 我方走 → 对手任意应 → 我方成五 | 3 | 在相关点半径 4 内精确 |
-| `proveWinWithin5` / `allWinWithin5Moves` | 我方走 → 对手应 → 我方走 → 对手应 → 我方成五 | 5 | 在相关点半径 4 内精确 |
+| `proveWinWithin5` / `allWinWithin5Moves` | 我方走 → 对手应 → 我方走 → 对手应 → 我方成五 | 5 | 全盘首手，相关应手 + 弃手，未截断时精确 |
 | `proveForcingWin` / `allForcingWinMoves` | 连续冲四模型：攻方每一手都必须做出至少一个立即成五点 | 1/3/5/7/9（奇数） | 在该模型与手数内精确 |
 | `findDefenseMoves` | 逐个检查全部合法空位，使对手走完后不存在 3 或 5 手内强制胜 | 3 或 5 | 在该模型与手数内精确 |
 | `defenseProfile` | 必败局面的防守画像（堵了几个威胁、是否反做威胁） | 诊断 | 不判对错 |
@@ -73,7 +73,7 @@
 
 ## 3. 相关点半径 4 的完备性依据
 
-搜索只枚举「已有棋子 Chebyshev 距离 4 以内」的空点（`relevantPoints`）。这不是启发式截断，
+需要制造或阻止威胁的着法只枚举「已有棋子 Chebyshev 距离 4 以内」的空点（`relevantPoints`）。这不是启发式截断，
 而是 15×15 五子棋的一个几何事实：
 
 1. 任何 5 连窗口中最远两格的距离是 4。一个不靠近任何棋子的落子不可能参与形成五连，
@@ -92,8 +92,14 @@
 **例外：盘面已有立即成五点多解时，远处落子也可能保留强制胜。** 例如开放四已有两个成五点，
 当前方在远处弃一手后对手最多堵一个、下一手仍输，所以每个合法空位都是 3 手内强制胜首手。
 `allWinWithin3Moves` / `allWinWithin5Moves` / `allForcingWinMoves` 在 `winningPoints(board, player) > 0`
-时改用全部空位（`allEmptyPoints`）逐手验证，而不是只枚举相关点；普通分支仍用半径 4。
+时改用全部空位（`allEmptyPoints`）逐手验证。
 （当前正式题库中所有 `win-within-*` / `forcing-win` 题面都没有己方立即成五点；该例外由单元测试覆盖。）
+
+**五手解集不能只查有威胁的首手。** 例如己方已有两条互不相交、都可做活四的活三，
+对手没有更快反击；即使首着落在远处，对手也只能封一条线，另一条仍可三手胜。
+因此 `allWinWithin5Moves` 无论是否已有成五点均枚举全部空位，不把“等价于弃手”误当成“不可能获胜”。
+`proveWinWithin5` 只找一条路线时，先查三手胜（能弃一手仍赢，则自己直接先走也能赢），再查半径 4；
+指定首手时始终按所给落点验证。
 
 ## 4. 能证明什么、不能证明什么
 
@@ -119,7 +125,7 @@
 证明器有 `nodeLimit` 与 `limited` 标志。触顶时 `wins=false` 只表示「未证明」，**不是局面无解**。
 3 手快查、5 手慢路径、防守枚举与 `currentProof` 都传递剩余预算并累计节点；`limited` 会在子搜索之间传播。
 `deriveGoal` 对正式目标遇到 `limited` 直接抛错，`judgeTacticCase` 拒绝 `derived.limited` 的正式判定；
-`run.ts` 还在开跑前检查全部题目的 `limited` 与正式题答案集非空。当前题库全部在远低于上限的节点数内完成
+`run.ts` 还在开跑前检查全部题目的 `limited` 与正式题答案集非空。旧版题库实测节点数（全盘首手修正前，仅供历史参考）
 （`double-three-cross` 约 83,578 节点、`defend-open-three` 约 39,981 节点，见 `RESULTS.md`）。
 
 ## 6. 证明轨迹

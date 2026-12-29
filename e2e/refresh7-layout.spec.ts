@@ -72,6 +72,7 @@ test.describe('跳到棋盘（F18）', () => {
   test('键盘：进页后第一次 Tab 就是「跳到棋盘」：平时不可见、获得焦点才显示，回车把焦点交给棋盘', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
+    await expect(page.getByRole('main')).toBeFocused()
     const link = page.getByRole('link', { name: '跳到棋盘' })
     // 平时在视口上方之外，而且保持完整尺寸（不是 1×1：探针的命中区判据会把 1×1 当成一颗太小的控件）
     const hidden = (await link.boundingBox())!
@@ -104,6 +105,8 @@ test.describe('跳到棋盘（F18）', () => {
   test('键盘：第二次 Tab 回到原来的次序：状态条的「?」，再往后是棋盘', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
+    // load 可能早于 React 首次挂载；要测的是从正文出发的 Tab 顺序，不是空文档。
+    await expect(page.getByRole('main')).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(page.getByRole('link', { name: '跳到棋盘' })).toBeFocused()
     await page.keyboard.press('Tab')
