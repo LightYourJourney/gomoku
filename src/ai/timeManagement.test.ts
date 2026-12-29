@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { idx } from '../core/board'
 import { WHITE } from '../core/types'
 import { boardFromLines } from '../test/board-fixtures'
 import { DIFFICULTY_PARAMS } from './difficulty'
@@ -92,14 +91,29 @@ describe('时间管理 H-1：超时保留未满层已完整搜完的根着法', 
   })
 
   it('被 deadline 打断的根着法不会进入保留集合', () => {
-    // 扫描多个过期点：无论停在哪一层的哪个根着法中途，返回的着法都必须来自
-    // 已完整搜完的根着法（与完整深度结果在对应层的移动集合一致）；不得等于
-    // 过期瞬间静态估值可能碰巧挑出的非法/随机点。这里用稳健不变量：合法且 depth 不虚报。
-    for (const ticks of [2, 20, 33, 45, 80, 120, 200]) {
-      const result = search(ticks, true)
-      expect(result.move).not.toBeNull()
-      if (result.move !== null) expect(MIDGAME[idx(result.move.x, result.move.y)]).toBe(0)
-      expect(result.reason === 'timeout' || result.reason === 'search').toBe(true)
+    /*
+     * 逐个过期点扫过第 2、3 层。采用未满层的着法时，它的分值必须是完整搜出来的，
+     * 所以不可能高过「同一层全部搜完」的最佳分。被打断的那一支返回的是静态估值，会高出来：
+     * 第 34 次读数后过期若把它算进去，(4,4) 是 −800，而完整第 2 层的最佳是 −12800。
+     */
+    const layers = [1, 2, 3].map((depth) => search(1_000_000, true, depth))
+    for (const layer of layers) expect(layer.reason).toBe('search')
+
+    let adopted = 0
+    let ticks = 0
+    for (;;) {
+      ticks++
+      const result = search(ticks, true, 3)
+      if (result.reason !== 'timeout') break
+      if (result.depth === 0) continue
+      const previous = layers[result.depth - 1]!
+      if (result.move!.x === previous.move!.x && result.move!.y === previous.move!.y) {
+        expect(result.score, `第 ${ticks} 次读数后过期：着法没变，分值变了`).toBe(previous.score)
+        continue
+      }
+      adopted++
+      expect(result.score, `第 ${ticks} 次读数后过期：采用了没搜完的分值`).toBeLessThanOrEqual(layers[result.depth]!.score)
     }
+    expect(adopted, '没有一个过期点采用未满层的着法，上面的断言是空转').toBeGreaterThan(0)
   })
 })

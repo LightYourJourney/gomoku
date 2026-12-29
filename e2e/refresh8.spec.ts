@@ -389,7 +389,7 @@ test.describe('单列与矮的桌面窗口', () => {
   })
 })
 
-test('键盘：右列滚下去之后在棋盘上移动焦点，页面不跳', async ({ page }) => {
+test('右列滚下去之后用方向键移动棋盘焦点，页面不跳', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 })
   await page.goto('/')
   const start = page.getByTestId('intersection-7-7')
