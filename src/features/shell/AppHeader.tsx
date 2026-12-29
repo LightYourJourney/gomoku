@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { ProgressPersistBanner } from '../../components/ProgressPersistBanner'
+import { preventRepeatedEnter } from '../../components/ui/preventRepeatedEnter'
 import { useFocusHandoff } from '../../components/ui/useFocusHandoff'
 import { cx } from '../../lib/cx'
 import { THEME_LABELS, THEME_PREFERENCES } from '../../lib/theme'
@@ -115,6 +116,8 @@ function ThemeToggle() {
     <button
       type="button"
       onClick={() => setTheme(next)}
+      // 按住回车只切一档：原生按钮每个重复的 keydown 都再点一次，整页会按键盘重复速率在深浅之间闪
+      onKeyDown={preventRepeatedEnter}
       title={label}
       aria-label={label}
       className="relative grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-raised text-muted shadow-panel transition pointer-coarse:after:absolute pointer-coarse:after:-inset-[5px] pointer-coarse:after:content-[''] hover:border-border-strong hover:text-fg active:brightness-95"

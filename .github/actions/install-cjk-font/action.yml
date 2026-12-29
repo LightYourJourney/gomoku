@@ -18,8 +18,25 @@ runs:
   steps:
     - shell: bash
       run: |
-        sudo apt-get update -qq
-        sudo apt-get install -y -qq fonts-noto-cjk
+        # 软件源偶尔抖一下：这一步一败，用它的四个 job（e2e / browsers / browsers-full / probe）一起红
+        # （运行 48321670523 首跑）。所以有限次重试——**只重试、不放行**：三次都装不上，这一步照样红。
+        # `update` 与 `install` 绑在一起重试：索引没取全时 `update` 自己可能照样退出 0，败在后面的 `install` 上，
+        # 那时要重取的是索引。
+        install_font() {
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+        }
+        attempts=3
+        for attempt in $(seq 1 "$attempts"); do
+          if install_font; then
+            break
+          fi
+          if [ "$attempt" -eq "$attempts" ]; then
+            echo "::error::fonts-noto-cjk 连续 ${attempts} 次都没装上"
+            exit 1
+          fi
+          echo "::warning::第 ${attempt} 次安装 fonts-noto-cjk 失败，$((attempt * 10)) 秒后重试"
+          sleep "$((attempt * 10))"
+        done
         echo "—— 实际可用的中文字体（按字族去重）——"
         # 按**字族**去重：`fc-list` 原始输出每个字重/语言各一行，看不出到底装了哪些。
         # 关注点：应用的字栈里点名的是 'Noto Sans SC'，而 fonts-noto-cjk 装上的
@@ -30,3 +47,12 @@ runs:
           echo "::error::装完 fonts-noto-cjk 仍然一个中文字体都没有——下面的文本度量断言不可信"
           exit 1
         }
+        # 只记录、不判定：有几条布局断言的余量只有零点几像素（`e2e/refresh6.spec.ts`「窄屏的行号」容差 1px / 0.5px），
+        # 量到多少取决于镜像与字体包的版本，以及 `sans-serif` 最后落到哪个字体（应用的字栈以它收尾，
+        # 前面点名的那几个 runner 上通常一个都没有，行号的数字就落在它上面）。
+        # 这三样记进日志，哪天那几条红了，能直接对上是不是环境换了版本。每一行都不许让这一步失败。
+        echo "—— 度量相关的环境（只记录）——"
+        echo "runner 镜像：${ImageOS:-未知} ${ImageVersion:-未知}"
+        dpkg-query -W -f='fonts-noto-cjk ${Version}\n' fonts-noto-cjk || true
+        fc-match sans-serif || true
+        fc-match 'sans-serif:lang=zh-cn' || true

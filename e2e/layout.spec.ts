@@ -402,18 +402,36 @@ test.describe('页面标题', () => {
      * 这条用例原先名叫「四个页面」，实际只查了三个：对战页缺 h1 被漏在外面。
      */
     await page.goto('/')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('对战')
+    const h1 = page.getByRole('heading', { level: 1 })
+    await expect(h1).toHaveCount(1)
+    await expect(h1).toHaveText('对战')
 
+    /*
+     * 三页都**从对战页**点过去，中间不重新打开根地址。
+     *
+     * 原先每一轮先 `goto('/')` 再点导航：上一轮去过的页会被记成「上次那一页」，裸的根地址在进度载入后
+     * 要被恢复过去（`navigationStore` 的 `pending`），紧跟着的那一下点击就在和它赛跑——出发页是对战页
+     * 还是上一轮那一页，取决于谁先到。v0.7.9 那次（234734e）红在这里：期望「残局挑战」，实得「互动教学」。
+     * 顶栏后来只建一份、点击不再丢（KNOWN_ISSUES L-11），但出发页仍然不确定；
+     * 这条要量的是标题，不是冷启动恢复（那一半由 `store/navigationStore.test.ts`「冷启动」一组与
+     * `fixtures.spec.ts` 的旧库用例守着）。
+     * 回对战页用顶栏点回去：顺带把「回到对战页之后仍只有一个 h1」也量了。
+     */
+    // 限定在主导航里找：页面正文里哪天多出一颗同名按钮，这里不该跟着变成「匹配到两个」
+    const mainNav = page.getByRole('navigation', { name: '主导航' })
     for (const [nav, title] of [
       ['教学', '互动教学'],
       ['残局', '残局挑战'],
       ['复盘', '复盘'],
     ] as const) {
-      await page.goto('/')
-      await page.getByRole('button', { name: nav, exact: true }).click()
-      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
+      await mainNav.getByRole('button', { name: nav, exact: true }).click()
+      // 先等标题换成这一页的（分块没下来时先出的是没有 h1 的载入占位），再在这一页上数个数
+      await expect(h1).toHaveText(title)
+      await expect(h1).toHaveCount(1)
+
+      await mainNav.getByRole('button', { name: '对战', exact: true }).click()
+      await expect(h1).toHaveText('对战')
+      await expect(h1).toHaveCount(1)
     }
   })
 })
@@ -545,12 +563,18 @@ test.describe('浏览器文字缩放', () => {
       await page.goto('/')
       await page.addStyleTag({ content: 'html { font-size: 32px }' })
 
-      for (const nav of ['教学', '残局', '复盘'] as const) {
+      for (const [nav, title] of [
+        ['教学', '互动教学'],
+        ['残局', '残局挑战'],
+        ['复盘', '复盘'],
+      ] as const) {
         const navButton = page.getByRole('button', { name: nav, exact: true })
         await navButton.click()
         // 等到切页真的提交了再量——固定等 100ms 在慢机器上会量到上一页，新页溢出也照样绿。
-        // 导航项的 aria-current 与页面内容在同一次提交里更新。
         await expect(navButton).toHaveAttribute('aria-current', 'page')
+        // 还要等这一页自己的内容出来：页面按需加载之后，`aria-current` 换上的那一次提交里正文可能还是
+        // 「正在载入…」的占位（`PageBoundary` 的 `PageLoading`）——量占位的话，真页面溢出也照样绿。
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
 
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -701,12 +725,13 @@ test.describe('对战页的三档结构', () => {
     // 「只把 lg 换成 xl 不等于做了响应式」——这一条要的就是断点两侧行为不同
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
-    const wide = await page.locator('main > aside').count()
+    // 等页面挂载出来再数：`count()` 不等待，而界面是 `main.tsx` 异步挂上去的、可能晚于 `load`，
+    // `goto` 返回时可能还一个 `aside` 都没有——WebKit 的 CI 上在这里量到过两次 0（v0.8.0、v0.9.0 的标签构建）。
+    await expect(page.locator('main > aside')).toHaveCount(2)
 
     await page.setViewportSize({ width: 1439, height: 900 })
     // 改视口不重新加载：靠的是订阅 matchMedia，不是「刷新才算数」
     await expect(page.locator('main > aside')).toHaveCount(1)
-    expect(wide).toBe(2)
   })
 })
 

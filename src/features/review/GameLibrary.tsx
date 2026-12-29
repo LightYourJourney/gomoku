@@ -330,6 +330,8 @@ export function GameLibrary({
                   id={focusId('record', record.seq)}
                   data-testid={`record-${record.seq}`}
                   onClick={() => onOpen(record)}
+                  // 这一行会接过焦点（删掉上一局、最后一批显示完）：回车还按着时不该顺手把它打开
+                  onKeyDown={preventRepeatedEnter}
                   // 焦点环往里收：外面那张卡是 `overflow-hidden`，画在按钮外面的环会被裁掉
                   className="flex min-w-0 flex-[1_1_14rem] items-center gap-3 px-3 py-2 text-left transition hover:bg-surface-2 active:brightness-95 focus-visible:-outline-offset-2 sm:px-4"
                 >
@@ -409,7 +411,17 @@ export function GameLibrary({
           </ul>
           {result.records.length > shown && (
             <div className="mt-3 text-center">
-              <Button onClick={() => setShown((count) => count + PAGE_SIZE)}>
+              <Button
+                onClick={() => {
+                  // 最后一批显示完这颗按钮就卸载了：焦点交给新露出来的第一局，不让它掉到 body。
+                  // 后面还有下一批时按钮留在原地，焦点也留着——想一路点到底的人不用每次再 Tab 过五十行。
+                  const next = result.records[shown]
+                  if (next !== undefined && result.records.length <= shown + PAGE_SIZE) {
+                    pendingFocus.current = focusId('record', next.seq)
+                  }
+                  setShown((count) => count + PAGE_SIZE)
+                }}
+              >
                 再显示 {Math.min(PAGE_SIZE, result.records.length - shown)} 局（共 {result.records.length} 局）
               </Button>
             </div>

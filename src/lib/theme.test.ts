@@ -57,7 +57,8 @@ describe('applyTheme —— 换主题时的交叉淡化', () => {
   function withViewTransitions(run: (start: ReturnType<typeof vi.fn>) => void): void {
     const start = vi.fn((update: () => void) => {
       update()
-      return {}
+      // 真的 `ViewTransition` 一定带 `ready`；过渡正常开始时它兑现。
+      return { ready: Promise.resolve() }
     })
     Object.defineProperty(document, 'startViewTransition', { configurable: true, value: start })
     try {
@@ -121,6 +122,33 @@ describe('applyTheme —— 换主题时的交叉淡化', () => {
     })
   })
 
+  it('过渡被浏览器跳过（切到后台、视口变了）：`ready` 的拒绝有人接，不留一条未处理的拒绝', async () => {
+    // 被跳过时 `ViewTransition.ready` 以 AbortError 拒绝；回调照常执行、主题照样换过去。
+    // 没人接的话，控制台多一条「Uncaught (in promise) AbortError: Transition was skipped」。
+    const ready = Promise.reject(new DOMException('Transition was skipped', 'AbortError'))
+    const handled = vi.spyOn(ready, 'catch')
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      value: (update: () => void) => {
+        update()
+        return { ready }
+      },
+    })
+    try {
+      const root = document.createElement('div')
+      applyTheme('light', root)
+
+      applyTheme('dark', root)
+
+      expect(root.classList.contains('dark')).toBe(true)
+      expect(handled).toHaveBeenCalledTimes(1)
+    } finally {
+      Reflect.deleteProperty(document, 'startViewTransition')
+      // 撤掉修复时这条断言先红；这里兜一下，别让那次拒绝再以「未处理」的身份把整轮测试带红。
+      await ready.catch(() => {})
+    }
+  })
+
   it('过渡还没开始画就又换了一次：最后画出来的是最后要的那个，不是先排上的那个', () => {
     // View Transitions 的回调晚一两帧才跑。期间再换主题时，页面上还是旧的样子——
     // 拿页面当前的样子去比，会把「换回去」误判成「没变」，然后被先排上的那次回调盖掉。
@@ -129,7 +157,7 @@ describe('applyTheme —— 换主题时的交叉淡化', () => {
       configurable: true,
       value: vi.fn((update: () => void) => {
         queued.push(update)
-        return {}
+        return { ready: Promise.resolve() }
       }),
     })
     try {

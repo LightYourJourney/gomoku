@@ -188,6 +188,11 @@ test.describe('换主题', () => {
     await toggle.click()
     await expect(html).toHaveClass(/dark/)
 
+    // 钩子是在过渡的 `ready` 兑现时记数的，比「dark 类换上」晚一帧：Chrome 一定支持，等它真的记下来再读，
+    // 否则紧跟着的这一读若落在那一帧里，拿到的还是空的（下面那条 toHaveLength(1) 就红了）
+    if (browserName === 'chromium') {
+      await expect.poll(() => page.evaluate(() => (window as unknown as { __vt: string[] }).__vt.length)).toBe(1)
+    }
     // 不支持 View Transitions 的引擎里没有东西可读，是空的；支持的引擎里必须是「旧的不画、新的正常叠、没有动画」
     const seen = await page.evaluate(() => (window as unknown as { __vt: string[] }).__vt)
     for (const entry of seen) expect(entry).toBe('none|normal|none')
@@ -220,6 +225,9 @@ test.describe('换主题', () => {
       target.evaluate((el) => getComputedStyle(el).getPropertyValue('--c-accent').trim())
     const board = page.getByTestId('board')
 
+    // 主题是界面挂载之后才落到 <html> 上的（`useThemeEffect`），而 <body> 一直都在：
+    // 不等这一步，下面那一读可能赶在挂载之前，读到的是浅色那一套
+    await expect(page.locator('html')).toHaveClass(/dark/)
     // 页面自己（按钮、导航）仍是深色主题的亮强调色
     expect(await read(page.locator('body'))).toBe('#58b9a1')
     // 灯下榧木是亮底：盘上换成浅色主题那一套

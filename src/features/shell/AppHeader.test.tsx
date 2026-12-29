@@ -69,6 +69,42 @@ describe('AppHeader 的导航', () => {
   })
 })
 
+/*
+ * 长按回车。原生按钮在每个带 `repeat` 的 keydown 上都再点一次（`Button` 已经拦了，见 `preventRepeatedEnter`），
+ * 主题键是裸 `<button>`、按下后焦点留在原处（2026-12-20 界面分路审查）：按住就按键盘重复速率在
+ * 浅色 / 深色 / 跟随系统之间连环切，整页跟着闪。
+ * 导航那四颗不用拦：换页后新页的正文接走焦点（`useFocusOnMount`），重复的回车落不到它们身上；
+ * 留在原页的那几种（已在列表、已在对战）重复执行是空操作。
+ */
+describe('AppHeader —— 长按回车只算一次', () => {
+  const originalTheme = useSettingsStore.getState().theme
+  afterEach(() => {
+    useSettingsStore.setState({ theme: originalTheme })
+  })
+
+  it('按住主题键：只切一档', async () => {
+    const user = userEvent.setup()
+    useSettingsStore.setState({ theme: 'light' })
+    render(<AppHeader />)
+
+    screen.getByRole('button', { name: /^主题：/ }).focus()
+    await user.keyboard('{Enter>3/}')
+
+    expect(useSettingsStore.getState().theme).toBe('dark')
+  })
+
+  it('松手再按仍然有效', async () => {
+    const user = userEvent.setup()
+    useSettingsStore.setState({ theme: 'light' })
+    render(<AppHeader />)
+
+    screen.getByRole('button', { name: /^主题：/ }).focus()
+    await user.keyboard('{Enter}{Enter}')
+
+    expect(useSettingsStore.getState().theme).toBe('system')
+  })
+})
+
 describe('AppHeader 不抢导航空间', () => {
   it('右侧附加内容（状态条）与主题按钮同组，且不会被压缩', () => {
     const { container } = render(

@@ -102,13 +102,28 @@ test('分享：A 复制链接、B 独立上下文预览、确认后保存、刷�
     await expect(pageB.getByTestId('share-save-state')).toContainText('已经在本地')
     expect(await recordCount(pageB)).toBe(1)
 
-    // 同页历史前进/后退。
-    await pageB.goto('/')
-    await expect(pageB.getByRole('navigation', { name: '主导航' })).toBeVisible()
+    /*
+     * 同页历史前进/后退：应用根 → 同一份文档里只改 hash 进预览 → 后退 → 前进。
+     *
+     * 不从裸的根地址起步。B 刚才去过「复盘」，冷启动打开 `/` 会在学习进度载入后被恢复到 `/review`
+     * （`navigationStore` 的 `replaceState`，不带 hash），紧跟着的 `goto(link)` 就在和这次恢复赛跑，
+     * 三种先后各是一个结果：恢复先到，这一跳成了跨文档加载，量的不再是「同页」；恢复落在 hash 跳转与
+     * `hashchange` 之间，地址里的 `#share=` 被换掉、预览不出现；恢复落在预览出现之后，地址被换成不带
+     * hash 的 `/review`，后退时没有 `hashchange`、预览退不掉。12-17 CI 的 WebKit 在这里 5 秒没等到
+     * `share-kind`（只有一次、没有 trace，是不是第二种没能确认）。
+     * 直达 `/review`（不是裸根地址，没有待恢复的位置）再点顶栏回对战页，地址才确定是应用根、
+     * 而且不会再变；之后打开链接只差一个 hash，确定是同文档跳转。
+     */
+    const navB = pageB.getByRole('navigation', { name: '主导航' })
+    await pageB.goto('/review')
+    await navB.getByRole('button', { name: '对战', exact: true }).click()
+    await expect(pageB.getByTestId('board')).toBeVisible()
+    // 前提钉死：此刻的地址就是链接去掉 hash 的那一段，下面这一跳才是「同页」
+    await expect(pageB).toHaveURL(link.slice(0, link.indexOf('#')))
     await pageB.goto(link)
     await expect(pageB.getByTestId('share-kind')).toBeVisible()
     await pageB.goBack()
-    await expect(pageB.getByRole('navigation', { name: '主导航' })).toBeVisible()
+    await expect(navB).toBeVisible()
     await pageB.goForward()
     await expect(pageB.getByTestId('share-kind')).toBeVisible()
   } finally {
