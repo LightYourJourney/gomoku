@@ -192,14 +192,14 @@ test.describe('纯文字的课程步骤', () => {
 /*
  * 手机横屏（V5 方案 E，所有者定「加并排布局」）。
  * 视口取真机横屏去掉浏览器栏之后的可视区（Playwright 的 Pixel 7 / iPhone 15 Pro Max landscape）。
- * 改之前 863×360 下棋盘只有 177px。
+ * 改之前 863×360 下棋盘只有 177px。第八轮起顶栏让到棋盘右边，棋盘不小于 320。
  */
 test.describe('手机横屏的对战页', () => {
-  for (const [width, height, minBoard] of [
-    [863, 360, 260],
-    [814, 380, 280],
-    [844, 390, 300],
-    [915, 412, 300],
+  for (const [width, height] of [
+    [863, 360],
+    [814, 380],
+    [844, 390],
+    [915, 412],
   ] as const) {
     test(`${width}×${height}：棋盘在左、状态与操作在右，都在首屏`, async ({ page }) => {
       await page.setViewportSize({ width, height })
@@ -210,14 +210,17 @@ test.describe('手机横屏的对战页', () => {
       const status = (await page.getByTestId('battle-center-column').locator('> *').first().boundingBox())!
       const controls = (await page.getByRole('group', { name: '对局操作' }).boundingBox())!
 
-      expect(b.width).toBeGreaterThanOrEqual(minBoard)
+      expect(b.width).toBeGreaterThanOrEqual(320)
       // WebKit 的棋盘 SVG 在所有布局里都比宽多 2px（既有，`layout.spec.ts` 的 pixelTolerance 同样放宽）
       expect(Math.abs(b.width - b.height)).toBeLessThanOrEqual(test.info().project.name.includes('webkit') ? 3 : 1)
       // 并排：状态与操作都在棋盘右边
       expect(status.x).toBeGreaterThanOrEqual(b.x + b.width)
       expect(controls.x).toBeGreaterThanOrEqual(b.x + b.width)
-      // 状态贴顶、操作贴底，两者与棋盘都在首屏里
-      expect(status.y).toBeLessThan(b.y)
+      // 状态紧跟在顶栏下面、操作贴底，两者与棋盘都在首屏里
+      const header = (await page.getByRole('banner').boundingBox())!
+      expect(header.x).toBeGreaterThanOrEqual(b.x + b.width)
+      expect(status.y - (header.y + header.height)).toBeGreaterThanOrEqual(0)
+      expect(status.y - (header.y + header.height)).toBeLessThanOrEqual(8)
       expect(controls.y).toBeGreaterThan(b.y + b.height / 2)
       expect(b.y + b.height).toBeLessThanOrEqual(height)
       expect(controls.y + controls.height).toBeLessThanOrEqual(height)

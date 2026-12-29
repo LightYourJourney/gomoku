@@ -41,7 +41,8 @@ const BRAND = {
   white: '#ffffff',
 } as const
 
-function BrandMark() {
+/** `withNav`：顶栏里有主导航。手机横屏右列太窄时只有这种情况收起图形（分享预览没有导航，图形留着）。 */
+function BrandMark({ withNav }: { readonly withNav: boolean }) {
   const stones = [
     { x: 4, dark: true },
     { x: 9, dark: true },
@@ -51,10 +52,14 @@ function BrandMark() {
   ] as const
 
   return (
-    <div className="flex items-center gap-3">
+    // 手机横屏时外层不成盒：图形收起后不在顶栏里白占一个 `gap-x-3`
+    <div className="flex items-center gap-3 phone-landscape:contents">
       <div
         aria-hidden="true"
-        className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-xl shadow-sm"
+        className={cx(
+          'grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-xl shadow-sm',
+          withNav && 'phone-landscape:@max-[20.5rem]:hidden',
+        )}
         style={{ background: `linear-gradient(135deg, ${BRAND.woodA}, ${BRAND.woodB})` }}
       >
         <svg viewBox="0 0 28 28" className="h-7 w-7">
@@ -83,12 +88,13 @@ function BrandMark() {
         顶栏因此有 112px 高。收起字标后品牌、导航、主题按钮排进一行，把 52px 还给内容。
         用 `sr-only` 而不是 `hidden`：标记本身是 `aria-hidden` 的装饰，字标再整个拿掉的话，
         读屏用户在窄屏上就听不到这是哪个应用了。
+        手机横屏（顶栏在棋盘右边那一列）同样只给读屏。
       */}
       {/*
         `sm:w-24`：字标定宽（宋体下这行字 90px 上下，系统字体下略窄）。标题字体是后到的（`font-display: swap`），它到之前这行字用的是系统字体，
         宽度差几个像素——不定宽的话，字体一到，右边的四项导航会跟着挪一下。
       */}
-      <div className="sr-only leading-tight sm:not-sr-only sm:w-24">
+      <div className="sr-only leading-tight sm:not-sr-only sm:w-24 phone-landscape:sr-only">
         <div data-title-font className="font-title text-[0.9375rem] font-semibold whitespace-nowrap text-fg">
           Gomoku Lab
         </div>
@@ -185,7 +191,7 @@ function AppNav() {
       // 两档都是等宽栅格（sm 以上列宽取最宽的那一项，四项都是两个字，与贴着文字排一样宽）：
       // 当前页的底块靠「第几列」定位，各列必须等宽。
       // 没有底槽：带槽的一排是「分段控件」的长相（一组互斥的设置），导航不是设置。
-      className="relative grid grid-cols-4 gap-1 sm:w-max"
+      className="relative grid grid-cols-4 gap-1 sm:w-max phone-landscape:w-auto"
       style={{ '--thumb-cols': NAV_ORDER.length, '--thumb-col': NAV_ORDER.indexOf(view) } as CSSProperties}
     >
       {/*
@@ -210,7 +216,7 @@ function AppNav() {
           aria-current={view === entry ? 'page' : undefined}
           className={cx(
             // 窄屏左右内边距收到 8px：360 宽时每列只有 55px，两个字加 12px 的内边距放不下
-            'slide-option min-h-8 rounded-md px-2 py-2 text-sm font-medium whitespace-nowrap sm:px-3',
+            'slide-option min-h-8 rounded-md px-2 py-2 text-sm font-medium whitespace-nowrap sm:px-3 phone-landscape:px-1',
             // 触屏点击区上下各扩 4px（36 → 44px），落在顶栏自己的 12px 内边距里（`slide-option` 已经是 relative）
             "pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1 pointer-coarse:after:content-['']",
             /*
@@ -370,7 +376,7 @@ export function AppHeader({ children, showNav = true }: AppHeaderProps) {
     <div data-sticky-header="" className="sticky top-0 z-20 shrink-0">
       {/* `@container`：导航的排法要按这条顶栏的宽度（rem）来定，见下面导航那一段 */}
       <header className="@container flex min-h-15 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface px-4 py-3 lg:px-6">
-        <BrandMark />
+        <BrandMark withNav={showNav} />
         {/*
           导航紧跟在品牌后面。窄屏有两种排法，由**顶栏按当前字号算有多宽**决定（容器查询，单位是 rem）：
 
@@ -389,9 +395,12 @@ export function AppHeader({ children, showNav = true }: AppHeaderProps) {
           其二是 Firefox 上量出来的——宽屏若也走「先两行、容器查询命中后并成一行」，顶栏变矮之后
           棋盘的 `100cqh` 不跟着重算，棋盘比该有的小 44px（768×500 下 293px，低于 320 的底线；
           `e2e:browsers:full` 的六条布局用例当场红）。窄屏的棋盘高度是定死的，不受顶栏影响。
+
+          手机横屏（`phone-landscape`）时顶栏只有右列那么宽，不论视口是否过了 sm 都用窄屏的排法：默认导航另起一行，
+          内容区够 15rem 就同一行。这一档棋盘固定在左、边长只看视口，顶栏高矮不影响它。
         */}
         {showNav && (
-          <div className="max-sm:order-last max-sm:w-full max-sm:@min-[20.5rem]:order-none max-sm:@min-[20.5rem]:w-auto max-sm:@min-[20.5rem]:grow sm:ml-1">
+          <div className="max-sm:order-last max-sm:w-full max-sm:@min-[20.5rem]:order-none max-sm:@min-[20.5rem]:w-auto max-sm:@min-[20.5rem]:grow sm:ml-1 phone-landscape:order-last phone-landscape:ml-0 phone-landscape:w-full phone-landscape:@min-[15rem]:order-none phone-landscape:@min-[15rem]:w-auto phone-landscape:@min-[15rem]:grow">
             <AppNav />
           </div>
         )}

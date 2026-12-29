@@ -86,7 +86,7 @@ test('横屏的小平板走两栏：棋盘与说明同屏', async ({ page }) => 
   expect(board!.width).toBeGreaterThanOrEqual(320)
 })
 
-test('横屏**手机**不进两栏——那时整屏只有 412px 高', async ({ page }) => {
+test('横屏**手机**不进两栏栅格——棋盘固定在左，≥320 且整块在视口内', async ({ page }) => {
   await page.setViewportSize({ width: 915, height: 412 })
   await gotoPuzzle(page)
 
@@ -95,8 +95,11 @@ test('横屏**手机**不进两栏——那时整屏只有 412px 高', async ({ 
   expect(board).not.toBeNull()
   expect(aside).not.toBeNull()
 
-  // 纵向堆叠：说明在棋盘**下面**
-  expect(aside!.y).toBeGreaterThanOrEqual(board!.y + board!.height - 1)
+  // 不是 `wide-layout` 的两栏栅格，是手机横屏那一档：说明在棋盘**右边**（第八轮前是纵向堆叠，棋盘 205px）
+  expect(await page.locator('main').evaluate((node) => getComputedStyle(node).display)).toBe('flex')
+  expect(aside!.x).toBeGreaterThanOrEqual(board!.x + board!.width)
+  expect(board!.width).toBeGreaterThanOrEqual(MIN_BOARD)
+  expect(board!.y + board!.height).toBeLessThanOrEqual(412)
 })
 
 /**
@@ -350,24 +353,22 @@ for (const [name, path] of [
 }
 
 /*
- * 极小的横屏窗口（任务书 §三 的边界）。
+ * 矮的横屏窗口（任务书 §三 的边界）。
  *
- * 这一档棋盘**必然低于 320**：`320 + 顶栏 + 工具栏` 物理上放不进 412 的高度。
- * 它没有被接受为合规（见 `KNOWN_ISSUES.md` M-3），但也不能无人看守——
- * 这里钉住「不塌、正方形、不横向溢出、工具栏渲染出来」，防止某次布局改动
- * 把它从「小」变成「坏」。
+ * 第八轮之前这一档棋盘低于 320（`320 + 顶栏 + 工具栏` 放不进这个高度），只守「不塌」。
+ * 现在顶栏与工具栏让到棋盘右边（KNOWN_ISSUES M-3），下限回到 320。
  */
-test.describe('极小横屏（已知物理边界，见 KNOWN_ISSUES M-3）', () => {
+test.describe('矮横屏：棋盘不小于 320', () => {
   for (const [width, height] of [
     [900, 480],
     [915, 412],
   ] as const) {
-    test(`@${width}×${height}：棋盘不塌、正方形、工具栏在`, async ({ page }) => {
+    test(`@${width}×${height}：棋盘 ≥320、正方形、工具栏在`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       await page.goto('/')
 
       const box = await boardBox(page)
-      expect(box.width, `棋盘塌到 ${box.width}px`).toBeGreaterThanOrEqual(200)
+      expect(box.width, `棋盘只有 ${box.width}px`).toBeGreaterThanOrEqual(MIN_BOARD)
       expect(Math.abs(box.width - box.height), '棋盘不是正方形').toBeLessThanOrEqual(pixelTolerance())
       await expect(page.getByRole('button', { name: '求提示' })).toBeVisible()
 

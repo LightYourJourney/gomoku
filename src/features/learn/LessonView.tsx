@@ -60,13 +60,13 @@ export function LessonView({ lesson, solved, onExit, onSolved, exit }: LessonVie
       variant="flush"
       // 返回 / 翻页工具栏是页面级控件，交给壳渲染在顶栏正下方
       toolbar={
-        <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
+        <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2 phone-landscape:flex-wrap">
           {/*
             手机上只显示「←」。390 下工具栏里这颗按钮、课名、页码、上一步/下一步
             挤在一行，课名被压到 69px——四个字的「基本规则」需要 80px，
             `truncate` 把它截成了三个半字（探针的 `clipped` 量到
             `clientWidth 69 / scrollWidth 80`）。把这三个字在 <640 视口视觉隐藏，
-            省下的 64px 正好够标题完整显示。
+            省下的 64px 正好够标题完整显示。手机横屏时工具栏只有棋盘右边那一列，同样收起。
 
             **可访问名不变**：`aria-label` 把它钉死为「← 课程列表」，既有
             e2e / 单测按这个名字定位，一条都不用改。
@@ -74,7 +74,7 @@ export function LessonView({ lesson, solved, onExit, onSolved, exit }: LessonVie
             否则读屏念出的和眼睛看到的会分叉。
           */}
           <Button onClick={onExit} aria-label="← 课程列表">
-            ←<span className="max-sm:sr-only"> 课程列表</span>
+            ←<span className="max-sm:sr-only phone-landscape:sr-only"> 课程列表</span>
           </Button>
           {/*
         课名是这一页的**主标题**，用 `h1`。原先它只是个 `span`，
@@ -92,52 +92,58 @@ export function LessonView({ lesson, solved, onExit, onSolved, exit }: LessonVie
             {onPractice ? '练习' : `${step + 1} / ${stepCount}`}
           </span>
 
-          {onPractice ? (
-            /*
-              进了练习要能回讲解。回到**最后一页**而不是第一页——
-              玩家是从那里过来的，退回首屏等于让他重翻一遍。
-              **这个按钮不碰进度**：它只移页码，`completeLesson` 只在 PracticeBoard
-              判定通过时由 `onSolved` 触发（有一条用例专门钉这件事）。
-            */
-            <Button
-              onClick={() => {
-                setSwapped(true)
-                setStep(lastStep)
-              }}
-            >
-              回到讲解
-            </Button>
-          ) : (
-            <>
-              {/*
-                第一步**禁用**而不是隐藏（任务书 §六 允许「禁用或隐藏」）：
-                隐藏会让工具栏左右跳动，而「不能后退」用禁用表达得更准确。
-              */}
+          {/*
+            翻页键收成一组：手机横屏时工具栏只有棋盘右边那一列，比竖屏手机还窄，放不下就整组另起一行、靠右——
+            否则课名被截成一个字、页码折成三行。其他布局里这一层不改变任何尺寸（同一个 `gap-2`）。
+          */}
+          <div className="flex gap-2 phone-landscape:ml-auto">
+            {onPractice ? (
+              /*
+                进了练习要能回讲解。回到**最后一页**而不是第一页——
+                玩家是从那里过来的，退回首屏等于让他重翻一遍。
+                **这个按钮不碰进度**：它只移页码，`completeLesson` 只在 PracticeBoard
+                判定通过时由 `onSolved` 触发（有一条用例专门钉这件事）。
+              */
               <Button
-                disabled={step === 0}
-                onClick={(event) => {
-                  handoff(event.currentTarget, () => nextRef.current)
-                  setStep((value) => Math.max(0, value - 1))
-                }}
-              >
-                上一步
-              </Button>
-              {/*
-                最后一步点下去发生的是「进练习」——**按钮就该这么写**。
-                写「下一步」时动作发生了却没人说，玩家会以为还有讲解没看完。
-              */}
-              <Button
-                ref={nextRef}
-                variant="primary"
                 onClick={() => {
-                  if (step === lastStep) setSwapped(true)
-                  setStep((value) => value + 1)
+                  setSwapped(true)
+                  setStep(lastStep)
                 }}
               >
-                {step === lastStep ? '进入练习 →' : '下一步'}
+                回到讲解
               </Button>
-            </>
-          )}
+            ) : (
+              <>
+                {/*
+                  第一步**禁用**而不是隐藏（任务书 §六 允许「禁用或隐藏」）：
+                  隐藏会让工具栏左右跳动，而「不能后退」用禁用表达得更准确。
+                */}
+                <Button
+                  disabled={step === 0}
+                  onClick={(event) => {
+                    handoff(event.currentTarget, () => nextRef.current)
+                    setStep((value) => Math.max(0, value - 1))
+                  }}
+                >
+                  上一步
+                </Button>
+                {/*
+                  最后一步点下去发生的是「进练习」——**按钮就该这么写**。
+                  写「下一步」时动作发生了却没人说，玩家会以为还有讲解没看完。
+                */}
+                <Button
+                  ref={nextRef}
+                  variant="primary"
+                  onClick={() => {
+                    if (step === lastStep) setSwapped(true)
+                    setStep((value) => value + 1)
+                  }}
+                >
+                  {step === lastStep ? '进入练习 →' : '下一步'}
+                </Button>
+              </>
+            )}
+          </div>
         </div>
       }
       footer={

@@ -1467,3 +1467,44 @@ describe('Board —— 快捷键（F23）', () => {
     )
   })
 })
+
+/* 吸顶顶栏盖住焦点格时补滚；手机横屏的顶栏在棋盘右边，盖不住格子，不许把页面往回拉。 */
+describe('Board —— 移动焦点时按吸顶顶栏补滚', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    document.querySelector('[data-sticky-header]')?.remove()
+  })
+
+  function rect(left: number, top: number, width: number, height: number): DOMRect {
+    return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top } as DOMRect
+  }
+
+  /** 顶栏下沿在 y=61，目标格上沿在 y=30：纵向上一定「够得着」，只看横向。 */
+  function moveUpUnderHeader(headerLeft: number, headerWidth: number) {
+    const scrollBy = vi.fn()
+    vi.stubGlobal('scrollY', 200)
+    vi.stubGlobal('scrollBy', scrollBy)
+    const header = document.createElement('div')
+    header.setAttribute('data-sticky-header', '')
+    header.getBoundingClientRect = () => rect(headerLeft, 0, headerWidth, 61)
+    document.body.append(header)
+
+    setup()
+    const start = screen.getByTestId('intersection-7-7')
+    screen.getByTestId('intersection-7-6').getBoundingClientRect = () => rect(180, 30, 24, 24)
+    act(() => start.focus())
+    fireEvent.keyDown(start, { key: 'ArrowUp' })
+    expect(screen.getByTestId('intersection-7-6')).toHaveFocus()
+    return scrollBy
+  }
+
+  it('顶栏与格子横向重叠：照旧补滚到格子露出来', () => {
+    // 30 − 24/4 − 61 = −37
+    expect(moveUpUnderHeader(0, 400)).toHaveBeenCalledWith(0, -37)
+  })
+
+  it('顶栏整个在格子右边：不滚', () => {
+    expect(moveUpUnderHeader(204, 400)).not.toHaveBeenCalled()
+  })
+})

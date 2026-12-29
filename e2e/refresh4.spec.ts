@@ -334,15 +334,17 @@ test.describe('终局时棋盘不压暗', () => {
     })
   }
 
-  for (const [width, height] of [
-    [1440, 900],
-    // 768 档视口改矮（原 1024）：第七轮去掉右栏 flex-1、终局不出空的 AI 提示后，768×1024 的终局页面只比视口长约 100px，
-    // 落完子页面已自动滚到底，缩放之后只剩约 30px 可滚（< 下面要求的 40）。
-    [768, 760],
+  for (const [width, height, boardScrolls] of [
+    [1440, 900, false],
+    // 768 档视口改矮（原 1024）：第七轮去掉右栏 flex-1、终局不出空的 AI 提示后，768×1024 的终局页面只比视口长约 100px。
+    // 但缩放前后高都要大于宽：横着的窗口从第八轮起归手机横屏（下面最后一档），不是单栏。
+    [768, 840, true],
     // 390 档同理改矮（原 844）：Firefox 字形偏宽，终局页面在 390×844 下缩放后只剩约 27px 可滚
-    [390, 760],
+    [390, 760, true],
+    // 缩到 728×700 时从两栏换成手机横屏：棋盘固定在左，页面滚了它也不动
+    [768, 760, false],
   ] as const) {
-    test(`${width} 宽：洞压在棋盘上，缩放窗口、滚动页面之后仍然压着`, async ({ page }) => {
+    test(`${width}×${height}：洞压在棋盘上，缩放窗口、滚动页面之后仍然压着`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       await playNineMoveWin(page)
 
@@ -351,12 +353,14 @@ test.describe('终局时棋盘不压暗', () => {
       await page.setViewportSize({ width: width - 40, height: height - 60 })
       await expect.poll(() => holeOffset(page), { message: '缩放窗口之后' }).toBeLessThanOrEqual(1)
 
+      // 落子时页面可能已经自己滚到底，先回到顶上，不然剩下的余量不够滚
+      await page.evaluate(() => window.scrollTo(0, 0))
       const before = await page.getByTestId('board').boundingBox()
       // 鼠标挪到页面左上角空处再滚：矮视口里终局弹窗压在刚点过的棋盘位置上，滚轮停在弹窗上会被它的 overscroll-contain 吃掉
       await page.mouse.move(4, 4)
       await page.mouse.wheel(0, 160)
-      // 单栏布局（768 / 390）里页面比视口长，棋盘必须真的被滚走了一段——否则下面量的还是初始位置
-      if (width < 1024) {
+      // 单栏布局里页面比视口长，棋盘必须真的被滚走了一段——否则下面量的还是初始位置
+      if (boardScrolls) {
         await expect
           .poll(async () => (before?.y ?? 0) - ((await page.getByTestId('board').boundingBox())?.y ?? 0), {
             message: '页面没有滚动，这一步没在量「滚动之后」',

@@ -23,8 +23,9 @@ export const SIDE_PANEL_CLASS =
    * 那条 `sm:` 档的横向内边距：单列而屏幕又宽（平板竖屏 768）时，内容收成一条居中的 36rem 阅读列，
    * 不把分段控件、棋谱行、「标签 —— 值」拉到 744px 宽（`DESIGN.md` §4.3 第 3 条）。
    * 两栏之后由 `wide-layout:px-4` 接管——自定义变体生成在断点变体之后，它会赢。
+   * 手机横屏时它排在页面工具栏下面（棋盘固定在左），去掉上沿那条线，免得叠成双线。
    */
-  'rail flex-1 border-t border-border bg-surface pt-3 sm:px-[max(0.75rem,calc(50%-18rem))] wide-layout:overflow-y-auto wide-layout:border-t-0 wide-layout:border-l wide-layout:px-4 wide-layout:py-4'
+  'rail flex-1 border-t border-border bg-surface pt-3 sm:px-[max(0.75rem,calc(50%-18rem))] wide-layout:overflow-y-auto wide-layout:border-t-0 wide-layout:border-l wide-layout:px-4 wide-layout:py-4 phone-landscape:border-t-0'
 
 export type PageVariant =
   /** 阅读型：正文是居中限宽的一列。教学 / 残局 / 复盘的列表页。 */
@@ -104,7 +105,8 @@ export function PageShell({
           ref={mainRef}
           tabIndex={-1}
           className={cx(
-            'flex min-h-0 flex-1 flex-col outline-none wide-layout:grid wide-layout:grid-cols-[minmax(0,1fr)_clamp(300px,24vw,380px)] ultra-wide:grid-cols-[minmax(0,1fr)_clamp(380px,26vw,520px)]',
+            // 两栏时给棋盘列一个下限（320 盘面 + 边框 + `py-2`），窗口太矮时正文自己滚（对战页中列同样做法）
+            'flex min-h-0 flex-1 flex-col outline-none wide-layout:grid wide-layout:overflow-y-auto wide-layout:[--board-stage-min:calc(322px+1rem)] wide-layout:grid-cols-[minmax(0,1fr)_clamp(300px,24vw,380px)] ultra-wide:grid-cols-[minmax(0,1fr)_clamp(380px,26vw,520px)]',
             enter,
           )}
         >

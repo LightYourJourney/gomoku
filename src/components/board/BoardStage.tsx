@@ -26,19 +26,24 @@ export interface BoardStageProps {
  * 或栅格行高），
  * 而且父容器的高度必须是**确定的**——`container-type: size` 遇上 `auto` 高度会
  * 循环求值，棋盘会塌成 0。窄屏那档固定高度就是为这件事存在的。
+ *
+ * **手机横屏（`phone-landscape`）时它脱离版面、固定在视口左侧**，边长 `--landscape-board`，右列怎么滚都不动；
+ * 页面里有没有这个节点（`data-board-stage`）也决定这一档是否生效。**它的祖先不能有 `transform`**
+ * （换页动画只动透明度），否则 `fixed` 会改按祖先定位。
  */
 export function BoardStage({ children, className, ref }: BoardStageProps) {
   return (
     <section
       ref={ref}
+      data-board-stage=""
       className={cx(
         /*
-          窄屏那档给一个**确定高度**（`56dvh`），两栏起就解除、交给 flex 分配——
+          窄屏那档给一个**确定高度**（`56dvh`，但不低于棋盘 320 所需的 322px + 上下内边距），两栏起就解除、交给 flex 分配——
           它的条件必须与 `PageShell` 的两栏条件一致（`wide-layout`），否则会出现
           「已经是两栏了，可棋盘还按 `56dvh` 算」：768–1023 横屏那一档实测只剩
           256px（900×500），远低于 §7.5.1 的 320px 底线。
 
-          窄屏横向内边距是 `px-1`、高度是 `min(100vw−0.5rem, 56dvh)`。原先是 `px-3` +
+          窄屏横向内边距是 `px-1`、高度是 `min(100vw−0.5rem, max(56dvh, 322px+1.5rem))`。原先是 `px-3` +
           `100vw−1.5rem`：对战页中列自己还有 `px-3`，360 宽时内容宽 = 360−24−24 = 312；
           其余页面没有那层外边距，可高度是边框盒、要再扣 `py-3`，内容高 = 336−24 = 312。
           两头都是 312，低于 §7.5.1 的 320（`e2e/layout.spec.ts` 的 360×800 那条）。
@@ -49,9 +54,10 @@ export function BoardStage({ children, className, ref }: BoardStageProps) {
           而棋盘在 ≥1440 是被高度卡住的（见 `BattleScreen` 的注释）。
           **这个值只能改在这里**——调用方用 `className` 传同一变体下的同名工具类是没用的，
           Tailwind 的同名工具类之间没有优先级，谁在生成的 CSS 里靠后谁赢。
-          （另一个变体下的可以：对战页的 `phone-landscape:py-2` 生成在无变体的 `py-3` 之后，见 `BattleScreen`。）
+          （另一个变体下的可以：下面那组 `phone-landscape:` 生成在无变体的 `h-` / `px-` / `py-` 之后，盖得过。）
         */
-        'flex h-[min(calc(100vw-0.5rem),56dvh)] items-center justify-center px-1 py-3 wide-layout:h-auto wide-layout:min-h-[var(--board-stage-min,0px)] wide-layout:px-6 wide-layout:py-2',
+        'flex h-[min(calc(100vw-0.5rem),max(56dvh,calc(322px+1.5rem)))] items-center justify-center px-1 py-3 wide-layout:h-auto wide-layout:min-h-[var(--board-stage-min,0px)] wide-layout:px-6 wide-layout:py-2',
+        'phone-landscape:fixed phone-landscape:top-[calc(env(safe-area-inset-top)+4px)] phone-landscape:left-[calc(env(safe-area-inset-left)+12px)] phone-landscape:h-[var(--landscape-board)] phone-landscape:w-[var(--landscape-board)] phone-landscape:p-0',
         className,
       )}
       style={{ containerType: 'size' }}

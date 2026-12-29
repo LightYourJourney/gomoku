@@ -453,12 +453,15 @@ export function Board({
     cell.focus(onCell ? undefined : { preventScroll: true })
     // 浏览器认为吸顶栏后面也在视口内。只在格间移动时按顶栏实际下沿补滚，
     // 不影响 AI 思考后接回焦点，也不把换行或告警条的高度写死。
+    // 顶栏与格子横向不重叠就盖不住它（手机横屏时顶栏在棋盘右边），补滚只会把页面往回拉。
     if (onCell && active !== cell && window.scrollY > 0) {
       const header = document.querySelector('[data-sticky-header]')
       if (header === null) return
       // 焦点环的外晕会超出格子，给它留四分之一格的余量。
       const rect = cell.getBoundingClientRect()
-      const offset = rect.top - rect.height / 4 - header.getBoundingClientRect().bottom
+      const bar = header.getBoundingClientRect()
+      if (bar.right <= rect.left || bar.left >= rect.right) return
+      const offset = rect.top - rect.height / 4 - bar.bottom
       if (offset < 0) window.scrollBy(0, Math.floor(offset))
     }
   }, [focused, interactive])
