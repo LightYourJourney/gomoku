@@ -1,0 +1,599 @@
+{
+  "meta": {
+    "schemaVersion": "phase13a/eval-1",
+    "kind": "phase13c-hard-tactics",
+    "generatedAt": "2026-12-29T08:57:17.697Z",
+    "startedAt": "2026-12-29T08:57:15.936Z",
+    "durationMs": 1761,
+    "command": "EVAL_MODE=phase13chard yarn eval",
+    "commit": "e423c808de3366274bf34a3cf9b84175c388739e",
+    "dirty": false,
+    "engineVersion": "search-7",
+    "node": "v26.15.1",
+    "v8": "14.6.202.34-node.59",
+    "platform": "darwin",
+    "osRelease": "27.3.0",
+    "arch": "arm64",
+    "cpuModel": "Apple M3",
+    "cpuCount": 8,
+    "loadAverage": [
+      3.6982421875,
+      4.06396484375,
+      7.380859375
+    ],
+    "loadStartAverage": [
+      3.6982421875,
+      4.06396484375,
+      7.380859375
+    ],
+    "overloaded": false,
+    "rules": "15×15 自由规则（无禁手/无三三禁手；五连及以上即胜；黑先）",
+    "evaluatorDigest": "1ba026b64d53fae0",
+    "seed": null,
+    "sampleSize": 20,
+    "config": {
+      "ids": [
+        "long-vcf-7",
+        "long-vcf-9",
+        "long-vcf-9-b",
+        "long-vcf-11"
+      ],
+      "goals": [
+        {
+          "id": "long-vcf-7",
+          "goal": {
+            "kind": "forcing-win",
+            "maxPlies": 7
+          }
+        },
+        {
+          "id": "long-vcf-9",
+          "goal": {
+            "kind": "forcing-win",
+            "maxPlies": 9
+          }
+        },
+        {
+          "id": "long-vcf-9-b",
+          "goal": {
+            "kind": "forcing-win",
+            "maxPlies": 9
+          }
+        },
+        {
+          "id": "long-vcf-11",
+          "goal": {
+            "kind": "forcing-win",
+            "maxPlies": 11
+          }
+        }
+      ],
+      "difficulties": [
+        "beginner",
+        "easy",
+        "medium",
+        "hard",
+        "expert"
+      ],
+      "budgetMs": {
+        "beginner": 250,
+        "easy": 500,
+        "medium": 1000,
+        "hard": 1600,
+        "expert": 2600
+      }
+    },
+    "notes": [
+      "Phase 13C 更难多手题：7/9/11 手连续冲四；答案只由独立证明器现算。",
+      "真实时钟 + 各档正式参数（含默认 VCF 层数）；高负载时耗时与超时分类只作诊断，固定时钟检查为确定性对照。"
+    ],
+    "outputFile": "docs/ai-research/phase13c/runs/2026-12-29_08-57-17-716-phase13c-hard-tactics.json"
+  },
+  "rows": [
+    {
+      "positionId": "long-vcf-7",
+      "category": "vcf",
+      "difficulty": "beginner",
+      "label": "入门",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 7,
+      "accepted": [
+        "1,3",
+        "3,5"
+      ],
+      "move": {
+        "x": 3,
+        "y": 3
+      },
+      "legal": true,
+      "correct": false,
+      "strictPassed": false,
+      "reason": "search",
+      "depth": 1,
+      "nodes": 12,
+      "elapsedMs": 4,
+      "timeoutClass": "none",
+      "timedOut": false,
+      "fallback": false
+    },
+    {
+      "positionId": "long-vcf-9",
+      "category": "vcf",
+      "difficulty": "beginner",
+      "label": "入门",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 9,
+      "accepted": [
+        "4,9"
+      ],
+      "move": {
+        "x": 4,
+        "y": 6
+      },
+      "legal": true,
+      "correct": false,
+      "strictPassed": false,
+      "reason": "search",
+      "depth": 1,
+      "nodes": 12,
+      "elapsedMs": 4,
+      "timeoutClass": "none",
+      "timedOut": false,
+      "fallback": false
+    },
+    {
+      "positionId": "long-vcf-9-b",
+      "category": "vcf",
+      "difficulty": "beginner",
+      "label": "入门",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 9,
+      "accepted": [
+        "9,8"
+      ],
+      "move": {
+        "x": 11,
+        "y": 9
+      },
+      "legal": true,
+      "correct": false,
+      "strictPassed": false,
+      "reason": "search",
+      "depth": 1,
+      "nodes": 12,
+      "elapsedMs": 2,
+      "timeoutClass": "none",
+      "timedOut": false,
+      "fallback": false
+    },
+    {
+      "positionId": "long-vcf-11",
+      "category": "vcf",
+      "difficulty": "beginner",
+      "label": "入门",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 11,
+      "accepted": [
+        "7,9"
+      ],
+      "move": {
+        "x": 6,
+        "y": 11
+      },
+      "legal": true,
+      "correct": false,
+      "strictPassed": false,
+      "reason": "search",
+      "depth": 1,
+      "nodes": 12,
+      "elapsedMs": 2,
+      "timeoutClass": "none",
+      "timedOut": false,
+      "fallback": false
+    },
+    {
+      "positionId": "long-vcf-7",
+      "category": "vcf",
+      "difficulty": "easy",
+      "label": "初级",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 7,
+      "accepted": [
+        "1,3",
+        "3,5"
+      ],
+      "move": {
+        "x": 3,
+        "y": 3
+      },
+      "legal": true,
+      "correct": false,
+      "strictPassed": false,
+      "reason": "search",
+      "depth": 2,
+      "nodes": 59,
+      "elapsedMs": 6,
+      "timeoutClass": "none",
+      "timedOut": false,
+      "fallback": false
+    },
+    {
+      "positionId": "long-vcf-9",
+      "category": "vcf",
+      "difficulty": "easy",
+      "label": "初级",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 9,
+      "accepted": [
+        "4,9"
+      ],
+      "move": {
+        "x": 4,
+        "y": 6
+      },
+      "legal": true,
+      "correct": false,
+      "strictPassed": false,
+      "reason": "search",
+      "depth": 2,
+      "nodes": 64,
+      "elapsedMs": 8,
+      "timeoutClass": "none",
+      "timedOut": false,
+      "fallback": false
+    },
+    {
+      "positionId": "long-vcf-9-b",
+      "category": "vcf",
+      "difficulty": "easy",
+      "label": "初级",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 9,
+      "accepted": [
+        "9,8"
+      ],
+      "move": {
+        "x": 11,
+        "y": 9
+      },
+      "legal": true,
+      "correct": false,
+      "strictPassed": false,
+      "reason": "search",
+      "depth": 2,
+      "nodes": 75,
+      "elapsedMs": 10,
+      "timeoutClass": "none",
+      "timedOut": false,
+      "fallback": false
+    },
+    {
+      "positionId": "long-vcf-11",
+      "category": "vcf",
+      "difficulty": "easy",
+      "label": "初级",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 11,
+      "accepted": [
+        "7,9"
+      ],
+      "move": {
+        "x": 6,
+        "y": 11
+      },
+      "legal": true,
+      "correct": false,
+      "strictPassed": false,
+      "reason": "search",
+      "depth": 2,
+      "nodes": 69,
+      "elapsedMs": 9,
+      "timeoutClass": "none",
+      "timedOut": false,
+      "fallback": false
+    },
+    {
+      "positionId": "long-vcf-7",
+      "category": "vcf",
+      "difficulty": "medium",
+      "label": "中级",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 7,
+      "accepted": [
+        "1,3",
+        "3,5"
+      ],
+      "move": {
+        "x": 1,
+        "y": 3
+      },
+      "legal": true,
+      "correct": true,
+      "strictPassed": true,
+      "reason": "search",
+      "depth": 4,
+      "nodes": 467,
+      "elapsedMs": 58,
+      "timeoutClass": "none",
+      "timedOut": false,
+      "fallback": false
+    },
+    {
+      "positionId": "long-vcf-9",
+      "category": "vcf",
+      "difficulty": "medium",
+      "label": "中级",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 9,
+      "accepted": [
+        "4,9"
+      ],
+      "move": {
+        "x": 4,
+        "y": 6
+      },
+      "legal": true,
+      "correct": false,
+      "strictPassed": false,
+      "reason": "search",
+      "depth": 4,
+      "nodes": 556,
+      "elapsedMs": 98,
+      "timeoutClass": "none",
+      "timedOut": false,
+      "fallback": false
+    },
+    {
+      "positionId": "long-vcf-9-b",
+      "category": "vcf",
+      "difficulty": "medium",
+      "label": "中级",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 9,
+      "accepted": [
+        "9,8"
+      ],
+      "move": {
+        "x": 10,
+        "y": 10
+      },
+      "legal": true,
+      "correct": false,
+      "strictPassed": false,
+      "reason": "search",
+      "depth": 4,
+      "nodes": 591,
+      "elapsedMs": 114,
+      "timeoutClass": "none",
+      "timedOut": false,
+      "fallback": false
+    },
+    {
+      "positionId": "long-vcf-11",
+      "category": "vcf",
+      "difficulty": "medium",
+      "label": "中级",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 11,
+      "accepted": [
+        "7,9"
+      ],
+      "move": {
+        "x": 8,
+        "y": 8
+      },
+      "legal": true,
+      "correct": false,
+      "strictPassed": false,
+      "reason": "search",
+      "depth": 4,
+      "nodes": 744,
+      "elapsedMs": 113,
+      "timeoutClass": "none",
+      "timedOut": false,
+      "fallback": false
+    },
+    {
+      "positionId": "long-vcf-7",
+      "category": "vcf",
+      "difficulty": "hard",
+      "label": "高级",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 7,
+      "accepted": [
+        "1,3",
+        "3,5"
+      ],
+      "move": {
+        "x": 3,
+        "y": 5
+      },
+      "legal": true,
+      "correct": true,
+      "strictPassed": true,
+      "reason": "win",
+      "depth": 0,
+      "nodes": 9,
+      "elapsedMs": 2,
+      "timeoutClass": "shortcut",
+      "timedOut": false,
+      "fallback": false
+    },
+    {
+      "positionId": "long-vcf-9",
+      "category": "vcf",
+      "difficulty": "hard",
+      "label": "高级",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 9,
+      "accepted": [
+        "4,9"
+      ],
+      "move": {
+        "x": 4,
+        "y": 9
+      },
+      "legal": true,
+      "correct": true,
+      "strictPassed": true,
+      "reason": "win",
+      "depth": 0,
+      "nodes": 6,
+      "elapsedMs": 2,
+      "timeoutClass": "shortcut",
+      "timedOut": false,
+      "fallback": false
+    },
+    {
+      "positionId": "long-vcf-9-b",
+      "category": "vcf",
+      "difficulty": "hard",
+      "label": "高级",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 9,
+      "accepted": [
+        "9,8"
+      ],
+      "move": {
+        "x": 9,
+        "y": 8
+      },
+      "legal": true,
+      "correct": true,
+      "strictPassed": true,
+      "reason": "win",
+      "depth": 0,
+      "nodes": 40,
+      "elapsedMs": 14,
+      "timeoutClass": "shortcut",
+      "timedOut": false,
+      "fallback": false
+    },
+    {
+      "positionId": "long-vcf-11",
+      "category": "vcf",
+      "difficulty": "hard",
+      "label": "高级",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 11,
+      "accepted": [
+        "7,9"
+      ],
+      "move": {
+        "x": 7,
+        "y": 7
+      },
+      "legal": true,
+      "correct": false,
+      "strictPassed": false,
+      "reason": "search",
+      "depth": 6,
+      "nodes": 7208,
+      "elapsedMs": 1267,
+      "timeoutClass": "none",
+      "timedOut": false,
+      "fallback": false
+    },
+    {
+      "positionId": "long-vcf-7",
+      "category": "vcf",
+      "difficulty": "expert",
+      "label": "专家",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 7,
+      "accepted": [
+        "1,3",
+        "3,5"
+      ],
+      "move": {
+        "x": 3,
+        "y": 5
+      },
+      "legal": true,
+      "correct": true,
+      "strictPassed": true,
+      "reason": "win",
+      "depth": 0,
+      "nodes": 9,
+      "elapsedMs": 2,
+      "timeoutClass": "shortcut",
+      "timedOut": false,
+      "fallback": false
+    },
+    {
+      "positionId": "long-vcf-9",
+      "category": "vcf",
+      "difficulty": "expert",
+      "label": "专家",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 9,
+      "accepted": [
+        "4,9"
+      ],
+      "move": {
+        "x": 4,
+        "y": 9
+      },
+      "legal": true,
+      "correct": true,
+      "strictPassed": true,
+      "reason": "win",
+      "depth": 0,
+      "nodes": 18,
+      "elapsedMs": 7,
+      "timeoutClass": "shortcut",
+      "timedOut": false,
+      "fallback": false
+    },
+    {
+      "positionId": "long-vcf-9-b",
+      "category": "vcf",
+      "difficulty": "expert",
+      "label": "专家",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 9,
+      "accepted": [
+        "9,8"
+      ],
+      "move": {
+        "x": 9,
+        "y": 8
+      },
+      "legal": true,
+      "correct": true,
+      "strictPassed": true,
+      "reason": "win",
+      "depth": 0,
+      "nodes": 9,
+      "elapsedMs": 4,
+      "timeoutClass": "shortcut",
+      "timedOut": false,
+      "fallback": false
+    },
+    {
+      "positionId": "long-vcf-11",
+      "category": "vcf",
+      "difficulty": "expert",
+      "label": "专家",
+      "goalKind": "forcing-win",
+      "goalMaxPlies": 11,
+      "accepted": [
+        "7,9"
+      ],
+      "move": {
+        "x": 7,
+        "y": 9
+      },
+      "legal": true,
+      "correct": true,
+      "strictPassed": true,
+      "reason": "win",
+      "depth": 0,
+      "nodes": 6,
+      "elapsedMs": 2,
+      "timeoutClass": "shortcut",
+      "timedOut": false,
+      "fallback": false
+    }
+  ]
+}

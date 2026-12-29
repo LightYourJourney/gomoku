@@ -400,11 +400,11 @@ Negamax + Alpha-Beta，配合迭代加深：
 
 本阶段补完 Phase 13B.2 遗留的专家时间管理、战术梯度天花板与配对赛样本，并锁定旧脚本语义；**未改难度参数、VCF 开关、Worker 协议、数据格式或规则**。研究文档见 [`ai-research/phase13c/RESULTS.md`](ai-research/phase13c/RESULTS.md)，原始数据在 `docs/ai-research/phase13c/runs/`。
 
-- **H-1 时间管理（`SearchOptions.retainPartialRoot`，默认开启）**：`searchRoot` 区分已完整搜完的根着法与 deadline 打断的根着法；被打断的根着法整支丢弃（不用过期后的静态估值）。上一层最佳着法因 hint 加分排第一；超时未满层里若出现**另一手**完整搜完且同深度更高的根着法，保留它并沿用其分值，`depth` 仍报告最后一层全部根着法搜完的深度（不把部分层冒充完整层）；同一手保留上一层完整结果，零层仍走贪心兜底。显式 `retainPartialRoot: false` 退回 `search-6` 的整层丢弃。完整搜完搜索与固定深度 golden 逐位不变。
-- **确定性验证**：`src/ai/timeManagement.test.ts` 用注入时钟按读取次数过期，覆盖关闭回退、开启采用未满层完成根着法（`(4,4)`/`-12800`，与完整 depth 2 一致）、同手保留上一层、零层兜底、完整搜完一致及合法/深度不虚报。真实预算对照（8 局面 ×3 重复，`overloaded=false`）：专家 12/24 超时（与 `search-5` 同），H-1 开启 3/24 着法变化（全部为 `opening-adjacent` 的 `(6,8) 0 → (6,7) 1600`，depth 6 timeout）；高级 0 超时/0 变化；耗时分布同量级（P90/P95 仍贴 2600 ms）。**超时率与等待未减少**，只利用原本丢弃的未满层完整根结论。
-- **更难多手题集**：`bench/eval/phase13c.ts` 新增 4 道独立证明 VCF 题（`long-vcf-7` / `long-vcf-9` / `long-vcf-9-b` / `long-vcf-11`；目标 `forcing-win 7/9/9/11`，可接受首手由独立证明器现算，不写答案坐标），五档真实预算 `overloaded=false` 通过率 **0/4、0/4、1/4、3/4、4/4**（入门/初级全错；中级仅 7 手题靠主搜索 d4；高级靠 VCF9 解 7/9/9-b；专家 VCF13 解 11 手题）；全部合法、0 超时。
-- **更大配对赛**：12 固定 + 28 随机 4 手开局（固定种子）= 40 开局 ×2 重复 ×换色 = 160 局/对，开局簇 Bootstrap 2,000 次 95% CI，固定深度、关闭 VCF、`overloaded=false`。B 对 Control：d2/easy Control 37.0%（26.8–47.3%）→ **B 63.0%**；d1/beginner Control 30.0%（22.5–37.5%）→ **B 70.0%**；两组 Control CI 上界均低于 50%（24 局/对的旧读数 CI 曾跨过 50%）。仍是固定深度小样本对照，不外推真实预算棋力。
-- **版本与历史脚本**：`ENGINE_VERSION` 递增 `search-6 → search-7`（`retainPartialRoot:false` 可回到 `search-6`）。本阶段开发时曾自称 `search-6`，与同日随 0.14.1 发布的 `search-6`（战术排序与提示复核）撞号；2026-12-29 合并时改号，两边改动都保留。应用版本保持 `0.14.1`，未发布新版本。`bench/eval/phase13b1.ts` 的所有搜索入口与 A/B 引擎配置显式 `threatEval:false`，复跑保持 `search-4` 叶子语义（新增测试）；旧 `phase13b2` 中相关待办已更新。超时可靠度文案同步改为「限时内未搜满，取已搜完的最佳结论」（`partial`）。
+- **H-1 时间管理（`SearchOptions.retainPartialRoot`，默认开启）**：`searchRoot` 区分已完整搜完的根着法与 deadline 打断的根着法；被打断的根着法整支丢弃（不用过期后的静态估值）。上一层最佳着法因 hint 加分排第一；超时未满层里若出现**另一手**完整搜完且同深度更高的根着法，保留它并沿用其分值，`depth` 仍报告最后一层全部根着法搜完的深度（不把部分层冒充完整层）；同一手保留上一层完整结果，零层仍走贪心兜底。显式 `retainPartialRoot: false` 恢复整层丢弃。完整搜完搜索与固定深度 golden 逐位不变。
+- **确定性验证**：`src/ai/timeManagement.test.ts` 用注入时钟按读取次数过期，覆盖关闭回退、开启采用未满层完成根着法（`(4,4)`/`-12800`，与完整 depth 2 一致）、同手保留上一层、零层兜底、完整搜完一致及合法/深度不虚报。真实预算对照（8 局面 ×3 重复，`overloaded=false`）：专家 12/24 超时（与 `search-5` 同），H-1 开启 3/24 着法变化（全部为 `opening-adjacent` 的 `(6,8) 0 → (6,7) 1600`，depth 6 timeout）；高级 0 超时/0 变化；耗时分布同量级（P90/P95 仍贴 2600 ms）。**超时率与等待未减少**，只利用原本丢弃的未满层完整根结论。`search-7` 上重跑两次，超时数不变，着法变化一次 3/24、一次 0/24：这个局面要在 2600 ms 内搜到约 3.9 万个节点才会改着，机器慢一点就不出现（见 [RESULTS §2.4](ai-research/phase13c/RESULTS.md)）。
+- **更难多手题集**：`bench/eval/phase13c.ts` 新增 4 道独立证明 VCF 题（`long-vcf-7` / `long-vcf-9` / `long-vcf-9-b` / `long-vcf-11`；目标 `forcing-win 7/9/9/11`，可接受首手由独立证明器现算，不写答案坐标），五档真实预算 `overloaded=false` 通过率 **0/4、0/4、1/4、3/4、4/4**（入门/初级全错；中级仅 7 手题靠主搜索 d4；高级靠 VCF9 解 7/9/9-b；专家 VCF13 解 11 手题）；全部合法、0 超时。`search-7` 重跑除耗时外逐项相同。
+- **更大配对赛**：12 固定 + 28 随机 4 手开局（固定种子）× 换色，独立对局 80 局/对，开局簇 Bootstrap 2,000 次 95% CI，固定深度、关闭 VCF。`search-7` 上 d1/beginner 全部下完，**B 70.0%**（Control 30.0%，22.5–37.5%）；d2/easy 有对局撞到 120 手上限，按 0.14.1 起的规则不给得分率（B 胜局较多）。2026-12-29 更正：原先写的「160 局/对」把同样的对局算了两遍，「d2/easy B 63.0%」也不再作为结论。仍是固定深度小样本对照，不外推真实预算棋力。
+- **版本与历史脚本**：`ENGINE_VERSION` 递增 `search-6 → search-7`。本阶段开发时曾自称 `search-6`，与同日随 0.14.1 发布的 `search-6`（战术排序与提示复核）撞号；2026-12-29 合并时改号，两边改动都保留。应用版本保持 `0.14.1`，未发布新版本。`bench/eval/phase13b1.ts` 的所有搜索入口与 A/B 引擎配置显式 `threatEval:false`，复跑时不启用威胁感知叶子（新增测试），但不等于复现 `search-4`；旧 `phase13b2` 中相关待办已更新。超时可靠度文案同步改为「限时内未搜满，取已搜完的最佳结论」（`partial`）。
 
 ## 实测
 
@@ -681,7 +681,7 @@ Negamax + Alpha-Beta，配合迭代加深：
 107 个配对手与 4 局棋谱的决策全部一致；递增会让复盘分析缓存无谓失效，
 也会把「更快」误读成「换了一个引擎」。实现变了、语义没变，用提交号区分。
 
-`search-7`（Phase 13C）相对 `search-6`：超时路径新增 H-1 时间管理，`searchOptionsFor` 默认 `retainPartialRoot: true`；迭代加深某层超时时，若未满层中已有**另一手**完整搜完的根着法且同深度下更高，则采用它的着法与分值（`depth` 仍为最后完整搜完的深度，`reason` 仍为 `timeout`）；被 deadline 打断的根着法与零层贪心兜底不变，显式 `retainPartialRoot: false` 退回 `search-6` 行为。完整搜完的搜索、固定深度 golden、难度参数、VCF、Worker 协议与公开字段形态不变；真实预算专家对照 3/24 着法变化（`opening-adjacent` (6,8)→(6,7)），超时数不变。详见 [phase13c/RESULTS.md](ai-research/phase13c/RESULTS.md)。
+`search-7`（Phase 13C）相对 `search-6`：超时路径新增 H-1 时间管理，`searchOptionsFor` 默认 `retainPartialRoot: true`；迭代加深某层超时时，若未满层中已有**另一手**完整搜完的根着法且同深度下更高，则采用它的着法与分值（`depth` 仍为最后完整搜完的深度，`reason` 仍为 `timeout`）；被 deadline 打断的根着法与零层贪心兜底不变，显式 `retainPartialRoot: false` 恢复整层丢弃。它不是历史引擎切换器：一层的根着法全部搜完后不再多读一次时钟，恰好此刻到点会保留这一层，`search-6` 会丢掉它。完整搜完的搜索、固定深度 golden、难度参数、VCF、Worker 协议与公开字段形态不变；真实预算专家对照跑了两次：一次 3/24 着法变化（`opening-adjacent` (6,8)→(6,7)），一次没有变化，取决于机器当时的速度；超时数不变。详见 [phase13c/RESULTS.md](ai-research/phase13c/RESULTS.md)。
 
 `search-6` 相对 `search-5` 修复以下三类反例（手顺见 `src/ai/tacticalProof.test.ts`），复盘缓存键随版本自动隔离：
 

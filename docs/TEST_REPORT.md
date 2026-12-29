@@ -3909,7 +3909,7 @@ N = 库里预先灌入的棋谱数；入库 = 空盘认输到出现「已存入�
 
 ## 〇之五十四、Phase 13C — H-1 时间管理、长 VCF 题集与更大配对赛（`search-7`，本地分支，未发布）
 
-> 以下为合并 0.14.1 之前的读数：当时引擎自称 `search-6`（`search-5` + H-1），不是随 0.14.1 发布的 `search-6`。2026-12-29 合并后改为 `search-7`。
+> 以下为合并 0.14.1 之前的读数：当时引擎自称 `search-6`（`search-5` + H-1），不是随 0.14.1 发布的 `search-6`。2026-12-29 合并后改为 `search-7`；其中配对赛的局数与 d2 得分率、H-1 的着法变化次数已更正，见「〇之五十五」。
 
 **范围**：分支 `phase13c/hard-tactics-time-management`（基于 `main` `d1d2633` / 0.14.0 上线记录）；未推送、未合并、未发布。应用版本 `0.14.0` 不变；引擎 `search-5 → search-6`。研究文档见 [ai-research/phase13c/](ai-research/phase13c/)（`RESULTS.md`、`runs/README.md`），原始数据在 `docs/ai-research/phase13c/runs/`。
 
@@ -3936,6 +3936,40 @@ N = 库里预先灌入的棋谱数；入库 = 空盘认输到出现「已存入�
 | 目标 E2E | `yarn playwright test e2e/review.spec.ts --workers=1`、`yarn e2e:prod --workers=1` | 通过：review **22/22**、prod **13/13**（均断言 `search-6`；负载 4.01/6.38/7.31 附近） |
 
 未在本地重跑全量 `yarn e2e` / `e2e:browsers*` / `ui:probe`（本分支仅引擎超时路径、3 处测试/文案版本字样与文档变更，不涉及布局/命中区；全档留给推送后的 CI 或后续发布流程，不冒充已跑）。
+
+---
+
+## 〇之五十五、合并 0.14.1 与 Phase 13C（2026-12-29，`search-7`，本地分支，未发布）
+
+**范围**：把 `main` 的 0.14.1（`d6d1efc`）及其部署记录（`f9018b9`）合入 `phase13c/hard-tactics-time-management`，合并提交 `21171ea`、`e423c80`。应用版本 `0.14.1` 不变，未推送、未发布。
+
+**合并时查出的问题与处置**：
+
+| 查出 | 处置 |
+| --- | --- |
+| 两边都把引擎叫 `search-6`，语义不同；`main` 那份已随 0.14.1 上线 | 两边改动都保留，改号 `search-7`，复盘缓存键随之隔离 |
+| 配对赛的预期局数写死为固定开局集的条数，自选开局全部下完也会判「不可比较」 | 按实际传入的开局数算，`phase13b2.test.ts` 补断言 |
+| 随机开局没有排除与固定开局对称等价的盘面，0.14.1 起遇到这种盘面会直接报错 | 生成时传入固定开局集 |
+| Phase 13C 配对赛写「160 局/对」，其中每局都重复算了两遍；40 个开局里有一对镜像；d2 三组都有对局撞手数上限，得分率按新规则不成立 | 更正文档并用 `search-7` 重跑，见 [RESULTS §4](ai-research/phase13c/RESULTS.md) |
+| H-1 的「3/24 着法变化」不是固定比例：同一提交隔三分钟再跑就是 0/24，取决于机器当时的速度 | 两次结果都归档，文档改写，见 [RESULTS §2.4](ai-research/phase13c/RESULTS.md) |
+| 文档写「关掉 `threatEval` 复跑仍是 `search-4` 语义」，合入 0.14.1 的排序与强制应手改动后不再成立 | 改写相关说明与 `phase13b1.ts` 文件头注 |
+
+**验证**：
+
+| 检查 | 命令 | 结果 |
+| --- | --- | --- |
+| Lint / 类型 / 构建 | `yarn lint`、`yarn typecheck`、`yarn build` | 通过 |
+| 单元测试 | `yarn test --maxWorkers=2` | 133 文件 **2597/2597** |
+| E2E | `yarn playwright test --workers=1`，分两片 | **410/410**，0 重试 |
+| 生产构建冒烟 | `yarn e2e:prod --workers=1` | **14/14** |
+| 项目闸门 | `yarn gates` | 八道全过；入口 JS gzip 115,262 B ≤ 118,000 B，全部 JS 171,796 B ≤ 174,000 B；基线守卫自 v0.14.0 起 15 个提交通过 |
+| 基准门禁 | `yarn bench:check` | 断言行 **19/19**，跳过 6，不变量 **29** 项一致 |
+| 界面探针与覆盖 | `yarn ui:probe --out ci`、`yarn check:coverage` | 38 个状态 / 308 条，七条判据通过；实比 6344 条，覆盖未缩小 |
+| H-1 对照（真实时钟） | `EVAL_MODE=phase13ch1 EVAL_PHASE13C_DIFFICULTIES=hard,expert EVAL_PHASE13C_REPEATS=3 yarn eval`，`search-7` 两次、合并前提交一次 | 288 个样本全部合法；高级 0 超时，专家每次 12/24 超时、零层兜底 0；`search-7` 着法变化 3/24 和 0/24，合并前提交 3/24 |
+| 长 VCF 题（真实时钟） | `EVAL_MODE=phase13chard yarn eval` | 五档 0/0/1/3/4，0 超时；20 行除耗时外与合并前逐项相同 |
+| 配对赛（固定深度） | `EVAL_MODE=phase13b2matches`，参数见 [runs/README](ai-research/phase13c/runs/README.md) | d1/入门 B 对 Control 70.0%；d2/初级三组都不可比较 |
+
+没有在本地跑 Firefox / WebKit 的 `e2e:browsers` 与 `e2e:browsers:full`，留给推送后的 CI。
 
 <a id="render-probe"></a>
 

@@ -35,7 +35,8 @@ import { pointKey, type TacticCategory, type TimeoutClass } from './types'
  * **历史脚本的语义锁定**：Phase 13B.1 的排序/截断对照针对 `search-4` 语义
  * （威胁感知叶子评估尚未引入）。Phase 13B.2 把 `threatEval` 默认改为 `true`
  * 后，本脚本的每个搜索入口与 A/B 引擎配置都显式传 `threatEval: false`，
- * 这样用当前源码重打候选包或复跑本脚本时，仍对照 `search-4` 的叶子行为；
+ * 复跑时不启用威胁感知叶子。它不是历史引擎切换器：`search-6` 起排序保护与
+ * 强制应手边界也变了，要逐字段复现 `search-4` 须用当时的提交；
  * 若要看 `search-5` 的威胁感知叶子，应走 `EVAL_MODE=phase13b2...` 或显式
  * 覆盖 `threatEval: true` 的实验框架，不要直接改本文件。
  */
