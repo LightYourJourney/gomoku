@@ -598,6 +598,14 @@ Negamax + Alpha-Beta，配合迭代加深：
    评估合计 6.5%、TT 0.6%、GC 0.53%；排序平均打分 55.6 个候选、约 78% 被截断丢弃（上界）。历史“排序约 72%”方向成立，
    但“候选生成占 72%”不成立（纯 `candidateMoves` 全类别 5.1%；Near-full 因棋盘扫描占 35.2%，加辅助约 75.7%）。
    本次数据为高负载诊断而非干净基线；详见 [`ai-research/phase13b/PROFILING.md`](ai-research/phase13b/PROFILING.md)。
+   **2026-12-21 补了四处只提速、不改结论的捷径**（都在这条排序路径上，引擎版本不变）：
+   ① `scanDirection` 先看落点沿该方向 ±2 格——一颗己方子都没有，就不可能凑出五连或成五点
+   （含落点的五格窗口要 4 颗己方子，另外四格至少三颗，而每个窗口的「另外四格」至多两格落在 ±2 之外），直接返回、不枚举窗口；
+   ② 四个方向都这样返回时 `analyzeFast` 交出同一个共用对象，`threatScoreWith` 认出它就不再跑连续口径（`analyzeRuns`，此时必然得 0）；
+   ③ `candidateMoves` 与 `analyzeRuns` 的界内判断展开成四个比较（整数坐标下与 `inBounds` 等价，同 `buildLine` 的写法）；
+   ④ `analyzeRuns` 只在连子总数为 2 或 3 时才读两端是否可延展（孤子与四以上本来就不计数）。
+   稀疏盘面上绝大多数「候选 × 方向」落在 ① 里。判据是**输出逐位不变**：`search.equivalence.test.ts` 的四个固定深度快照一个数字没动，
+   `patterns.test.ts` / `candidates.test.ts` 另有三条全盘差分与一条带顺序的候选差分（见「测试锚点」）。本条不写耗时数字——它没有经 `yarn bench` 归档。
 6. **提示的静态棋型分析历史测量约 0.53 ms**（`buildSuggestions`，44 个候选点、攻防各一次；见上方实测表）。这一条原先写的是「比搜索贵得多」——那是错的，差了三四个数量级。单次 `analyzePoint` 与 `analyzeFast` 的比是约 3.4 倍。
 7. **四三排序问题已在 Phase 13B.1（`search-4`）修复；低档浅层四三/VCF 问题在 Phase 13B.2（`search-5`）由威胁感知叶子评估修复**。`search-4` 的 `threatScoreWith()` 在单冲四分支精确识别另一方向活三并返回四三组合分（124,000 起）；`search-5` 在 `settleLeaf` 中，当轮走方存在「3 子 + 2 空」窗口且存在一步做出 ≥2 个成五点的落点（活四/双四）时按 3 手内强制胜结算（`WIN_SCORE - (ply + 2)`），并以可选 `threatEval` 开关默认开启；`false` 只关闭这项叶子识别，不撤销 `search-6` 的排序保护、强制应手边界或提示复核。关闭 VCF 时 `four-three-truncation` / `four-three-basic` / `four-three-edge` / `four-three-midgame` / `vcf-two-step` 深度 1/2 均由错变对（宽度 6/10/14 全一致），22 题五档均为 19/19；新增 3 道多手补充题由独立证明器验证并全过。后续 Phase 13C 已补 7/9/11 手 VCF 题集与 H-1 时间管理（`search-7`，超时数不变，只改用未满层里已搜完的更高根结论）；威胁感知只覆盖「一步做活四/双四」的 3 手强制胜，更长非强制 VCT 仍维持原状。Phase 13B.1 结果见 [`ai-research/phase13b/RESULTS.md`](ai-research/phase13b/RESULTS.md)，13B.2 见 [`ai-research/phase13b2/RESULTS.md`](ai-research/phase13b2/RESULTS.md)，13C 见 [`ai-research/phase13c/RESULTS.md`](ai-research/phase13c/RESULTS.md)。保护只作用于进入完整排序的候选，不能恢复实验预筛已排除的点；五档均未启用预筛。
 
@@ -606,12 +614,21 @@ Negamax + Alpha-Beta，配合迭代加深：
 `src/ai/tacticalProof.test.ts` —— 合法手顺复现四三遭反先、三手双胜被挤出、五手冲四提示与七手强制链；规则层逐格检查成五点，并验证宽度 1、换色、零预算、关闭威胁叶子评估和被反先的反例。
 
 `src/ai/search.test.ts` —— 必胜与必防、战术判断、开局与边界、时间预算、置换表与注入时钟（含必胜分值不随深度漂移）、提示候选与紧急度、难度差异。
+2026-12-21 起另钉三处此前「撤掉也全绿」的语义（逐个改坏验证过）：**时钟在任何一次读数上过期**，交出的都逐项等于此前最后一层完整搜索的结果
+（把过期点扫遍第 2 层全程与第 3 层收尾段——过期点落在最后一个根着法的子树里时，只有 `searchRoot` 循环之后那一道检查接得住）；
+**内部节点的必胜分带距离**（`WIN_SCORE - 2`，不是光要求深浅两次同分）；**对手有两个成五点时，堵一个顺手成活四仍是必防**，提示不标必胜。
 
 `src/ai/search.equivalence.test.ts` —— **纯性能优化的行为红线**：四个固定深度局面的
 着法 / 分值 / 节点数 / `ttHits` / 深度 / 原因快照。优化若不改策略，这些数字一个都不能变。
 
 `src/ai/patterns.test.ts` —— 窗口枚举的棋型判定，含隔子型（`mm.mm` 能看见）与贴边棋型（贴边的四不是活四）；
 另有 `analyzeFast`（直扫窗口）与 `analyzeDirection`（数组版）在 20 个种子 × 60 手随机棋局上的逐项差分。
+2026-12-21 起再加「稀疏预检与安静点捷径不改结论」三条：240 个随机簇局面 × 全盘 225 点 × 黑白两方，`analyzeFast` 与数组版逐项相同；
+`threatScoreWith` 拿到共用的安静结果与拿到等值副本得分相同，且都等于测试里另写的朴素连续口径。
+把预检的 ±2 收成 ±1、把「有一个方向安静」当成「全安静」、或把界外读成空位，各自都会红（已逐个改坏验证）。
+
+`src/ai/candidates.test.ts` —— 候选只落在已有棋子邻域、不含已占点、不重复、贴角不越界；另有 200 个随机棋盘 × 两种半径与朴素实现的
+**带顺序**差分（候选的先后决定同分着法进搜索树的次序，顺序变了固定深度的节点数就会变）。
 
 `src/ai/fourThree.test.ts` —— Phase 13B.1 结构/性质测试：合成诱饵局面下四三排序分高于活四诱饵、关闭 VCF 深度 2/宽度 1/6/10/14/20 均选中四三、8 种对称×黑白互换一致、`orderRootCandidates()` 候选数 ≤ width/合法不重复/包含四三目标、高分防守诱饵（总分 >124,000）下 priority 仍保住四三、多诱饵不扩张、对手立即成五仍优先防守；`patterns.test.ts` 新增连续/隔子/边角/隔子冲四四三、单冲四+眠三/活二不误抬、双四/活四不变、预筛与 `analyzePoint` 随机差分与计数器分支测试。`bench/eval/phase13b1.test.ts` 用 `orderRootCandidates()` 验证排序探针与真实根排序/ hint 加分一致。
 
@@ -626,6 +643,12 @@ Negamax + Alpha-Beta，配合迭代加深：
 [`ai-research/SEARCH_OPTIMIZATION.md`](ai-research/SEARCH_OPTIMIZATION.md)。
 
 `src/ai/threat.test.ts` —— VCF 与 VCT 的命中与**不误报**（对手能反先成五时不算杀）、`maxPlies` 用尽即收手、超时绝不返回未验证的着法。
+2026-12-21 起补上冲四分支的不误报：① 一个手摆局面——两手冲四谁先谁后，一个是杀、一个是送（先冲的那手逼出的堵子顺手把对方接成四，
+下一手冲四不能无视它）；② 400 个随机局面上，`findForcedWin` 报出的每一条杀都沿它自己给的着法走到成五，裁判只有规则层的 `findWinLine`
+（攻方每手落下后守方不得有成五点、攻方必须真的做出成五点、手数不超过它自己报的 `plies`），首手同时要过 `isForcedWinStart`。
+起因：此前把冲四分支里「守方此刻有没有成五点」那道检查撤掉，`src/ai`、`src/learn`、`src/analysis`、`bench/strength`、`bench/eval` 的 666 条用例**全绿**
+（活四分支的同一道检查有用例）；现在这三条会红。
+`isForcedWinStart` 另加一条：盘上有现成的成五点时只有走它才算，走别处不因为「反正能成五」就判成取胜链的起点（判题与提示都靠这个区别）。
 
 `src/ai/transposition.test.ts` —— 键的一致性与独立性、同一局面（`hi`、`lo` 都相同）重写时保留更深条目（不同局面撞同一个 `hi` 时后来者直接覆盖）。
 

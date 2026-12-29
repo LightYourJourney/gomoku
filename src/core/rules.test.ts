@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { boardFromLines, linesFromBoard } from '../test/board-fixtures'
-import { createBoard } from './board'
+import { createBoard, idx } from './board'
+import { findWins } from './position'
 import { findWinLine, isBoardFull, validateMove } from './rules'
-import { BOARD_SIZE, type Point } from './types'
+import { BOARD_SIZE, CELL_COUNT, type Board, type Point } from './types'
 
 /** 断言 findWinLine 返回的连线正好是这些点（顺序：沿连线的负方向端到正方向端）。 */
 function expectLine(actual: readonly Point[] | null, expected: readonly Point[]): void {
@@ -208,6 +209,153 @@ describe('findWinLine —— 边界', () => {
     ])
 
     expect(findWinLine(board, { x: 14, y: 14 })).toHaveLength(5)
+  })
+
+  it('识别贴右上角的副对角线五连', () => {
+    const board = boardFromLines([
+      '..............B',
+      '.............B.',
+      '............B..',
+      '...........B...',
+      '..........B....',
+    ])
+
+    // 顺序是沿 ↗ 的负方向端（左下）到正方向端（右上）。
+    expectLine(findWinLine(board, { x: 14, y: 0 }), [
+      { x: 10, y: 4 },
+      { x: 11, y: 3 },
+      { x: 12, y: 2 },
+      { x: 13, y: 1 },
+      { x: 14, y: 0 },
+    ])
+  })
+
+  it('识别贴左下角的副对角线五连', () => {
+    const board = boardFromLines([
+      ...Array.from({ length: 10 }, () => ''),
+      '....B..........',
+      '...B...........',
+      '..B............',
+      '.B.............',
+      'B..............',
+    ])
+
+    expectLine(findWinLine(board, { x: 0, y: 14 }), [
+      { x: 0, y: 14 },
+      { x: 1, y: 13 },
+      { x: 2, y: 12 },
+      { x: 3, y: 11 },
+      { x: 4, y: 10 },
+    ])
+  })
+
+  /*
+   * 棋盘是一维数组，四个方向在索引上的步长分别是 1 / 15 / 16 / 14。**索引连续不等于在棋盘上相连**：
+   * 一行的行尾与下一行的行首索引只差 1，却隔着整张棋盘。下面三组五颗子在索引上都是等差数列，
+   * 在棋盘上都被边界断开——判成五连就是凭空送出一局。
+   */
+  it.each([
+    ['横向：行尾接下一行行首', [13, 14, 15, 16, 17]],
+    ['↘：右边缘接两行之下的左边缘', [12, 28, 44, 60, 76]],
+    ['↗：左边缘接同一行的右边缘', [1, 15, 29, 43, 57]],
+  ] as const)('被棋盘边界断开的五颗子不算五连（%s）', (_name, cells) => {
+    const board = createBoard()
+    for (const cell of cells) board[cell] = 1
+
+    for (const cell of cells) {
+      expect(findWinLine(board, { x: cell % BOARD_SIZE, y: Math.floor(cell / BOARD_SIZE) })).toBeNull()
+    }
+    expect(findWins(board)).toEqual([])
+  })
+})
+
+/**
+ * 规则判定只有 `findWinLine`（从最后一手出发）与 `findWins`（全盘扫描，编辑器的静态检查用）两处，
+ * 而整个应用的胜负都押在它们身上。这里另写一份**不共用任何代码**的朴素扫描当参照：
+ * 逐个交叉点、逐个方向按坐标走，不经 `cellAt` / `DIRECTIONS` / 一维步长。
+ */
+describe('findWinLine / findWins 与朴素扫描的差分', () => {
+  const STEPS = [
+    [1, 0],
+    [0, 1],
+    [1, 1],
+    [1, -1],
+  ] as const
+
+  const read = (board: Board, x: number, y: number): number =>
+    x >= 0 && x < BOARD_SIZE && y >= 0 && y < BOARD_SIZE ? board[y * BOARD_SIZE + x]! : -1
+
+  /** 经过 (x, y) 的最长同色连线（按 STEPS 的顺序取第一条 ≥5 的），没有则 null。 */
+  function referenceLine(board: Board, x: number, y: number): Point[] | null {
+    const color = read(board, x, y)
+    if (color <= 0) return null
+    for (const [dx, dy] of STEPS) {
+      let back = 0
+      while (read(board, x - dx * (back + 1), y - dy * (back + 1)) === color) back++
+      let forward = 0
+      while (read(board, x + dx * (forward + 1), y + dy * (forward + 1)) === color) forward++
+      if (back + forward + 1 >= 5) {
+        return Array.from({ length: back + forward + 1 }, (_, i) => ({
+          x: x + dx * (i - back),
+          y: y + dy * (i - back),
+        }))
+      }
+    }
+    return null
+  }
+
+  it('随机棋盘上逐点相同：连线内容、顺序与「有没有」都一致', () => {
+    let seed = 0x9e3779b9
+    const next = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      return seed / 0x1_0000_0000
+    }
+    let boardsWithWin = 0
+    let linesChecked = 0
+
+    for (let round = 0; round < 400; round++) {
+      const board = createBoard()
+      // 密度从三成到近满：密的盘面才有足够多的五连与长连，也才会贴满四条边。
+      const density = 0.3 + (round % 8) * 0.09
+      for (let i = 0; i < CELL_COUNT; i++) {
+        const r = next()
+        // 黑子偏多：两色各半时五连太稀，覆盖不到长连。
+        if (r < density) board[i] = r < density * 0.7 ? 1 : 2
+      }
+
+      const expectedWins = new Set<string>()
+      for (let y = 0; y < BOARD_SIZE; y++) {
+        for (let x = 0; x < BOARD_SIZE; x++) {
+          const expected = referenceLine(board, x, y)
+          expect(findWinLine(board, { x, y }), `第 ${round} 轮 (${x},${y})`).toEqual(expected)
+          if (expected !== null) linesChecked++
+
+          // 全盘口径：每条 ≥5 的连续段记一次。这里按「段的起点 + 方向」去重后再比。
+          const color = read(board, x, y)
+          if (color <= 0) continue
+          for (const [dx, dy] of STEPS) {
+            if (read(board, x - dx, y - dy) === color) continue
+            let length = 1
+            while (read(board, x + dx * length, y + dy * length) === color) length++
+            if (length >= 5) expectedWins.add(`${color}:${idx(x, y)}:${dx},${dy}:${length}`)
+          }
+        }
+      }
+
+      const actualWins = new Set(
+        findWins(board).map(({ player, points }) => {
+          const [first, second] = points
+          return `${player}:${idx(first!.x, first!.y)}:${second!.x - first!.x},${second!.y - first!.y}:${points.length}`
+        }),
+      )
+      expect(actualWins, `第 ${round} 轮的全盘五连`).toEqual(expectedWins)
+      if (expectedWins.size > 0) boardsWithWin++
+    }
+
+    // 两头都得真的出现过：全是「没有五连」的盘面时，上面的相等是空洞的。
+    expect(boardsWithWin).toBeGreaterThan(100)
+    expect(boardsWithWin).toBeLessThan(400)
+    expect(linesChecked).toBeGreaterThan(1_000)
   })
 })
 

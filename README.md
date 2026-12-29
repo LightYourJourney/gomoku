@@ -5,11 +5,12 @@
 页面和分块从**同源**加载，对局、教学与复盘都在本机计算。没有 Service Worker；
 断网时刷新页面或首次进入尚未加载的模块，可能无法打开。
 
-**线上地址：<https://gomoku-lab.pages.dev>**（Cloudflare Pages；应用 `0.14.0`、引擎 `search-5`、提交 `6dd3fbe`，标签 `v0.14.0`）。
+**线上地址：<https://gomoku-lab.pages.dev>**（Cloudflare Pages；应用 `0.14.1`、引擎 `search-6`、提交 `d6d1efc`，标签 `v0.14.1`）。
 
 发布历史见[路线图](docs/ROADMAP.md)与[部署记录](docs/release/DEPLOYMENT_RECORD.md)，玩法与键位见[使用说明](docs/USAGE.md)。
-项目实现了键盘操作和读屏播报，并用浏览器自动化检查触屏布局。**0.14.0 未在真机 Safari / iOS 或实际读屏软件上验收**；
-自动化覆盖与人工验收项见[发布检查清单](docs/release/RELEASE_CHECKLIST.md)。
+项目实现了键盘操作和读屏播报，并用浏览器自动化检查触屏布局。0.14.1 发布前，项目负责人在预览部署上实测签核了
+iPhone Safari、Mac Safari 与 VoiceOver（范围见[部署记录](docs/release/DEPLOYMENT_RECORD.md)）；自动化 WebKit 不等于真机，
+每次发布要验的项目见[发布检查清单](docs/release/RELEASE_CHECKLIST.md)。
 最终审计与残留问题见 [FINAL_AUDIT.md](docs/ui-redesign/FINAL_AUDIT.md) 与 [KNOWN_ISSUES.md](docs/ui-redesign/KNOWN_ISSUES.md)。
 
 ![桌面端浅色主题](docs/screenshots/desktop-light.png)
@@ -21,6 +22,9 @@ yarn install
 yarn dev          # 开发服务器
 ```
 
+需要 Node `^22.22.2 || ^24.15.0 || >=26`（按当前锁文件，开发依赖 `jsdom` 的 `engines` 最严；版本不够时 `yarn install` 直接报
+engine 不兼容）与 yarn 1.x。CI 钉在 Node 26.13.1（`.github/workflows/quality.yml`），仓库里没有别的版本固定文件。
+
 打开终端里提示的地址即可开始对局。首次开局默认玩家执黑、AI 初级难度。
 玩法、键位与常见问题见 **[docs/USAGE.md](docs/USAGE.md)**。
 
@@ -29,7 +33,7 @@ yarn dev          # 开发服务器
 | 命令 | 作用 |
 | --- | --- |
 | `yarn dev` | 启动开发服务器 |
-| `yarn build` | 类型检查 + 生产构建，产物在 `dist/`，含随包生成的 `THIRD_PARTY_NOTICES.txt` |
+| `yarn build` | 类型检查 + 生产构建，产物在 `dist/`，含随包生成的 `THIRD_PARTY_NOTICES.txt`（运行时依赖的许可全文，以及自托管标题字体的 OFL 全文） |
 | `yarn preview` | 预览生产构建 |
 | `yarn typecheck` | 类型检查（应用代码 + E2E 代码 + 基准脚本 + 纯逻辑层的无 DOM 检查 `tsconfig.pure.json`） |
 | `yarn test` | 单元 / 组件测试（Vitest） |
@@ -48,17 +52,25 @@ yarn dev          # 开发服务器
 | `yarn bench:library` | 棋谱库**规模**探针：库里有 0 / 200 / 1000 / 5000 条时的入库耗时、打开复盘页耗时、DOM 节点数与长任务（先 `yarn build && yarn preview --host 127.0.0.1 --port 5192 --strictPort`，另开终端运行；`SIZES=0,50 yarn bench:library` 可快速验证空库与分页） |
 | `yarn bench:navigation` | 导航行为探针：点进子页面后按浏览器后退落在哪里；停在复盘页刷新时先渲染哪一页（需先起 5192 的预览服务） |
 | `yarn bench:review-loss` | 复盘「分差」口径的三项测量：旧公式在引擎自对弈上的偏差（为什么不用它）、随机着法与入门档自对弈下现行口径的有亏损 / 零亏损 / 未算分差各多少手。结果是确定的，与机器负载无关；数字见 [docs/AI_ENGINE.md](docs/AI_ENGINE.md) 的「复盘分差的口径」 |
+| `yarn bench:smooth` | 流畅度探针（自带一次 `yarn build`，自己起预览）：冷浏览器里整局第一手从按下到棋子出现的耗时与长任务，以及首访时标题字体比首次绘制晚到多少。只看量级和方向，没有阈值，不进闸门 |
 | `yarn bench:split` | 按页拆包能省多少的**估算**（各页面独占的应用代码体积）。不是门禁口径，真拆包后以 `yarn check:bundle` 为准 |
 | `yarn strength` | **AI 棋力评测**：配对赛 + 置信区间 + 搜索指标。`STRENGTH_MODE=smoke/standard/extended`、`STRENGTH_A/B=<难度>`；报告写 `bench/strength/results/` |
+| `yarn tactics` | **战术探针**：五档各答一遍标准战术局面，只问一手、不下完整对局。判据来自 `core/rules` 与独立证明器，不拿引擎自己的分数当答案；不进常规门禁 |
+| `yarn eval` | **统一评测入口**（Phase 13A）：`EVAL_MODE=tactics/search/matches/perf` 分别跑战术题、搜索质量、配对赛与性能，是真实搜索与完整对局，几十秒到数十分钟；评测器自测在 `bench/eval/*.test.ts`，随 `yarn test` 每次都跑。用法见 [EVAL_SYSTEM](docs/ai-research/phase13a/EVAL_SYSTEM.md) |
 | `yarn profile` | **搜索热点剖析**：V8 采样（固定深度 / 真实预算）、热点单价、增量评估生命周期；结果解读见 [CPU_PROFILE](docs/ai-research/CPU_PROFILE.md) |
 | `yarn strength:bundle` | 把任意源码树（含 `git worktree`）的引擎打成独立包，用于**版本对照** |
 | `yarn gates` | 八道防退化闸门串跑（`check:cycles` + `check:deadcode` + `check:dupes` + `check:tests` + `check:bundle` + `check:layers` + `check:suppressions` + `check:baseline`）。**pre-push 钩子跑的就是它**，见 [AGENTS.md](AGENTS.md) |
 | `yarn check:tests` | 测试条数棘轮：单测/e2e 条数不许跌，跳过数不许涨。删用例、加 `.skip` 都会红，要减就显式改 `quality/tests.baseline.json`。e2e 的跳过有两道：**静态**扫 `e2e/` 下所有 `.ts`（含 `helpers/`），代码里出现 `skip` / `fixme` / `fail` 就算——`playwright --list` 对跳过的用例不打标记；**运行期**由 `yarn check:e2e-skips` 读 Playwright JSON 报告，被跳过或预期失败的用例一条也不许有（CI 的 e2e / browsers / browsers-full 三个 job 跑完就查），别名、helper 里的跳过静态认不出也逃不掉；重试后才通过（flaky）的用例同样判红 |
 | `yarn check:coverage` | 覆盖棘轮：探针扫到的状态、每行的控件与棋盘，必须是入库基线的**超集**。**基线**的来源是 `docs/ui-redesign/screenshots/ci/measurements.json`（2026-11-15 重拍，写在 `quality/coverage.baseline.json` 的 `source` 里）。**脚本没有默认值**：必须用 `--current` 指定本次探针产物（`yarn check:coverage` 里固定传 `docs/ui-redesign/screenshots/ci/measurements.json`，与 CI 完全一致）；不给就退出 2 并打印用法——曾经那个默认值指向旧快照，本地跑永远恒绿。**改了界面之后要在 CI 的 probe job 里跑**（本地单跑用的是上一期产物，不是这次的新量测） |
-| `yarn check:bundle` | 核验实际安装版本的 React、React DOM、scheduler、Zustand、Tailwind CSS 和 Vite 核心代码的完整许可声明；JS 体积预算：入口（`index.html` 的入口脚本 + `modulepreload`）gzip 后 ≤ **118,000 B**、`dist/assets` 全部 JS gzip 后 ≤ **174,000 B**（`quality/bundle-budget.mjs`）。上限按 2026-11-18 拆包后的实测（入口约 98.5 kB、总量约 147.7 kB）留出约 10% 余量，之后 0.9.0 与第六轮两次经所有者裁定上调（理由写在该文件开头）：真要涨，先说明为什么这笔代码必须进主包 |
+| `yarn check:bundle` | 核验实际安装版本的 React、React DOM、scheduler、Zustand、Tailwind CSS 和 Vite 核心代码的完整许可声明；JS 体积预算：入口（`index.html` 的入口脚本 + `modulepreload`）gzip 后 ≤ **118,000 B**、`dist/assets` 全部 JS gzip 后 ≤ **174,000 B**（`quality/bundle-budget.mjs`）。上限按 2026-11-18 拆包后的实测（入口约 98.5 kB、总量约 147.7 kB）留出约 10% 余量，之后 0.9.0、第六轮与第七轮三次经所有者裁定上调（理由写在该文件开头）：真要涨，先说明为什么这笔代码必须进主包 |
 | `yarn check:cycles` | 循环依赖闸门（madge）。**范围只到 `src/`**——`bench/`、`e2e/` 是脚本，循环风险低，但别以为全仓都查过。有环即红并点名环路 |
 | `yarn check:dupes` | 重复代码闸门（jscpd）。范围 `src/`、排除测试、**阈值 0**（零容忍），已接受的 2 个文件（教学内容字面量）显式豁免并在 `TECH_DEBT.md` 写明理由。**它只认逐字相同的克隆**：复制粘贴会红，**改掉标识符的复制不会**——别把它当成「重复实现」检测器 |
 | `yarn check:deadcode` | 死代码闸门（knip）。基线写在 `knip.jsonc` 里，**理由也在里面**——放行的是「只被签名引用的类型导出」整类（见 `TECH_DEBT.md` §1.3 的裁定），真·多余导出照样会红 |
+| `yarn check:layers` | 分层闸门：跨层 import 必须在允许表内（表在 `quality/layers.mjs`），纯逻辑层直接或间接都不得引入 React / Zustand / 测试库，也不许 `import.meta`、非字面量动态 import 这类绕路写法。**改允许表就是改分层**，先改 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| `yarn check:suppressions` | 类型压制闸门：纯逻辑层不许 `@ts-ignore` / `@ts-expect-error` / 三斜线指令 / 用 `declare` 补全局名字，`src` 全范围不许 `@ts-nocheck`，非测试代码不许 lint 禁用注释（`quality/no-ts-suppressions.mjs`） |
+| `yarn check:baseline` | 基线守卫：自上一个发布标签起逐提交与父提交比，测试条数、包体预算、探针覆盖、基准基线只许往严里改。真要调低，在**那个提交**的信息里写 `[baseline-down]` 和理由（`quality/baseline-guard.mjs`） |
+| `yarn check:e2e-skips <报告.json>…` | e2e 的运行期判据：读 Playwright JSON 报告，条数必须等于基线，跳过、预期失败、重试才过的用例一条也不许有。不在 `yarn gates` 里，CI 的四个 e2e job 跑完各查一次 |
+| `yarn ui:probe` | UI 探针：真实 dev server + 本机 Chrome，对一批受控界面状态 × 视口 × 主题截图，并量 DOM 指标（尺寸、字号、命中区、对比度、溢出）。`--out <目录>` 相对 `docs/ui-redesign/screenshots/`（不带时是 `before/` 基线，那里已有量测就拒绝覆盖）；`yarn check:coverage` 读的是 `--out ci` 的产物 |
 
 提交前的完整清单见 [AGENTS.md](AGENTS.md)。
 
@@ -150,18 +162,19 @@ src/
 ├─ ai/         棋型、评估、搜索与 Worker 适配
 ├─ learn/      课程与题库：目标判定、求解与提示（纯逻辑）
 ├─ analysis/   复盘分析：逐手判定与选出最值得讲的一手（纯逻辑）
-├─ store/      Zustand 状态（对局 / 设置 / 回放 / 分析）
+├─ store/      Zustand 状态（对局 / 设置 / 学习进度 / 导航 / 回放 / 分析 / 局面编辑）
 ├─ persist/    存档与棋谱（IndexedDB，含降级）
-├─ sharing/    分享链接编解码（`link.ts`）
+├─ sharing/    分享链接编解码（`link.ts`；入口包只带取 token 的 `token.ts`）
 ├─ lib/        主题、音效、动效类名、坐标格式化等无状态工具
 ├─ components/ 展示层（棋盘 / 面板 / 原子组件 / 错误边界）
-├─ features/   按功能组织的容器组件（对战 / 教学 / 残局 / 复盘）
+├─ features/   按功能组织的容器组件（外壳 / 对战 / 教学 / 残局 / 复盘 / 局面研究 / 分享预览）
 └─ test/       测试专用夹具（如 `boardFromLines`，只被测试引用）
 
 docs/          架构、规则、AI、路线图、测试报告、使用说明与截图
-e2e/           Playwright 端到端测试（桌面 / 移动 / 平板 / 生产构建）
+e2e/           Playwright 端到端测试（桌面 / 移动 / 平板 / 生产构建 / Firefox 与 WebKit）
 bench/         引擎基准、渲染探针与棋力评测；`bench/strength/*.test.ts` 纳入 `yarn test`，
                棋谱库小规模探针纳入 `yarn e2e:prod`（不对耗时设阈值）
+quality/       防退化闸门的脚本与基线（`yarn gates`、覆盖棘轮、e2e 跳过检查）
 ```
 
 ## 测试与实测
@@ -212,13 +225,14 @@ bench/         引擎基准、渲染探针与棋力评测；`bench/strength/*.te
 - [docs/sharing/PHASE_11D.md](docs/sharing/PHASE_11D.md) —— Phase 11D 实现、测试与已知限制
 - [docs/audit/PHASE_11E_AUDIT.md](docs/audit/PHASE_11E_AUDIT.md) —— Phase 11A–11D 独立审计、P1 修复与 RC 判断
 - [docs/release/PHASE_11_RELEASE_REVIEW.md](docs/release/PHASE_11_RELEASE_REVIEW.md) —— Phase 11 发布评审：RC 通过，0.5.0 已发布
-- [docs/ROADMAP.md](docs/ROADMAP.md) —— Phase 1–5、UI 改版 00–07、Phase 08/09、Phase 10A–10F、Phase 11A/11B 的进度与长期待办
+- [docs/ROADMAP.md](docs/ROADMAP.md) —— 各阶段与各次发布的进度、长期待办
 - [docs/TEST_REPORT.md](docs/TEST_REPORT.md) —— 测试覆盖、浏览器验证与性能实测
 - [docs/release/RELEASE_READINESS.md](docs/release/RELEASE_READINESS.md) —— 发布就绪评估（分级结论、门禁读数、未验证项）
 - [docs/release/DEPLOYMENT_PLAN.md](docs/release/DEPLOYMENT_PLAN.md) —— 托管平台对比与部署步骤
 - [docs/release/ROLLBACK_PLAN.md](docs/release/ROLLBACK_PLAN.md) —— 回滚路径、数据影响与演练
 - [docs/release/RELEASE_CHECKLIST.md](docs/release/RELEASE_CHECKLIST.md) —— 发布前 / staging / 公开发布清单
 - [docs/release/DEPLOYMENT_RECORD.md](docs/release/DEPLOYMENT_RECORD.md) —— 已发生的部署（含 0.5.0 与热修）：版本、地址、验收读数、回滚与更新流程
+- [docs/release/RELEASE_NOTES_0.14.1.md](docs/release/RELEASE_NOTES_0.14.1.md) —— `0.14.1` 发布说明（当前线上版本；其余各版在 `docs/release/` 下按版本号命名）
 - [docs/release/RELEASE_NOTES_0.4.0.md](docs/release/RELEASE_NOTES_0.4.0.md) —— `0.4.0` 局面研究发布说明
 - [docs/release/RELEASE_NOTES_0.6.0.md](docs/release/RELEASE_NOTES_0.6.0.md) —— `0.6.0` 数据格式与可靠性发布说明
 - [docs/release/RELEASE_NOTES_0.5.0.md](docs/release/RELEASE_NOTES_0.5.0.md) —— `0.5.0` 分支/分享发布说明

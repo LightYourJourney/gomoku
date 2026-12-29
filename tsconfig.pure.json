@@ -30,7 +30,9 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true
   },
   "include": ["src/core", "src/ai", "src/learn", "src/analysis"],
   "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/ai/worker.ts", "src/ai/browserEngine.ts"]

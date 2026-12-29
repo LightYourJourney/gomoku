@@ -321,6 +321,11 @@ WCAG AA 的 4.5:1。`faint` / `good` / `warn` / `accent` 的值就是按它反�
 页面自己渲染出错不归它管，原样抛给根部的 `AppErrorBoundary`。门禁 `quality/bundle-budget.mjs` 管两条上限：入口（`index.html`
 的入口脚本 + modulepreload）与全部 JS。
 
+入口包不带 Vite 的 modulepreload polyfill（`vite.config.ts` 的 `build.modulePreload.polyfill: false`）。`index.html` 里那条
+`<link rel="modulepreload">` 与动态 import 的依赖预载都还在。不认识 modulepreload 的旧浏览器（Safari 17 之前、Firefox 115 之前）
+本来也指望不上它：polyfill 住在入口模块体里，入口静态 import 的分块取完之后才执行；关掉后动态 import 的依赖预载由 Vite 的
+辅助函数退回 `<link rel="preload" as="script">`。功能不变，入口包少一段新浏览器上进门就返回的代码。
+
 ## 错误边界
 
 `AppErrorBoundary` 包在 `App` 外层（`main.tsx`），用 class 组件实现——这是框架约束不是风格选择，React 只有 `componentDidCatch` / `getDerivedStateFromError` 两个 class 生命周期。

@@ -5,8 +5,8 @@
 > 这是下次发布的空白模板，不是已通过的记录。未验证的项目保留空框，列为阻断项。
 > 只有 E 栏的三项真机/读屏验收允许项目负责人**就本次发布逐项书面决定例外**；
 > 未获明确例外仍阻断，已知失败不能以「未验」替代。例外不是通过，不能由发布指令、历史操作或自动化结果推定。
-> [0.14.0 的记录](DEPLOYMENT_RECORD.md)：早期预览 `5d31e1f8` 和生产各 399/399；
-> 最终预览 `3e982c98` 只复核了资源和托管行为。真机 Safari / iOS 与真实读屏未验，不能作为本次验证。
+> [0.14.1 的记录](DEPLOYMENT_RECORD.md)：预览与生产托管验收各 410/410；E 栏三项由项目负责人在同一预览实测签核，无验收例外。
+> 那是 0.14.1 那一次的结果：换了提交就要重验，不能作为下一次发布的验证。
 
 ## A. 发布前（代码与门禁）
 
@@ -30,7 +30,8 @@
 ## B. 构建产物
 
 - [ ] `dist/` 只含预期文件：`index.html`、`assets/*`、`favicon.svg`、`og.jpg`、`robots.txt`、`404.html`、`_headers`、`_redirects`、`THIRD_PARTY_NOTICES.txt`
-- [ ] `yarn check:bundle` 核对实际依赖版本和完整许可证；预览与生产 `/THIRD_PARTY_NOTICES.txt` 均与本地文本相同，不是回退的 HTML
+- [ ] `yarn check:bundle` 核对实际依赖版本和完整许可证；预览与生产 `/THIRD_PARTY_NOTICES.txt` 均与本地文本相同，不是回退的 HTML；
+      文件末尾带着标题字体的 OFL 全文（构建时由 `vite.config.ts` 从 `src/assets/fonts/OFL.txt` 追加，门禁不查这一段）
 - [ ] 无 `.map`、无 `.env`、无 `localhost` / `127.0.0.1`
 - [ ] `dist/index.html` 无内联 `<script>`；资源路径带正确的 base
 - [ ] Worker chunk 存在，且被 `index-*.js` 以同源相对路径引用
