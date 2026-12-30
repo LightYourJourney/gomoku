@@ -5,10 +5,10 @@
 页面和分块从**同源**加载，对局、教学与复盘都在本机计算。没有 Service Worker；
 断网时刷新页面或首次进入尚未加载的模块，可能无法打开。
 
-**线上地址：<https://gomoku-lab.pages.dev>**（Cloudflare Pages；应用 `0.14.1`、引擎 `search-6`、提交 `d6d1efc`，标签 `v0.14.1`）。
+**线上地址：<https://gomoku-lab.pages.dev>**（Cloudflare Pages；应用 `0.15.0`、引擎 `search-7`、提交 `c74db7d`，标签 `v0.15.0`）。
 
 发布历史见[路线图](docs/ROADMAP.md)与[部署记录](docs/release/DEPLOYMENT_RECORD.md)，玩法与键位见[使用说明](docs/USAGE.md)。
-项目实现了键盘操作和读屏播报，并用浏览器自动化检查触屏布局。0.14.1 发布前，项目负责人在预览部署上实测签核了
+项目实现了键盘操作和读屏播报，并用浏览器自动化检查触屏布局。0.15.0 发布前，项目负责人在预览部署上实测签核了
 iPhone Safari、Mac Safari 与 VoiceOver（范围见[部署记录](docs/release/DEPLOYMENT_RECORD.md)）；自动化 WebKit 不等于真机，
 每次发布要验的项目见[发布检查清单](docs/release/RELEASE_CHECKLIST.md)。
 最终审计与残留问题见 [FINAL_AUDIT.md](docs/ui-redesign/FINAL_AUDIT.md) 与 [KNOWN_ISSUES.md](docs/ui-redesign/KNOWN_ISSUES.md)。
@@ -232,7 +232,7 @@ quality/       防退化闸门的脚本与基线（`yarn gates`、覆盖棘轮�
 - [docs/release/ROLLBACK_PLAN.md](docs/release/ROLLBACK_PLAN.md) —— 回滚路径、数据影响与演练
 - [docs/release/RELEASE_CHECKLIST.md](docs/release/RELEASE_CHECKLIST.md) —— 发布前 / staging / 公开发布清单
 - [docs/release/DEPLOYMENT_RECORD.md](docs/release/DEPLOYMENT_RECORD.md) —— 已发生的部署（含 0.5.0 与热修）：版本、地址、验收读数、回滚与更新流程
-- [docs/release/RELEASE_NOTES_0.14.1.md](docs/release/RELEASE_NOTES_0.14.1.md) —— `0.14.1` 发布说明（当前线上版本；其余各版在 `docs/release/` 下按版本号命名）
+- [docs/release/RELEASE_NOTES_0.15.0.md](docs/release/RELEASE_NOTES_0.15.0.md) —— `0.15.0` 发布说明（当前线上版本；其余各版在 `docs/release/` 下按版本号命名）
 - [docs/release/RELEASE_NOTES_0.4.0.md](docs/release/RELEASE_NOTES_0.4.0.md) —— `0.4.0` 局面研究发布说明
 - [docs/release/RELEASE_NOTES_0.6.0.md](docs/release/RELEASE_NOTES_0.6.0.md) —— `0.6.0` 数据格式与可靠性发布说明
 - [docs/release/RELEASE_NOTES_0.5.0.md](docs/release/RELEASE_NOTES_0.5.0.md) —— `0.5.0` 分支/分享发布说明

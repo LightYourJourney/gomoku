@@ -4,7 +4,26 @@
 > 以及线上验收的原始读数。与方案/清单分开，避免「计划」和「事实」混写。
 > 最新一次在最上面。
 
-## 0.14.1 · 2026-12-17 六路审查整改（引擎 search-6）（当前生产）
+## 0.15.0 · 2026-12-30 矮横屏布局、超时保留更好着法与两条审查分支（引擎 search-7）（当前生产）
+
+| 项 | 值 |
+| --- | --- |
+| 应用 / 引擎 | `0.15.0` / `search-7` |
+| 提交 / 标签 | `c74db7d4e64ea6c9b14e869318850d864def7ab9` / `v0.15.0`（[PR #4](https://github.com/LightYourJourney/gomoku/pull/4)） |
+| 正式地址 | [gomoku-lab.pages.dev](https://gomoku-lab.pages.dev) |
+| 生产部署 | `f8ffb94c-1f3f-4aa9-8369-4efb644f5e08` · [不可变生产地址](https://f8ffb94c.gomoku-lab.pages.dev) |
+| 预览部署 | `d9533455-d601-4cd7-8e18-b7c689da103e` · [不可变预览地址](https://d9533455.gomoku-lab-preview.pages.dev) |
+| 部署日期 | 2026-12-30（北京时间）。Wrangler 4.172.0 手动部署，正式站使用与预览相同的构建产物，未重新构建。 |
+| 回滚目标 | `38475850-2fa0-4d21-9837-222a61108f70` / `d6d1efc` / `0.14.1` / `search-6`；发布前已验证该部署仍可访问。未实际切换生产；演练见[回滚方案](ROLLBACK_PLAN.md) §5。 |
+| 产物 | 入口 JS gzip 115,378 B（上限 118,000 B），全部 JS gzip 172,055 B（11 个文件，上限 174,000 B）。19 个静态文件在预览与生产上都与本地逐字节相同，无 source map。 |
+
+- **CI**：发布分支与 PR 的两轮质量检查各 6/6 通过；[合并提交的 main CI](https://github.com/LightYourJourney/gomoku/actions/runs/52566248837) 6/6 通过，覆盖 2,642 条单测、440 条 Chrome 用例、Firefox / WebKit 专项 26 条与全量 753 条、UI 覆盖检查和基准，无跳过。`v0.15.0` 标签在同一提交上又触发一轮（`52674027879`），首轮 5/6：`browsers-full` 752/753，红的一条是用例自己的竞态，用例已修，产品代码没有改（见[测试报告](../TEST_REPORT.md)「〇之五十六」）。
+- **托管验收**：生产 `e2e:remote` **440/440**（分三片，0 失败、0 跳过、0 重试）。预览首轮 **439/440**：红的一条是 `battle.spec.ts`「会话入库的终局弹窗 @1024×768」超过 45 秒总时限。它的断言已经全部走完；追踪里单次点击要 2–4 秒，关浏览器用了 32.8 秒，判断是本机太忙（当时没有记录负载）。重跑 **5/5**，弹窗位置的读数与超时那次相同。两站都核对了版本、路由、404、缓存、安全头和第三方许可。真实 Chrome 走完主流程（落子、AI 应手、音效、刷新恢复、认输入库、复盘、分享、主题），没有控制台错误、警告、CSP 违规或外站请求；844×390 的棋盘为 380px。运行时依赖审计 4 个包，无公告。
+- **真机签核**：项目负责人在同一预览逐项确认 iPhone Safari（竖屏、横屏、切后台与刷新）、Mac Safari（音效、恢复、入库、复盘、分享、窄窗口布局）与 VoiceOver 均实测通过，无验收例外。机型与系统版本没有记录。
+- **数据与回滚**：数据库、备份、分享链接和对局存档的格式都没有变，回滚到 0.14.1 没有数据代价；复盘分析按引擎版本隔离。详见[发布说明](RELEASE_NOTES_0.15.0.md)。
+- **已知限制**：可用高度不到 330px 的手机横屏，棋盘仍小于 320px，见[已知问题 M-3](../ui-redesign/KNOWN_ISSUES.md)；提示面板的一处方位说法不对，所有者定留到下一版（L-21）。
+
+## 0.14.1 · 2026-12-17 六路审查整改（引擎 search-6）（历史；已由 0.15.0 取代）
 
 | 项 | 值 |
 | --- | --- |
@@ -831,7 +850,7 @@ REMOTE_BASE=https://gomoku-lab.pages.dev yarn e2e:remote
 
 - 部署前跑全档：`yarn lint && yarn typecheck && yarn test && yarn build && yarn e2e && yarn e2e:prod && yarn gates && yarn bench:check`；
   界面结构有改动的，还要等 CI 的 `probe`（`yarn ui:probe --out ci` + 覆盖棘轮）与 `browsers` / `browsers-full` 全绿。
-- `e2e:remote` 跑的是 Chrome 主套件，期望条数等于 `quality/tests.baseline.json` 的 `e2eTotal`（0.14.1 时 **410/410**；这里原先写的 326/326 是 0.11.0 的读数），预览与生产各跑一次。本机网络不稳时默认并发会让一批 `page.goto` 撞上 `ERR_TIMED_OUT`（0.7.6 预览实测），用 `--workers=2` 跑。
+- `e2e:remote` 跑的是 Chrome 主套件，期望条数等于 `quality/tests.baseline.json` 的 `e2eTotal`（0.15.0 时 440 条；这里原先写的 326/326 是 0.11.0 的读数），预览与生产各跑一次。本机网络不稳时默认并发会让一批 `page.goto` 撞上 `ERR_TIMED_OUT`（0.7.6 预览实测），用 `--workers=2` 跑。
 - 部署前在发布提交的独立工作区里构建（`git worktree add --detach <dir> <提交>`），保证 `build-commit` 与发布提交一致，不被之后的本地文档提交带偏。
 - **标签在写上线记录之前推**（0.7.5 起）：生产验收通过后，趁发布提交还是当前检出的提交，`git tag vX.Y.Z && git push origin vX.Y.Z`，然后才写上线记录提交。顺序反过来的话，标签指向的发布提交已不是 HEAD，`.githooks/pre-push` 会拒绝（它只能测当前检出的提交），只剩 `--no-verify` 一条路——0.7.4 就是这样推的标签。
 
