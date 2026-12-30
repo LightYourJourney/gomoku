@@ -59,7 +59,7 @@ const SOURCE_LABELS = { engine: '引擎选择', fallback: '按棋型补充' } as
  * 「怎么求提示」那两句。写成一个字符串而不是 JSX 里两行文字：
  * JSX 把换行折成一个半角空格，句号后就多出「。 」。
  */
-const HOW_TO_HINT = '用棋盘下方的「求提示」让引擎给出至多三个推荐着法，棋盘上会用编号标出。提示只做分析，不会替你落子。'
+const HOW_TO_HINT = '点「求提示」让引擎给出至多三个推荐着法，棋盘上会用编号标出。提示只做分析，不会替你落子。'
 
 const CIRCLED_DIGITS = ['①', '②', '③'] as const
 
