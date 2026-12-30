@@ -392,6 +392,8 @@ test.describe('单列与矮的桌面窗口', () => {
 test('右列滚下去之后用方向键移动棋盘焦点，页面不跳', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 })
   await page.goto('/')
+  // 正文挂载之后会接走焦点（`useFocusOnMount`），比棋盘出现晚一拍：先等它拿到，再把焦点交给棋盘
+  await expect(page.getByRole('main')).toBeFocused()
   const start = page.getByTestId('intersection-7-7')
   await start.focus()
   await page.evaluate(() => window.scrollTo(0, 200))

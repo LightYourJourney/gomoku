@@ -96,6 +96,8 @@ for (const [width, height, scale] of [[390, 844, 150], [360, 800, 125]] as const
 test('键盘：向上移动焦点，格子不被吸顶栏挡住', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
+  // 正文挂载之后会接走焦点（`useFocusOnMount`），比棋盘出现晚一拍：先等它拿到，再把焦点交给棋盘
+  await expect(page.getByRole('main')).toBeFocused()
   await page.getByRole('gridcell', { name: 'H8 空位' }).focus()
   await page.evaluate(() => window.scrollTo(0, 170))
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowUp')
