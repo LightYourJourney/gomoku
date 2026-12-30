@@ -396,7 +396,7 @@ Negamax + Alpha-Beta，配合迭代加深：
 
 详见 [`ai-research/phase13b2/RESEARCH_PLAN.md`](ai-research/phase13b2/RESEARCH_PLAN.md)、[`BASELINE.md`](ai-research/phase13b2/BASELINE.md)、[`ROOT_CAUSE_ANALYSIS.md`](ai-research/phase13b2/ROOT_CAUSE_ANALYSIS.md)、[`ALGORITHM_COMPARISON.md`](ai-research/phase13b2/ALGORITHM_COMPARISON.md)、[`RESULTS.md`](ai-research/phase13b2/RESULTS.md)、[`REGRESSION_REPORT.md`](ai-research/phase13b2/REGRESSION_REPORT.md)。
 
-### Phase 13C H-1 时间管理、更难多手题集与更大配对赛（2026-12-17，`search-7`，0.15.0 候选）
+### Phase 13C H-1 时间管理、更难多手题集与更大配对赛（2026-12-17，`search-7`，随 0.15.0 发布）
 
 本阶段补完 Phase 13B.2 遗留的专家时间管理、战术梯度天花板与配对赛样本，并锁定旧脚本语义；**未改难度参数、VCF 开关、Worker 协议、数据格式或规则**。研究文档见 [`ai-research/phase13c/RESULTS.md`](ai-research/phase13c/RESULTS.md)，原始数据在 `docs/ai-research/phase13c/runs/`。
 
@@ -404,7 +404,7 @@ Negamax + Alpha-Beta，配合迭代加深：
 - **确定性验证**：`src/ai/timeManagement.test.ts` 用注入时钟按读取次数过期，覆盖关闭回退、开启采用未满层完成根着法（`(4,4)`/`-12800`，与完整 depth 2 一致）、同手保留上一层、零层兜底、完整搜完一致及合法/深度不虚报。真实预算对照（8 局面 ×3 重复，`overloaded=false`）：专家 12/24 超时（与 `search-5` 同），H-1 开启 3/24 着法变化（全部为 `opening-adjacent` 的 `(6,8) 0 → (6,7) 1600`，depth 6 timeout）；高级 0 超时/0 变化；耗时分布同量级（P90/P95 仍贴 2600 ms）。**超时率与等待未减少**，只利用原本丢弃的未满层完整根结论。`search-7` 上重跑两次，超时数不变，着法变化一次 3/24、一次 0/24：这个局面要在 2600 ms 内搜到约 3.9 万个节点才会改着，机器慢一点就不出现（见 [RESULTS §2.4](ai-research/phase13c/RESULTS.md)）。
 - **更难多手题集**：`bench/eval/phase13c.ts` 新增 4 道独立证明 VCF 题（`long-vcf-7` / `long-vcf-9` / `long-vcf-9-b` / `long-vcf-11`；目标 `forcing-win 7/9/9/11`，可接受首手由独立证明器现算，不写答案坐标），五档真实预算 `overloaded=false` 通过率 **0/4、0/4、1/4、3/4、4/4**（入门/初级全错；中级仅 7 手题靠主搜索 d4；高级靠 VCF9 解 7/9/9-b；专家 VCF13 解 11 手题）；全部合法、0 超时。`search-7` 重跑除耗时外逐项相同。
 - **更大配对赛**：12 固定 + 28 随机 4 手开局（固定种子）× 换色，独立对局 80 局/对，开局簇 Bootstrap 2,000 次 95% CI，固定深度、关闭 VCF。`search-7` 上 d1/beginner 全部下完，**B 70.0%**（Control 30.0%，22.5–37.5%）；d2/easy 有对局撞到 120 手上限，按 0.14.1 起的规则不给得分率（B 胜局较多）。2026-12-29 更正：原先写的「160 局/对」把同样的对局算了两遍，「d2/easy B 63.0%」也不再作为结论。仍是固定深度小样本对照，不外推真实预算棋力。
-- **版本与历史脚本**：`ENGINE_VERSION` 递增 `search-6 → search-7`。本阶段开发时曾自称 `search-6`，与同日随 0.14.1 发布的 `search-6`（战术排序与提示复核）撞号；2026-12-29 合并时改号，两边改动都保留。随应用 `0.15.0` 进入发布候选。`bench/eval/phase13b1.ts` 的所有搜索入口与 A/B 引擎配置显式 `threatEval:false`，复跑时不启用威胁感知叶子（新增测试），但不等于复现 `search-4`；旧 `phase13b2` 中相关待办已更新。超时可靠度文案同步改为「限时内未搜满，取已搜完的最佳结论」（`partial`）。
+- **版本与历史脚本**：`ENGINE_VERSION` 递增 `search-6 → search-7`。本阶段开发时曾自称 `search-6`，与同日随 0.14.1 发布的 `search-6`（战术排序与提示复核）撞号；2026-12-29 合并时改号，两边改动都保留。随应用 `0.15.0` 发布。`bench/eval/phase13b1.ts` 的所有搜索入口与 A/B 引擎配置显式 `threatEval:false`，复跑时不启用威胁感知叶子（新增测试），但不等于复现 `search-4`；旧 `phase13b2` 中相关待办已更新。超时可靠度文案同步改为「限时内未搜满，取已搜完的最佳结论」（`partial`）。
 
 ## 实测
 
@@ -696,7 +696,7 @@ Negamax + Alpha-Beta，配合迭代加深：
 | 概念 | 当前值 | 何时变化 |
 | --- | --- | --- |
 | 应用版本 | 见 `package.json` 和构建产物的 `app-version` | 对外发布时 |
-| 引擎语义版本 | `search-7`（`src/ai/version.ts` 当前源码，0.15.0 候选；`v0.14.1` 为 `search-6`；`v0.14.0` 为 `search-5`；`v0.13.0` 为 `search-4`；`v0.12.1` 为 `search-3`；标签 `v0.12.0` 的 `20f2664` 为 `search-2`） | **搜索决策语义**变化时（同一局面给出不同着法/评分）；纯性能优化不递增 |
+| 引擎语义版本 | `search-7`（`src/ai/version.ts` 当前源码与 `v0.15.0`；`v0.14.1` 为 `search-6`；`v0.14.0` 为 `search-5`；`v0.13.0` 为 `search-4`；`v0.12.1` 为 `search-3`；标签 `v0.12.0` 的 `20f2664` 为 `search-2`） | **搜索决策语义**变化时（同一局面给出不同着法/评分）；纯性能优化不递增 |
 | Worker 请求协议 | 无独立版本号：`requestId` + `gameVersion` 双闸门 | 消息字段或配对方语义变化时 |
 | 构建来源 | 见构建产物的 `build-commit` 与[部署记录](release/DEPLOYMENT_RECORD.md) | 每次构建/部署 |
 
