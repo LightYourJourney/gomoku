@@ -44,6 +44,13 @@ describe('HintPanel —— 空态与引导', () => {
     expect(screen.queryAllByTestId(/^hint-candidate-/)).toHaveLength(0)
   })
 
+  // 「求提示」平时在棋盘下方，手机横屏时在右列（KNOWN_ISSUES L-21）：说了方位，就总有一种布局对不上
+  it('引导文案不说「求提示」在哪个方位', () => {
+    setup()
+
+    expect(screen.getByText(/求提示/)).not.toHaveTextContent(/[上下左右][方侧边面]|旁边/)
+  })
+
   it('面板里没有第二个「求提示」入口', () => {
     setup()
 
