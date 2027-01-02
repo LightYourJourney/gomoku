@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboard
 import { idx } from '../../core/board'
 import { BOARD_SIZE, type Board as BoardModel, type Player, type Point } from '../../core/types'
 import { columnLabel, formatPoint, rowLabel } from '../../lib/coords'
-import { motionClass } from '../../lib/motion'
+import { motionClass, WIN_RING_START_MS, WIN_RING_STEP_MS } from '../../lib/motion'
 
 export type MarkTone = 'accent' | 'good' | 'bad'
 
@@ -782,10 +782,11 @@ export function Board({
           strokeLinecap="round"
           opacity={0.5}
           pointerEvents="none"
-          // 从第一子画到第五子。动效要一段与线等长的虚线，线长在这里算好交给 CSS
+          // 最后一子落定之后，从第一子画到第五子。动效要一段与线等长的虚线，线长在这里算好交给 CSS
           className={motionClass('winLine')}
           style={
             {
+              animationDelay: `${WIN_RING_START_MS}ms`,
               '--win-length': Math.hypot(
                 winLine[winLine.length - 1].x - winLine[0].x,
                 winLine[winLine.length - 1].y - winLine[0].y,
@@ -885,11 +886,11 @@ export function Board({
             const isBlack = board[idx(point.x, point.y)] === 1
 
             return (
-              // 跟着连线依次点亮：线 420ms 画完，五枚环在这段时间里一个个出现
+              // 跟着连线依次点亮；落子声那边的五下轻敲按同一组数值走
               <g
                 key={pointKey(point)}
                 className={motionClass('winRing')}
-                style={{ animationDelay: `${index * 70}ms` }}
+                style={{ animationDelay: `${WIN_RING_START_MS + index * WIN_RING_STEP_MS}ms` }}
               >
                 <circle
                   data-testid="win-ring-halo"

@@ -5,7 +5,8 @@ import { __setGameRecordsIndexedDbFactory, indexedDbGameRecords, type GameRecord
 import { loadSessionResult } from '../persist/storage'
 import { toBackupFile } from '../persist/transfer/format'
 import { parseImportText } from '../persist/transfer/validate'
-import { appGameRecords, bootstrapStore, forgetDeletedRecord, resumeAfterSharePreview, useGameStore } from './useGameStore'
+import { REPLY_PAUSE_MS } from '../lib/motion'
+import { appEngine, appGameRecords, bootstrapStore, forgetDeletedRecord, resumeAfterSharePreview, useGameStore } from './useGameStore'
 
 /**
  * 应用单例的装配：终局入库、恢复时查库、自动存档。`gameStore.test.ts` 用的是注入的假回调，
@@ -38,6 +39,28 @@ beforeEach(() => {
   __setGameRecordsIndexedDbFactory(null)
   state().newGame({ mode: 'pvp' })
   localStorage.clear()
+})
+
+describe('AI 的应手', () => {
+  it('引擎立刻答完，AI 的子也要等你的子落定才落', async () => {
+    vi.useFakeTimers()
+    try {
+      const search = vi.spyOn(appEngine, 'search').mockImplementation(async (request) => ({
+        requestId: request.requestId, gameVersion: request.gameVersion, move: { x: 8, y: 8 },
+        score: 0, depth: 2, nodes: 10, elapsedMs: 1, confidence: 'complete', reason: 'search', candidates: [], urgency: 'normal',
+      }))
+      state().newGame({ mode: 'pve', humanColor: BLACK })
+      state().playHuman({ x: 7, y: 7 })
+      expect(search).toHaveBeenCalledTimes(1)
+
+      await vi.advanceTimersByTimeAsync(REPLY_PAUSE_MS - 1)
+      expect(state().game.moves).toHaveLength(1)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(state().game.moves).toHaveLength(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
 
 describe('终局入库的内容匹配', () => {

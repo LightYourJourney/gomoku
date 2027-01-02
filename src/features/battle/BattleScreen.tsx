@@ -30,6 +30,7 @@ import { MatchBar } from './MatchBar'
 import { MatchIntro } from './MatchIntro'
 import { RulesHelp } from './RulesHelp'
 import { describeStatus, playerName } from './status'
+import { useWinReveal } from './useWinReveal'
 
 /**
  * 三栏的起点。**这个值全仓只允许出现在这里一处**——CSS 里再写一个 1440 的媒体查询，
@@ -164,9 +165,12 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
     // 否则结果弹窗会叠在它上面，关掉之后底下还留着一个措辞过时的框。
     setConfirm(null)
   }
-  const resultOpen = game.status !== 'playing' && !resultDismissed
+  // 连成五子之后先让人看清那五颗，约 0.7 秒再说谁赢了（第九轮，所有者定）：弹窗、状态条、读屏、工具栏、提示面板一起等
+  const revealing = useWinReveal(game)
+  const over = game.status !== 'playing' && !revealing
+  const resultOpen = over && !resultDismissed
 
-  // 终局音效：只在「进行中 → 终局」这条边上响一次。
+  // 连成五子的五下轻敲：只在「进行中 → 连成五子」这条边上响一次，与棋盘上的五个圈同拍。认输没有五子可圈，不敲。
   // 判据必须是 `game.status`——上面那个 `status` 是显示描述对象，拿它比字符串
   // 恒为真，会在每次状态变化时都放一遍。
   const soundedStatus = useRef(game.status)
@@ -174,11 +178,10 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
     const previous = soundedStatus.current
     soundedStatus.current = game.status
     if (previous === game.status) return
-    if (game.status === 'playing' || game.status === 'draw') return
+    if (game.status !== 'won') return
     if (!settings.soundEnabled) return
 
-    // 本地双人是同一块屏幕上的两个人，没有「玩家视角」可言：
-    // 有人赢了就报「终局落定」的上行音。
+    // 本地双人是同一块屏幕上的两个人，没有「玩家视角」可言：有人赢了就往上敲。
     const won = mode === 'pvp' || game.winner === humanColor
     if (won) sound.win()
     else sound.lose()
@@ -434,6 +437,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
             humanColor={humanColor}
             difficulty={difficulty}
             aiThinking={aiThinking}
+            revealing={revealing}
             trailing={<RulesHelp onOpenLearn={openLearn} />}
           />
 
@@ -473,7 +477,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
             // 宽桌面的设置就在左栏，用不着跳；其余布局里它排在右栏最底下
             onOpenSettings={wide || settingsInView ? undefined : openSettings}
             // 终局后「求提示」那一格换成「复盘这一局」，与终局弹窗里那颗同一个入口（第七轮 F2）
-            gameOver={!playing}
+            gameOver={over}
             review={review}
             reviewPrimary={lostToAi}
             // 手机横屏钉在右列第三行（见上面中列网格的注释）。自己带定位类，不靠父级按 role 去够它
@@ -511,6 +515,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
           mode={mode}
           humanColor={humanColor}
           aiThinking={aiThinking}
+          revealing={revealing}
           hint={hint}
           hintError={hintError}
           hintThinking={hintThinking}
@@ -551,7 +556,7 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
           )}
 
           {/* 终局且没有候选、不在算、没出错时整块不出：那时它只剩一个教「求提示」的空状态，而终局后求提示已换成复盘（每条结束对局的路径都先清空提示，所以 `HintPanel` 不需要知道终局） */}
-          {(playing || hint !== null || hintThinking || hintError !== null) && (
+          {(!over || hint !== null || hintThinking || hintError !== null) && (
             <HintPanel
               candidates={hint}
               urgency={hintUrgency}

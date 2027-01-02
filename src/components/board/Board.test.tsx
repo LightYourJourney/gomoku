@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createBoard, idx } from '../../core/board'
 import { BLACK, WHITE } from '../../core/types'
+import { RESULT_PAUSE_MS, WIN_RING_START_MS, WIN_RING_STEP_MS } from '../../lib/motion'
 import { boardFromLines } from '../../test/board-fixtures'
 import { Board, type BoardProps } from './Board'
 
@@ -200,6 +201,17 @@ describe('Board —— 状态标记', () => {
 
     const marked = screen.getAllByTestId(/^stone-/).filter((el) => el.hasAttribute('data-win'))
     expect(marked).toHaveLength(5)
+  })
+
+  it('最后一子落定之后才开始圈，五个圈一个接一个，末一个在出结果之前画完', () => {
+    const board = boardFromLines(['...............', '...............', '...BBBBB.......'])
+    setup({ board, lastMove: { x: 7, y: 2 }, winLine: [3, 4, 5, 6, 7].map((x) => ({ x, y: 2 })) })
+
+    const delays = screen.getAllByTestId('win-ring').map((ring) => parseInt(ring.parentElement!.style.animationDelay, 10))
+    expect(delays).toEqual([0, 1, 2, 3, 4].map((i) => WIN_RING_START_MS + i * WIN_RING_STEP_MS))
+    // 圈自己要 140ms（`--dur-mark`）点出来
+    expect(delays[4]! + 140).toBeLessThanOrEqual(RESULT_PAUSE_MS)
+    expect(screen.getByTestId('win-line-segment').style.animationDelay).toBe(`${WIN_RING_START_MS}ms`)
   })
 
   it('没有连线时不渲染胜利高亮', () => {

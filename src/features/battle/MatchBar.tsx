@@ -14,6 +14,8 @@ export interface MatchBarProps {
   readonly humanColor: Player
   readonly difficulty: Difficulty
   readonly aiThinking: boolean
+  /** 见 `StatusInput.revealing`。 */
+  readonly revealing?: boolean
   /**
    * 状态条最右端、「N 手」之后的一个位置（下一波放「规则与快捷键」的「?」键）。
    * **不传时状态条一个元素都不多**：它只是子节点，没有占位容器。
@@ -37,8 +39,8 @@ export interface MatchBarProps {
  *    **不用 `surface-2`**：它在浅色比 `bg` 深、深色比 `bg` 浅，同一套类名
  *    一张下沉一张浮起，表达不了「当前」。
  */
-export function MatchBar({ game, mode, humanColor, difficulty, aiThinking, trailing }: MatchBarProps) {
-  const status = describeStatus({ game, mode, humanColor, aiThinking })
+export function MatchBar({ game, mode, humanColor, difficulty, aiThinking, revealing, trailing }: MatchBarProps) {
+  const status = describeStatus({ game, mode, humanColor, aiThinking, revealing })
   // 行动方也用 `status.player`，不自己重推一遍手番——那句「一个判断都不复制」才是真的
   const playing = game.status === 'playing'
 

@@ -525,6 +525,21 @@ describe('ReplayBoard', () => {
     expectFocusOn('终局')
   })
 
+  /*
+   * 两个图标原先都是朝右的实心三角，只差一点点大小，分不清哪颗是播放。
+   * 现在只有播放 / 暂停是实心的，一步一步走的四颗都是单线的尖角。
+   */
+  it('播放是实心的，开局 / 上一步 / 下一步 / 终局都是单线', () => {
+    act(() => replay.getState().open(fullRecord))
+    render(<ReplayBoard store={replay} onExit={vi.fn()} />)
+    const fill = (name: string) => screen.getByRole('button', { name }).querySelector('path')!.getAttribute('fill')
+
+    for (const name of ['开局', '上一步', '下一步', '终局']) expect(fill(name), name).toBe('none')
+    expect(fill('自动播放')).toBe('currentColor')
+    fireEvent.click(screen.getByRole('button', { name: '自动播放' }))
+    expect(fill('暂停')).toBe('currentColor')
+  })
+
   it('自动播放到头：焦点从被禁用的播放按钮移到「上一步」', () => {
     vi.useFakeTimers()
     try {
