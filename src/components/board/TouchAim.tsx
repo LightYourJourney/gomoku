@@ -182,7 +182,7 @@ export function TouchAim({ svgRef, board, player, onPick }: TouchAimProps) {
   const fade = motionClass('aimIn')
 
   return (
-    <g data-testid="aim-cross" className={fade} aria-hidden="true" pointerEvents="none">
+    <g data-testid="aim-cross" className={`aim-cross ${fade}`} aria-hidden="true" pointerEvents="none">
       {cross(target)}
       {empty && preview(target, player, 'aim-stone')}
       {createPortal(

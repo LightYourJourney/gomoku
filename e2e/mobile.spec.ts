@@ -796,6 +796,14 @@ test('落子前确认：按住松手只放预览，再按住同一点松手也�
     await expect(page.getByTestId(/^stone-/)).toHaveCount(0)
   }
 
+  // 瞄别处时盘上只有一颗「将要下在这里」的子；拖出去取消，原来那颗预览还在
+  await finger.start(await centerOf(page, 4, 7))
+  await expect(page.getByTestId('aim-stone')).toBeVisible()
+  await expect(page.getByTestId('pending-stone')).toBeHidden()
+  await finger.move({ x: -20, y: -20 })
+  await finger.end()
+  await expect(page.getByTestId('pending-stone')).toBeVisible()
+
   await page.getByTestId('intersection-7-7').tap()
   await expect(page.getByTestId('stone-7-7')).toHaveAttribute('data-player', '1')
 })

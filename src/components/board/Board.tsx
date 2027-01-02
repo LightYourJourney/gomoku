@@ -1088,7 +1088,7 @@ export function Board({
         并由下面的播报区念出来。
       */}
       {pending !== null && board[idx(pending.x, pending.y)] === 0 && (
-        <g data-testid="pending-stone" data-player={nextPlayer} pointerEvents="none">
+        <g data-testid="pending-stone" className="pending-stone" data-player={nextPlayer} pointerEvents="none">
           <circle
             cx={pending.x}
             cy={pending.y}

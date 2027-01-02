@@ -794,6 +794,11 @@
   box-shadow: 0 10px 24px rgb(0 0 0 / 0.35);
 }
 
+/* 瞄准时「落子前确认」留着的那颗预览子先让位：盘上只该有一颗「将要下在这里」的子 */
+.board-ink:has(.aim-cross) .pending-stone {
+  visibility: hidden;
+}
+
 /* 按住瞄准：十字线与放大镜出现。放大镜靠 transform 跟手，这里只能动 opacity */
 .motion-aim-in {
   animation: motion-fade-in var(--dur-aim) var(--ease-entrance);
