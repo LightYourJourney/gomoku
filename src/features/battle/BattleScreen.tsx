@@ -23,7 +23,7 @@ import { canHumanPlay, canUndo, isResultDismissed, resignerFor, shouldAiMove } f
 import { useNavigationStore } from '../../store/navigationStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useGameStore } from '../../store/useGameStore'
-import { aiMoveShape } from './aiMoveShape'
+import type { aiMoveShape } from './aiMoveShape'
 import { BoardAnnouncer } from './BoardAnnouncer'
 import { HintSummary } from './HintSummary'
 import { MatchBar } from './MatchBar'
@@ -224,10 +224,20 @@ export function BattleScreen({ sound: injectedSound }: BattleScreenProps = {}) {
   /*
    * AI 这一手的棋型事实（第六轮 F12）：在它落子之前的盘面上做静态棋型分析，与提示候选同一套算法。
    * 只陈述「做成了什么 / 挡住了什么」，不解释「为什么选它」——那是引擎没有说过的话。
+   *
+   * 算它的代码挂载后再下，不占首屏；没下来就不说这一句。
    */
+  const [shapeOf, setShapeOf] = useState<typeof aiMoveShape | null>(null)
+  useEffect(() => {
+    import('./aiMoveShape').then(
+      (module) => setShapeOf(() => module.aiMoveShape),
+      () => {},
+    )
+  }, [])
   const moveShape = useMemo(
-    () => (aiInfo === null ? null : aiMoveShape(game.moves, game.firstPlayer, aiInfo.move)),
-    [aiInfo, game.moves, game.firstPlayer],
+    () =>
+      aiInfo === null || shapeOf === null ? null : shapeOf(game.moves, game.firstPlayer, aiInfo.move),
+    [aiInfo, shapeOf, game.moves, game.firstPlayer],
   )
 
   const { navigate, stayInBattle } = useNavigationStore.getState()

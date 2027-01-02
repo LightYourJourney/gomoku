@@ -1140,11 +1140,11 @@ describe('BattleScreen —— 横屏右列的 AI 那一句（F6）', () => {
 
   beforeEach(resetStores)
 
-  it('有可说的：只在手机横屏显示（hidden + phone-landscape:block），落在右列第二行', () => {
+  it('有可说的：只在手机横屏显示（hidden + phone-landscape:block），落在右列第二行', async () => {
     useGameStore.setState({ aiInfo: info })
     setup(gameOf(AI_THREE))
 
-    const line = screen.getByTestId('landscape-ai-move')
+    const line = await screen.findByTestId('landscape-ai-move')
     expect(line).toHaveTextContent('这一手做成了活三。')
     expect(line.className.split(/\s+/)).toContain('hidden')
     expect(line.className).toContain('phone-landscape:block')
@@ -1157,26 +1157,42 @@ describe('BattleScreen —— 横屏右列的 AI 那一句（F6）', () => {
     expect(screen.queryByTestId('hint-summary')).not.toBeInTheDocument()
   })
 
-  /* 与 `AiPanel` 默认层一致：思考中那里说的是「AI 正在分析局面…」，这一句不能还停在上一手 */
-  it('AI 思考中：不出（那句说的是上一手）', () => {
+  it('棋型分析那个分块没下来：不说这一句，其余照常', async () => {
+    const load = vi.fn(() => Promise.reject(new Error('分块没下来')))
+    vi.resetModules()
+    vi.doMock('./aiMoveShape', load)
     useGameStore.setState({ aiInfo: info })
     setup(gameOf(AI_THREE))
-    expect(screen.getByTestId('landscape-ai-move')).toBeInTheDocument()
+
+    await vi.waitFor(() => expect(load).toHaveBeenCalled())
+    await act(async () => {})
+    expect(screen.queryByTestId('landscape-ai-move')).not.toBeInTheDocument()
+    expect(screen.getByTestId('board')).toBeInTheDocument()
+
+    vi.doUnmock('./aiMoveShape')
+    vi.resetModules()
+  })
+
+  /* 与 `AiPanel` 默认层一致：思考中那里说的是「AI 正在分析局面…」，这一句不能还停在上一手 */
+  it('AI 思考中：不出（那句说的是上一手）', async () => {
+    useGameStore.setState({ aiInfo: info })
+    setup(gameOf(AI_THREE))
+    expect(await screen.findByTestId('landscape-ai-move')).toBeInTheDocument()
 
     act(() => useGameStore.setState({ aiThinking: true }))
     expect(screen.queryByTestId('landscape-ai-move')).not.toBeInTheDocument()
   })
 
   /* 第八轮（所有者定，L-20）：两处一致——右栏出错时照样留着上一手，这一句也留着 */
-  it('AI 出错：照旧显示上一手那一句', () => {
+  it('AI 出错：照旧显示上一手那一句', async () => {
     useGameStore.setState({ aiInfo: info })
     setup(gameOf(AI_THREE))
 
     act(() => useGameStore.setState({ aiError: '引擎出错了' }))
-    expect(screen.getByTestId('landscape-ai-move')).toHaveTextContent('这一手做成了活三。')
+    expect(await screen.findByTestId('landscape-ai-move')).toHaveTextContent('这一手做成了活三。')
   })
 
-  it('与提示摘要同在第二行：摘要照旧在，不因此换位', () => {
+  it('与提示摘要同在第二行：摘要照旧在，不因此换位', async () => {
     useGameStore.setState({
       aiInfo: info,
       hint: [{ move: { x: 3, y: 3 }, score: 100, attack: 'none', defense: 'none' }],
@@ -1185,7 +1201,7 @@ describe('BattleScreen —— 横屏右列的 AI 那一句（F6）', () => {
     })
     setup(gameOf(AI_THREE))
 
-    const line = screen.getByTestId('landscape-ai-move')
+    const line = await screen.findByTestId('landscape-ai-move')
     const summary = screen.getByTestId('hint-summary')
     expect(line.parentElement).toBe(summary.parentElement)
   })
