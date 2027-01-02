@@ -51,7 +51,7 @@ export function boardHasFive(board: Board): boolean {
 }
 
 /** 此刻 `player` 落子就能成五的全部空点。 */
-function winningPoints(board: Board, player: Player): Point[] {
+export function winningPoints(board: Board, player: Player): Point[] {
   return candidateMoves(board, 1).filter((point) => isWinningPoint(board, point, player))
 }
 
@@ -147,7 +147,7 @@ export function judgeMove(
       if (now() >= deadline) {
         return {
           ok: false,
-          reason: '这一手的取胜路线没算完（判题超时），没法确认对错。点「重试」再走一次。',
+          reason: '这一手的取胜路线没算完（判题超时），没法确认对错。再点一次试试。',
           inconclusive: true,
         }
       }

@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { analyzePoint, hasDoubleThreat, isWinningPoint } from '../ai/patterns'
-import { pointFromIdx } from '../core/board'
+import { opponentOf, pointFromIdx } from '../core/board'
+import { candidateMoves } from '../ai/candidates'
 import { replay } from '../core/game'
 import { findWinLine } from '../core/rules'
 import { BLACK, WHITE, type Board, type Player, type Point } from '../core/types'
 import { parseBoardLines } from '../lib/board-lines'
 import { formatPoint } from '../lib/coords'
 import { solveMove } from './hints'
+import { goalAfter, solutionLine } from './line'
 import { LESSONS } from './lessons'
 import { CATEGORY_ORDER, PUZZLES } from './puzzles'
 import type { Practice } from './types'
-import { applyToBoard, boardHasFive, checkPrecondition, judgeMove } from './verify'
+import { applyToBoard, boardHasFive, checkPrecondition, judgeMove, winningPoints } from './verify'
 
 /**
  * 跨全部内容的自检。
@@ -225,6 +227,59 @@ describe('课程内容的形状', () => {
   it('每节课都至少有一页讲解', () => {
     for (const lesson of LESSONS) {
       expect(lesson.steps.length, `${lesson.id} 一页讲解都没有`).toBeGreaterThanOrEqual(1)
+    }
+  })
+})
+
+/** 连续冲四要一手手走到五子（只认 `forcedWin` 目标）。 */
+const FORCED = ALL.filter(({ practice }) => practice.goal.kind === 'forcedWin')
+
+describe('内容自检 —— 连续冲四走得完', () => {
+  it('题库里确实有这类题', () => {
+    expect(FORCED.map(({ id }) => id)).toEqual([
+      'lesson:vcf', 'puzzle:vcf-basic', 'puzzle:vcf-chain', 'puzzle:forced-deep', 'puzzle:forced-counter',
+    ])
+  })
+
+  it('演示用的那一条：成五收尾、手数是奇数且不超限、每手攻方着法都判对', () => {
+    for (const { id, practice } of FORCED) {
+      const { goal, player } = practice
+      if (goal.kind !== 'forcedWin') continue
+      let board = parseBoardLines(practice.board.lines)
+      const line = solutionLine(board, player, goal, NOW)
+
+      expect(line, id).not.toBeNull()
+      expect(line!.length % 2, id).toBe(1)
+      expect(line!.length, id).toBeLessThanOrEqual(goal.maxPlies)
+      line!.forEach((move, index) => {
+        const attacking = index % 2 === 0
+        if (attacking) {
+          expect(judgeMove(board, player, move, goalAfter(goal, index / 2), NOW), id).toEqual({ ok: true })
+        }
+        board = applyToBoard(board, move, attacking ? player : opponentOf(player))
+      })
+      expect(findWinLine(board, line![line!.length - 1]!), id).not.toBeNull()
+    }
+  })
+
+  // 玩家未必走演示那一条：任何被判对的着法，往下都得走得到五子。
+  it('每一步所有被判对的着法，走下去都能成五，没有死路', () => {
+    for (const { id, practice } of FORCED) {
+      const { player } = practice
+      const walk = (board: Board, done: number, path: string): void => {
+        const goal = goalAfter(practice.goal, done)
+        const correct = candidateMoves(board).filter((move) => judgeMove(board, player, move, goal, NOW).ok)
+        expect(correct.length, `${id} 死路：${path}`).toBeGreaterThan(0)
+        for (const move of correct) {
+          const after = applyToBoard(board, move, player)
+          if (findWinLine(after, move) !== null) continue
+          const where = `${path} ${formatPoint(move)}`
+          const block = winningPoints(after, player)[0]
+          expect(block, `${id} 判对了却没有威胁：${where}`).toBeDefined()
+          walk(applyToBoard(after, block!, opponentOf(player)), done + 1, where)
+        }
+      }
+      walk(parseBoardLines(practice.board.lines), 0, '')
     }
   })
 })

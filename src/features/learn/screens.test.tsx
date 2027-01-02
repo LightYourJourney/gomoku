@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { parseBoardLines } from '../../lib/board-lines'
-import { solveMove } from '../../learn/hints'
+import { solutionLine } from '../../learn/line'
 import { EMPTY_PROGRESS } from '../../persist/progress'
 import { LESSONS } from '../../learn/lessons'
 import type { Lesson } from '../../learn/types'
@@ -578,16 +578,20 @@ describe('LearnScreen —— 最后一节的出口（Phase 04）', () => {
     openLesson(last.id)
     walkToPractice(last)
 
-    const solution = solveMove(
+    // 最后一课是连续冲四：要一手手走到成五，对方的子过一会儿才落下
+    const line = solutionLine(
       parseBoardLines(last.practice.board.lines),
       last.practice.player,
       last.practice.goal,
       Date.now,
     )
-    expect(solution).not.toBeNull()
+    expect(line).not.toBeNull()
 
-    fireEvent.click(screen.getByTestId(`intersection-${solution!.x}-${solution!.y}`))
-    await waitFor(() => expect(screen.getByTestId('feedback')).toHaveAttribute('data-ok', 'true'))
+    for (let i = 0; i < line!.length; i += 2) {
+      fireEvent.click(screen.getByTestId(`intersection-${line![i]!.x}-${line![i]!.y}`))
+      const reply = line![i + 1]
+      if (reply !== undefined) await screen.findByTestId(`stone-${reply.x}-${reply.y}`)
+    }
 
     fireEvent.click(screen.getByRole('button', { name: /去残局挑战/ }))
 

@@ -146,13 +146,6 @@ export function LessonView({ lesson, solved, onExit, onSolved, exit }: LessonVie
           </div>
         </div>
       }
-      footer={
-        solved && onPractice ? (
-          <p className="shrink-0 px-3 pb-3 text-xs text-faint">
-            这一节已经完成，随时可以从课程列表回来复习。
-          </p>
-        ) : undefined
-      }
     >
       {onPractice ? (
         <PracticeBoard
@@ -164,19 +157,23 @@ export function LessonView({ lesson, solved, onExit, onSolved, exit }: LessonVie
           alreadySolved={solved}
           focusOnMount={swapped}
           footer={
-            exit === undefined ? (
-              <Button block onClick={onExit}>
-                回到课程列表
-              </Button>
-            ) : exit.kind === 'next' ? (
-              <Button variant="primary" block onClick={exit.run}>
-                下一节 →
-              </Button>
-            ) : (
-              <Button variant="primary" block onClick={exit.run}>
-                去残局挑战 →
-              </Button>
-            )
+            <div className="space-y-2">
+              {exit === undefined ? (
+                <Button block onClick={onExit}>
+                  回到课程列表
+                </Button>
+              ) : exit.kind === 'next' ? (
+                <Button variant="primary" block onClick={exit.run}>
+                  下一节 →
+                </Button>
+              ) : (
+                <Button variant="primary" block onClick={exit.run}>
+                  去残局挑战 →
+                </Button>
+              )}
+              {/* 放在这一栏里，不放到棋盘下面：那里多出一行，棋盘就跟着缩一圈 */}
+              <p className="text-xs text-faint">这一节已经完成，随时可以从课程列表回来复习。</p>
+            </div>
           }
         />
       ) : (

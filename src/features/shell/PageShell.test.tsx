@@ -93,7 +93,7 @@ describe('PageShell 的棋盘型正文', () => {
   })
 })
 
-describe('PageShell 的两个插槽', () => {
+describe('PageShell 的工具栏插槽', () => {
   it('工具栏排在正文之前，且不在正文里', () => {
     const { container } = render(
       <PageShell toolbar={<div data-testid="toolbar">工具栏</div>} variant="flush">
@@ -104,18 +104,6 @@ describe('PageShell 的两个插槽', () => {
     const order = [...container.querySelectorAll('[data-testid="toolbar"], main')]
     expect(order.map((element) => element.tagName.toLowerCase())).toEqual(['div', 'main'])
     expect(order[1]!.contains(order[0]!)).toBe(false)
-  })
-
-  it('footer 排在正文之后，且不在 main 里（否则会被卷进栅格）', () => {
-    const { container } = render(
-      <PageShell footer={<p data-testid="footer">页脚</p>} variant="flush">
-        <p>正文</p>
-      </PageShell>,
-    )
-
-    const root = container.firstElementChild!
-    expect(screen.getByRole('main').contains(screen.getByTestId('footer'))).toBe(false)
-    expect(root.lastElementChild).toBe(screen.getByTestId('footer'))
   })
 
   it('不传插槽时不留空节点', () => {

@@ -1715,6 +1715,69 @@ describe('AI 响应超时', () => {
   })
 })
 
+/*
+ * 低档引擎几乎立刻就算完，两颗子一起出现，看不清它应在哪里（第九轮，所有者定：至少隔 0.4 秒，每档都一样）。
+ */
+describe('对方等你的子落定再下', () => {
+  const PAUSE = 400
+  const local = new FakeEngine()
+  let store: ReturnType<typeof createGameStore>
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    store = createGameStore(local, { replyPauseMs: PAUSE })
+    store.getState().playHuman({ x: 7, y: 7 })
+    return () => vi.useRealTimers()
+  })
+  const stones = () => store.getState().game.moves.length
+
+  it('引擎立刻答完，也等满这段时间才落子；等的时候仍然算在思考', async () => {
+    local.reply({ x: 8, y: 8 })
+
+    await vi.advanceTimersByTimeAsync(PAUSE - 1)
+    expect(stones()).toBe(1)
+    expect(store.getState().aiThinking).toBe(true)
+
+    await vi.advanceTimersByTimeAsync(1)
+    expect(stones()).toBe(2)
+    expect(store.getState().aiThinking).toBe(false)
+  })
+
+  it('引擎比这段时间慢：答完就落，不再多等', async () => {
+    await vi.advanceTimersByTimeAsync(PAUSE + 300)
+    expect(stones()).toBe(1)
+
+    local.reply({ x: 8, y: 8 })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(stones()).toBe(2)
+  })
+
+  it('答完之后、落子之前悔棋：那一手作废，轮回你走', async () => {
+    local.reply({ x: 8, y: 8 })
+    await vi.advanceTimersByTimeAsync(100)
+    store.getState().undoMove()
+
+    await vi.advanceTimersByTimeAsync(PAUSE)
+    expect(stones()).toBe(0)
+    expect(store.getState().aiThinking).toBe(false)
+  })
+
+  it('答完之后、落子之前重开：旧局那一手不会落进新局', async () => {
+    local.reply({ x: 8, y: 8 })
+    await vi.advanceTimersByTimeAsync(100)
+    store.getState().newGame()
+
+    await vi.advanceTimersByTimeAsync(PAUSE)
+    expect(stones()).toBe(0)
+  })
+
+  it('引擎出错不用等，立刻说出来', async () => {
+    local.fail(new Error('引擎没有响应'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(store.getState().aiError).toBe('引擎没有响应')
+  })
+})
+
 describe('棋谱探索分支', () => {
   const sourceMoves: readonly Point[] = [
     { x: 3, y: 7 },

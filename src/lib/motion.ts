@@ -29,6 +29,8 @@ export const MOTION = {
   panelExpand: 'motion-panel-expand',
   /** 站内换页：新页面的正文淡入（首屏不播）。 */
   pageIn: 'motion-page-in',
+  /** 按住瞄准：十字线与放大镜出现（消失直接没有）。 */
+  aimIn: 'motion-aim-in',
   leave: 'motion-leave',
 } as const
 
@@ -37,3 +39,16 @@ export type MotionKey = keyof typeof MOTION
 export function motionClass(key: MotionKey): string {
   return MOTION[key]
 }
+
+/**
+ * 节奏（毫秒）。动画、声音与「什么时候说结果」得对得上拍子，所以数值只写在这一处。
+ * 先后关系：最后一子落定（180，`--dur-stone`）→ 五个圈每 90 一个，末一个 540 出现、680 画完 → 700 说谁赢了。
+ */
+/** 你的子落下之后，对方的子至少过这么久才落。 */
+export const REPLY_PAUSE_MS = 400
+/** 连成五子之后，从落子算起过这么久才开始圈。 */
+export const WIN_RING_START_MS = 180
+/** 五个圈（与五下敲击）之间的间隔。 */
+export const WIN_RING_STEP_MS = 90
+/** 连成五子到说出谁赢了。 */
+export const RESULT_PAUSE_MS = 700

@@ -286,14 +286,19 @@ export function ReplayBoard({ store, onExit, extraPanel, onContinue, onShare }: 
   )
 }
 
-/** 传输条上的五种图标。同一个 24 格画布、同一条线宽，换的只有路径。 */
+/**
+ * 传输条上的六种图标。同一个 24 格画布、同一条线宽，换的只有路径。
+ *
+ * 只有播放 / 暂停是实心的，一步一步走的四颗是单线尖角（第九轮）：
+ * 原先「自动播放」和「下一步」都是朝右的实心三角，只差一点点大小，分不清哪颗会自己走下去。
+ */
 const TRANSPORT_ICONS = {
-  start: 'M7 6v12M18 6.5v11L10 12Z',
-  prev: 'M16 6.5v11L8 12Z',
-  play: 'M9 6.5v11l9-5.5Z',
+  start: 'M6 6v12M17 6l-7 6 7 6',
+  prev: 'M15 5l-7 7 7 7',
+  play: 'M8 5.5v13l11-6.5Z',
   pause: 'M9 6.5v11M15 6.5v11',
-  next: 'M8 6.5v11l8-5.5Z',
-  end: 'M17 6v12M6 6.5v11l8-5.5Z',
+  next: 'M9 5l7 7-7 7',
+  end: 'M18 6v12M7 6l7 6-7 6',
 } as const
 
 interface TransportButtonProps {
@@ -312,7 +317,7 @@ function TransportButton({ icon, label, disabled, onClick, ref }: TransportButto
       <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
         <path
           d={TRANSPORT_ICONS[icon]}
-          fill="currentColor"
+          fill={icon === 'play' || icon === 'pause' ? 'currentColor' : 'none'}
           stroke="currentColor"
           strokeWidth="2"
           strokeLinecap="round"

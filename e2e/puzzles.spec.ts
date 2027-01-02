@@ -35,25 +35,28 @@ async function openPuzzle(page: Page, id: string): Promise<void> {
 }
 
 /**
- * 用满三级提示，然后**从棋盘上读回**解法坐标再落子。
+ * 用满三级提示，然后**从棋盘上读回**解法坐标再落子；连续冲四的题一手手走到五子。
  *
  * 不写死答案：`solveMove` 用的就是 `judgeMove`，所以标记指的那一点必然判对
  * ——「提示指的那一手被判错」在这套模型里不可能出现。
  */
 async function solveWithHints(page: Page): Promise<void> {
-  const hint = page.getByRole('button', { name: /要提示|再具体一点/ })
-  await hint.click()
-  await hint.click()
-  await hint.click()
+  const hint = page.getByTestId('ask-hint')
+  const feedback = page.getByTestId('feedback')
+  do {
+    // 对方的子落下之前按钮是禁用的
+    await expect(hint).toBeEnabled()
+    while (await hint.isEnabled()) await hint.click()
 
-  const mark = page.locator('[data-testid^="board-mark-"]').first()
-  await mark.waitFor()
-  const testId = (await mark.getAttribute('data-testid')) ?? ''
-  const match = /board-mark-(\d+)-(\d+)/.exec(testId)
-  expect(match, `棋盘上应该出现解法标记，实际拿到的是「${testId}」`).not.toBeNull()
+    const mark = page.locator('[data-testid^="board-mark-"]:not([data-shape="ring"])').first()
+    await mark.waitFor()
+    const testId = (await mark.getAttribute('data-testid')) ?? ''
+    const match = /board-mark-(\d+)-(\d+)/.exec(testId)
+    expect(match, `棋盘上应该出现解法标记，实际拿到的是「${testId}」`).not.toBeNull()
 
-  await page.getByTestId(`intersection-${match![1]}-${match![2]}`).click()
-  await expect(page.getByTestId('feedback')).toHaveAttribute('data-ok', 'true')
+    await page.getByTestId(`intersection-${match![1]}-${match![2]}`).click()
+    await expect(feedback).toHaveAttribute('data-ok', 'true')
+  } while ((await feedback.textContent())?.includes('接着走'))
 }
 
 test('残局页做对一题，进度计数 +1 并刷新后仍在', async ({ page }) => {
@@ -80,6 +83,18 @@ test('残局页做对一题，进度计数 +1 并刷新后仍在', async ({ page
   await page.getByRole('button', { name: '← 残局列表' }).click()
   await expect(page.getByTestId('puzzle-progress')).toContainText('1 / 15')
   await expect(page.getByTestId('puzzle-win-h')).toHaveAttribute('data-done', 'true')
+})
+
+/** 棋盘的大小跟着正文的高度走：做对之后正文里多出什么，都不能从棋盘下面挤。 */
+test('做对之后棋盘不挪不缩', async ({ page }) => {
+  await gotoPuzzles(page)
+  await openPuzzle(page, 'win-h')
+  const before = await page.getByTestId('board').boundingBox()
+
+  await solveWithHints(page)
+  await expect(page.getByText('做对的题会记在进度里，刷新也不会丢。')).toBeVisible()
+
+  expect(await page.getByTestId('board').boundingBox()).toEqual(before)
 })
 
 test('六个分类都有题，且分类标题是中文', async ({ page }) => {
@@ -253,4 +268,68 @@ test('重进已通过的题、走错一手，再点「下一题」——新题�
   await expect(page.getByTestId('feedback')).toHaveCount(0)
   await expect(page.getByTestId('hint')).toHaveCount(0)
   await expect(page.getByTestId('ask-hint')).toHaveText('要提示')
+})
+
+test('连续冲四：一手手走到五子才记进度，刷新后还在', async ({ page }) => {
+  await gotoPuzzles(page)
+  await openPuzzle(page, 'vcf-basic')
+  await solveWithHints(page)
+  await expect(page.getByTestId('win-line')).toBeVisible()
+  await expect(page.getByText('第一次做对这道题。')).toBeVisible()
+
+  await page.reload()
+  await page.getByRole('button', { name: '← 残局列表' }).click()
+  await expect(page.getByTestId('puzzle-vcf-basic')).toHaveAttribute('data-done', 'true')
+})
+
+/**
+ * 对方应手前棋盘只读，握着焦点的那一格不再可聚焦——真浏览器会把焦点丢到 body（jsdom 不做这一步）。
+ */
+test('键盘走连续冲四：对方应手之后焦点回到刚下的那一格，方向键接着走', async ({ page }) => {
+  await gotoPuzzles(page)
+  await openPuzzle(page, 'vcf-basic')
+  const stones = page.locator('[data-testid="board"] [data-testid^="stone-"]')
+  const given = await stones.count()
+
+  const hint = page.getByTestId('ask-hint')
+  while (await hint.isEnabled()) await hint.click()
+  const [, x, y] = /(\d+)-(\d+)/.exec(
+    (await page.locator('[data-testid^="board-mark-"]').first().getAttribute('data-testid')) ?? '',
+  )!
+  await page.getByTestId(`intersection-${x}-${y}`).focus()
+  await page.keyboard.press('Enter')
+
+  // 自己一手、对方一手
+  await expect(stones).toHaveCount(given + 2)
+  await expect(page.getByTestId(`intersection-${x}-${y}`)).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByTestId(`intersection-${x}-${Number(y) + 1}`)).toBeFocused()
+})
+
+test('键盘按「看演示」：换成「停止演示」、走完再换回来，焦点一直在那颗按钮上', async ({ page }) => {
+  await gotoPuzzles(page)
+  await openPuzzle(page, 'vcf-basic')
+
+  await page.getByRole('button', { name: '看演示' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: '停止演示' })).toBeFocused()
+  await expect(page.getByTestId('demo-note')).toHaveCount(0, { timeout: 10_000 })
+  await expect(page.getByRole('button', { name: '看演示' })).toBeFocused()
+})
+
+test('看演示：走完回到题面，不记进度', async ({ page }) => {
+  await gotoPuzzles(page)
+  await openPuzzle(page, 'vcf-basic')
+  const stones = page.locator('[data-testid="board"] [data-testid^="stone-"]')
+  const given = await stones.count()
+
+  await page.getByRole('button', { name: '看演示' }).click()
+  await expect(page.getByTestId('demo-note')).toHaveText('看一遍怎么走。')
+  await expect(page.getByTestId('demo-note')).toContainText('连成五子', { timeout: 10_000 })
+  await expect(page.getByTestId('win-line')).toBeVisible()
+  await expect(page.getByTestId('demo-note')).toHaveCount(0)
+  await expect(stones).toHaveCount(given)
+
+  await page.getByRole('button', { name: '← 残局列表' }).click()
+  await expect(page.getByTestId('puzzle-vcf-basic')).not.toHaveAttribute('data-done', 'true')
 })

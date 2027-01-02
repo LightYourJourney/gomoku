@@ -51,6 +51,8 @@ export function RulesHelp({ onOpenLearn }: RulesHelpProps) {
     const close = (event: PointerEvent) => {
       if (rootRef.current?.contains(event.target as Node)) return
       setOpen(false)
+      // 标成已经用掉：棋盘的「按住瞄准」不走 click，见到这个标记就不起（`TouchAim`）
+      event.preventDefault()
       swallowNextClick()
     }
     // Escape 挂在 document 上而不是根节点：Safari 点按钮不给按钮焦点，焦点留在 body，根节点收不到按键
@@ -59,10 +61,11 @@ export function RulesHelp({ onOpenLearn }: RulesHelpProps) {
       setOpen(false)
       rootRef.current?.querySelector('button')?.focus()
     }
-    document.addEventListener('pointerdown', close)
+    // 捕获阶段：要赶在棋盘自己的监听之前
+    document.addEventListener('pointerdown', close, true)
     document.addEventListener('keydown', escape)
     return () => {
-      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('pointerdown', close, true)
       document.removeEventListener('keydown', escape)
     }
   }, [open])

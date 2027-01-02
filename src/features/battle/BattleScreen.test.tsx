@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applyMove, createGame, resign } from '../../core/game'
 import type { GameState } from '../../core/game'
 import { BLACK, WHITE, type Point } from '../../core/types'
+import { RESULT_PAUSE_MS } from '../../lib/motion'
 import type { StoneSound } from '../../lib/sound'
 import { useNavigationStore } from '../../store/navigationStore'
 import { useSettingsStore } from '../../store/settingsStore'
@@ -209,12 +210,13 @@ describe('BattleScreen —— 终局音效', () => {
     expect(sound.win).not.toHaveBeenCalled()
   })
 
-  it('认输也是终局，照样响', () => {
+  it('认输没有五子可圈，不敲那五下', () => {
     setup()
 
     setGame(resign(createGame(), BLACK))
 
-    expect(sound.lose).toHaveBeenCalledTimes(1)
+    expect(sound.win).not.toHaveBeenCalled()
+    expect(sound.lose).not.toHaveBeenCalled()
   })
 
   it('和棋不响：既不是赢也不是输，塞哪个都是说谎', () => {
@@ -345,17 +347,23 @@ describe('BattleScreen —— 关掉终局弹窗后切页再回来', () => {
   })
 
   it('关掉之后悔棋再终局，弹窗重新出现', () => {
-    const won = wonByBlack()
-    setup(won)
-    fireEvent.click(screen.getByRole('button', { name: '看看棋盘' }))
+    vi.useFakeTimers()
+    try {
+      const won = wonByBlack()
+      setup(won)
+      fireEvent.click(screen.getByRole('button', { name: '看看棋盘' }))
 
-    act(() => {
-      useGameStore.setState({ game: createGame() })
-    })
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    setGame(wonByBlack())
+      act(() => {
+        useGameStore.setState({ game: createGame() })
+      })
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      setGame(wonByBlack())
+      act(() => vi.advanceTimersByTime(RESULT_PAUSE_MS))
 
-    expect(screen.getByRole('dialog', { name: '本局结束' })).toBeInTheDocument()
+      expect(screen.getByRole('dialog', { name: '本局结束' })).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 
@@ -418,18 +426,94 @@ describe('BattleScreen —— 终局弹窗随页面一起挂载', () => {
 
 describe('BattleScreen —— 终局时收起确认框', () => {
   // 对局在别处结束（AI 应手赢下）时，挂着的确认框问的已经是一局不存在的棋。
-  it('确认框开着时对局结束：确认框收掉，只剩结果弹窗', () => {
-    const playing = applyMove(createGame(), { x: 7, y: 7 })
-    if (!playing.ok) throw new Error('构造局面失败')
-    setup(playing.state)
+  it('确认框开着时对局结束：确认框当场收掉，之后只剩结果弹窗', () => {
+    vi.useFakeTimers()
+    try {
+      const playing = applyMove(createGame(), { x: 7, y: 7 })
+      if (!playing.ok) throw new Error('构造局面失败')
+      setup(playing.state)
 
-    fireEvent.click(screen.getByRole('button', { name: '重新开始' }))
-    expect(screen.getByRole('dialog', { name: '重新开始？' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: '重新开始' }))
+      expect(screen.getByRole('dialog', { name: '重新开始？' })).toBeInTheDocument()
 
+      setGame(wonByBlack())
+      expect(screen.queryByRole('dialog', { name: '重新开始？' })).not.toBeInTheDocument()
+
+      act(() => vi.advanceTimersByTime(RESULT_PAUSE_MS))
+      expect(screen.getByRole('dialog', { name: '本局结束' })).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+/*
+ * 第九轮（所有者定）：五颗子先一颗颗圈出来，约 0.7 秒后才说谁赢了。弹窗、状态条、读屏、工具栏一起等，
+ * 不许有哪一处先把结果说出来。
+ */
+describe('BattleScreen —— 先看五子连成，再出结果', () => {
+  beforeEach(() => {
+    resetStores()
+    vi.useFakeTimers()
+    return () => vi.useRealTimers()
+  })
+  const dialog = () => screen.queryByRole('dialog', { name: '本局结束' })
+  const pill = () => screen.getByTestId('status-pill')
+  const announcer = () => screen.getByTestId('board-announcer')
+  const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+
+  it('圈的时候只说「连成五子」，到点才一起说结果', () => {
+    setup()
+    act(() => useGameStore.setState({ recordSaveState: 'saved', recordedSeq: 7 }))
     setGame(wonByBlack())
 
-    expect(screen.queryByRole('dialog', { name: '重新开始？' })).not.toBeInTheDocument()
-    expect(screen.getByRole('dialog', { name: '本局结束' })).toBeInTheDocument()
+    wait(RESULT_PAUSE_MS - 1)
+    expect(dialog()).not.toBeInTheDocument()
+    expect(pill()).toHaveTextContent('连成五子')
+    expect(announcer()).toHaveTextContent('连成五子，共 9 手')
+    expect(screen.getByRole('button', { name: '求提示' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: '复盘这一局' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/你赢了/)).not.toBeInTheDocument()
+
+    wait(1)
+    expect(dialog()).toBeInTheDocument()
+    expect(pill()).toHaveTextContent('你赢了')
+    expect(announcer()).toHaveTextContent('你赢了，共 9 手')
+  })
+
+  it.each([
+    ['认输', () => resign(gameOf(TWO_MOVES), BLACK)],
+    ['和棋', (): GameState => ({ ...createGame(), status: 'draw' })],
+  ])('%s：没有五子可看，马上出结果', (_name, ended) => {
+    setup(gameOf(TWO_MOVES))
+    setGame(ended())
+
+    expect(dialog()).toBeInTheDocument()
+  })
+
+  it('等的时候悔棋：不再弹；重新连成五子，照样先圈再说', () => {
+    setup()
+    setGame(wonByBlack())
+    wait(RESULT_PAUSE_MS / 2)
+    setGame(gameOf(TWO_MOVES))
+    wait(RESULT_PAUSE_MS)
+    expect(dialog()).not.toBeInTheDocument()
+    expect(pill()).toHaveTextContent('轮到你落子')
+
+    setGame(wonByBlack())
+    wait(RESULT_PAUSE_MS - 1)
+    expect(dialog()).not.toBeInTheDocument()
+    wait(1)
+    expect(dialog()).toBeInTheDocument()
+  })
+
+  it('等的时候去了别的页再回来：直接是结果，不从头再等', () => {
+    const first = setup()
+    setGame(wonByBlack())
+    first.unmount()
+    render(<BattleScreen sound={sound} />)
+
+    expect(dialog()).toBeInTheDocument()
   })
 })
 
@@ -1056,11 +1140,11 @@ describe('BattleScreen —— 横屏右列的 AI 那一句（F6）', () => {
 
   beforeEach(resetStores)
 
-  it('有可说的：只在手机横屏显示（hidden + phone-landscape:block），落在右列第二行', () => {
+  it('有可说的：只在手机横屏显示（hidden + phone-landscape:block），落在右列第二行', async () => {
     useGameStore.setState({ aiInfo: info })
     setup(gameOf(AI_THREE))
 
-    const line = screen.getByTestId('landscape-ai-move')
+    const line = await screen.findByTestId('landscape-ai-move')
     expect(line).toHaveTextContent('这一手做成了活三。')
     expect(line.className.split(/\s+/)).toContain('hidden')
     expect(line.className).toContain('phone-landscape:block')
@@ -1073,26 +1157,42 @@ describe('BattleScreen —— 横屏右列的 AI 那一句（F6）', () => {
     expect(screen.queryByTestId('hint-summary')).not.toBeInTheDocument()
   })
 
-  /* 与 `AiPanel` 默认层一致：思考中那里说的是「AI 正在分析局面…」，这一句不能还停在上一手 */
-  it('AI 思考中：不出（那句说的是上一手）', () => {
+  it('棋型分析那个分块没下来：不说这一句，其余照常', async () => {
+    const load = vi.fn(() => Promise.reject(new Error('分块没下来')))
+    vi.resetModules()
+    vi.doMock('./aiMoveShape', load)
     useGameStore.setState({ aiInfo: info })
     setup(gameOf(AI_THREE))
-    expect(screen.getByTestId('landscape-ai-move')).toBeInTheDocument()
+
+    await vi.waitFor(() => expect(load).toHaveBeenCalled())
+    await act(async () => {})
+    expect(screen.queryByTestId('landscape-ai-move')).not.toBeInTheDocument()
+    expect(screen.getByTestId('board')).toBeInTheDocument()
+
+    vi.doUnmock('./aiMoveShape')
+    vi.resetModules()
+  })
+
+  /* 与 `AiPanel` 默认层一致：思考中那里说的是「AI 正在分析局面…」，这一句不能还停在上一手 */
+  it('AI 思考中：不出（那句说的是上一手）', async () => {
+    useGameStore.setState({ aiInfo: info })
+    setup(gameOf(AI_THREE))
+    expect(await screen.findByTestId('landscape-ai-move')).toBeInTheDocument()
 
     act(() => useGameStore.setState({ aiThinking: true }))
     expect(screen.queryByTestId('landscape-ai-move')).not.toBeInTheDocument()
   })
 
   /* 第八轮（所有者定，L-20）：两处一致——右栏出错时照样留着上一手，这一句也留着 */
-  it('AI 出错：照旧显示上一手那一句', () => {
+  it('AI 出错：照旧显示上一手那一句', async () => {
     useGameStore.setState({ aiInfo: info })
     setup(gameOf(AI_THREE))
 
     act(() => useGameStore.setState({ aiError: '引擎出错了' }))
-    expect(screen.getByTestId('landscape-ai-move')).toHaveTextContent('这一手做成了活三。')
+    expect(await screen.findByTestId('landscape-ai-move')).toHaveTextContent('这一手做成了活三。')
   })
 
-  it('与提示摘要同在第二行：摘要照旧在，不因此换位', () => {
+  it('与提示摘要同在第二行：摘要照旧在，不因此换位', async () => {
     useGameStore.setState({
       aiInfo: info,
       hint: [{ move: { x: 3, y: 3 }, score: 100, attack: 'none', defense: 'none' }],
@@ -1101,7 +1201,7 @@ describe('BattleScreen —— 横屏右列的 AI 那一句（F6）', () => {
     })
     setup(gameOf(AI_THREE))
 
-    const line = screen.getByTestId('landscape-ai-move')
+    const line = await screen.findByTestId('landscape-ai-move')
     const summary = screen.getByTestId('hint-summary')
     expect(line.parentElement).toBe(summary.parentElement)
   })

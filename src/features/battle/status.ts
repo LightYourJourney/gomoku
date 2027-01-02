@@ -8,6 +8,8 @@ export interface StatusInput {
   readonly mode: GameMode
   readonly humanColor: Player
   readonly aiThinking: boolean
+  /** 刚连成五子、正在一颗颗圈出来（`useWinReveal`）：只说连成了，先不说谁赢了。 */
+  readonly revealing?: boolean
 }
 
 /**
@@ -28,6 +30,8 @@ export function playerName(player: Player, mode: GameMode, humanColor: Player): 
 function describeResult(input: StatusInput): GameStatusDescriptor | null {
   const { game, mode, humanColor } = input
   const winner = game.winner
+
+  if (input.revealing === true) return { tone: 'result', label: '连成五子', player: winner }
 
   if (game.status === 'won' && winner !== null) {
     if (mode === 'pve') {

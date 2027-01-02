@@ -261,9 +261,9 @@ test.describe('学习进度保存失败的提示条', () => {
 
 /**
  * 三级提示用满之后「要提示」自我禁用：真浏览器会把焦点丢到 body。
- * 焦点应交给刚展开的提示文字；判错锁盘时那句「走上去试试」也要改口。
+ * 焦点应交给刚展开的提示文字；判错不锁盘，那句「走上去试试」照旧成立。
  */
-test('三级提示用满后焦点落在提示文字上；判错锁盘后文案改为先重试', async ({ page }) => {
+test('三级提示用满后焦点落在提示文字上；判错后仍可照提示走', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: '教学', exact: true }).click()
   await page.getByTestId('lesson-rules').click()
@@ -280,10 +280,9 @@ test('三级提示用满后焦点落在提示文字上；判错锁盘后文案�
 
   await page.getByTestId('intersection-0-0').click()
   await expect(page.getByTestId('feedback')).toHaveAttribute('data-ok', 'false')
-  await expect(page.getByText('棋盘上标出了一种解法，先点「重试」再走。')).toBeVisible()
-
-  await page.getByRole('button', { name: '重试' }).click()
   await expect(page.getByText('棋盘上标出了一种解法，走上去试试。')).toBeVisible()
+  await page.getByTestId('intersection-4-7').click()
+  await expect(page.getByTestId('feedback')).toHaveAttribute('data-ok', 'true')
 })
 
 /**

@@ -62,7 +62,7 @@ engine 不兼容）与 yarn 1.x。CI 钉在 Node 26.13.1（`.github/workflows/qu
 | `yarn gates` | 八道防退化闸门串跑（`check:cycles` + `check:deadcode` + `check:dupes` + `check:tests` + `check:bundle` + `check:layers` + `check:suppressions` + `check:baseline`）。**pre-push 钩子跑的就是它**，见 [AGENTS.md](AGENTS.md) |
 | `yarn check:tests` | 测试条数棘轮：单测/e2e 条数不许跌，跳过数不许涨。删用例、加 `.skip` 都会红，要减就显式改 `quality/tests.baseline.json`。e2e 的跳过有两道：**静态**扫 `e2e/` 下所有 `.ts`（含 `helpers/`），代码里出现 `skip` / `fixme` / `fail` 就算——`playwright --list` 对跳过的用例不打标记；**运行期**由 `yarn check:e2e-skips` 读 Playwright JSON 报告，被跳过或预期失败的用例一条也不许有（CI 的 e2e / browsers / browsers-full 三个 job 跑完就查），别名、helper 里的跳过静态认不出也逃不掉；重试后才通过（flaky）的用例同样判红 |
 | `yarn check:coverage` | 覆盖棘轮：探针扫到的状态、每行的控件与棋盘，必须是入库基线的**超集**。**基线**的来源是 `docs/ui-redesign/screenshots/ci/measurements.json`（2026-11-15 重拍，写在 `quality/coverage.baseline.json` 的 `source` 里）。**脚本没有默认值**：必须用 `--current` 指定本次探针产物（`yarn check:coverage` 里固定传 `docs/ui-redesign/screenshots/ci/measurements.json`，与 CI 完全一致）；不给就退出 2 并打印用法——曾经那个默认值指向旧快照，本地跑永远恒绿。**改了界面之后要在 CI 的 probe job 里跑**（本地单跑用的是上一期产物，不是这次的新量测） |
-| `yarn check:bundle` | 核验实际安装版本的 React、React DOM、scheduler、Zustand、Tailwind CSS 和 Vite 核心代码的完整许可声明；JS 体积预算：入口（`index.html` 的入口脚本 + `modulepreload`）gzip 后 ≤ **118,000 B**、`dist/assets` 全部 JS gzip 后 ≤ **174,000 B**（`quality/bundle-budget.mjs`）。上限按 2026-11-18 拆包后的实测（入口约 98.5 kB、总量约 147.7 kB）留出约 10% 余量，之后 0.9.0、第六轮与第七轮三次经所有者裁定上调（理由写在该文件开头）：真要涨，先说明为什么这笔代码必须进主包 |
+| `yarn check:bundle` | 核验实际安装版本的 React、React DOM、scheduler、Zustand、Tailwind CSS 和 Vite 核心代码的完整许可声明；JS 体积预算：入口（`index.html` 的入口脚本 + `modulepreload`）gzip 后 ≤ **118,000 B**、`dist/assets` 全部 JS gzip 后 ≤ **178,000 B**（`quality/bundle-budget.mjs`）。上限按 2026-11-18 拆包后的实测（入口约 98.5 kB、总量约 147.7 kB）留出约 10% 余量，之后 0.9.0、第六轮、第七轮与第九轮四次经所有者裁定上调（理由写在该文件开头）：真要涨，先说明为什么这笔代码必须进主包 |
 | `yarn check:cycles` | 循环依赖闸门（madge）。**范围只到 `src/`**——`bench/`、`e2e/` 是脚本，循环风险低，但别以为全仓都查过。有环即红并点名环路 |
 | `yarn check:dupes` | 重复代码闸门（jscpd）。范围 `src/`、排除测试、**阈值 0**（零容忍），已接受的 2 个文件（教学内容字面量）显式豁免并在 `TECH_DEBT.md` 写明理由。**它只认逐字相同的克隆**：复制粘贴会红，**改掉标识符的复制不会**——别把它当成「重复实现」检测器 |
 | `yarn check:deadcode` | 死代码闸门（knip）。基线写在 `knip.jsonc` 里，**理由也在里面**——放行的是「只被签名引用的类型导出」整类（见 `TECH_DEBT.md` §1.3 的裁定），真·多余导出照样会红 |
@@ -86,7 +86,7 @@ engine 不兼容）与 yarn 1.x。CI 钉在 Node 26.13.1（`.github/workflows/qu
 15×15 自由规则：黑先，横竖斜任意方向连续五枚或更多即胜（长连有效、无禁手），棋子下满且无人成五判和。规则是零依赖的纯函数，与 React 完全分离。
 
 **对战**
-人机对战或本地双人、执黑或执白、**入门 / 初级 / 中级 / 高级 / 专家五档 AI**、悔棋、重新开始、认输、终局弹窗、棋谱记录、落子音效与胜负音、最后一步标记、坐标开关、浅色 / 深色 / 跟随系统、可选的棋盘材质（榧木 / 胡桃 / 青石）、可选的落子前确认（手机上防点偏）。
+人机对战或本地双人、执黑或执白、**入门 / 初级 / 中级 / 高级 / 专家五档 AI**、悔棋、重新开始、认输、终局弹窗、棋谱记录、敲木盘的落子声与连成五子的五下轻敲、最后一步标记、坐标开关、浅色 / 深色 / 跟随系统、可选的棋盘材质（榧木 / 胡桃 / 青石）、手机上按住棋盘可以瞄准（十字线加放大镜），也可以打开落子前确认。
 
 五档的差异来自**真实的参数差异**（候选宽度、深度上限、时间预算、算杀开关），不是给同一套搜索贴标签；档位差异由自对弈测试守住。
 
@@ -101,7 +101,7 @@ engine 不兼容）与 yarn 1.x。CI 钉在 Node 26.13.1（`.github/workflows/qu
 **互动教学与残局（`src/learn`）**
 8 节课从规则讲到做杀，每节「讲解（带棋盘图解与可逐步播放的演示）→ 一道练习」。15 道残局题分六类（一步获胜 / 挡住直接胜着 / 构造活四 / 双重威胁 / 连续冲四 / 强制获胜路线）。
 
-判定看的是**棋型而不是答案坐标**：题目只声明目标，判定用引擎自己的分析与算杀证明这一手是否达成。多解是自然结果，出题人没有机会把答案写错，提示与判定用的是同一把尺子。做错了给出算出来的理由，另有三级渐进提示。
+判定看的是**棋型而不是答案坐标**：题目只声明目标，判定用引擎自己的分析与算杀证明这一手是否达成。多解是自然结果，出题人没有机会把答案写错，提示与判定用的是同一把尺子。走错的子留在盘上圈红、给出算出来的理由，直接点别处换掉；连续冲四的题要一手手走到五子；另有三级渐进提示。
 
 ![练习反馈](docs/screenshots/phase3-practice-bad.png)
 

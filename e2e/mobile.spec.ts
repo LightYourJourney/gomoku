@@ -335,9 +335,10 @@ test('残局的棋盘：触摸点按命中正确，判定结果对得上', async
 
   await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2)
 
-  // 点到哪就落在哪：判定为对，而且「对」的标记就画在那一格上
+  // 点到哪就落在哪：子就在那一格上，判定为对，连成的五颗圈出来
   await expect(page.getByTestId('feedback')).toHaveAttribute('data-ok', 'true')
-  await expect(page.getByTestId(`board-mark-${x}-${y}`)).toHaveText('对')
+  await expect(page.getByTestId(`stone-${x}-${y}`)).toBeVisible()
+  await expect(page.getByTestId('win-line')).toBeVisible()
 })
 
 test('局面研究：窄屏触摸放子/擦除，且不横向溢出', async ({ page }) => {
@@ -679,4 +680,151 @@ test.describe('二级页面的触控目标', () => {
       await expectTouchTarget(page.getByRole('button', { name, exact: true }))
     }
   })
+})
+
+/*
+ * 按住瞄准。只有真实的触摸序列验得了：长按之后浏览器补不补 `click`、指针捕获到哪个元素、
+ * 手指出了棋盘还收不收得到事件，jsdom 里都是假设。
+ */
+async function touchScreen(page: import('@playwright/test').Page) {
+  const cdp = await page.context().newCDPSession(page)
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: { x: number; y: number }) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at === undefined ? [] : [at] })
+  return {
+    start: (at: { x: number; y: number }) => send('touchStart', at),
+    move: (at: { x: number; y: number }) => send('touchMove', at),
+    end: () => send('touchEnd'),
+  }
+}
+
+async function centerOf(page: import('@playwright/test').Page, x: number, y: number) {
+  const box = await page.getByTestId(`intersection-${x}-${y}`).boundingBox()
+  if (box === null) throw new Error(`交叉点 ${x},${y} 不在页面上`)
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
+const BLACK_STONES = '[data-testid^="stone-"][data-player="1"]'
+
+test('按住出十字线与放大镜，挪两格松手，只在新的那一点落一子', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByTestId('board')).toBeVisible()
+  const finger = await touchScreen(page)
+
+  await finger.start(await centerOf(page, 7, 7))
+  await expect(page.getByTestId('aim-cross')).toBeVisible()
+  await expect(page.getByTestId('aim-loupe')).toBeVisible()
+  await finger.move(await centerOf(page, 8, 7))
+  await finger.move(await centerOf(page, 9, 7))
+  await finger.end()
+
+  await expect(page.getByTestId('stone-9-7')).toHaveAttribute('data-player', '1')
+  await expect(page.getByTestId('aim-loupe')).toHaveCount(0)
+  await expect(page.getByTestId('status-pill')).toHaveText('轮到你落子')
+  await expect(page.locator(BLACK_STONES)).toHaveCount(1)
+  await expect(page.getByTestId('hover-stone')).toHaveCount(0)
+})
+
+test('规则浮层开着时按久一点棋盘：只收起浮层，不落子、不瞄准', async ({ page }) => {
+  await page.goto('/')
+  const help = page.getByRole('button', { name: '规则与快捷键' })
+  await help.tap()
+  await expect(help).toHaveAttribute('aria-expanded', 'true')
+  const finger = await touchScreen(page)
+
+  await finger.start(await centerOf(page, 7, 9))
+  await page.waitForTimeout(400)
+  await expect(page.getByTestId('aim-loupe')).toHaveCount(0)
+  await finger.end()
+
+  await expect(help).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByTestId(/^stone-/)).toHaveCount(0)
+  // 浮层收掉之后，按住照常瞄准
+  await finger.start(await centerOf(page, 7, 9))
+  await expect(page.getByTestId('aim-loupe')).toBeVisible()
+  await finger.end()
+  await expect(page.getByTestId('stone-7-9')).toBeVisible()
+})
+
+test('按住拖出棋盘再松手，什么也不落', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByTestId('board')).toBeVisible()
+  const board = await page.getByTestId('board').boundingBox()
+  if (board === null) throw new Error('没有棋盘')
+  const finger = await touchScreen(page)
+
+  await finger.start(await centerOf(page, 7, 7))
+  await expect(page.getByTestId('aim-loupe')).toBeVisible()
+  await finger.move({ x: board.x + board.width / 2, y: board.y + board.height + 40 })
+  await expect(page.getByTestId('aim-loupe')).toHaveCount(0)
+  await expect(page.getByTestId('aim-cross')).toHaveCount(0)
+  await finger.end()
+
+  await expect(page.getByTestId(/^stone-/)).toHaveCount(0)
+  // 取消之后轻点照旧：马上落，不出放大镜
+  await page.getByTestId('intersection-7-7').tap()
+  await expect(page.getByTestId('stone-7-7')).toHaveAttribute('data-player', '1')
+  await expect(page.getByTestId('aim-loupe')).toHaveCount(0)
+})
+
+test('放大镜整个在视口里，不盖住触点', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByTestId('board')).toBeVisible()
+  const finger = await touchScreen(page)
+
+  // 最上一行、左上角、右下角；竖屏量一遍，再转成横屏（棋盘贴着上沿，走「顶上放不下」那一路）
+  for (const viewport of [page.viewportSize()!, { width: 844, height: 390 }]) {
+    await page.setViewportSize(viewport)
+    for (const [x, y] of [
+      [7, 0],
+      [0, 0],
+      [14, 14],
+    ] as const) {
+      const touch = await centerOf(page, x, y)
+      await finger.start(touch)
+      const loupe = page.getByTestId('aim-loupe')
+      await expect(loupe).toBeVisible()
+      const box = (await loupe.boundingBox())!
+      const where = `${x},${y}（${viewport.width}×${viewport.height}）`
+      expect(box.x, where).toBeGreaterThanOrEqual(0)
+      expect(box.y, where).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width, where).toBeLessThanOrEqual(viewport.width)
+      expect(box.y + box.height, where).toBeLessThanOrEqual(viewport.height)
+      // 圆心到触点要超过半径，再留出指肚的 20px
+      const distance = Math.hypot(box.x + box.width / 2 - touch.x, box.y + box.height / 2 - touch.y)
+      expect(distance, where).toBeGreaterThan(box.width / 2 + 20)
+      // 拖出棋盘收掉，别落子（否则下一处要等 AI）
+      await finger.move({ x: -20, y: -20 })
+      await finger.end()
+      await expect(loupe).toHaveCount(0)
+    }
+  }
+})
+
+test('落子前确认：按住松手只放预览，再按住同一点松手也不落', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem('gomoku-lab:settings', JSON.stringify({ state: { confirmMove: true } }))
+  })
+  await page.goto('/')
+  await expect(page.getByTestId('board')).toBeVisible()
+  const finger = await touchScreen(page)
+
+  for (let i = 0; i < 2; i++) {
+    await finger.start(await centerOf(page, 7, 7))
+    await expect(page.getByTestId('aim-loupe')).toBeVisible()
+    await finger.end()
+    await expect(page.getByTestId('pending-stone')).toBeVisible()
+    await expect(page.getByTestId('aim-loupe')).toHaveCount(0)
+    await expect(page.getByTestId(/^stone-/)).toHaveCount(0)
+  }
+
+  // 瞄别处时盘上只有一颗「将要下在这里」的子；拖出去取消，原来那颗预览还在
+  await finger.start(await centerOf(page, 4, 7))
+  await expect(page.getByTestId('aim-stone')).toBeVisible()
+  await expect(page.getByTestId('pending-stone')).toBeHidden()
+  await finger.move({ x: -20, y: -20 })
+  await finger.end()
+  await expect(page.getByTestId('pending-stone')).toBeVisible()
+
+  await page.getByTestId('intersection-7-7').tap()
+  await expect(page.getByTestId('stone-7-7')).toHaveAttribute('data-player', '1')
 })

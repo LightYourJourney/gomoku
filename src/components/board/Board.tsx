@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboard
 import { idx } from '../../core/board'
 import { BOARD_SIZE, type Board as BoardModel, type Player, type Point } from '../../core/types'
 import { columnLabel, formatPoint, rowLabel } from '../../lib/coords'
-import { motionClass } from '../../lib/motion'
+import { motionClass, WIN_RING_START_MS, WIN_RING_STEP_MS } from '../../lib/motion'
+import { TouchAim } from './TouchAim'
 
 export type MarkTone = 'accent' | 'good' | 'bad'
 
@@ -39,8 +40,10 @@ export interface BoardMark {
    * `ink`：**没有底牌，数字直接印在棋子上**，颜色取所在棋子的反色——印刷棋谱的画法，回放的手数用它。
    * 圆牌压在棋子上会把黑白盖掉大半（原先为此把半径压到 0.30，仍然是一块绿）；印上去的数字不占棋子的颜色。
    * 落在空点上时用坐标字的颜色。`tone` / `radius` 对它不起作用。
+   *
+   * `ring`：没有底牌也没有字，只在那颗子外面圈一圈（与胜利环、当前手的环同一套画法），颜色按 `tone`——走错的那一手。
    */
-  readonly variant?: 'badge' | 'ink'
+  readonly variant?: 'badge' | 'ink' | 'ring'
   /** 只对 `ink` 有意义：这是当前这一手，给它那颗子加一圈环（与胜利环同一套「反色晕 + 强调色」）。 */
   readonly current?: boolean
 }
@@ -215,7 +218,7 @@ function labelWidth(label: string, fontSize: number): number {
  * 第 10 手起变成 pill**（`badgeWidth('10', 0.30, 0.51) = 0.872 > 0.60`）。
  * 这不是意外——两位数塞进 0.6 宽的圆里本来就贴着边，pill 反而更好读；
  * 但别在别处写「编号外观零变化」，那句只对一位数成立。
- * 判题标记（「对」/「错」）与提示编号（1/2/3）不受影响，它们走默认的 `radius * 1.25`。
+ * 判题标记（「对」「?」）与提示编号（1/2/3）不受影响，它们走默认的 `radius * 1.25`。
  *
  * 硬约束（用例钉着）：**半宽必须 < 1 格**。相邻交叉点在 1 格外，
  * 半宽不到一格就永远盖不到相邻棋子的**中心**——被压住的棋子至少还看得出黑白。
@@ -359,6 +362,7 @@ export function Board({
   // 键盘焦点所在格。默认天元——那是五子棋的第一手，也是个合理的起点。
   const [focused, setFocused] = useState<Point>(CENTER_POINT)
   const focusCellRef = useRef<SVGRectElement | null>(null)
+  const svgRef = useRef<SVGSVGElement | null>(null)
 
   /**
    * 棋盘此刻是否真的握着 DOM 焦点。
@@ -605,6 +609,14 @@ export function Board({
     onPlay(point)
   }
 
+  /** 按住瞄准松手：焦点停靠点与确认模式同点按一样，只是永远不算第二次确认。 */
+  const handleAimed = (point: Point): void => {
+    setFocused(point)
+    setHovered(null)
+    setPendingPoint(confirmMove ? point : null)
+    if (!confirmMove) onPlay(point)
+  }
+
   const visibleMarks = marks ?? []
   // 印了数字的子：数字压在正中，「最后一手」那颗反色点得让位（当前手改由一圈环标出）
   const inkKeys = new Set(visibleMarks.filter((mark) => mark.variant === 'ink').map((mark) => pointKey(mark.point)))
@@ -619,6 +631,7 @@ export function Board({
   return (
     <>
     <svg
+      ref={svgRef}
       data-testid="board"
       viewBox={VIEW_BOX}
       style={SVG_STYLE}
@@ -782,10 +795,11 @@ export function Board({
           strokeLinecap="round"
           opacity={0.5}
           pointerEvents="none"
-          // 从第一子画到第五子。动效要一段与线等长的虚线，线长在这里算好交给 CSS
+          // 最后一子落定之后，从第一子画到第五子。动效要一段与线等长的虚线，线长在这里算好交给 CSS
           className={motionClass('winLine')}
           style={
             {
+              animationDelay: `${WIN_RING_START_MS}ms`,
               '--win-length': Math.hypot(
                 winLine[winLine.length - 1].x - winLine[0].x,
                 winLine[winLine.length - 1].y - winLine[0].y,
@@ -885,11 +899,11 @@ export function Board({
             const isBlack = board[idx(point.x, point.y)] === 1
 
             return (
-              // 跟着连线依次点亮：线 420ms 画完，五枚环在这段时间里一个个出现
+              // 跟着连线依次点亮；落子声那边的五下轻敲按同一组数值走
               <g
                 key={pointKey(point)}
                 className={motionClass('winRing')}
-                style={{ animationDelay: `${index * 70}ms` }}
+                style={{ animationDelay: `${WIN_RING_START_MS + index * WIN_RING_STEP_MS}ms` }}
               >
                 <circle
                   data-testid="win-ring-halo"
@@ -985,6 +999,31 @@ export function Board({
             }
 
             const tone = mark.tone ?? 'accent'
+            if (mark.variant === 'ring') {
+              const halo =
+                board[idx(mark.point.x, mark.point.y)] === 1 ? 'var(--c-stone-white-a)' : 'var(--c-stone-black-b)'
+
+              return (
+                <g
+                  key={pointKey(mark.point)}
+                  data-testid={`board-mark-${mark.point.x}-${mark.point.y}`}
+                  data-tone={tone}
+                  data-shape="ring"
+                  className={motionClass('markIn')}
+                >
+                  <circle cx={mark.point.x} cy={mark.point.y} r={0.49} fill="none" stroke={halo} strokeWidth={0.15} />
+                  <circle
+                    cx={mark.point.x}
+                    cy={mark.point.y}
+                    r={0.49}
+                    fill="none"
+                    stroke={MARK_FILL[tone]}
+                    strokeWidth={0.075}
+                  />
+                </g>
+              )
+            }
+
             const radius = mark.radius ?? 0.4
             // 字号默认跟着半径走（历史行为）；回放编号单独指定——理由见 `BoardMark.fontSize`
             const fontSize = mark.fontSize ?? radius * 1.25
@@ -1049,7 +1088,7 @@ export function Board({
         并由下面的播报区念出来。
       */}
       {pending !== null && board[idx(pending.x, pending.y)] === 0 && (
-        <g data-testid="pending-stone" data-player={nextPlayer} pointerEvents="none">
+        <g data-testid="pending-stone" className="pending-stone" data-player={nextPlayer} pointerEvents="none">
           <circle
             cx={pending.x}
             cy={pending.y}
@@ -1088,6 +1127,10 @@ export function Board({
       )}
 
       {focusRing}
+
+      {interactive && !editMode && (
+        <TouchAim svgRef={svgRef} board={board} player={nextPlayer} onPick={handleAimed} />
+      )}
 
       {/*
         命中区。可交互时按 ARIA grid 组织：每行是一个 role="row"，

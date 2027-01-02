@@ -289,6 +289,11 @@ export interface GameStoreOptions {
    * 恢复本身不会入库，所以答案只可能是「在」或「不在」。
    */
   readonly findSavedGame?: (input: RecordIdentity) => Promise<boolean | null>
+  /**
+   * 从请求 AI 那一刻（也就是你的子落下）算起，它的子至少过这么多毫秒才落，缺省不等。
+   * 低档引擎几乎立刻就算完，两颗子一起出现，看不清它应在哪里；每一档都等同样久，快慢不透露难度。
+   */
+  readonly replyPauseMs?: number
 }
 
 export function createGameStore(
@@ -492,6 +497,11 @@ export function createGameStore(
 
         set({ aiThinking: true, aiError: null, pendingRequestId: requestId })
 
+        // 先让出这一拍再起算：此刻你的子还没画上棋盘，从现在数的话，看到的间隔会比说好的短
+        const pause = deps.replyPauseMs ?? 0
+        const settled =
+          pause > 0 ? new Promise<void>((resolve) => void setTimeout(() => setTimeout(resolve, pause), 0)) : null
+
         /*
          * 兜底超时：正常路径一定会结算（响应或错误）。
          * 但 Worker 若静默死亡（脚本加载失败后不再发任何事件、或内部死循环），
@@ -519,8 +529,10 @@ export function createGameStore(
             purpose: 'play',
           })
           .then(
-            (response) => {
+            async (response) => {
               clearTimeout(timer)
+              // 等的时候悔棋、重开、认输：请求号已经换了，下面那两道闸照旧把这一手挡掉
+              if (settled !== null) await settled
               get().applyAiResponse(response)
             },
             (error: unknown) => {

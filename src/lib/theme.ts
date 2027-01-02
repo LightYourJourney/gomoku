@@ -46,6 +46,9 @@ function paintTheme(theme: ResolvedTheme, root: HTMLElement): void {
  *
  * 减少动态由 CSS 负责（把过渡的动画关掉），这里不判 `matchMedia`。
  */
+/** 回调最多等这么久。平时一两帧就到；再久，点了主题却几秒不变，比没有淡化更糟 */
+const MAX_WAIT_MS = 300
+
 /** 已经交给 View Transitions、回调还没跑的那一次要换成什么。每个根元素各记各的 */
 const queued = new WeakMap<HTMLElement, ResolvedTheme>()
 
@@ -74,7 +77,10 @@ export function applyTheme(
   }
 
   queued.set(root, theme)
+  // WebKit 要先截完旧画面才跑回调，这期间整页不出帧，忙的时候能拖上几秒：等不及就跳过过渡，跳过之后回调立刻跑
+  const late = setTimeout(() => transition.skipTransition(), MAX_WAIT_MS)
   const transition = doc.startViewTransition(() => {
+    clearTimeout(late)
     const latest = queued.get(root) ?? theme
     queued.delete(root)
     paintTheme(latest, root)

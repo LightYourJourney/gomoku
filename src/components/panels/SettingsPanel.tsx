@@ -182,7 +182,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
           />
           <Switch
             label="落子音效"
-            description="落子声与胜负音"
+            description="落子声，连成五子时再轻敲五下"
             checked={soundEnabled}
             onChange={onSoundEnabledChange}
           />

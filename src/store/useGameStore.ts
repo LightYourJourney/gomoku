@@ -2,6 +2,7 @@ import { createBrowserAiEngine } from '../ai/browserEngine'
 import type { GameState } from '../core/game'
 import type { Difficulty } from '../ai/types'
 import type { GameMode, Player } from '../core/types'
+import { REPLY_PAUSE_MS } from '../lib/motion'
 import { indexedDbGameRecords, resolveRecordSeq, saveGameReplacing, type GameRecordsStorage } from '../persist/gameRecords'
 import { recordContentKey } from '../persist/recordIdentity'
 import { loadSessionResult, saveSession } from '../persist/storage'
@@ -17,6 +18,7 @@ import { createGameStore, sessionInputOf, type BranchOrigin } from './gameStore'
 export const appEngine = createBrowserAiEngine()
 
 export const useGameStore = createGameStore(appEngine, {
+  replyPauseMs: REPLY_PAUSE_MS,
   // 终局自动入库。返回 promise 让 store 能把「存上了 / 没存上」如实反映到界面。
   // 替换语义（同一局只留一条，写新与删旧在同一个事务里）在 saveGameReplacing 里。
   onGameEnd: async (input) => {

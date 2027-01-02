@@ -9,6 +9,8 @@ export interface BoardAnnouncerProps {
   readonly aiThinking: boolean
   readonly mode: GameMode
   readonly humanColor: 1 | 2
+  /** 见 `StatusInput.revealing`。 */
+  readonly revealing?: boolean
   /** 提示候选；null / 缺省表示没有提示在展示。 */
   readonly hint?: readonly MoveSuggestion[] | null
   /** 提示请求失败的原因。 */
@@ -36,6 +38,7 @@ export function BoardAnnouncer({
   aiThinking,
   mode,
   humanColor,
+  revealing,
   hint,
   hintError,
   hintThinking = false,
@@ -43,7 +46,7 @@ export function BoardAnnouncer({
   const hintText = hintThinking ? null : describeHint(hint ?? null, hintError ?? null)
   return (
     <div role="status" aria-live="polite" data-testid="board-announcer" className="sr-only">
-      <p>{describe(game, aiThinking, mode, humanColor)}</p>
+      <p>{describe(game, aiThinking, mode, humanColor, revealing)}</p>
       {hintText !== null && <p data-testid="hint-announcement">{hintText}</p>}
     </div>
   )
@@ -62,11 +65,12 @@ function describe(
   aiThinking: boolean,
   mode: GameMode,
   humanColor: 1 | 2,
+  revealing: boolean | undefined,
 ): string {
   // 终局复用可见状态条的措辞：同一个屏幕上，「你认输了」和「白棋获胜」
   // 两种说法各说各的会让人以为说的是两件事。
   if (game.status !== 'playing') {
-    return `${describeStatus({ game, mode, humanColor, aiThinking }).label}，共 ${game.moves.length} 手`;
+    return `${describeStatus({ game, mode, humanColor, aiThinking, revealing }).label}，共 ${game.moves.length} 手`;
   }
 
   const last = game.lastMove === null ? '开局，棋盘是空的' : `最后一手在 ${formatPoint(game.lastMove)}`

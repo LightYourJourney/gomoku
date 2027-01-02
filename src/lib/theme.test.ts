@@ -174,4 +174,41 @@ describe('applyTheme —— 换主题时的交叉淡化', () => {
       Reflect.deleteProperty(document, 'startViewTransition')
     }
   })
+
+  /*
+   * WebKit 要先把旧画面截下来才跑回调，这期间整页不出帧；忙的时候会拖上几秒（它自己的上限是 4 秒）。
+   * CI 上恢复备份里的深色，5 秒没换过去。
+   */
+  it.each([
+    ['回调 300 毫秒还没跑：不等了，跳过过渡直接换', false, 1],
+    ['回调按时跑了：过渡照常，不去跳过', true, 0],
+  ])('%s', (_, onTime, skips) => {
+    vi.useFakeTimers()
+    let update = (): void => {}
+    // 与浏览器一样：跳过之后回调照常跑
+    const skipTransition = vi.fn(() => update())
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      value: (run: () => void) => {
+        update = run
+        return { ready: Promise.resolve(), skipTransition }
+      },
+    })
+    try {
+      const root = document.createElement('div')
+      applyTheme('light', root)
+      applyTheme('dark', root)
+      if (onTime) update()
+
+      vi.advanceTimersByTime(299)
+      expect(root.classList.contains('dark')).toBe(onTime)
+      vi.advanceTimersByTime(1)
+
+      expect(root.classList.contains('dark')).toBe(true)
+      expect(skipTransition).toHaveBeenCalledTimes(skips)
+    } finally {
+      vi.useRealTimers()
+      Reflect.deleteProperty(document, 'startViewTransition')
+    }
+  })
 })
