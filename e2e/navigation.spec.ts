@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { BLACK } from '../src/core/types'
+import { DB_NAME, PROGRESS_STORE } from '../src/persist/schema'
 import { createGameShare } from '../src/sharing/link'
 import { seedGameRecords } from './helpers/seed'
 
@@ -17,6 +18,26 @@ const path = (page: Page) => new URL(page.url()).pathname
 async function nav(page: Page, name: '对战' | '教学' | '残局' | '复盘') {
   await page.getByRole('navigation', { name: '主导航' }).getByRole('button', { name, exact: true }).click()
 }
+
+/** 盘上记着的「上次那一页」：冷启动打开裸的根地址会回到它。 */
+const savedView = (page: Page) =>
+  page.evaluate(
+    ([name, store]) =>
+      new Promise<string | undefined>((resolve, reject) => {
+        const open = indexedDB.open(name)
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const db = open.result
+          const rows = db.transaction(store, 'readonly').objectStore(store).getAll()
+          rows.onerror = () => reject(rows.error)
+          rows.onsuccess = () => {
+            db.close()
+            resolve((rows.result as Array<{ lastView?: string }>)[0]?.lastView)
+          }
+        }
+      }),
+    [DB_NAME, PROGRESS_STORE] as const,
+  )
 
 test('三层进入后逐层后退，回到第一条之后再后退就离开应用；前进逐层回来', async ({ page }) => {
   await page.goto('/robots.txt')
@@ -42,6 +63,9 @@ test('三层进入后逐层后退，回到第一条之后再后退就离开应�
   await page.goBack()
   await expect(page.getByTestId('board')).toBeVisible()
   expect(path(page)).toBe('/')
+  // 「上次那一页」写进 IndexedDB 要一会儿（Firefox 上 0.1 秒左右）。没写完就离开的话，前进回来会落到
+  // 旧的那一页（KNOWN_ISSUES L-22）；这条用例量的是历史，先等它写完
+  await expect.poll(() => savedView(page)).toBe('battle')
   await page.goBack()
   await expect(page).toHaveURL(/\/robots\.txt$/)
 
