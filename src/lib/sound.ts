@@ -1,21 +1,22 @@
 import type { Player } from '../core/types'
+import { KNOCK_COUNT, renderKnock } from './knock'
+import { WIN_RING_START_MS, WIN_RING_STEP_MS } from './motion'
 
 export interface StoneSound {
   play(player: Player): void
-  /** 胜局音：短促的上行。 */
+  /** 连成五子、你赢了：跟着五个圈轻敲五下，一下比一下高。 */
   win(): void
-  /** 败局音：短促的下行。 */
+  /** 连成五子、你输了：同样五下，一下比一下低。 */
   lose(): void
   /**
-   * 首次手势之后预热音频上下文，返回解绑函数。
+   * 预热音频上下文，返回解绑函数。
    *
-   * 浏览器不允许在用户手势之前启动音频，所以上下文只能等第一次手势之后创建。
-   * **必须连 `resume()` 一起做**：只 create 不 resume 等于白造一个挂起的上下文，
-   * 往后每次发声都还得自己 resume，而那时手势已经过去了——预热就是无效的。
+   * 浏览器进程里第一次 `new AudioContext()` 是**同步的**，冷的时候要一两百毫秒到一秒。
+   * 放在第一次手势里，第一颗子得等它；放在第一颗子画完之后，它正好卡住那颗子的落下动画。
+   * 所以页面一闲下来就先建好（这时没有手势，上下文是挂起的），波形也在这时算好；
+   * 第一次手势只 `resume()`，那一下不到 1 毫秒，还留在手势的调用栈里（Safari 要求这样）。
    *
-   * **不在手势回调里同步创建**：浏览器进程里第一次 `new AudioContext()` 是同步的，
-   * 冷的时候要几百毫秒（实测 200–1000ms），放在回调里第一颗子就得等它画出来。
-   * 所以等手抬起来（`pointerup`，`click` 紧跟其后）、这一帧画完，再创建；
+   * 手势来得比空闲还早时：等手抬起来（`pointerup`，`click` 紧跟其后）、这一帧画完，再创建并 resume；
    * 这中间要响的声音先记下，就绪后补上。
    */
   arm(target: EventTarget): () => void
@@ -26,6 +27,8 @@ export interface StoneSound {
 export interface SoundTiming {
   /** 这一帧画完之后执行，返回取消函数 */
   afterPaint(run: () => void): () => void
+  /** 页面闲下来时执行，返回取消函数 */
+  whenIdle(run: () => void): () => void
   now(): number
 }
 
@@ -41,50 +44,54 @@ function afterPaint(run: () => void): () => void {
   }
 }
 
-const DEFAULT_TIMING: SoundTiming = { afterPaint, now: () => performance.now() }
+/** Safari 没有 `requestIdleCallback`：退回一个够晚的定时器，那时首屏早画完了 */
+function whenIdle(run: () => void): () => void {
+  if (typeof requestIdleCallback !== 'function') {
+    const timer = setTimeout(run, 1000)
+    return () => clearTimeout(timer)
+  }
+  const handle = requestIdleCallback(run)
+  return () => cancelIdleCallback(handle)
+}
+
+const DEFAULT_TIMING: SoundTiming = { afterPaint, whenIdle, now: () => performance.now() }
 
 /** 记下的声音最多等这么久。再晚，棋子早已落定，迟到的一声只会像又落了一手 */
 const LATE_SOUND_MS = 250
-/** 一手最多两声：落子，加上终局时的胜负音 */
+/** 一手最多两声：落子，加上连成五子的那五下 */
 const QUEUE_SIZE = 2
 
-type Sweep = Parameters<typeof sweep>[1]
+/** 敲一下：多久之后（秒）、快慢（也就是音高）、轻重、用第几份波形。 */
+interface Knock {
+  readonly delay: number
+  readonly rate: number
+  readonly gain: number
+  readonly wave: number
+}
+
+/** 五下的音高与轻重。轻的起头、重的收尾；都比落子轻，是陪着圈走的，不是又落了五颗子 */
+const FIVE_RISING = [1, 1.06, 1.125, 1.19, 1.335]
+const FIVE_FALLING = [1, 0.944, 0.89, 0.84, 0.75]
+const FIVE_GAINS = [0.3, 0.34, 0.38, 0.44, 0.56]
+/** 声音跟在圈后面一点点：先看见、再听见才像是它发出来的 */
+const FIVE_LAG_MS = 20
+
+function five(rates: readonly number[]): readonly Knock[] {
+  return rates.map((rate, i) => ({
+    delay: (WIN_RING_START_MS + i * WIN_RING_STEP_MS + FIVE_LAG_MS) / 1000,
+    rate,
+    gain: FIVE_GAINS[i]!,
+    wave: i % KNOCK_COUNT,
+  }))
+}
 
 function defaultAudioContext(): AudioContext | null {
   const Ctor = (globalThis as { AudioContext?: new () => AudioContext }).AudioContext
   return Ctor === undefined ? null : new Ctor()
 }
 
-/** 一次短促的扫频：起始频率滑向终止频率，配一条极短的包络。 */
-function sweep(
-  ctx: AudioContext,
-  options: { from: number; to: number; seconds: number; peak: number },
-): void {
-  try {
-    const now = ctx.currentTime
-
-    const oscillator = ctx.createOscillator()
-    oscillator.type = 'sine'
-    oscillator.frequency.setValueAtTime(options.from, now)
-    oscillator.frequency.exponentialRampToValueAtTime(options.to, now + options.seconds)
-
-    const gain = ctx.createGain()
-    gain.gain.setValueAtTime(0.0001, now)
-    gain.gain.exponentialRampToValueAtTime(options.peak, now + 0.004)
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + options.seconds + 0.04)
-
-    oscillator.connect(gain)
-    gain.connect(ctx.destination)
-    oscillator.start(now)
-    oscillator.stop(now + options.seconds + 0.06)
-  } catch {
-    // WebAudio 状态切换或参数被平台限制时静默降级，不影响落子交互。
-  }
-}
-
 /**
- * 音效用 WebAudio 实时合成，不引入任何音频文件：
- * 一段快速下滑的正弦加上极短的包络，听起来就是棋子磕在木盘上的「嗒」。
+ * 落子声：石子敲木盘的一声，波形现算（`knock.ts`），不引入任何音频文件。
  * 黑子略低沉、白子略清脆，闭着眼也能听出是谁落的。
  */
 export function createStoneSound(
@@ -92,13 +99,18 @@ export function createStoneSound(
   timing: SoundTiming = DEFAULT_TIMING,
 ): StoneSound {
   let context: AudioContext | null | undefined
+  /** 等页面闲下来的取消函数 */
+  let cancelIdle: (() => void) | null = null
   /** 预热已经排上、还没执行时的取消函数 */
   let cancelWarm: (() => void) | null = null
-  let queue: { options: Sweep; at: number }[] = []
+  let waves: AudioBuffer[] | null = null
+  let nextWave = 0
+  let queue: { knocks: readonly Knock[]; at: number }[] = []
 
   function ensureContext(): AudioContext | null {
     if (context !== undefined && context !== null && context.state === 'closed') {
       context = undefined
+      waves = null
     }
     if (context === undefined) {
       try {
@@ -120,21 +132,48 @@ export function createStoneSound(
     const ctx = ensureContext()
     if (ctx === null) return null
 
-    if (ctx.state === 'suspended') {
-      resumeSafely(ctx)
-    }
+    // 不只是 `suspended`：iOS 切到后台再回来是 `interrupted`，同样要自己恢复
+    if (ctx.state !== 'running') resumeSafely(ctx)
     return ctx
   }
 
-  function emit(options: Sweep): void {
+  function wavesFor(ctx: AudioContext): readonly AudioBuffer[] {
+    waves ??= Array.from({ length: KNOCK_COUNT }, (_, i) => {
+      const wave = renderKnock(i, ctx.sampleRate)
+      const buffer = ctx.createBuffer(1, wave.length, ctx.sampleRate)
+      buffer.copyToChannel(wave, 0)
+      return buffer
+    })
+    return waves
+  }
+
+  function strike(ctx: AudioContext, knocks: readonly Knock[]): void {
+    try {
+      const buffers = wavesFor(ctx)
+      for (const knock of knocks) {
+        const source = ctx.createBufferSource()
+        source.buffer = buffers[knock.wave]!
+        source.playbackRate.value = knock.rate
+        const gain = ctx.createGain()
+        gain.gain.value = knock.gain
+        source.connect(gain)
+        gain.connect(ctx.destination)
+        source.start(ctx.currentTime + knock.delay)
+      }
+    } catch {
+      // WebAudio 状态切换或参数被平台限制时静默降级，不影响落子交互。
+    }
+  }
+
+  function emit(knocks: readonly Knock[]): void {
     // 预热排着：上下文马上就有，别在这一下同步去造（那正是要躲开的卡顿）
     if (cancelWarm !== null) {
-      if (queue.length < QUEUE_SIZE) queue.push({ options, at: timing.now() })
+      if (queue.length < QUEUE_SIZE) queue.push({ knocks, at: timing.now() })
       return
     }
 
     const ctx = ready()
-    if (ctx !== null) sweep(ctx, options)
+    if (ctx !== null) strike(ctx, knocks)
   }
 
   function warm(): void {
@@ -149,11 +188,13 @@ export function createStoneSound(
 
     const deadline = timing.now() - LATE_SOUND_MS
     for (const item of waiting) {
-      if (item.at >= deadline) sweep(ctx, item.options)
+      if (item.at >= deadline) strike(ctx, item.knocks)
     }
   }
 
   function cancelPending(): void {
+    cancelIdle?.()
+    cancelIdle = null
     cancelWarm?.()
     cancelWarm = null
     queue = []
@@ -161,19 +202,24 @@ export function createStoneSound(
 
   return {
     play(player) {
-      emit({ from: player === 1 ? 320 : 400, to: 90, seconds: 0.09, peak: 0.25 })
+      emit([{ delay: 0, rate: player === 1 ? 0.98 : 1.02, gain: 0.92, wave: nextWave }])
+      nextWave = (nextWave + 1) % KNOCK_COUNT
     },
 
     win() {
-      // 上行五度，比落子音长一些，是句号不是标点
-      emit({ from: 523, to: 784, seconds: 0.16, peak: 0.2 })
+      emit(five(FIVE_RISING))
     },
 
     lose() {
-      emit({ from: 392, to: 196, seconds: 0.22, peak: 0.18 })
+      emit(five(FIVE_FALLING))
     },
 
     arm(target) {
+      cancelIdle = timing.whenIdle(() => {
+        cancelIdle = null
+        const ctx = ensureContext()
+        if (ctx !== null) wavesFor(ctx)
+      })
       /*
        * `pointerup` 而不是 `pointerdown`：按下与抬起之间隔着人手的 80–120ms，
        * 从按下那一刻排「下一帧」，创建正好撞在 click 前面。
@@ -186,7 +232,8 @@ export function createStoneSound(
       }
       const onGesture = (): void => {
         off()
-        if (context === undefined && cancelWarm === null) cancelWarm = timing.afterPaint(warm)
+        if (context === undefined) cancelWarm ??= timing.afterPaint(warm)
+        else if (context !== null) resumeSafely(context)
       }
 
       target.addEventListener('pointerup', onGesture, listening)

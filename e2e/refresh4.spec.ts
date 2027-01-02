@@ -431,34 +431,57 @@ test.describe('终局时棋盘不压暗', () => {
 })
 
 test.describe('第一次点击不等音频', () => {
-  test('音频上下文在第一颗子出现之后才创建，不在手势回调里', async ({ page }) => {
+  /** 记下每次创建音频上下文时在做什么：有没有手势、是不是正在某个手势的回调里。 */
+  async function logAudio(page: Page): Promise<void> {
     await page.addInitScript(() => {
-      const log: Array<{ duringGesture: boolean }> = []
+      const log: Array<{ afterGesture: boolean; duringGesture: boolean }> = []
       ;(window as unknown as { __audio: typeof log }).__audio = log
+      let seen = false
       let inGesture = false
       for (const type of ['pointerdown', 'pointerup', 'click']) {
         // 捕获阶段最早、冒泡阶段最晚：两者之间就是「这个事件的回调正在跑」
-        window.addEventListener(type, () => (inGesture = true), { capture: true })
+        window.addEventListener(type, () => (seen = inGesture = true), { capture: true })
         window.addEventListener(type, () => queueMicrotask(() => (inGesture = false)))
       }
       const Native = window.AudioContext
       window.AudioContext = class extends Native {
         constructor(options?: AudioContextOptions) {
           super(options)
-          log.push({ duringGesture: inGesture })
+          log.push({ afterGesture: seen, duringGesture: inGesture })
         }
       }
     })
-    await page.goto('/')
-    // 进页面后的第一下点击就是「第一次手势」：预热由它排上，等这一帧画完才真的去建
-    await at(page, 7, 7).click()
-    await expect(page.getByTestId(/^stone-/)).not.toHaveCount(0)
-    await expect.poll(() => page.evaluate(() => (window as unknown as { __audio: unknown[] }).__audio.length)).toBe(1)
-    const first = await page.evaluate(
-      () => (window as unknown as { __audio: Array<{ duringGesture: boolean }> }).__audio[0],
+  }
+  const audioLog = (page: Page) =>
+    page.evaluate(
+      () => (window as unknown as { __audio: Array<{ afterGesture: boolean; duringGesture: boolean }> }).__audio,
     )
 
-    expect(first?.duringGesture, '音频上下文是在手势回调里同步创建的').toBe(false)
+  test('音频上下文趁页面闲着就建好，第一颗子落下时不再创建', async ({ page }) => {
+    await logAudio(page)
+    await page.goto('/')
+    await expect.poll(async () => (await audioLog(page)).length).toBe(1)
+
+    await at(page, 7, 7).click()
+    await expect(page.getByTestId(/^stone-/)).toHaveCount(2)
+
+    expect(await audioLog(page)).toEqual([{ afterGesture: false, duringGesture: false }])
+  })
+
+  test('手势来得比空闲还早：不在手势回调里同步创建', async ({ page }) => {
+    await logAudio(page)
+    // 让「页面闲下来」永远不来，只剩第一次手势这条路
+    await page.addInitScript(() => {
+      window.requestIdleCallback = () => 0
+    })
+    await page.goto('/')
+    await at(page, 7, 7).click()
+    await expect(page.getByTestId(/^stone-/)).not.toHaveCount(0)
+
+    await expect.poll(async () => (await audioLog(page)).length).toBe(1)
+    expect(await audioLog(page), '音频上下文是在手势回调里同步创建的').toEqual([
+      { afterGesture: true, duringGesture: false },
+    ])
   })
 
   test('声音关着：一次也不创建', async ({ page }) => {
