@@ -15,7 +15,12 @@ const CONTEXT_TIME = 1
 
 function createFakeContext(state: AudioContextState = 'running') {
   const played: Played[] = []
-  const resume = vi.fn(() => Promise.resolve())
+  // 与浏览器一样：resume() 之后要过一会儿才真的跑起来
+  const resume = vi.fn(() =>
+    Promise.resolve().then(() => {
+      context.state = 'running'
+    }),
+  )
   const close = vi.fn(() => Promise.resolve())
   const destination = {}
 
@@ -62,8 +67,17 @@ function createFakeContext(state: AudioContextState = 'running') {
     close,
   }
 
-  return { context: context as unknown as AudioContext, played, resume, close }
+  return {
+    context: context as unknown as AudioContext,
+    played,
+    resume,
+    close,
+    become: (next: AudioContextState) => void (context.state = next),
+  }
 }
+
+/** 等 resume() 那串微任务跑完 */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 /** 手动的「画完之后」与「闲下来」：测试自己决定它们什么时候到。 */
 function manualTiming() {
@@ -261,7 +275,7 @@ describe('arm —— 闲下来先建好，第一次手势只恢复', () => {
     expect(fake.resume).not.toHaveBeenCalled()
   })
 
-  it('建好之后的第一次手势：当场恢复，不再创建，也不用等画完', () => {
+  it('建好之后的第一次手势：当场恢复，不再创建，也不用等画完', async () => {
     const fake = createFakeContext('suspended')
     const factory = vi.fn(() => fake.context)
     const manual = manualTiming()
@@ -276,12 +290,38 @@ describe('arm —— 闲下来先建好，第一次手势只恢复', () => {
     expect(manual.hasPending('paint')).toBe(false)
 
     sound.play(BLACK)
+    await settle()
     expect(factory).toHaveBeenCalledTimes(1)
     expect(fake.played).toHaveLength(1)
   })
 
+  /* iOS 切到后台再回来：AI 在后台落的那一声，不能攒到你下一手一起响 */
+  it('中途被打断：恢复得太晚，那一声就不响；恢复得快，恢复了才响', async () => {
+    const fake = createFakeContext('running')
+    const manual = manualTiming()
+    const sound = createStoneSound(() => fake.context, manual.timing)
+    const target = new EventTarget()
+    sound.arm(target)
+    manual.idle()
+    gesture(target)
+    await settle()
+    fake.become('interrupted' as AudioContextState)
+
+    for (const [waited, heard] of [[251, 0], [250, 1]] as const) {
+      let back = (): void => {}
+      fake.resume.mockReturnValueOnce(new Promise((resolve) => (back = resolve)))
+      sound.play(WHITE)
+      await settle()
+      expect(fake.played).toHaveLength(0)
+      manual.advance(waited)
+      back()
+      await settle()
+      expect(fake.played, `等了 ${waited}ms`).toHaveLength(heard)
+    }
+  })
+
   /* 刷新时正好轮到 AI：它那一手落下时页面上还没有手势，浏览器不让出声。 */
-  it('还没有过手势就落的子不响，也不攒到第一次手势再响；也不为它同步创建上下文', () => {
+  it('还没有过手势就落的子不响，也不攒到第一次手势再响；也不为它同步创建上下文', async () => {
     const fake = createFakeContext('suspended')
     const factory = vi.fn(() => fake.context)
     const manual = manualTiming()
@@ -294,9 +334,11 @@ describe('arm —— 闲下来先建好，第一次手势只恢复', () => {
     manual.idle()
     sound.play(BLACK)
     gesture(target)
+    await settle()
     expect(fake.played).toHaveLength(0)
 
     sound.play(WHITE)
+    await settle()
     expect(fake.played).toHaveLength(1)
   })
 

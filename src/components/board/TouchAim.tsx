@@ -5,7 +5,7 @@ import { BOARD_SIZE, type Board as BoardModel, type Player, type Point } from '.
 import { motionClass } from '../../lib/motion'
 
 export interface TouchAimProps {
-  /** 棋盘的 svg：手势监听挂在它上面，坐标也按它换算 */
+  /** 棋盘的 svg：在它上面按下才算，坐标也按它换算 */
   readonly svgRef: RefObject<SVGSVGElement | null>
   readonly board: BoardModel
   /** 该谁走：决定预览子的颜色 */
@@ -116,6 +116,8 @@ export function TouchAim({ svgRef, board, player, onPick }: TouchAimProps) {
     }
     const onDown = (event: PointerEvent) => {
       swallow = false
+      // 已经被别处用掉的一下（例如点棋盘收起规则浮层）不瞄准
+      if (event.defaultPrevented) return
       if (!event.isPrimary || (event.pointerType !== 'touch' && event.pointerType !== 'pen')) return
       end()
       const { pointerId: id, clientX: x, clientY: y } = event
@@ -157,19 +159,20 @@ export function TouchAim({ svgRef, board, player, onPick }: TouchAimProps) {
       // React 的 onClick 委托在根节点上，在 svg 这里截住就到不了
       event.stopPropagation()
     }
+    // Windows 触屏上，长按菜单是抬手之后才来的，所以刚瞄完那一下也拦
     const onMenu = (event: Event) => {
-      if (press !== null) event.preventDefault()
+      if (press !== null || swallow) event.preventDefault()
     }
 
     const bound = new AbortController()
-    const on = <K extends keyof SVGElementEventMap>(type: K, listener: (event: SVGElementEventMap[K]) => void) =>
-      svg.addEventListener(type, listener, { signal: bound.signal })
-    on('pointerdown', onDown)
-    on('pointermove', onMove)
-    on('pointerup', onUp)
-    on('pointercancel', onCancel)
-    on('click', onClick)
-    on('contextmenu', onMenu)
+    const { signal } = bound
+    svg.addEventListener('pointerdown', onDown, { signal })
+    svg.addEventListener('click', onClick, { signal })
+    svg.addEventListener('contextmenu', onMenu, { signal })
+    // 挂在 window 上：手写笔不一定像触摸那样把后续事件都留给按下的那一格，拖出棋盘再抬也得收得到
+    window.addEventListener('pointermove', onMove, { signal })
+    window.addEventListener('pointerup', onUp, { signal })
+    window.addEventListener('pointercancel', onCancel, { signal })
     return () => {
       window.clearTimeout(press?.timer)
       bound.abort()

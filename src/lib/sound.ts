@@ -56,7 +56,7 @@ function whenIdle(run: () => void): () => void {
 
 const DEFAULT_TIMING: SoundTiming = { afterPaint, whenIdle, now: () => performance.now() }
 
-/** 记下的声音最多等这么久。再晚，棋子早已落定，迟到的一声只会像又落了一手 */
+/** 一声最多等这么久（等画完、等上下文恢复）。再晚，棋子早已落定，迟到的一声只会像又落了一手 */
 const LATE_SOUND_MS = 250
 /** 一手最多两声：落子，加上连成五子的那五下 */
 const QUEUE_SIZE = 2
@@ -67,6 +67,12 @@ interface Knock {
   readonly rate: number
   readonly gain: number
   readonly wave: number
+}
+
+/** 一次要响的声音，以及它本该响的时刻。 */
+interface Waiting {
+  readonly knocks: readonly Knock[]
+  readonly at: number
 }
 
 /** 五下的音高与轻重。轻的起头、重的收尾；都比落子轻，是陪着圈走的，不是又落了五颗子 */
@@ -107,7 +113,7 @@ export function createStoneSound(
   let cancelWarm: (() => void) | null = null
   let waves: AudioBuffer[] | null = null
   let nextWave = 0
-  let queue: { knocks: readonly Knock[]; at: number }[] = []
+  let queue: Waiting[] = []
 
   function ensureContext(): AudioContext | null {
     if (context !== undefined && context !== null && context.state === 'closed') {
@@ -127,16 +133,6 @@ export function createStoneSound(
   /** 浏览器可能在页面卸载时关掉上下文；resume/close 的拒绝只意味着静默降级。 */
   function resumeSafely(ctx: AudioContext): void {
     void ctx.resume().catch(() => {})
-  }
-
-  /** 拿到一个能发声的上下文；拿不到就返回 null（静默降级）。 */
-  function ready(): AudioContext | null {
-    const ctx = ensureContext()
-    if (ctx === null) return null
-
-    // 不只是 `suspended`：iOS 切到后台再回来是 `interrupted`，同样要自己恢复
-    if (ctx.state !== 'running') resumeSafely(ctx)
-    return ctx
   }
 
   function wavesFor(ctx: AudioContext): readonly AudioBuffer[] {
@@ -167,18 +163,31 @@ export function createStoneSound(
     }
   }
 
+  /**
+   * 上下文在跑就立刻敲；没在跑（挂起，或 iOS 切到后台之后的 `interrupted`）就先恢复，太晚就不敲了。
+   * 不能直接敲在没跑起来的上下文上：那一声会一直攒着，攒到它恢复才响，听着像又落了一手。
+   */
+  function strikeSoon(ctx: AudioContext, { knocks, at }: Waiting): void {
+    const inTime = (): void => {
+      if (timing.now() - at <= LATE_SOUND_MS) strike(ctx, knocks)
+    }
+    if (ctx.state === 'running') inTime()
+    else void ctx.resume().then(inTime, () => {})
+  }
+
   function emit(knocks: readonly Knock[]): void {
-    // 还没有过手势，浏览器不让出声（刷新时正好轮到 AI 走）。硬敲会攒到第一次手势才响，听着像又落了一手
+    // 还没有过手势，浏览器不让出声（刷新时正好轮到 AI 走）：连恢复也别试，Chrome 会在控制台警告
     if (silent && context?.state !== 'running') return
+    const waiting = { knocks, at: timing.now() }
 
     // 预热排着：上下文马上就有，别在这一下同步去造（那正是要躲开的卡顿）
     if (cancelWarm !== null) {
-      if (queue.length < QUEUE_SIZE) queue.push({ knocks, at: timing.now() })
+      if (queue.length < QUEUE_SIZE) queue.push(waiting)
       return
     }
 
-    const ctx = ready()
-    if (ctx !== null) strike(ctx, knocks)
+    const ctx = ensureContext()
+    if (ctx !== null) strikeSoon(ctx, waiting)
   }
 
   function warm(): void {
@@ -190,11 +199,7 @@ export function createStoneSound(
     const ctx = ensureContext()
     if (ctx === null) return
     resumeSafely(ctx)
-
-    const deadline = timing.now() - LATE_SOUND_MS
-    for (const item of waiting) {
-      if (item.at >= deadline) strike(ctx, item.knocks)
-    }
+    for (const item of waiting) strikeSoon(ctx, item)
   }
 
   function cancelPending(): void {

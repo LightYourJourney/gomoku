@@ -108,11 +108,11 @@ describe('SettingsPanel —— 难度说明（F13）', () => {
 })
 
 describe('SettingsPanel —— 落子音效的说明不讲实现（F10）', () => {
-  it('说明是「落子声与胜负音」，不出现 WebAudio', async () => {
+  it('说明是「落子声，连成五子时再轻敲五下」，不出现 WebAudio', async () => {
     render(<SettingsPanel {...base} />)
     await userEvent.click(screen.getByRole('button', { name: /显示与声音/ }))
 
-    expect(screen.getByText('落子声与胜负音')).toBeInTheDocument()
+    expect(screen.getByText('落子声，连成五子时再轻敲五下')).toBeInTheDocument()
     expect(screen.queryByText(/WebAudio|无需联网/)).not.toBeInTheDocument()
   })
 })

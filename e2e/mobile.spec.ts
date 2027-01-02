@@ -724,6 +724,27 @@ test('按住出十字线与放大镜，挪两格松手，只在新的那一点�
   await expect(page.getByTestId('hover-stone')).toHaveCount(0)
 })
 
+test('规则浮层开着时按久一点棋盘：只收起浮层，不落子、不瞄准', async ({ page }) => {
+  await page.goto('/')
+  const help = page.getByRole('button', { name: '规则与快捷键' })
+  await help.tap()
+  await expect(help).toHaveAttribute('aria-expanded', 'true')
+  const finger = await touchScreen(page)
+
+  await finger.start(await centerOf(page, 7, 9))
+  await page.waitForTimeout(400)
+  await expect(page.getByTestId('aim-loupe')).toHaveCount(0)
+  await finger.end()
+
+  await expect(help).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByTestId(/^stone-/)).toHaveCount(0)
+  // 浮层收掉之后，按住照常瞄准
+  await finger.start(await centerOf(page, 7, 9))
+  await expect(page.getByTestId('aim-loupe')).toBeVisible()
+  await finger.end()
+  await expect(page.getByTestId('stone-7-9')).toBeVisible()
+})
+
 test('按住拖出棋盘再松手，什么也不落', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByTestId('board')).toBeVisible()

@@ -137,6 +137,19 @@ describe('PracticeBoard —— 判定', () => {
     expect(onSolved).toHaveBeenCalledTimes(1)
   })
 
+  /* 读屏只念播报区里的变化：反馈条留着同一个节点、理由又一样的话，第二次走错什么也听不到 */
+  it('连着走错两手、理由相同：反馈条换成新的一条', () => {
+    setup()
+    play(0, 0)
+    const first = screen.getByTestId('feedback')
+    play(0, 14)
+    const second = screen.getByTestId('feedback')
+
+    expect(second).toHaveTextContent(first.textContent ?? '')
+    expect(second).not.toBe(first)
+    expect(screen.getByRole('status')).toContainElement(second)
+  })
+
   it('没有「重试」按钮', () => {
     setup()
 
@@ -602,6 +615,11 @@ describe('PracticeBoard —— 判题超时', () => {
     expect(screen.queryByTestId('stone-2-4')).not.toBeInTheDocument()
     expect(onSolved).not.toHaveBeenCalled()
 
+    // 同一点又没算完：说的话一样，也得换成新的一条，读屏才听得到
+    play(2, 4)
+    expect(screen.getByTestId('feedback')).toHaveAttribute('data-inconclusive', 'true')
+    expect(screen.getByTestId('feedback')).not.toBe(feedback)
+
     // 时钟恢复正常，同一点再点一次就判出来了
     vi.restoreAllMocks()
     play(2, 4)
@@ -823,6 +841,21 @@ describe('PracticeBoard —— 连续冲四走完', () => {
   it('已经通过的题重进就有出口', () => {
     chain(true)
     expect(screen.getByText('出口')).toBeInTheDocument()
+  })
+
+  /* 换题那一次渲染里，旧的着法还配着新的题面：那一遍的输出会被丢掉，但不能抛错 */
+  it.each([
+    ['走到一半', () => play(7, 7)],
+    ['演示到一半', () => { click('看演示'); wait(1300) }],
+  ])('%s时换成另一道连续冲四的题：不抛错，从新题面开始', (_, halfway) => {
+    const { rerender } = chain()
+    halfway()
+    rerender(<PracticeBoard practice={FORCED_WIN} onSolved={vi.fn()} />)
+    wait(5000)
+
+    expect(screen.getByText(FORCED_WIN.prompt)).toBeInTheDocument()
+    expect(screen.queryByTestId('feedback')).not.toBeInTheDocument()
+    expect(stones()).toBe(FORCED_WIN.board.lines.join('').replace(/[^BW]/g, '').length)
   })
 
   it('换题时清掉走过的着法', () => {

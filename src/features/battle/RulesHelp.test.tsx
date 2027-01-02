@@ -193,6 +193,15 @@ describe('RulesHelp —— 点外面关闭时吞掉紧随其后的那一次 clic
     expect(onOutsideClick).toHaveBeenCalledTimes(1)
   })
 
+  /* 棋盘的「按住瞄准」不走 click，靠这个标记知道这一下已经用掉了 */
+  it('关浮层的那一下 pointerdown 标成已经用掉；不关的时候不标', () => {
+    const { outside } = setupWithOutside()
+
+    expect(fireEvent.pointerDown(screen.getByText(/连成五子即胜/))).toBe(true)
+    expect(fireEvent.pointerDown(outside)).toBe(false)
+    expect(fireEvent.pointerDown(outside)).toBe(true)
+  })
+
   it('点在浮层里（不关）：click 照常', () => {
     const { onOutsideClick } = setupWithOutside()
 

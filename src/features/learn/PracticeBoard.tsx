@@ -56,7 +56,9 @@ const colorName = (player: Player): string => (player === BLACK ? '黑棋' : '�
 function progressText(before: BoardModel, player: Player): string {
   const wins = winningPoints(before, player)
   const defender = colorName(opponentOf(player))
-  const block = formatPoint(wins[0]!)
+  // 换题那一次渲染里旧的着法还配着新的题面，这一遍的输出会被丢掉，别在这里抛错
+  if (wins[0] === undefined) return ''
+  const block = formatPoint(wins[0])
   return wins.length > 1
     ? `两头都能成五，${defender}只挡得住 ${block}，接着走。`
     : `${defender}只能挡在 ${block}，接着走。`
@@ -98,8 +100,12 @@ export function PracticeBoard({
   const base = useMemo(() => parseBoardLines(practice.board.lines), [practice])
   /** 已经站住的着法：攻、守、攻…… */
   const [line, setLine] = useState<readonly Point[]>([])
-  /** 走错或没算完的那一手。 */
-  const [attempt, setAttempt] = useState<{ move: Point; verdict: Exclude<Verdict, { ok: true }> } | null>(null)
+  /** 走错或没算完的那一手，以及这是接连第几次。 */
+  const [attempt, setAttempt] = useState<{
+    move: Point
+    verdict: Exclude<Verdict, { ok: true }>
+    count: number
+  } | null>(null)
   /** 正在演示的整条，`step` 是已经摆出来几手。 */
   const [demo, setDemo] = useState<{ moves: readonly Point[]; step: number } | null>(null)
   // 「落子前确认」对练习与残局题同样生效：点偏了一样是错一手
@@ -180,7 +186,7 @@ export function PracticeBoard({
   const handlePlay = (point: Point): void => {
     const verdict = judgeMove(standing, player, point, goal, Date.now)
     if (!verdict.ok) {
-      setAttempt({ move: point, verdict })
+      setAttempt({ move: point, verdict, count: (attempt?.count ?? 0) + 1 })
       return
     }
     setAttempt(null)
@@ -363,6 +369,8 @@ export function PracticeBoard({
             </p>
           ) : attempt !== null ? (
             <FeedbackBanner
+              // 每走错一次换一条新的：读屏只念变化，理由一样又留着同一个节点的话，第二次什么也听不到
+              key={attempt.count}
               ref={feedbackRef}
               ok={false}
               inconclusive={inconclusive}

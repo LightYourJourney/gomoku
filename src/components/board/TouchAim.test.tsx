@@ -131,6 +131,19 @@ describe('按住瞄准 —— 进入', () => {
     expect(aiming()).toBe(true)
   })
 
+  /* 规则浮层开着时，点棋盘的那一下只负责收起它；按久一点也不能变成落子 */
+  it('这一下已经被别处用掉（preventDefault）：按再久也不瞄准', () => {
+    const { onPlay } = setup()
+    const use = (event: Event) => event.preventDefault()
+    document.addEventListener('pointerdown', use, { capture: true, once: true })
+    down(7, 7)
+    wait(500)
+
+    expect(aiming()).toBe(false)
+    up(at(7, 7))
+    expect(onPlay).not.toHaveBeenCalled()
+  })
+
   it.each([
     ['编辑模式', { editMode: true }],
     ['只读棋盘', { interactive: false }],
@@ -142,13 +155,25 @@ describe('按住瞄准 —— 进入', () => {
     expect(aiming()).toBe(false)
   })
 
-  it('手指按在棋盘上期间拦下长按菜单，抬起之后不拦', () => {
+  it('手指按在棋盘上期间拦下长按菜单，轻点抬起之后不拦', () => {
     setup()
     const board = screen.getByTestId('board')
     expect(fireEvent.contextMenu(board)).toBe(true)
     down(7, 7)
     expect(fireEvent.contextMenu(board)).toBe(false)
     up(at(7, 7))
+    expect(fireEvent.contextMenu(board)).toBe(true)
+  })
+
+  /* Windows 触屏上，长按菜单是抬手之后才来的 */
+  it('瞄准松手之后迟到的长按菜单也拦下；下一次按下之后恢复正常', () => {
+    setup({ confirmMove: true })
+    const board = screen.getByTestId('board')
+    hold(7, 7)
+    up(at(7, 7))
+    expect(fireEvent.contextMenu(board)).toBe(false)
+
+    down(3, 3, { pointerType: 'mouse' })
     expect(fireEvent.contextMenu(board)).toBe(true)
   })
 })
@@ -223,6 +248,20 @@ describe('按住瞄准 —— 挪动与松手', () => {
     move({ clientX: -5, clientY: 100 })
     up({ clientX: -5, clientY: 100 })
     fireEvent.click(cell(7, 7))
+    expect(onPlay).not.toHaveBeenCalled()
+  })
+
+  /* 手写笔不一定像触摸那样把后续事件都留给按下的那个元素 */
+  it('抬起的那一下落在棋盘外面：照样收掉，什么也不落', () => {
+    const { onPlay } = setup()
+    hold(7, 7)
+    fireEvent.pointerMove(document.body, { clientX: 500, clientY: 500, ...finger() })
+    expect(aiming()).toBe(false)
+    fireEvent.pointerMove(screen.getByTestId('board'), { ...at(5, 5), ...finger() })
+    fireEvent.pointerUp(document.body, { clientX: 500, clientY: 500, ...finger() })
+
+    expect(aiming()).toBe(false)
+    expect(screen.queryByTestId('aim-loupe')).toBeNull()
     expect(onPlay).not.toHaveBeenCalled()
   })
 
