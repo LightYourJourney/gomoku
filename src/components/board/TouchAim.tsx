@@ -92,8 +92,11 @@ export function TouchAim({ svgRef, board, player, onPick }: TouchAimProps) {
   const finger = useRef({ x: 0, y: 0 })
   const loupe = useRef<HTMLDivElement | null>(null)
   const latest = useRef({ board, onPick })
+  const cancel = useRef(() => {})
   // 放大镜刚挂上时还没有下一次 move，位置在画出来之前补上
   useLayoutEffect(() => {
+    // 瞄着的时候盘面变了（另一只手点了悔棋、重开）：瞄的是旧盘面，这一下作废
+    if (latest.current.board !== board) cancel.current()
     latest.current = { board, onPick }
     placeLoupe(loupe.current, finger.current)
   })
@@ -112,6 +115,11 @@ export function TouchAim({ svgRef, board, player, onPick }: TouchAimProps) {
     const end = () => {
       window.clearTimeout(press?.timer)
       press = null
+      setTarget(null)
+    }
+    cancel.current = () => {
+      if (press?.state !== 'aim') return
+      press.state = 'slide'
       setTarget(null)
     }
     const onDown = (event: PointerEvent) => {

@@ -265,6 +265,25 @@ describe('按住瞄准 —— 挪动与松手', () => {
     expect(onPlay).not.toHaveBeenCalled()
   })
 
+  /* 一只手按着，另一只手点了悔棋或重开：瞄的是旧盘面 */
+  it('瞄着的时候盘面变了：这一下作废，松手与补发的 click 都不落子；下一次按住照常', () => {
+    const { onPlay, props, rerender } = setup({ board: boardFromLines(['.'.repeat(15), '..B' + '.'.repeat(12)]) })
+    hold(7, 7)
+    rerender(<Board {...props} board={createBoard()} />)
+    expect(aiming()).toBe(false)
+    expect(screen.queryByTestId('aim-loupe')).toBeNull()
+
+    move(at(8, 8))
+    expect(aiming()).toBe(false)
+    up(at(8, 8))
+    fireEvent.click(cell(8, 8))
+    expect(onPlay).not.toHaveBeenCalled()
+
+    hold(5, 5)
+    up(at(5, 5))
+    expect(onPlay).toHaveBeenCalledExactlyOnceWith({ x: 5, y: 5 })
+  })
+
   it('pointercancel 立即结束，什么也不落', () => {
     const { onPlay } = setup()
     hold(7, 7)
