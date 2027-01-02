@@ -470,9 +470,10 @@ test.describe('第一次点击不等音频', () => {
 
   test('手势来得比空闲还早：不在手势回调里同步创建', async ({ page }) => {
     await logAudio(page)
-    // 让「页面闲下来」永远不来，只剩第一次手势这条路
+    // 让「页面闲下来」永远不来，只剩第一次手势这条路。两个一起换：WebKit 两个都没有
     await page.addInitScript(() => {
       window.requestIdleCallback = () => 0
+      window.cancelIdleCallback = () => {}
     })
     await page.goto('/')
     await at(page, 7, 7).click()

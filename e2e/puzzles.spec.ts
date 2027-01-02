@@ -306,6 +306,17 @@ test('键盘走连续冲四：对方应手之后焦点回到刚下的那一格�
   await expect(page.getByTestId(`intersection-${x}-${Number(y) + 1}`)).toBeFocused()
 })
 
+test('键盘按「看演示」：换成「停止演示」、走完再换回来，焦点一直在那颗按钮上', async ({ page }) => {
+  await gotoPuzzles(page)
+  await openPuzzle(page, 'vcf-basic')
+
+  await page.getByRole('button', { name: '看演示' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: '停止演示' })).toBeFocused()
+  await expect(page.getByTestId('demo-note')).toHaveCount(0, { timeout: 10_000 })
+  await expect(page.getByRole('button', { name: '看演示' })).toBeFocused()
+})
+
 test('看演示：走完回到题面，不记进度', async ({ page }) => {
   await gotoPuzzles(page)
   await openPuzzle(page, 'vcf-basic')
@@ -318,7 +329,6 @@ test('看演示：走完回到题面，不记进度', async ({ page }) => {
   await expect(page.getByTestId('win-line')).toBeVisible()
   await expect(page.getByTestId('demo-note')).toHaveCount(0)
   await expect(stones).toHaveCount(given)
-  await expect(page.getByRole('button', { name: '看演示' })).toBeFocused()
 
   await page.getByRole('button', { name: '← 残局列表' }).click()
   await expect(page.getByTestId('puzzle-vcf-basic')).not.toHaveAttribute('data-done', 'true')
