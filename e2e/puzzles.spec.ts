@@ -270,6 +270,30 @@ test('连续冲四：一手手走到五子才记进度，刷新后还在', async
   await expect(page.getByTestId('puzzle-vcf-basic')).toHaveAttribute('data-done', 'true')
 })
 
+/**
+ * 对方应手前棋盘只读，握着焦点的那一格不再可聚焦——真浏览器会把焦点丢到 body（jsdom 不做这一步）。
+ */
+test('键盘走连续冲四：对方应手之后焦点回到刚下的那一格，方向键接着走', async ({ page }) => {
+  await gotoPuzzles(page)
+  await openPuzzle(page, 'vcf-basic')
+  const stones = page.locator('[data-testid="board"] [data-testid^="stone-"]')
+  const given = await stones.count()
+
+  const hint = page.getByTestId('ask-hint')
+  while (await hint.isEnabled()) await hint.click()
+  const [, x, y] = /(\d+)-(\d+)/.exec(
+    (await page.locator('[data-testid^="board-mark-"]').first().getAttribute('data-testid')) ?? '',
+  )!
+  await page.getByTestId(`intersection-${x}-${y}`).focus()
+  await page.keyboard.press('Enter')
+
+  // 自己一手、对方一手
+  await expect(stones).toHaveCount(given + 2)
+  await expect(page.getByTestId(`intersection-${x}-${y}`)).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByTestId(`intersection-${x}-${Number(y) + 1}`)).toBeFocused()
+})
+
 test('看演示：走完回到题面，不记进度', async ({ page }) => {
   await gotoPuzzles(page)
   await openPuzzle(page, 'vcf-basic')

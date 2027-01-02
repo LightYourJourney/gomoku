@@ -121,9 +121,8 @@ export function PracticeBoard({
     const shown = boardAfter(base, shownLine, player)
     return stone === null ? shown : applyToBoard(shown, stone, player)
   }, [base, shownLine, stone, player])
-  // 演示走到最后一手时同样圈出来
-  const winLine =
-    chained && shownLine.length % 2 === 1 ? findWinLine(board, shownLine[shownLine.length - 1]!) : null
+  // 哪一类题走成五子都圈出来，演示的最后一手也是
+  const winLine = shownLine.length % 2 === 1 ? findWinLine(board, shownLine[shownLine.length - 1]!) : null
   // 演示期间 `line` 是空的，所以不会把演示的成五算成通过
   const solved = line.length > 0 && (!chained || winLine !== null)
   // 对方的子还没落下
@@ -160,9 +159,9 @@ export function PracticeBoard({
           ? { point: attempt.move, tone: 'accent', label: '?' }
           : { point: attempt.move, tone: 'bad', variant: 'ring' },
       )
-    } else if (solved && !chained) {
+    } else if (solved && winLine === null) {
       // 判题标记带明确符号（F-UI-12）：只给 tone 不给 label 时，`Board` 会走序号兜底。
-      // 连续冲四成五时由胜利环说话，不再盖牌。
+      // 走成五子时由胜利环说话，不再盖牌。
       marks.push({ point: line[0]!, tone: 'good', label: '对' })
     }
   }
@@ -344,7 +343,8 @@ export function PracticeBoard({
                     : 'var(--c-stone-white-a)'
               }}
             />
-            轮到你走{practice.player === 1 ? '黑棋' : '白棋'}
+            {/* 不写「轮到你」：演示时、对方应手前都不轮到玩家 */}
+            你走{colorName(practice.player)}
           </p>
         </Panel>
 

@@ -335,9 +335,10 @@ test('残局的棋盘：触摸点按命中正确，判定结果对得上', async
 
   await page.touchscreen.tap(target.x + target.width / 2, target.y + target.height / 2)
 
-  // 点到哪就落在哪：判定为对，而且「对」的标记就画在那一格上
+  // 点到哪就落在哪：子就在那一格上，判定为对，连成的五颗圈出来
   await expect(page.getByTestId('feedback')).toHaveAttribute('data-ok', 'true')
-  await expect(page.getByTestId(`board-mark-${x}-${y}`)).toHaveText('对')
+  await expect(page.getByTestId(`stone-${x}-${y}`)).toBeVisible()
+  await expect(page.getByTestId('win-line')).toBeVisible()
 })
 
 test('局面研究：窄屏触摸放子/擦除，且不横向溢出', async ({ page }) => {

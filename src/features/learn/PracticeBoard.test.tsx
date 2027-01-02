@@ -34,6 +34,30 @@ const WIN_IN_ONE: Practice = {
   solution: '在四子的任意一端补子，连成五子。',
 }
 
+/** 白棋冲四，黑棋只有 (9, 7) 挡得住：走对了也不成五。 */
+const BLOCK_FOUR: Partial<Practice> = {
+  board: {
+    lines: [
+      '...............',
+      '...............',
+      '...............',
+      '...............',
+      '...............',
+      '...............',
+      '...............',
+      '....BWWWW......',
+      '...............',
+      '...............',
+      '...............',
+      '...............',
+      '...............',
+      '...............',
+      '...............',
+    ],
+  },
+  goal: { kind: 'blockFive' },
+}
+
 function setup(overrides: Partial<Practice> = {}) {
   const onSolved = vi.fn()
   const practice = { ...WIN_IN_ONE, ...overrides }
@@ -414,14 +438,23 @@ describe('PracticeBoard —— 换题时复位', () => {
  */
 describe('PracticeBoard —— 判题标记（F-UI-12）', () => {
   it('走对了写「对」，不是一个含义不明的序号', () => {
+    setup(BLOCK_FOUR)
+
+    play(9, 7)
+
+    const mark = screen.getByTestId('board-mark-9-7')
+    expect(mark).toHaveTextContent('对')
+    expect(mark).toHaveAttribute('data-tone', 'good')
+    expect(mark).not.toHaveTextContent('1')
+  })
+
+  it('走成五子时圈出那五颗，不再盖「对」', () => {
     setup()
 
     play(4, 7) // 四连的左端，成五
 
-    const mark = screen.getByTestId('board-mark-4-7')
-    expect(mark).toHaveTextContent('对')
-    expect(mark).toHaveAttribute('data-tone', 'good')
-    expect(mark).not.toHaveTextContent('1')
+    expect(screen.getByTestId('win-line')).toBeInTheDocument()
+    expect(screen.queryByTestId(/^board-mark-/)).not.toBeInTheDocument()
   })
 
   it('走错了只圈红环，不写「错」', () => {
@@ -484,15 +517,12 @@ describe('PracticeBoard —— 判题标记（F-UI-12）', () => {
 
     expect(screen.getByTestId('feedback')).toHaveAttribute('data-ok', 'true')
 
-    const marks = screen.getAllByTestId(/^board-mark-/)
-    expect(marks).toHaveLength(1)
-    expect(marks[0]).toHaveTextContent('对')
-
+    expect(screen.queryByTestId(/^board-mark-/)).not.toBeInTheDocument()
     expect(screen.queryByText(/棋盘上标出了/)).not.toBeInTheDocument()
   })
 
   it('走对了就只剩「对」——那时解法点与落子点是同一个，两个标记只会叠在一起', () => {
-    setup()
+    setup(BLOCK_FOUR)
 
     const hintButton = () => screen.getByRole('button', { name: /提示|再具体一点/ })
     fireEvent.click(hintButton())
@@ -825,6 +855,8 @@ describe('PracticeBoard —— 看演示', () => {
 
     expect(stones()).toBe(GIVEN)
     expect(note()).toHaveTextContent('看一遍怎么走。')
+    // 演示时不轮到玩家
+    expect(screen.queryByText(/轮到你走/)).not.toBeInTheDocument()
     expect(screen.getByRole('status')).toContainElement(note())
     expect(note()).toHaveClass('bg-surface-2')
     expect(screen.queryByTestId('feedback')).not.toBeInTheDocument()
