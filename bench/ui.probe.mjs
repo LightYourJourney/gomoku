@@ -902,19 +902,25 @@ async function revealHint(page) {
 }
 
 /**
- * 揭满三级提示，从**棋盘上的标记**读回解法坐标再落子，等判定为对。
+ * 揭满提示，从**棋盘上的标记**读回解法坐标再落子，等判定为对；连续冲四的题一手手走到五子。
  *
  * **不写死任何答案坐标**——那正是这套题库的设计（答案由引擎现场算出来），
  * 所以剧本只能这么写。三处残局状态共用这一份（此前是逐字抄了两遍 + 一遍半）。
  */
 async function solveFromHint(page) {
-  await revealHint(page)
-  const mark = page.locator('[data-testid^="board-mark-"]').first()
-  await mark.waitFor()
-  const testId = await mark.getAttribute('data-testid')
-  const [, x, y] = /board-mark-(\d+)-(\d+)/.exec(testId)
-  await page.getByTestId(`intersection-${x}-${y}`).click()
-  await page.waitForSelector('[data-testid="feedback"][data-ok="true"]')
+  const hint = page.getByTestId('ask-hint')
+  const feedback = page.locator('[data-testid="feedback"][data-ok="true"]')
+  do {
+    // 对方的子落下之前按钮是禁用的
+    await page.locator('[data-testid="ask-hint"]:enabled').waitFor()
+    while (await hint.isEnabled()) await hint.click()
+    const mark = page.locator('[data-testid^="board-mark-"]').first()
+    await mark.waitFor()
+    const testId = await mark.getAttribute('data-testid')
+    const [, x, y] = /board-mark-(\d+)-(\d+)/.exec(testId)
+    await page.getByTestId(`intersection-${x}-${y}`).click()
+    await feedback.waitFor()
+  } while ((await feedback.textContent()).includes('接着走'))
 }
 
 // ── 量测 ────────────────────────────────────────────────────────
