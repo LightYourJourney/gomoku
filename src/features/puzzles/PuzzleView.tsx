@@ -90,13 +90,6 @@ export function PuzzleView({ puzzle, exit, onExit }: PuzzleViewProps) {
           </span>
         </div>
       }
-      footer={
-        solved ? (
-          <p className="shrink-0 px-3 pb-3 text-xs text-faint">
-            做对的题会记在进度里，刷新也不会丢。
-          </p>
-        ) : undefined
-      }
     >
       <PracticeBoard
         // 换 key 强制重建，用来实现「再做一次」以及换题时的状态清理
@@ -160,6 +153,8 @@ export function PuzzleView({ puzzle, exit, onExit }: PuzzleViewProps) {
             <Button block onClick={() => setRound((value) => value + 1)}>
               再做一次
             </Button>
+            {/* 放在这一栏里，不放到棋盘下面：那里多出一行，棋盘就跟着缩一圈 */}
+            <p className="text-xs text-faint">做对的题会记在进度里，刷新也不会丢。</p>
           </div>
         }
       />

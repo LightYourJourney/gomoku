@@ -37,8 +37,6 @@ export interface PageShellProps {
   children: ReactNode
   /** 页面顶部的页面级工具栏（返回按钮、课名、翻页）；全站顶栏由 `App` 渲染，在它之上。 */
   toolbar?: ReactNode
-  /** 正文之后、页面底部的说明。 */
-  footer?: ReactNode
   variant?: PageVariant
   /** 这是分块载入期间的占位，不是真正的一页：不播换页淡入，也不占「首屏」的名额（见 `usePageEnter`）。 */
   placeholder?: boolean
@@ -60,7 +58,6 @@ export interface PageShellProps {
 export function PageShell({
   children,
   toolbar,
-  footer,
   variant = 'reading',
   placeholder = false,
 }: PageShellProps) {
@@ -113,7 +110,6 @@ export function PageShell({
           {children}
         </main>
       )}
-      {footer}
     </div>
   )
 }

@@ -62,6 +62,19 @@ test('练习做对：出现通过反馈与解法说明', async ({ page }) => {
   await expect(feedback).toContainText('补上任意一端就连成五子')
 })
 
+/** 棋盘的大小跟着正文的高度走：做对之后正文里多出什么，都不能从棋盘下面挤。 */
+test('练习做对之后棋盘不挪不缩', async ({ page }) => {
+  await gotoLearn(page)
+  await page.getByTestId('lesson-rules').click()
+  await gotoPractice(page, 3)
+  const before = await page.getByTestId('board').boundingBox()
+
+  await page.getByTestId('intersection-4-7').click()
+  await expect(page.getByText('这一节已经完成，随时可以从课程列表回来复习。')).toBeVisible()
+
+  expect(await page.getByTestId('board').boundingBox()).toEqual(before)
+})
+
 test('练习做错：给出理由，直接点别处换掉', async ({ page }) => {
   await gotoLearn(page)
   await page.getByTestId('lesson-rules').click()

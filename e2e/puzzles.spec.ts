@@ -85,6 +85,18 @@ test('残局页做对一题，进度计数 +1 并刷新后仍在', async ({ page
   await expect(page.getByTestId('puzzle-win-h')).toHaveAttribute('data-done', 'true')
 })
 
+/** 棋盘的大小跟着正文的高度走：做对之后正文里多出什么，都不能从棋盘下面挤。 */
+test('做对之后棋盘不挪不缩', async ({ page }) => {
+  await gotoPuzzles(page)
+  await openPuzzle(page, 'win-h')
+  const before = await page.getByTestId('board').boundingBox()
+
+  await solveWithHints(page)
+  await expect(page.getByText('做对的题会记在进度里，刷新也不会丢。')).toBeVisible()
+
+  expect(await page.getByTestId('board').boundingBox()).toEqual(before)
+})
+
 test('六个分类都有题，且分类标题是中文', async ({ page }) => {
   await gotoPuzzles(page)
 
