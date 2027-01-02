@@ -280,6 +280,38 @@ describe('arm —— 闲下来先建好，第一次手势只恢复', () => {
     expect(fake.played).toHaveLength(1)
   })
 
+  /* 刷新时正好轮到 AI：它那一手落下时页面上还没有手势，浏览器不让出声。 */
+  it('还没有过手势就落的子不响，也不攒到第一次手势再响；也不为它同步创建上下文', () => {
+    const fake = createFakeContext('suspended')
+    const factory = vi.fn(() => fake.context)
+    const manual = manualTiming()
+    const sound = createStoneSound(factory, manual.timing)
+    const target = new EventTarget()
+
+    sound.arm(target)
+    sound.play(BLACK)
+    expect(factory).not.toHaveBeenCalled()
+    manual.idle()
+    sound.play(BLACK)
+    gesture(target)
+    expect(fake.played).toHaveLength(0)
+
+    sound.play(WHITE)
+    expect(fake.played).toHaveLength(1)
+  })
+
+  it('页面上早有过手势、上下文一建好就在跑：不必再等一次手势', () => {
+    const fake = createFakeContext('running')
+    const manual = manualTiming()
+    const sound = createStoneSound(() => fake.context, manual.timing)
+
+    sound.arm(new EventTarget())
+    manual.idle()
+    sound.play(BLACK)
+
+    expect(fake.played).toHaveLength(1)
+  })
+
   it('手势之后页面才闲下来：不重复创建', () => {
     const factory = vi.fn(() => createFakeContext().context)
     const manual = manualTiming()

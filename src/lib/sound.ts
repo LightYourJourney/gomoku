@@ -99,6 +99,8 @@ export function createStoneSound(
   timing: SoundTiming = DEFAULT_TIMING,
 ): StoneSound {
   let context: AudioContext | null | undefined
+  /** 挂上了监听、还没等到第一次手势 */
+  let silent = false
   /** 等页面闲下来的取消函数 */
   let cancelIdle: (() => void) | null = null
   /** 预热已经排上、还没执行时的取消函数 */
@@ -166,6 +168,9 @@ export function createStoneSound(
   }
 
   function emit(knocks: readonly Knock[]): void {
+    // 还没有过手势，浏览器不让出声（刷新时正好轮到 AI 走）。硬敲会攒到第一次手势才响，听着像又落了一手
+    if (silent && context?.state !== 'running') return
+
     // 预热排着：上下文马上就有，别在这一下同步去造（那正是要躲开的卡顿）
     if (cancelWarm !== null) {
       if (queue.length < QUEUE_SIZE) queue.push({ knocks, at: timing.now() })
@@ -215,6 +220,7 @@ export function createStoneSound(
     },
 
     arm(target) {
+      silent = true
       cancelIdle = timing.whenIdle(() => {
         cancelIdle = null
         const ctx = ensureContext()
@@ -232,6 +238,7 @@ export function createStoneSound(
       }
       const onGesture = (): void => {
         off()
+        silent = false
         if (context === undefined) cancelWarm ??= timing.afterPaint(warm)
         else if (context !== null) resumeSafely(context)
       }
