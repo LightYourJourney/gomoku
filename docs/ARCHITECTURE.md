@@ -256,6 +256,10 @@ Phase 03 之前它是一圈 `--c-danger` 的红环：`danger` 是「认输 / 错
 
 **命中区是按格铺开的正方形**，边长一整格，相邻格子严丝合缝。用圆形热区会在相邻交叉点之间留下死区。这里有个容易踩的坑：`pointer-events: all` 的命中范围是「内部 + 周界」，而未指定 `stroke` 时 `stroke-width` 的初始值是 1，每个格子会向外多出半格，导致点在交叉点正中反而落到右下相邻那一格——所以必须同时把 `strokeWidth` 置 0。
 
+**触屏按住瞄准**在 `board/TouchAim.tsx`：手势监听挂在棋盘的 svg 上，画十字线、预览子和挂到 `body` 的放大镜
+（棋盘容器有 `overflow: hidden` 与 `container-type: size`，放不出容器），松手时通过 `onPick` 交回 `Board`。
+瞄准状态**不放进 `Board`**：`Board` 一渲染就是 225 格，手指每挪一格都重画整盘会卡。手势数值见 `DESIGN.md` §7.5.8。
+
 **自适应尺寸**用 CSS 容器查询：容器声明 `container-type: size`，棋盘取 `width: min(100cqw, 100cqh)` 配 `aspect-ratio: 1`，即「能容纳的最大正方形」，不需要 JS 测量。
 
 **字号与半径解绑**（`BoardMark.fontSize`）：徽标高度是 `2r`，字号不必等于

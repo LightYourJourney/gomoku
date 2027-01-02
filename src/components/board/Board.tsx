@@ -3,6 +3,7 @@ import { idx } from '../../core/board'
 import { BOARD_SIZE, type Board as BoardModel, type Player, type Point } from '../../core/types'
 import { columnLabel, formatPoint, rowLabel } from '../../lib/coords'
 import { motionClass, WIN_RING_START_MS, WIN_RING_STEP_MS } from '../../lib/motion'
+import { TouchAim } from './TouchAim'
 
 export type MarkTone = 'accent' | 'good' | 'bad'
 
@@ -361,6 +362,7 @@ export function Board({
   // 键盘焦点所在格。默认天元——那是五子棋的第一手，也是个合理的起点。
   const [focused, setFocused] = useState<Point>(CENTER_POINT)
   const focusCellRef = useRef<SVGRectElement | null>(null)
+  const svgRef = useRef<SVGSVGElement | null>(null)
 
   /**
    * 棋盘此刻是否真的握着 DOM 焦点。
@@ -607,6 +609,14 @@ export function Board({
     onPlay(point)
   }
 
+  /** 按住瞄准松手：焦点停靠点与确认模式同点按一样，只是永远不算第二次确认。 */
+  const handleAimed = (point: Point): void => {
+    setFocused(point)
+    setHovered(null)
+    setPendingPoint(confirmMove ? point : null)
+    if (!confirmMove) onPlay(point)
+  }
+
   const visibleMarks = marks ?? []
   // 印了数字的子：数字压在正中，「最后一手」那颗反色点得让位（当前手改由一圈环标出）
   const inkKeys = new Set(visibleMarks.filter((mark) => mark.variant === 'ink').map((mark) => pointKey(mark.point)))
@@ -621,6 +631,7 @@ export function Board({
   return (
     <>
     <svg
+      ref={svgRef}
       data-testid="board"
       viewBox={VIEW_BOX}
       style={SVG_STYLE}
@@ -1116,6 +1127,10 @@ export function Board({
       )}
 
       {focusRing}
+
+      {interactive && !editMode && (
+        <TouchAim svgRef={svgRef} board={board} player={nextPlayer} onPick={handleAimed} />
+      )}
 
       {/*
         命中区。可交互时按 ARIA grid 组织：每行是一个 role="row"，

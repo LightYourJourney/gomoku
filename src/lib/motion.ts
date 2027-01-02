@@ -29,6 +29,8 @@ export const MOTION = {
   panelExpand: 'motion-panel-expand',
   /** 站内换页：新页面的正文淡入（首屏不播）。 */
   pageIn: 'motion-page-in',
+  /** 按住瞄准：十字线与放大镜出现（消失直接没有）。 */
+  aimIn: 'motion-aim-in',
   leave: 'motion-leave',
 } as const
 

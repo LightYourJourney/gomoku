@@ -166,6 +166,7 @@
   --dur-lift: 140ms;
   --dur-expand: 160ms;
   --dur-page: 120ms;
+  --dur-aim: 100ms;
   --dur-panel: 160ms;
   --dur-stone: 180ms;
   --dur-pulse: 260ms;
@@ -777,6 +778,27 @@
   animation: motion-fade-in var(--dur-page) var(--ease-entrance);
 }
 
+/* 按住瞄准的放大镜。位置由 `TouchAim` 直接改 transform，直径与那里的 `LOUPE` 一致 */
+.aim-loupe {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  width: 136px;
+  height: 136px;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--c-board-a);
+  border: 2px solid var(--c-board-edge);
+  border-radius: 50%;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.35);
+}
+
+/* 按住瞄准：十字线与放大镜出现。放大镜靠 transform 跟手，这里只能动 opacity */
+.motion-aim-in {
+  animation: motion-fade-in var(--dur-aim) var(--ease-entrance);
+}
+
 .motion-last-move-pulse {
   animation: motion-last-move-pulse var(--dur-pulse) var(--ease-entrance);
 }
@@ -874,6 +896,7 @@
   .motion-panel-expand,
   .motion-page-in,
   .motion-leave,
+  .motion-aim-in,
   /*
    * Tailwind 的 `animate-spin` 不在这份自定义名单里，而「AI 思考中」那颗
    * 转圈正是它（`StatusPill`）——一个无限循环、用户关不掉的动画。
