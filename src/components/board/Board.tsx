@@ -39,8 +39,10 @@ export interface BoardMark {
    * `ink`：**没有底牌，数字直接印在棋子上**，颜色取所在棋子的反色——印刷棋谱的画法，回放的手数用它。
    * 圆牌压在棋子上会把黑白盖掉大半（原先为此把半径压到 0.30，仍然是一块绿）；印上去的数字不占棋子的颜色。
    * 落在空点上时用坐标字的颜色。`tone` / `radius` 对它不起作用。
+   *
+   * `ring`：没有底牌也没有字，只在那颗子外面圈一圈（与胜利环、当前手的环同一套画法），颜色按 `tone`——走错的那一手。
    */
-  readonly variant?: 'badge' | 'ink'
+  readonly variant?: 'badge' | 'ink' | 'ring'
   /** 只对 `ink` 有意义：这是当前这一手，给它那颗子加一圈环（与胜利环同一套「反色晕 + 强调色」）。 */
   readonly current?: boolean
 }
@@ -986,6 +988,31 @@ export function Board({
             }
 
             const tone = mark.tone ?? 'accent'
+            if (mark.variant === 'ring') {
+              const halo =
+                board[idx(mark.point.x, mark.point.y)] === 1 ? 'var(--c-stone-white-a)' : 'var(--c-stone-black-b)'
+
+              return (
+                <g
+                  key={pointKey(mark.point)}
+                  data-testid={`board-mark-${mark.point.x}-${mark.point.y}`}
+                  data-tone={tone}
+                  data-shape="ring"
+                  className={motionClass('markIn')}
+                >
+                  <circle cx={mark.point.x} cy={mark.point.y} r={0.49} fill="none" stroke={halo} strokeWidth={0.15} />
+                  <circle
+                    cx={mark.point.x}
+                    cy={mark.point.y}
+                    r={0.49}
+                    fill="none"
+                    stroke={MARK_FILL[tone]}
+                    strokeWidth={0.075}
+                  />
+                </g>
+              )
+            }
+
             const radius = mark.radius ?? 0.4
             // 字号默认跟着半径走（历史行为）；回放编号单独指定——理由见 `BoardMark.fontSize`
             const fontSize = mark.fontSize ?? radius * 1.25

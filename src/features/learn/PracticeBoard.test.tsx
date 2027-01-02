@@ -1,7 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { FOUR_THREE } from '../../learn/positions'
 import type { Practice } from '../../learn/types'
 import { formatPoint } from '../../lib/coords'
+import { useSettingsStore } from '../../store/settingsStore'
 import { PracticeBoard } from './PracticeBoard'
 
 /** 黑棋四连横排，两端都能成五——故意留两个解，好验证「判定看棋谱不看坐标」。 */
@@ -77,37 +79,76 @@ describe('PracticeBoard —— 判定', () => {
     expect(onSolved).not.toHaveBeenCalled()
   })
 
-  it('走错之后锁盘：再点别的交叉点不会有反应', () => {
-    const { onSolved } = setup()
+  it('走错的子留在盘上、外面一圈红环，不盖字牌', () => {
+    setup()
 
     play(10, 10)
-    play(4, 7)
 
-    expect(screen.getByTestId('feedback')).toHaveAttribute('data-ok', 'false')
-    expect(onSolved).not.toHaveBeenCalled()
+    expect(screen.getByTestId('stone-10-10')).toBeInTheDocument()
+    const ring = screen.getByTestId('board-mark-10-10')
+    expect(ring).toHaveAttribute('data-shape', 'ring')
+    expect(ring).toHaveAttribute('data-tone', 'bad')
+    expect(ring.textContent).toBe('')
+    const circles = ring.querySelectorAll('circle')
+    expect([...circles].map((c) => [c.getAttribute('r'), c.getAttribute('stroke-width')])).toEqual([
+      ['0.49', '0.15'],
+      ['0.49', '0.075'],
+    ])
+    expect(circles[1]).toHaveAttribute('stroke', 'var(--c-mark-bad)')
   })
 
-  it('点「重试」清掉反馈与标记，可以重新走', () => {
+  it('不锁盘：直接点别处，错子拿掉换成新的一手，按没有错子的盘面判', () => {
     const { onSolved } = setup()
 
     play(10, 10)
-    fireEvent.click(screen.getByRole('button', { name: '重试' }))
+    play(11, 11)
 
-    expect(screen.queryByTestId('feedback')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('board-mark-10-10')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('stone-10-10')).not.toBeInTheDocument()
+    expect(screen.getByTestId('stone-11-11')).toBeInTheDocument()
+    expect(screen.getAllByTestId(/^board-mark-/)).toHaveLength(1)
 
     play(4, 7)
+    expect(screen.queryByTestId('stone-11-11')).not.toBeInTheDocument()
+    expect(screen.getByTestId('feedback')).toHaveAttribute('data-ok', 'true')
     expect(onSolved).toHaveBeenCalledTimes(1)
   })
 
-  it('走对之后不再允许落子，也不显示重试', () => {
+  it('没有「重试」按钮', () => {
+    setup()
+
+    play(10, 10)
+
+    expect(screen.queryByRole('button', { name: '重试' })).not.toBeInTheDocument()
+  })
+
+  it('走对之后不再允许落子', () => {
     setup()
 
     play(4, 7)
-
-    expect(screen.queryByRole('button', { name: '重试' })).not.toBeInTheDocument()
     play(9, 7)
+
+    expect(screen.queryByTestId('stone-9-7')).not.toBeInTheDocument()
     expect(screen.getByTestId('feedback')).toHaveAttribute('data-ok', 'true')
+  })
+
+  it('开着「落子前确认」时：换一处也是先预览、再点一次才判', () => {
+    useSettingsStore.setState({ confirmMove: true })
+    try {
+      setup()
+      play(10, 10)
+      play(10, 10)
+      play(11, 11)
+      expect(screen.getByTestId('stone-10-10')).toBeInTheDocument()
+      expect(screen.getByTestId('pending-stone')).toBeInTheDocument()
+      // 预览挂着时组件重渲染（点提示）不该把它冲掉
+      fireEvent.click(screen.getByTestId('ask-hint'))
+      expect(screen.getByTestId('pending-stone')).toBeInTheDocument()
+      play(11, 11)
+      expect(screen.queryByTestId('stone-10-10')).not.toBeInTheDocument()
+      expect(screen.getByTestId('stone-11-11')).toBeInTheDocument()
+    } finally {
+      useSettingsStore.setState({ confirmMove: false })
+    }
   })
 })
 
@@ -195,11 +236,7 @@ describe('PracticeBoard —— 三级提示', () => {
     expect(document.activeElement).toBe(screen.getByTestId('hint'))
   })
 
-  /*
-   * 判错之后棋盘锁住（`interactive=false`），提示文字却还说「走上去试试」——
-   * 文字与状态对不上，玩家会以为棋盘没响应。锁盘时改说「先点重试」。
-   */
-  it('判错锁盘后第三级说明改口，重试之后恢复', () => {
+  it('判错之后第三级说明不改口：棋盘没锁，照样走上去试', () => {
     setup()
 
     const hintButton = () => screen.getByRole('button', { name: /提示|再具体一点/ })
@@ -209,10 +246,6 @@ describe('PracticeBoard —— 三级提示', () => {
 
     play(0, 0)
 
-    expect(screen.getByText('棋盘上标出了一种解法，先点「重试」再走。')).toBeInTheDocument()
-    expect(screen.queryByText('棋盘上标出了一种解法，走上去试试。')).not.toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: '重试' }))
     expect(screen.getByText('棋盘上标出了一种解法，走上去试试。')).toBeInTheDocument()
   })
 
@@ -391,14 +424,15 @@ describe('PracticeBoard —— 判题标记（F-UI-12）', () => {
     expect(mark).not.toHaveTextContent('1')
   })
 
-  it('走错了写「错」', () => {
+  it('走错了只圈红环，不写「错」', () => {
     setup()
 
     play(0, 0) // 离四连十万八千里
 
     const marks = screen.getAllByTestId(/^board-mark-/)
     expect(marks).toHaveLength(1)
-    expect(marks[0]).toHaveTextContent('错')
+    expect(marks[0]).not.toHaveTextContent('错')
+    expect(marks[0]).toHaveAttribute('data-shape', 'ring')
     expect(marks[0]).toHaveAttribute('data-tone', 'bad')
   })
 
@@ -421,7 +455,7 @@ describe('PracticeBoard —— 判题标记（F-UI-12）', () => {
 
     play(0, 0) // 走一个跟解法无关的地方
 
-    expect(screen.getByTestId('board-mark-0-0')).toHaveTextContent('错')
+    expect(screen.getByTestId('board-mark-0-0')).toHaveAttribute('data-shape', 'ring')
     expect(screen.getByTestId(solutionId)).toHaveTextContent('解')
     expect(screen.getAllByTestId(/^board-mark-/)).toHaveLength(2)
   })
@@ -514,7 +548,7 @@ describe('PracticeBoard —— 判题超时', () => {
     vi.restoreAllMocks()
   })
 
-  it('超时：棋盘不写「错」、反馈条不说「还不对」也不用 bad 色调，仍可重试', () => {
+  it('超时：不落子、只留「?」，反馈条不说「还不对」，可以再点同一处重判', () => {
     // 每读一次时钟就前进 1e6 毫秒：判题一开始的截止时间（+2000ms）随即越过。
     // 不按调用序号硬编码，React 自己读时钟也不会打乱它。
     let tick = 0
@@ -535,10 +569,14 @@ describe('PracticeBoard —— 判题超时', () => {
     expect(mark).not.toHaveAttribute('data-tone', 'bad')
     expect(mark).not.toHaveTextContent('错')
     expect(mark).toHaveTextContent('?')
-
+    expect(screen.queryByTestId('stone-2-4')).not.toBeInTheDocument()
     expect(onSolved).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: '重试' }))
-    expect(screen.queryByTestId('feedback')).not.toBeInTheDocument()
+
+    // 时钟恢复正常，同一点再点一次就判出来了
+    vi.restoreAllMocks()
+    play(2, 4)
+    expect(screen.getByTestId('feedback')).toHaveAttribute('data-ok', 'true')
+    expect(screen.getByTestId('stone-2-4')).toBeInTheDocument()
   })
 
   it('普通判错不带「未定」标记', () => {
@@ -568,39 +606,35 @@ describe('PracticeBoard —— 反馈的播报区', () => {
     expect(screen.getByRole('status')).toBe(region)
     expect(region).toContainElement(screen.getByTestId('feedback'))
   })
-
-  it('重试之后播报区仍在，只是清空', () => {
-    setup()
-
-    play(10, 10)
-    fireEvent.click(screen.getByRole('button', { name: '重试' }))
-
-    expect(screen.getByRole('status')).toBeEmptyDOMElement()
-  })
 })
 
 /**
- * 键盘判题之后棋盘变只读，原先拿着焦点的那一格不再可聚焦——焦点掉到 body，
- * 键盘用户得从页面开头重新 Tab。判题后把焦点接到反馈条上。
+ * 判错不锁盘，焦点就留在那一格，方向键直接挪去下一处；
+ * 判对之后棋盘只读，拿着焦点的那一格不再可聚焦——接到反馈条上。
  */
 describe('PracticeBoard —— 键盘判题后的焦点', () => {
-  it('回车落子判错后，焦点落在反馈条上', () => {
+  const enter = (x: number, y: number) => {
+    const cell = screen.getByTestId(`intersection-${x}-${y}`)
+    act(() => cell.focus())
+    fireEvent.keyDown(cell, { key: 'Enter' })
+    return cell
+  }
+
+  it('回车落子判错后，焦点留在棋盘那一格，方向键能直接挪走', () => {
     setup()
 
-    const cell = screen.getByTestId('intersection-10-10')
-    cell.focus()
-    fireEvent.keyDown(cell, { key: 'Enter' })
+    const cell = enter(10, 10)
 
     expect(screen.getByTestId('feedback')).toHaveAttribute('data-ok', 'false')
-    expect(document.activeElement).toBe(screen.getByTestId('feedback'))
+    expect(document.activeElement).toBe(cell)
+    fireEvent.keyDown(cell, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(screen.getByTestId('intersection-11-10'))
   })
 
-  it('回车落子判对后，焦点同样落在反馈条上', () => {
+  it('回车落子判对后，焦点落在反馈条上', () => {
     setup()
 
-    const cell = screen.getByTestId('intersection-4-7')
-    cell.focus()
-    fireEvent.keyDown(cell, { key: 'Enter' })
+    enter(4, 7)
 
     expect(screen.getByTestId('feedback')).toHaveAttribute('data-ok', 'true')
     expect(document.activeElement).toBe(screen.getByTestId('feedback'))
@@ -611,20 +645,239 @@ describe('PracticeBoard —— 键盘判题后的焦点', () => {
 
     const hint = screen.getByTestId('ask-hint')
     hint.focus()
-    play(10, 10)
+    play(4, 7)
 
     expect(document.activeElement).toBe(hint)
   })
+})
 
-  it('判错后点「重试」按钮卸载，焦点交接给题面而不是掉到 body', () => {
+/** 第七课那个四三局面：H8 → 白挡 D8 → H7（活四）→ 白挡 H4 → H9 成五。 */
+const CHAIN: Practice = {
+  prompt: '找出强制取胜的走法。',
+  board: FOUR_THREE,
+  player: 1,
+  goal: { kind: 'forcedWin', maxPlies: 5 },
+  hints: ['横向补一格。', '交点。'],
+  solution: '交点做四三。',
+}
+
+const wait = (ms: number): void => {
+  act(() => {
+    vi.advanceTimersByTime(ms)
+  })
+}
+
+const chain = (alreadySolved = false) => {
+  const onSolved = vi.fn()
+  return {
+    onSolved,
+    ...render(
+      <PracticeBoard practice={CHAIN} onSolved={onSolved} alreadySolved={alreadySolved} footer={<p>出口</p>} />,
+    ),
+  }
+}
+
+const stones = (): number => screen.getAllByTestId(/^stone-/).length
+const button = (name: string) => screen.queryByText(name, { selector: 'button' })
+const click = (name: string): void => {
+  fireEvent.click(screen.getByText(name, { selector: 'button' }))
+}
+const GIVEN = CHAIN.board.lines.join('').replace(/[^BW]/g, '').length
+const D8 = formatPoint({ x: 3, y: 7 })
+const H4 = formatPoint({ x: 7, y: 3 })
+
+describe('PracticeBoard —— 连续冲四走完', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('第一手走对不算通过；等 0.4 秒对方挡上，期间棋盘不可落子', () => {
+    const { onSolved } = chain()
+
+    play(7, 7)
+
+    const feedback = screen.getByTestId('feedback')
+    expect(feedback).toHaveAttribute('data-ok', 'true')
+    expect(feedback).toHaveTextContent(`做得对。白棋只能挡在 ${D8}，接着走。`)
+    expect(feedback).not.toHaveTextContent(CHAIN.solution)
+    expect(screen.queryByTestId(/^board-mark-/)).not.toBeInTheDocument()
+    expect(onSolved).not.toHaveBeenCalled()
+    expect(screen.queryByText('出口')).not.toBeInTheDocument()
+
+    wait(399)
+    play(0, 0)
+    expect(stones()).toBe(GIVEN + 1)
+
+    wait(1)
+    expect(screen.getByTestId('stone-3-7')).toHaveAttribute('data-player', '2')
+    expect(stones()).toBe(GIVEN + 2)
+  })
+
+  it('一手手走到五子：活四那步的话不一样，成五才回调一次并出现出口', () => {
+    const { onSolved } = chain()
+
+    play(7, 7)
+    wait(400)
+    play(7, 6)
+    expect(screen.getByTestId('feedback')).toHaveTextContent(`两头都能成五，白棋只挡得住 ${H4}，接着走。`)
+    wait(400)
+    expect(onSolved).not.toHaveBeenCalled()
+    play(7, 8)
+
+    expect(screen.getByTestId('feedback')).toHaveTextContent(`做得对。${CHAIN.solution}`)
+    expect(screen.getByTestId('win-line')).toBeInTheDocument()
+    expect(onSolved).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('出口')).toBeInTheDocument()
+    expect(button('重来')).not.toBeInTheDocument()
+    expect(button('看演示')).not.toBeInTheDocument()
+    wait(5000)
+    play(0, 0)
+    expect(screen.queryByTestId('stone-0-0')).not.toBeInTheDocument()
+  })
+
+  it('走错只换这一手，前面走对的都留着', () => {
+    chain()
+    play(7, 7)
+    wait(400)
+
+    play(0, 0)
+    expect(screen.getByTestId('board-mark-0-0')).toHaveAttribute('data-shape', 'ring')
+    play(0, 14)
+
+    expect(screen.queryByTestId('stone-0-0')).not.toBeInTheDocument()
+    expect(screen.getByTestId('stone-7-7')).toBeInTheDocument()
+    expect(screen.getByTestId('stone-3-7')).toBeInTheDocument()
+  })
+
+  it('「重来」走对一手后才出现，按下回到题面、焦点交给题面文字', () => {
+    chain()
+    expect(button('重来')).not.toBeInTheDocument()
+    play(7, 7)
+    wait(400)
+
+    const again = screen.getByText('重来', { selector: 'button' })
+    again.focus()
+    fireEvent.click(again)
+
+    expect(stones()).toBe(GIVEN)
+    expect(screen.queryByTestId('feedback')).not.toBeInTheDocument()
+    expect(button('重来')).not.toBeInTheDocument()
+    expect(document.activeElement).toBe(screen.getByText(CHAIN.prompt))
+  })
+
+  it('对方还没落下就按「重来」，那一手作废', () => {
+    chain()
+    play(7, 7)
+    click('重来')
+    wait(1000)
+    expect(stones()).toBe(GIVEN)
+  })
+
+  it('走对过一手之后，「要提示」直接给当前这一步的点位', () => {
+    chain()
+    fireEvent.click(screen.getByTestId('ask-hint'))
+    play(7, 7)
+    expect(screen.queryByTestId('hint')).not.toBeInTheDocument()
+    expect(screen.getByTestId('ask-hint')).toHaveTextContent('要提示')
+    wait(400)
+
+    fireEvent.click(screen.getByTestId('ask-hint'))
+
+    expect(screen.getByTestId('hint')).toHaveTextContent('你都能在 3 手内连成五子')
+    expect(screen.getByTestId('board-mark-7-6')).toHaveTextContent('解')
+    expect(screen.getByTestId('ask-hint')).toBeDisabled()
+
+    play(7, 6)
+    expect(screen.queryByTestId('hint')).not.toBeInTheDocument()
+  })
+
+  it('已经通过的题重进就有出口', () => {
+    chain(true)
+    expect(screen.getByText('出口')).toBeInTheDocument()
+  })
+
+  it('换题时清掉走过的着法', () => {
+    const { rerender } = chain()
+    play(7, 7)
+    rerender(<PracticeBoard practice={VERTICAL_FOUR} onSolved={vi.fn()} />)
+    wait(1000)
+    expect(screen.queryByTestId('feedback')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('stone-3-7')).not.toBeInTheDocument()
+  })
+})
+
+describe('PracticeBoard —— 看演示', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  const note = () => screen.getByTestId('demo-note')
+
+  it('只有连续冲四的题有「看演示」', () => {
     setup()
+    expect(button('看演示')).not.toBeInTheDocument()
+  })
 
-    play(10, 10)
-    const retryBtn = screen.getByRole('button', { name: '重试' })
-    retryBtn.focus()
-    fireEvent.click(retryBtn)
+  it('回到题面、600ms 后起每 700ms 走一手，成五停 1500ms 再回到题面，不算通过', () => {
+    const { onSolved } = chain()
+    play(7, 7)
+    wait(400)
 
-    expect(screen.queryByRole('button', { name: '重试' })).not.toBeInTheDocument()
-    expect(document.activeElement).not.toBe(document.body)
+    click('看演示')
+
+    expect(stones()).toBe(GIVEN)
+    expect(note()).toHaveTextContent('看一遍怎么走。')
+    expect(screen.getByRole('status')).toContainElement(note())
+    expect(note()).toHaveClass('bg-surface-2')
+    expect(screen.queryByTestId('feedback')).not.toBeInTheDocument()
+    expect(screen.getByTestId('ask-hint')).toBeDisabled()
+    expect(button('重来')).not.toBeInTheDocument()
+    play(0, 0)
+    expect(stones()).toBe(GIVEN)
+
+    wait(599)
+    expect(stones()).toBe(GIVEN)
+    wait(1)
+    expect(note()).toHaveTextContent(`黑棋下在 ${formatPoint({ x: 7, y: 7 })}。`)
+    wait(699)
+    expect(stones()).toBe(GIVEN + 1)
+    wait(1)
+    expect(note()).toHaveTextContent(`白棋只能挡在 ${D8}。`)
+    wait(700)
+    wait(700)
+    expect(note()).toHaveTextContent(`白棋挡住 ${H4}，挡不住另一头。`)
+    wait(700)
+    expect(note()).toHaveTextContent(`黑棋下在 ${formatPoint({ x: 7, y: 8 })}，连成五子。`)
+    expect(screen.getByTestId('win-line')).toBeInTheDocument()
+
+    wait(1499)
+    expect(stones()).toBe(GIVEN + 5)
+    wait(1)
+    expect(stones()).toBe(GIVEN)
+    expect(screen.queryByTestId('demo-note')).not.toBeInTheDocument()
+    expect(onSolved).not.toHaveBeenCalled()
+    expect(screen.queryByText('出口')).not.toBeInTheDocument()
+
+    play(7, 7)
+    expect(screen.getByTestId('feedback')).toHaveAttribute('data-ok', 'true')
+  })
+
+  it('「停止演示」立即回到题面', () => {
+    chain()
+    click('看演示')
+    wait(1300)
+
+    click('停止演示')
+
+    expect(stones()).toBe(GIVEN)
+    expect(screen.queryByTestId('demo-note')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    wait(5000)
+    expect(stones()).toBe(GIVEN)
+  })
+
+  it('离开页面时计时器清干净', () => {
+    const { unmount } = chain()
+    click('看演示')
+    unmount()
+    expect(vi.getTimerCount()).toBe(0)
   })
 })

@@ -8,10 +8,14 @@ import { useFocusHandoff } from '../../components/ui/useFocusHandoff'
 import { formatPoint } from '../../lib/coords'
 import { cx } from '../../lib/cx'
 import { parseBoardLines } from '../../lib/board-lines'
-import { goalHint, HINT_LEVELS } from '../../learn/hints'
+import { goalHint, HINT_LEVELS, solveMove } from '../../learn/hints'
+import { boardAfter, goalAfter, solutionLine } from '../../learn/line'
 import type { Practice } from '../../learn/types'
-import { applyToBoard, judgeMove, type Verdict } from '../../learn/verify'
-import type { Point } from '../../core/types'
+import { applyToBoard, judgeMove, winningPoints, type Verdict } from '../../learn/verify'
+import { BLACK, type Board as BoardModel, type Player, type Point } from '../../core/types'
+import { opponentOf } from '../../core/board'
+import { findWinLine } from '../../core/rules'
+import { motionClass, REPLY_PAUSE_MS } from '../../lib/motion'
 import { useSettingsStore } from '../../store/settingsStore'
 import { SIDE_PANEL_CLASS } from '../shell/PageShell'
 import { solvePractice } from './solutionCache'
@@ -41,13 +45,44 @@ export interface PracticeBoardProps {
   readonly focusOnMount?: boolean
 }
 
+/** 「看演示」的节奏（毫秒）：开始前停一下让人看清题面，走完停久一点看那五颗。 */
+const DEMO_START_MS = 600
+const DEMO_STEP_MS = 700
+const DEMO_HOLD_MS = 1500
+
+const colorName = (player: Player): string => (player === BLACK ? '黑棋' : '白棋')
+
+/** 攻方走对了一手、还没成五：对方只能挡哪。`before` 是那一手落下之后的盘面。 */
+function progressText(before: BoardModel, player: Player): string {
+  const wins = winningPoints(before, player)
+  const defender = colorName(opponentOf(player))
+  const block = formatPoint(wins[0]!)
+  return wins.length > 1
+    ? `两头都能成五，${defender}只挡得住 ${block}，接着走。`
+    : `${defender}只能挡在 ${block}，接着走。`
+}
+
+/** 演示走到第 `step` 手时的那一句。 */
+function demoText(base: BoardModel, player: Player, moves: readonly Point[], step: number): string {
+  if (step === 0) return '看一遍怎么走。'
+  const move = moves[step - 1]!
+  if (step % 2 === 1) {
+    const end = step === moves.length ? '，连成五子' : ''
+    return `${colorName(player)}下在 ${formatPoint(move)}${end}。`
+  }
+  const defender = colorName(opponentOf(player))
+  return winningPoints(boardAfter(base, moves.slice(0, step - 1), player), player).length > 1
+    ? `${defender}挡住 ${formatPoint(move)}，挡不住另一头。`
+    : `${defender}只能挡在 ${formatPoint(move)}。`
+}
+
 /**
  * 练习交互：棋盘 + 判定 + 反馈 + 三级提示。课程与残局共用。
  *
  * 三处约定值得留意：
  *
- * 1. **判错后锁盘**，必须点「重试」才能再走。不锁的话玩家会乱点，
- *    反馈条也会一直闪，看不出哪一手被判错了。
+ * 1. **判错不锁盘**：走错的子留在盘上圈红，再点别处就换成新的一手，按没有错子的盘面判。
+ *    连续冲四（`forcedWin`）要一手手走到成五，对方来挡；走错只换当前这一手。
  * 2. **提示逐级揭示**：前两级是题目自带的两条点拨（`hints[0]`、`hints[1]`），
  *    第三级才给出目标复述，并由引擎算出具体点位。提前给点位等于剥夺思考的机会。
  * 3. **点位是算出来的**，不是题目里写死的——所以出一道题不必附带答案表，
@@ -61,24 +96,49 @@ export function PracticeBoard({
   focusOnMount = false,
 }: PracticeBoardProps) {
   const base = useMemo(() => parseBoardLines(practice.board.lines), [practice])
-  const [attempt, setAttempt] = useState<{ move: Point; verdict: Verdict } | null>(null)
+  /** 已经站住的着法：攻、守、攻…… */
+  const [line, setLine] = useState<readonly Point[]>([])
+  /** 走错或没算完的那一手。 */
+  const [attempt, setAttempt] = useState<{ move: Point; verdict: Exclude<Verdict, { ok: true }> } | null>(null)
+  /** 正在演示的整条，`step` 是已经摆出来几手。 */
+  const [demo, setDemo] = useState<{ moves: readonly Point[]; step: number } | null>(null)
   // 「落子前确认」对练习与残局题同样生效：点偏了一样是错一手
   const confirmMove = useSettingsStore((state) => state.confirmMove)
   const [hintLevel, setHintLevel] = useState(0)
 
-  /*
-   * 第三级才求解。`solvePractice` 按题目对象缓存结果——「再做一次」会重建
-   * 组件，但不会重新付一遍算杀的开销（同一道题的解法不会变）。
-   */
-  const solution = useMemo(
-    () => (hintLevel >= HINT_LEVELS ? solvePractice(practice) : null),
-    [hintLevel, practice],
-  )
+  const { player } = practice
+  const chained = practice.goal.kind === 'forcedWin'
+  const goal = goalAfter(practice.goal, Math.floor(line.length / 2))
+  // 站住的盘面（不含错子）：判题、求解都对着它
+  const standing = useMemo(() => boardAfter(base, line, player), [base, line, player])
+  /** 盘上摆出来的着法：平时是站住的那些，演示时是演到的那几手。 */
+  const shownLine = useMemo(() => (demo === null ? line : demo.moves.slice(0, demo.step)), [line, demo])
+  // 判题超时：没判对、也不能说判错（`Verdict` 的 inconclusive 形态），这一手不落子
+  const inconclusive = attempt?.verdict.inconclusive === true
+  const stone = demo === null && attempt !== null && !inconclusive ? attempt.move : null
+  // `Board` 按数组是否换了来决定撤不撤「落子前确认」的预览、播不播离场，不能每次渲染都给新的
+  const board = useMemo(() => {
+    const shown = boardAfter(base, shownLine, player)
+    return stone === null ? shown : applyToBoard(shown, stone, player)
+  }, [base, shownLine, stone, player])
+  // 演示走到最后一手时同样圈出来
+  const winLine =
+    chained && shownLine.length % 2 === 1 ? findWinLine(board, shownLine[shownLine.length - 1]!) : null
+  // 演示期间 `line` 是空的，所以不会把演示的成五算成通过
+  const solved = line.length > 0 && (!chained || winLine !== null)
+  // 对方的子还没落下
+  const replying = !solved && line.length % 2 === 1
 
-  const solved = attempt?.verdict.ok === true
-  // 判题超时：没判对、也不能说判错（`Verdict` 的 inconclusive 形态）
-  const inconclusive = attempt !== null && !attempt.verdict.ok && attempt.verdict.inconclusive === true
-  const board = attempt === null ? base : applyToBoard(base, attempt.move, practice.player)
+  /*
+   * 第三级才求解。第一步走 `solvePractice`（按题目对象缓存，「再做一次」不重新付一遍算杀），
+   * 之后的每一步对着当前盘面现算。
+   */
+  const solution = useMemo(() => {
+    if (hintLevel < HINT_LEVELS) return null
+    return line.length === 0
+      ? solvePractice(practice)
+      : solveMove(standing, player, goalAfter(practice.goal, Math.floor(line.length / 2)), Date.now)
+  }, [hintLevel, practice, line, standing, player])
 
   /*
     **这一次该显示的解法标记**，标记与下面那句文案共用这一个值。
@@ -89,30 +149,27 @@ export function PracticeBoard({
     上一轮说「绑在同一个变量上就不可能出现」，那次并没有真的绑在同一处；
     现在只有这一个值，两处不可能再分叉。
   */
-  const solutionMark = solution !== null && !solved ? solution : null
+  const solutionMark = solution !== null && !solved && !replying ? solution : null
 
   const marks: BoardMark[] = []
-  if (attempt !== null) {
-    // 判题标记带明确符号（F-UI-12）：只给 tone 不给 label 时，`Board` 会走
-    // `String(index + 1)` 的兜底，棋盘上于是出现一个**写着「1」、含义不明**的圆。
-    // 回放编号靠那个兜底，判题反馈不该也靠它。
-    // 未定（判题超时）用中性的「?」：判定器自己都说「没法确认对错」，棋盘不能替它写「错」。
-    marks.push(
-      solved
-        ? { point: attempt.move, tone: 'good', label: '对' }
-        : inconclusive
+  if (demo === null) {
+    if (attempt !== null) {
+      // 未定（判题超时）用中性的「?」：判定器自己都说「没法确认对错」，棋盘不能替它圈红。
+      marks.push(
+        inconclusive
           ? { point: attempt.move, tone: 'accent', label: '?' }
-          : { point: attempt.move, tone: 'bad', label: '错' },
-    )
+          : { point: attempt.move, tone: 'bad', variant: 'ring' },
+      )
+    } else if (solved && !chained) {
+      // 判题标记带明确符号（F-UI-12）：只给 tone 不给 label 时，`Board` 会走序号兜底。
+      // 连续冲四成五时由胜利环说话，不再盖牌。
+      marks.push({ point: line[0]!, tone: 'good', label: '对' })
+    }
   }
 
   /*
-    「解」的标记在**判错之后仍然留着**。
-
-    它原先写成 `else if`——一落子就撤掉。后果是：玩家靠第三级提示拿到了点位，
-    却走了别处，判错的那一瞬间解法标记消失，而提示面板上还写着
-    「棋盘上标出了其中一种解法」。**文字说在一处、标记在另一处**，
-    正是任务书 §六 点名的那种不一致。
+    「解」的标记在**判错之后仍然留着**：提示面板上写着「棋盘上标出了一种解法」，
+    文字说在一处、标记就不能消失（任务书 §六）。
 
     判对时不画：那时解法点必然就是玩家落子的那个点（`solveMove` 与 `judgeMove`
     用的是同一把尺子），画上去只会两个标记叠在一起。
@@ -122,19 +179,56 @@ export function PracticeBoard({
   }
 
   const handlePlay = (point: Point): void => {
-    setAttempt({ move: point, verdict: judgeMove(base, practice.player, point, practice.goal, Date.now) })
+    const verdict = judgeMove(standing, player, point, goal, Date.now)
+    if (!verdict.ok) {
+      setAttempt({ move: point, verdict })
+      return
+    }
+    setAttempt(null)
+    setLine([...line, point])
+    // 下一步的前两级文字说的是第一手，收起重来
+    if (chained) setHintLevel(0)
   }
 
-  const retry = (): void => setAttempt(null)
+  /** 回到题面。 */
+  const restart = (): void => {
+    setLine([])
+    setAttempt(null)
+    setHintLevel(0)
+    setDemo(null)
+  }
+
+  const toggleDemo = (): void => {
+    const moves = demo === null ? solutionLine(base, player, practice.goal, Date.now) : null
+    restart()
+    if (moves !== null) setDemo({ moves, step: 0 })
+  }
+
+  // 对方应手：挡在攻方能成五的第一个点上
+  useEffect(() => {
+    if (!replying) return
+    const block = winningPoints(standing, player)[0]
+    if (block === undefined) return
+    const timer = setTimeout(() => setLine([...line, block]), REPLY_PAUSE_MS)
+    return () => clearTimeout(timer)
+  }, [replying, standing, line, player])
+
+  useEffect(() => {
+    if (demo === null) return
+    const { moves, step } = demo
+    const delay = step === 0 ? DEMO_START_MS : step < moves.length ? DEMO_STEP_MS : DEMO_HOLD_MS
+    const timer = setTimeout(() => setDemo(step < moves.length ? { moves, step: step + 1 } : null), delay)
+    return () => clearTimeout(timer)
+  }, [demo])
 
   /*
-    判题之后棋盘变只读，键盘落子时拿着焦点的那一格不再可聚焦——焦点会掉到 body
-    （或在只读的棋盘上悬空），键盘用户得从页面开头重新 Tab。所以判题后把焦点接到
-    反馈条上；焦点若已在别的控件上（例如「要提示」）就不抢。
+    判对之后棋盘变只读，键盘落子时拿着焦点的那一格不再可聚焦——焦点会掉到 body
+    （或在只读的棋盘上悬空），键盘用户得从页面开头重新 Tab。所以判对后把焦点接到
+    反馈条上；焦点若已在别的控件上（例如「要提示」）就不抢。判错不锁盘，焦点留在那一格。
   */
   const feedbackRef = useRef<HTMLParagraphElement>(null)
   useEffect(() => {
-    if (attempt === null) return
+    if (!solved) return
     const active = document.activeElement
     const stranded =
       active === null ||
@@ -143,7 +237,7 @@ export function PracticeBoard({
       active.closest('[data-testid="board"]') !== null
     // preventScroll：鼠标 / 触屏落子同样会走到这里，窄屏上不该因此把页面跳到反馈条
     if (stranded) feedbackRef.current?.focus({ preventScroll: true })
-  }, [attempt])
+  }, [solved])
 
   // 只看挂载那一刻的值：之后的变化不该把焦点从玩家正在用的控件上拽走。
   const promptRef = useRef<HTMLParagraphElement>(null)
@@ -161,7 +255,8 @@ export function PracticeBoard({
   const hintRef = useRef<HTMLParagraphElement>(null)
 
   const askHint = (): void => {
-    setHintLevel((level) => Math.min(level + 1, HINT_LEVELS))
+    // 走对过一手之后直接给点位：前两级文字说的是第一手
+    setHintLevel((level) => (line.length > 0 ? HINT_LEVELS : Math.min(level + 1, HINT_LEVELS)))
   }
 
   /**
@@ -187,7 +282,7 @@ export function PracticeBoard({
   /**
    * 换题（`practice` 换了）时把这一题的状态清干净。
    *
-   * `attempt` / `hintLevel` 都是**上一题的**状态：不复位的话，上一题的判定结果
+   * `line` / `attempt` / `hintLevel` / `demo` 都是**上一题的**状态：不复位的话，上一题的判定结果
    * 会继续挂在反馈条上。（`notifiedFor` 不用管——它存的是题目本身，换题后
    * 天然对不上。）
    *
@@ -204,29 +299,28 @@ export function PracticeBoard({
   const [seenPractice, setSeenPractice] = useState(practice)
   if (practice !== seenPractice) {
     setSeenPractice(practice)
-    setAttempt(null)
-    setHintLevel(0)
+    restart()
   }
 
   const hintText =
     hintLevel === 0
       ? null
       : hintLevel === 1
-        ? (practice.hints[0] ?? goalHint(practice.goal))
+        ? (practice.hints[0] ?? goalHint(goal))
         : hintLevel === 2
-          ? (practice.hints[1] ?? goalHint(practice.goal))
-          : goalHint(practice.goal)
+          ? (practice.hints[1] ?? goalHint(goal))
+          : goalHint(goal)
 
   return (
     <>
       <BoardStage>
         <Board
           board={board}
-          lastMove={attempt?.move ?? null}
-          winLine={null}
+          lastMove={stone ?? shownLine[shownLine.length - 1] ?? null}
+          winLine={winLine}
           nextPlayer={practice.player}
           showCoords={false}
-          interactive={attempt === null && !solved}
+          interactive={demo === null && !solved && !replying}
           marks={marks}
           confirmMove={confirmMove}
           onPlay={handlePlay}
@@ -260,27 +354,53 @@ export function PracticeBoard({
           空着时 `empty:mb-0` 抵掉外层 `space-y-3` 给它的下边距，免得面板与按钮之间多出一道空隙。
         */}
         <div role="status" className="empty:mb-0">
-          {attempt !== null && (
+          {demo !== null ? (
+            <p
+              data-testid="demo-note"
+              className={cx(motionClass('bannerIn'), 'rounded-lg bg-surface-2 px-3 py-2 text-body text-fg')}
+            >
+              {demoText(base, player, demo.moves, demo.step)}
+            </p>
+          ) : attempt !== null ? (
             <FeedbackBanner
               ref={feedbackRef}
-              ok={attempt.verdict.ok}
+              ok={false}
               inconclusive={inconclusive}
-              message={attempt.verdict.ok ? practice.solution : attempt.verdict.reason}
+              message={attempt.verdict.reason}
             />
+          ) : (
+            line.length > 0 && (
+              <FeedbackBanner
+                ref={feedbackRef}
+                ok
+                message={
+                  solved
+                    ? practice.solution
+                    : progressText(boardAfter(base, line.slice(0, line.length - 1 + (line.length % 2)), player), player)
+                }
+              />
+            )
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          {attempt !== null && !solved && (
-            <Button
-              onClick={(event) => {
-                handoff(event.currentTarget, () => promptRef.current)
-                retry()
-              }}
-              block
-            >
-              重试
-            </Button>
+        {/* 一行放不下就换行（右列最窄 214px），「要提示」吃满余下的宽度 */}
+        <div className="flex flex-wrap items-center gap-2">
+          {chained && !solved && (
+            <>
+              {demo === null && line.length > 0 && (
+                <Button
+                  onClick={(event) => {
+                    handoff(event.currentTarget, () => promptRef.current)
+                    restart()
+                  }}
+                >
+                  重来
+                </Button>
+              )}
+              <Button key="demo" onClick={toggleDemo}>
+                {demo === null ? '看演示' : '停止演示'}
+              </Button>
+            </>
           )}
           <Button
             // 文案会变（「要提示」→「再具体一点（1/3）」），所以按文字定位的调用方
@@ -293,8 +413,8 @@ export function PracticeBoard({
               该按哪颗。（判对之后自然由 `disabled` 接管，不必再区分。）
             */
             variant={alreadySolved ? 'default' : 'primary'}
-            block
-            disabled={solved || hintLevel >= HINT_LEVELS}
+            className="flex-1"
+            disabled={solved || replying || demo !== null || hintLevel >= HINT_LEVELS}
             onClick={(event) => {
               handoff(event.currentTarget, () => hintRef.current)
               askHint()
@@ -330,13 +450,8 @@ export function PracticeBoard({
                 {/*
                   所有题共用这一句，所以只说对每道题都成立的话。不写「别的走法同样算对」：
                   多数题只有一个正确点，算杀题判的也不是棋型。
-
-                  判错之后棋盘锁住（`interactive=false`），这时还说「走上去试试」
-                  等于让玩家去点一块不响应的棋盘；改口让他先「重试」。
                 */}
-                {attempt === null
-                  ? '棋盘上标出了一种解法，走上去试试。'
-                  : '棋盘上标出了一种解法，先点「重试」再走。'}
+                棋盘上标出了一种解法，走上去试试。
               </p>
             )}
           </Panel>

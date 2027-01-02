@@ -62,7 +62,7 @@ test('练习做对：出现通过反馈与解法说明', async ({ page }) => {
   await expect(feedback).toContainText('补上任意一端就连成五子')
 })
 
-test('练习做错：给出理由，重试之后还能再走', async ({ page }) => {
+test('练习做错：给出理由，直接点别处换掉', async ({ page }) => {
   await gotoLearn(page)
   await page.getByTestId('lesson-rules').click()
   await gotoPractice(page, 3)
@@ -73,22 +73,25 @@ test('练习做错：给出理由，重试之后还能再走', async ({ page }) 
   await expect(feedback).toHaveAttribute('data-ok', 'false')
   await expect(feedback).toContainText('没有连成五子')
 
-  // 判错之后锁盘，必须重试才能再走
-  await page.getByTestId('intersection-4-7').click()
-  await expect(feedback).toHaveAttribute('data-ok', 'false')
+  // 错子留在盘上带红环，棋盘不锁
+  await expect(page.getByTestId('stone-0-0')).toBeVisible()
+  await expect(page.getByTestId('board-mark-0-0')).toHaveAttribute('data-shape', 'ring')
+  await expect(page.getByRole('button', { name: '重试' })).toHaveCount(0)
 
-  await page.getByRole('button', { name: '重试' }).click()
-  await expect(page.getByTestId('feedback')).toHaveCount(0)
+  await page.getByTestId('intersection-14-0').click()
+  await expect(page.getByTestId('stone-0-0')).toHaveCount(0)
+  await expect(page.getByTestId('stone-14-0')).toBeVisible()
 
   await page.getByTestId('intersection-4-7').click()
-  await expect(page.getByTestId('feedback')).toHaveAttribute('data-ok', 'true')
+  await expect(page.getByTestId('stone-14-0')).toHaveCount(0)
+  await expect(feedback).toHaveAttribute('data-ok', 'true')
 })
 
 /**
- * 键盘判题之后棋盘变只读，拿着焦点的那一格不再可聚焦——真浏览器会把焦点丢到 body
- * （jsdom 不做这一步，所以组件测试替代不了这条）。判题后焦点应接到反馈条上。
+ * 判错不锁盘：焦点留在那一格，方向键直接挪走。判对之后棋盘变只读，拿着焦点的那一格不再可聚焦——
+ * 真浏览器会把焦点丢到 body（jsdom 不做这一步），应接到反馈条上。
  */
-test('键盘回车判题后，焦点落在反馈条上而不是掉到 body', async ({ page }) => {
+test('键盘判错焦点留在棋盘，判对后接到反馈条上', async ({ page }) => {
   await gotoLearn(page)
   await page.getByTestId('lesson-rules').click()
   await gotoPractice(page, 3)
@@ -98,9 +101,16 @@ test('键盘回车判题后，焦点落在反馈条上而不是掉到 body', asy
 
   const feedback = page.getByTestId('feedback')
   await expect(feedback).toHaveAttribute('data-ok', 'false')
-  await expect(feedback).toBeFocused()
+  await expect(page.getByTestId('intersection-0-0')).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByTestId('intersection-1-0')).toBeFocused()
   // 反馈填进常驻的播报区里，而不是自己带着 role="status" 现挂
   await expect(page.getByRole('status').filter({ has: feedback })).toHaveCount(1)
+
+  await page.getByTestId('intersection-4-7').focus()
+  await page.keyboard.press('Enter')
+  await expect(feedback).toHaveAttribute('data-ok', 'true')
+  await expect(feedback).toBeFocused()
 })
 
 /**

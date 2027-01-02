@@ -35,25 +35,28 @@ async function openPuzzle(page: Page, id: string): Promise<void> {
 }
 
 /**
- * 用满三级提示，然后**从棋盘上读回**解法坐标再落子。
+ * 用满三级提示，然后**从棋盘上读回**解法坐标再落子；连续冲四的题一手手走到五子。
  *
  * 不写死答案：`solveMove` 用的就是 `judgeMove`，所以标记指的那一点必然判对
  * ——「提示指的那一手被判错」在这套模型里不可能出现。
  */
 async function solveWithHints(page: Page): Promise<void> {
-  const hint = page.getByRole('button', { name: /要提示|再具体一点/ })
-  await hint.click()
-  await hint.click()
-  await hint.click()
+  const hint = page.getByTestId('ask-hint')
+  const feedback = page.getByTestId('feedback')
+  do {
+    // 对方的子落下之前按钮是禁用的
+    await expect(hint).toBeEnabled()
+    while (await hint.isEnabled()) await hint.click()
 
-  const mark = page.locator('[data-testid^="board-mark-"]').first()
-  await mark.waitFor()
-  const testId = (await mark.getAttribute('data-testid')) ?? ''
-  const match = /board-mark-(\d+)-(\d+)/.exec(testId)
-  expect(match, `棋盘上应该出现解法标记，实际拿到的是「${testId}」`).not.toBeNull()
+    const mark = page.locator('[data-testid^="board-mark-"]:not([data-shape="ring"])').first()
+    await mark.waitFor()
+    const testId = (await mark.getAttribute('data-testid')) ?? ''
+    const match = /board-mark-(\d+)-(\d+)/.exec(testId)
+    expect(match, `棋盘上应该出现解法标记，实际拿到的是「${testId}」`).not.toBeNull()
 
-  await page.getByTestId(`intersection-${match![1]}-${match![2]}`).click()
-  await expect(page.getByTestId('feedback')).toHaveAttribute('data-ok', 'true')
+    await page.getByTestId(`intersection-${match![1]}-${match![2]}`).click()
+    await expect(feedback).toHaveAttribute('data-ok', 'true')
+  } while ((await feedback.textContent())?.includes('接着走'))
 }
 
 test('残局页做对一题，进度计数 +1 并刷新后仍在', async ({ page }) => {
@@ -253,4 +256,34 @@ test('重进已通过的题、走错一手，再点「下一题」——新题�
   await expect(page.getByTestId('feedback')).toHaveCount(0)
   await expect(page.getByTestId('hint')).toHaveCount(0)
   await expect(page.getByTestId('ask-hint')).toHaveText('要提示')
+})
+
+test('连续冲四：一手手走到五子才记进度，刷新后还在', async ({ page }) => {
+  await gotoPuzzles(page)
+  await openPuzzle(page, 'vcf-basic')
+  await solveWithHints(page)
+  await expect(page.getByTestId('win-line')).toBeVisible()
+  await expect(page.getByText('第一次做对这道题。')).toBeVisible()
+
+  await page.reload()
+  await page.getByRole('button', { name: '← 残局列表' }).click()
+  await expect(page.getByTestId('puzzle-vcf-basic')).toHaveAttribute('data-done', 'true')
+})
+
+test('看演示：走完回到题面，不记进度', async ({ page }) => {
+  await gotoPuzzles(page)
+  await openPuzzle(page, 'vcf-basic')
+  const stones = page.locator('[data-testid="board"] [data-testid^="stone-"]')
+  const given = await stones.count()
+
+  await page.getByRole('button', { name: '看演示' }).click()
+  await expect(page.getByTestId('demo-note')).toHaveText('看一遍怎么走。')
+  await expect(page.getByTestId('demo-note')).toContainText('连成五子', { timeout: 10_000 })
+  await expect(page.getByTestId('win-line')).toBeVisible()
+  await expect(page.getByTestId('demo-note')).toHaveCount(0)
+  await expect(stones).toHaveCount(given)
+  await expect(page.getByRole('button', { name: '看演示' })).toBeFocused()
+
+  await page.getByRole('button', { name: '← 残局列表' }).click()
+  await expect(page.getByTestId('puzzle-vcf-basic')).not.toHaveAttribute('data-done', 'true')
 })

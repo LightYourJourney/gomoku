@@ -1159,7 +1159,8 @@ const MEASURE = () => {
     }
 
     // 标记文字 vs 标记底色（字对底，阈值是 4.5 而不是 3）
-    const markGroup = document.querySelector('[data-testid^="board-mark-"]')
+    // 红环（走错的那一手）没有字也没有底牌，不归这一条判
+    const markGroup = document.querySelector('[data-testid^="board-mark-"]:not([data-shape="ring"])')
     if (markGroup !== null) {
       const text = markGroup.querySelector('text')
       const fill = paint(text, 'fill')
