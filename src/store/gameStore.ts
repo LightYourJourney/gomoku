@@ -497,8 +497,10 @@ export function createGameStore(
 
         set({ aiThinking: true, aiError: null, pendingRequestId: requestId })
 
+        // 先让出这一拍再起算：此刻你的子还没画上棋盘，从现在数的话，看到的间隔会比说好的短
         const pause = deps.replyPauseMs ?? 0
-        const settled = pause > 0 ? new Promise<void>((resolve) => void setTimeout(resolve, pause)) : null
+        const settled =
+          pause > 0 ? new Promise<void>((resolve) => void setTimeout(() => setTimeout(resolve, pause), 0)) : null
 
         /*
          * 兜底超时：正常路径一定会结算（响应或错误）。
